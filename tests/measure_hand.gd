@@ -30,14 +30,27 @@ extends SceneTree
 ## corazón), por huesos y sobre la malla (de [code]poc/cuerpo_xr/medir_mano[/code] del juego).
 ## Sirve para elegir [member GXDKPlayerAvatar.arms_scale] o decidir si conviene calibrar
 ## (DEC-143 / DEC-213). Tarda: recorre los vértices.
+## Con un [GXDKBodyMeasurements] guardado ([code].tres[/code], de [GXDKBodyCalibration]) entre los
+## argumentos, dice también la escala de brazos que saldría con ese brazo calibrado.
 ## Uso: [code]godot --headless --path <anfitrión> --script res://tests/measure_hand.gd --
-## [modelo.glb ...][/code] (por defecto, los dos del maniquí de ejemplo).
+## [modelo.glb ...] [medidas.tres][/code] (por defecto, los dos del maniquí de ejemplo).
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
 
 
+var _player_arm := 0.0
+
+
 func _init() -> void:
-	var models := Array(OS.get_cmdline_user_args())
+	var models := []
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.ends_with(".tres"):
+			var m := load(arg) as GXDKBodyMeasurements
+			if m:
+				_player_arm = m.arm_length
+				print("%s: brazo calibrado %.3f m" % [arg.get_file(), _player_arm])
+		else:
+			models.append(arg)
 	if models.is_empty():
 		models = [Bench.ARMS_MODEL, Bench.BODY_MODEL]
 	for path: String in models:
@@ -61,6 +74,9 @@ func _measure(path: String) -> void:
 	var hand := wrist.distance_to(tip)
 	print("%s brazo=%.3f mano=%.3f palma=%.3f proporción=%.3f" % [path.get_file(), arm, hand,
 		wrist.distance_to(at.call("middle_l1")), hand / arm])
+	if _player_arm > 0.0 and arm > 0.0:
+		# La misma cuenta que GXDKPlayerAvatar con player_arm_length.
+		print("  con el brazo calibrado: arms_scale %.3f" % clampf(_player_arm / arm, 0.5, 2.0))
 	# Malla: vértices cuyo peso mayor es la mano o un dedo izquierdo, a lo largo del eje
 	# muñeca→corazón.
 	var hand_bones := {}
