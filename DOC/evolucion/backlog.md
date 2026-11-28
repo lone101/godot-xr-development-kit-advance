@@ -55,7 +55,15 @@
   ([controles](../caracteristicas/simulador-de-escritorio.md)). Probado con `test_desktop_simulator`
   y con la staging; falta usarlo a mano un rato para ajustar controles y sensibilidad, y que el
   juego cambie `ModoSinCasco` por él.
-- [ ] **Locomoción a pie** genérica a partir de `LocomocionPie`.
+- [x] 2026-11-28 · **Locomoción a pie** genérica a partir de `LocomocionPie`: `GXDKWalkMovement` en
+  `player/movement_providers/` ([KIT-08](../modificaciones/decisiones.md#decisiones-propias-del-kit-kit-n)),
+  con andar, giro a pasos o suave, salto y agache opcionales y valores de confort
+  ([locomoción](../caracteristicas/locomocion.md#gxdkwalkmovement-gxdkmovementprovider)). Probado
+  con `test_walk_movement` y el simulador (velocidades, giros, salto, pared); falta el casco y que el
+  juego cambie `LocomocionPie` por él.
+- [ ] **Viñeta de confort** genérica al andar y al girar (la del juego va en el shader de su visor,
+  DEC-104): un nodo en la `XRCamera3D` que oscurezca la periferia con la velocidad, conectado a
+  `GXDKWalkMovement` (`get_desired_velocity()`, `snap_turned`) y a `GXDKDirectMovement`.
 - [ ] **Componente de asa, pomo o tirador** a partir de `TiradorAgarrable` + `encajar_en`.
 - [ ] **Calibración de brazo y altura** reutilizable (medición; la UI la pone cada juego).
 - [ ] **Ocultar la cabeza** en cuerpo completo por capa de render o máscara, no escalando el hueso

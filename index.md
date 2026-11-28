@@ -34,4 +34,6 @@ original y se mantiene casi intacto para facilitar las fusiones con upstream.
   parches P4 y P5 del 2026-11-28, probados sin casco; PR a GodotVR en borrador.
 - Simulador de escritorio para jugar sin casco (`debug/gxdk_desktop_simulator.gd`, KIT-07): cabeza
   y mandos simulados con teclado y ratón, cámara libre y capturas.
+- Locomoción a pie con dos sticks (`GXDKWalkMovement`, KIT-08): andar, giro a pasos, salto y
+  agache opcionales; probada sin casco con el simulador.
 - Última revisión de esta documentación: 2026-11-28.

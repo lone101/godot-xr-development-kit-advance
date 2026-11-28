@@ -38,6 +38,9 @@ para cabinas. Está **obsoleto** y tiene problemas de recentrado en room-scale.
   solo ajusta `velocity`.
 - `GXDKDirectMovement`: stick para avanzar y girar. Ojo: `movement_action` vale `"primary"` por
   defecto, `strafe_movement_speed` vale 0 y `rotation_step_angle = 0` significa giro suave.
+- `GXDKWalkMovement` (propio del fork, KIT-08): andar con el stick izquierdo y girar a pasos con el
+  derecho; salto y agache opcionales. Va como hijo del cuerpo, después de `GXDKRaycastBody`, y lee
+  los mandos de los trackers por mano ([locomoción](../caracteristicas/locomocion.md#gxdkwalkmovement-gxdkmovementprovider)).
 - `GXDKTeleport` (sobre `GXDKHandAttachment`): arco de teletransporte (`primary_click`, giro con `primary.x`).
 
 ## Cuerpo físico y altura

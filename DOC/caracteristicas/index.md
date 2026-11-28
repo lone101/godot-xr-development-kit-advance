@@ -4,7 +4,7 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 
 | Fichero | Capacidad |
 |---|---|
-| [locomocion.md](locomocion.md) | Movimiento con stick, giro, teletransporte y proveedores propios. |
+| [locomocion.md](locomocion.md) | Movimiento con stick, locomoción a pie con dos sticks (giro a pasos, salto, agache), teletransporte y proveedores propios; valores de confort. |
 | [agarre-y-snap.md](agarre-y-snap.md) | Coger objetos, puntos de agarre, poses de dedos, snap points y zonas. |
 | [ui-y-puntero.md](ui-y-puntero.md) | Puntero láser, UI 2D en 3D, botón de mantener. |
 | [staging-y-carga.md](staging-y-carga.md) | Arranque, cambio de escenas, pantalla de carga, fundido. |
@@ -18,7 +18,8 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 | Arrancar OpenXR y cambiar de escena | `GXDKStaging` (+ `GXDKStartXR`) |
 | Jugador room-scale con colisión | `gxdk_character_body_3d.tscn`, o `gxdk_avatar_character_body_3d.tscn` con avatar |
 | Ver brazos o cuerpo en lugar de manos | Extensión de cuerpo: `GXDKPlayerAvatar` ([extension-cuerpo](../extension-cuerpo/index.md)) |
-| Andar y girar con el stick | `GXDKDirectMovement` o un `GXDKMovementProvider` propio |
+| Andar con un stick y girar con el otro (a pasos, salto, agache) | `GXDKWalkMovement` |
+| Andar y girar con un solo stick | `GXDKDirectMovement` o un `GXDKMovementProvider` propio |
 | Teletransporte | `GXDKTeleport` |
 | Coger y lanzar | `GXDKPickup` en la mano (+ `GXDKGrabPoint` o `GXDKShapeGrabPoint`) |
 | Pomos, puertas o palancas | `_xr_custom_pickup_handler` en el cuerpo (+ `GXDKAvatarCollisionHand.attach_palm_to`) |
@@ -37,7 +38,7 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 `GXDKMovementProvider`, `GXDKPhysicalMovementHandler`, `GXDKPickup`, `GXDKPointer`,
 `GXDKRaycastBody`, `GXDKRigidBodyBehaviour`, `GXDKSnapPoint`, `GXDKSnapZone`, `GXDKStageBase`,
 `GXDKStaging`, `GXDKStartXR`, `GXDKStaticPlayerRig`, `GXDKStabilizedCamera`, `GXDKTeleport`,
-`GXDKUI2Din3D`.
+`GXDKUI2Din3D`, `GXDKWalkMovement`.
 
 De la extensión de cuerpo (`body/`, ver [extension-cuerpo](../extension-cuerpo/index.md)):
 `GXDKArmsModifier3D`, `GXDKAvatarCollisionHand`, `GXDKBoneProfile`,

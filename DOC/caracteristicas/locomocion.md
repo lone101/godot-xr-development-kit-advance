@@ -2,7 +2,9 @@
 
 > **Cuándo leer:** añades o ajustas movimiento del jugador.
 > **Fuentes:** `player/components/gxdk_locomotion_handler.gd`, `player/movement_providers/`,
-> `player/teleport_function/gxdk_teleport.gd`. Arquitectura: [rig-jugador.md](../arquitectura/rig-jugador.md).
+> `player/teleport_function/gxdk_teleport.gd`, `tests/test_walk_movement.gd`; decisión
+> [KIT-08](../modificaciones/decisiones.md#decisiones-propias-del-kit-kit-n). Arquitectura:
+> [rig-jugador.md](../arquitectura/rig-jugador.md).
 
 ## `GXDKDirectMovement` (`GXDKMovementProvider`)
 
@@ -31,9 +33,110 @@ func _process_locomotion(delta: float) -> void:   # sin super(); aún no es virt
 
 - Se activa y desactiva con `enabled`.
 - `_get_configuration_warnings()` avisa si falta el `CharacterBody3D` ancestro o el handler.
-- Ejemplo real: `LocomocionPie` del proyecto consumidor (avanzar y moverse en lateral, giro a
-  pasos de 30° o suave, saltar, agacharse, multiplicador de velocidad). Candidato a módulo del
-  kit ([backlog](../evolucion/backlog.md)).
+- Ejemplo completo: [`GXDKWalkMovement`](#gxdkwalkmovement-gxdkmovementprovider), abajo.
+
+## `GXDKWalkMovement` (`GXDKMovementProvider`)
+
+`player/movement_providers/gxdk_walk_movement.gd` ([KIT-08](../modificaciones/decisiones.md#decisiones-propias-del-kit-kit-n)).
+Locomoción a pie con dos sticks, para escenas en el suelo. Viene de `LocomocionPie` del juego
+(2026-11-28). Se pone **como hijo del `CharacterBody3D`** del jugador, junto al
+`GXDKLocomotionHandler`. No hace falta colgarlo de una mano: lee los mandos de los trackers del
+`XRServer` por mano (`left_hand`, `right_hand`), así que funciona sin nodos `XRController3D` y con el
+[simulador de escritorio](simulador-de-escritorio.md) (`W A S D` el stick izquierdo, flechas el
+derecho).
+
+| Stick | Qué hace |
+|---|---|
+| De andar (`move_hand`, izquierdo) | Adelante, atrás y de lado, solo con los pies en el suelo. Al soltarlo se para en seco; en el aire conserva la velocidad. |
+| De girar (`turn_hand`, derecho), eje X | Giro a pasos (un paso por empujón: hay que soltar por debajo de `release_threshold` para el siguiente) o suave, alrededor del eje del cuerpo, que en GXDK está bajo el cuello. |
+| De girar, eje Y | Arriba salta (`jump_enabled`), abajo alterna agachado (`crouch_enabled`). Cada uno una vez por empujón. Agachado solo baja la velocidad: la altura de la cámara la da el visor. |
+
+### Propiedades
+
+| Grupo | Propiedad | Por defecto | Nota |
+|---|---|---|---|
+| | `enabled` | true | De `GXDKMovementProvider`. |
+| Input | `move_action` / `turn_action` | `"primary"` | Acción `Vector2` del action map (en el juego, `"move"`). Pueden ser la misma porque son de manos distintas. |
+| | `move_hand` / `turn_hand` | `LEFT` / `RIGHT` | Enum `Hand`. Para zurdos, cámbialas. |
+| | `move_dead_zone` | 0,15 | Radial; por encima, la velocidad se reparte de 0 a 1. |
+| | `press_threshold` / `release_threshold` | 0,6 / 0,3 | Umbrales del stick de girar (los del juego). |
+| Movement | `forward_speed` | 2,5 m/s | |
+| | `backward_speed` | 2,0 m/s | |
+| | `strafe_speed` | 2,0 m/s | |
+| | `acceleration` | 0 | 0 = arranque y parada instantáneos. |
+| | `move_direction` | `BODY` | `BODY` (el cuerpo, que en GXDK gira con la cabeza: hacia donde se mira) o `CONTROLLER` (hacia donde apunta el mando de andar, pose `aim`, en horizontal). |
+| Turning | `turn_mode` | `SNAP` | `SNAP`, `SMOOTH` o `NONE`. |
+| | `snap_turn_angle` | 30° | Solo con `SNAP`. |
+| | `smooth_turn_speed` | 90°/s | Solo con `SMOOTH`, con el stick a fondo. |
+| Jump and crouch | `jump_enabled` | false | |
+| | `jump_velocity` | 4 m/s | Unos 0,8 m de salto con la gravedad de la Tierra (0,78 m medidos con el prefab). |
+| | `crouch_enabled` | false | Al apagarlo, se levanta. |
+| | `crouch_speed_factor` | 0,5 | |
+
+Variables públicas: `crouched` (se puede poner desde el juego; emite `crouch_changed`) y
+`speed_multiplier` (1 = normal; para frenar al jugador con un efecto, una zona o una cinemática,
+como el `freno` del juego). Señales: `snap_turned(angle)` (radianes, positivo a la izquierda),
+`jumped`, `crouch_changed(is_crouched)`. Método `get_desired_velocity()`: la velocidad horizontal
+que pide el stick, en el mundo, sin aplicarla. Avisos de configuración si los dos sticks son el
+mismo o si `release_threshold` no es menor que `press_threshold`.
+
+**El salto y `GXDKRaycastBody`.** El PID con el que `GXDKRaycastBody` sujeta el cuerpo al suelo lo
+deja en reposo unos centímetros por debajo y frena la subida mientras el cuerpo sigue en esa franja
+(el handler aún dice «en el suelo»): con el impulso solo, 4 m/s subían 0,27 m. `GXDKWalkMovement`
+mantiene la velocidad del salto sin freno (la balística, restando la gravedad) hasta que el handler
+deja de dar suelo o hay techo. Para eso tiene que ir **después** de `GXDKRaycastBody` entre los
+hijos del cuerpo; en el prefab, cualquier nodo añadido ya lo está.
+
+### Valores por defecto y confort
+
+- **Velocidad:** 2,5 m/s adelante y 2 hacia atrás y de lado, algo por encima de andar deprisa
+  (1,4 m/s) y por debajo de los 3 del juego. Hacia atrás y de lado marea más, por eso va más
+  despacio.
+- **Sin aceleración:** lo que marea en VR es acelerar (el oído interno no lo siente), así que se
+  arranca y se para en seco. Con `acceleration` > 0 se suaviza, a costa del confort.
+- **Giro a pasos de 30°,** como el juego: es lo más cómodo para la mayoría y por eso el juego lo
+  dejó por defecto y añadió el suave como opción del menú (DEC-03 del juego). Un paso por empujón,
+  como en el juego, para que mantener el stick no encadene giros.
+- **Salto y agache apagados:** saltar con el stick marea a mucha gente y el agache cambia el
+  significado del stick. Se encienden por juego, como en el de origen.
+- **Viñeta:** no la hay. `LocomocionPie` tampoco la tenía: la viñeta del juego va en el shader de su
+  visor (DEC-104 y DEC-116 del juego), que es del juego. Queda en el
+  [backlog](../evolucion/backlog.md) como componente aparte; las señales y
+  `get_desired_velocity()` sirven para conectarla.
+
+### Diferencias con `LocomocionPie` del juego
+
+| En el juego | En el kit |
+|---|---|
+| Acción `"move"` fija (`ACCION_MOVER`), izquierda anda y derecha gira. | `move_action`/`turn_action` y `move_hand`/`turn_hand`, por defecto `"primary"` (action map de upstream). |
+| `velocidad_avance` 3, `velocidad_lateral` 2,5; atrás como adelante. | `forward_speed` 2,5, `backward_speed` 2, `strafe_speed` 2. |
+| Sin zona muerta al andar. | `move_dead_zone` 0,15. |
+| `giro_suave` (bool) + `angulo_giro_grados` / `velocidad_giro_suave_grados` en grados. | `turn_mode` (`SNAP`/`SMOOTH`/`NONE`), `snap_turn_angle` y `smooth_turn_speed` en radianes. |
+| Salto y agache siempre encendidos. | `jump_enabled` y `crouch_enabled`, apagados. |
+| `freno` (lo baja `TrajeEspacial.inmovilizar()`, DEC-226). | `speed_multiplier`. |
+| Se para si `PausaCombate.menu_abierto()`; `ConfigManager.aplicar_locomocion()` pone `giro_suave`; `TrajeEspacial.set_modo()` pone `enabled`. | Nada del juego: el juego pone `enabled` y `turn_mode`. |
+| Adelante es siempre el del cuerpo. | `move_direction` permite el del mando. |
+| Sin señales. | `snap_turned`, `jumped`, `crouch_changed`. |
+
+**Para que el juego pase al del kit:** cambiar `LocomocionPie` por `GXDKWalkMovement` en las
+escenas a pie (hub, caps. 4, 5, 10 y 11), con `move_action = "move"`, `turn_action = "move"`,
+`forward_speed = 3`, `backward_speed = 3`, `strafe_speed = 2,5`, `move_dead_zone = 0`,
+`jump_enabled = true` y `crouch_enabled = true`; en `ConfigManager.aplicar_locomocion()` buscar
+`"GXDKWalkMovement"` y poner `turn_mode` en vez de `giro_suave`; en `TrajeEspacial`, `freno` pasa a
+`speed_multiplier` y `agachado` a `crouched`; y la comprobación de `PausaCombate` se hace poniendo
+`enabled = false` al abrir el menú.
+
+### Comprobado
+
+`tests/test_walk_movement.tscn` (2026-11-28, Godot 4.7.2, sin casco, con el simulador y el prefab
+`gxdk_character_body_3d.tscn`): con las teclas del simulador, en medio segundo anda 1,21 m
+adelante (esperado 1,25), 0,97 atrás y 0,97 de lado (esperado 1,0), sin deriva (2 mm) y para en un
+par de fotogramas al soltar; agachado, 0,60 m (0,625). La flecha derecha mantenida da un solo paso
+de −30° y la izquierda lo deshace; el giro suave gira 90,0° en un segundo. El salto sube 0,78 m una
+sola vez con la flecha mantenida y vuelve al suelo. Andando tres segundos contra una pared, el cuerpo
+se queda a 0,30 m de la cara y la cámara a 0,20 m: no la atraviesan. **Pendiente de validar en el casco:** la
+comodidad de las velocidades y del giro, el salto con el cuerpo de GXDK y cómo se nota parar en
+seco.
 
 ## `GXDKTeleport` (`GXDKHandAttachment`)
 

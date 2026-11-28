@@ -1,7 +1,7 @@
 # Banco de pruebas sin casco
 
-> **Cuándo leer:** vas a comprobar sin casco un cambio en `body/`, en las manos de GXDK o en la
-> pantalla de carga de `GXDKStaging`, o a añadir una prueba nueva.
+> **Cuándo leer:** vas a comprobar sin casco un cambio en `body/`, en las manos de GXDK, en la
+> pantalla de carga de `GXDKStaging` o en la locomoción, o a añadir una prueba nueva.
 > **Fuentes:** `tests/` (KIT-05), `.claude/skills/gxdk-comprobar/comprobar.py`, y en el juego
 > `poc/cuerpo_xr/` y `poc/colision_manos/` (a 2026-11-28).
 
@@ -47,6 +47,7 @@ Sin casco salen dos `ERROR: GXDK: Couldn't locate head tracker!` por jugador, de
 | `test_finger_grab` | `GXDKShapeGrabPoint` y contacto de dedos al coger cajas, cilindros y una esfera. |
 | `test_staging_loading_screen` | Opciones de pantalla de carga de `GXDKStaging` (parches P4 y P5), con la staging de GXDK. |
 | `test_desktop_simulator` | `GXDKDesktopSimulator` con el jugador de GXDK: ratón, gatillo, coger con `G`, andar con `S` y cámara libre. |
+| `test_walk_movement` | `GXDKWalkMovement` con el jugador de GXDK, movido con las teclas del simulador: velocidades, parada, agache, giros, salto y pared. |
 | `gxdk_test_stage.tscn` / `.gd` | Stage mínima (`GXDKStageBase` con `XROrigin3D` y `XRCamera3D`) que guarda cuándo se instanció. No empieza por `test_`, así que no se ejecuta sola. |
 | `measure_hand.gd` | Herramienta (`--script`): largo de brazo y mano de un modelo, por huesos y malla. |
 | `models/` | El maniquí de ejemplo y los scripts que lo generan ([modelos y licencias](modelos-y-licencias.md)). |
@@ -63,6 +64,7 @@ Sin casco salen dos `ERROR: GXDK: Couldn't locate head tracker!` por jugador, de
 | `test_finger_grab` | `[modo 1\|2] [con\|sin_contacto\|sin_gxdk] [carpeta]`; `MANO_DEL_MANDO=1` | No se coge el objeto, la palma entra más de 5 mm en él, o el objeto no sube al menos 15 cm cuando la mano sube 20. |
 | `test_staging_loading_screen` | ninguno | Por defecto el logo no es `icon.png` o el texto no es «Hold trigger to continue», o la recarga de una stage en caché enseña la pantalla; el logo y el texto puestos (en juego o antes de entrar en el árbol) no llegan a la pantalla ni a su `Label3D`; con `always_show_loading_screen` y 1,5 s de mínimo la recarga no la enseña, dura menos de 1,5 s más el fundido (1 s), o la stage no se instancia con ella a la vista. Pulsa «continuar» por su cuenta cuando la staging lo pide. |
 | `test_desktop_simulator` | `[carpeta]` | No se activa solo sin XR; la `XRCamera3D` no es la actual o no está a `head_height`; el cursor en el centro no lleva la mano derecha a (0, 0, −0,5); el clic izquierdo no da el gatillo o no lo suelta; la caja no se coge con `G`, no sube 15 cm cuando la mano sube 25 o no se suelta con `G`; `S` no hace retroceder 30 cm en un segundo; `F2` no va a la cámara libre o no vuelve. Teclas y ratón con `Input.parse_input_event()`. |
+| `test_walk_movement` | `[carpeta]` | Con `W`, `S`, `D` (y `W` agachado) en medio segundo la distancia se aparta más de un 15 % de la velocidad configurada, se desvía más de 5 cm o sigue más de 10 cm tras soltar; la flecha abajo no agacha o no levanta; la flecha derecha mantenida no da un solo paso de −30° o la izquierda no lo deshace; la flecha arriba mantenida salta más de una vez, sube fuera de 0,6–1,0 m o no vuelve al suelo; en tres segundos hacia la pared no llega a 0,6 m de ella, o el cuerpo o la cámara la pasan; el giro suave se aparta más de 10° de 90° en un segundo. |
 
 Por defecto (`comprobar.py --pruebas`) cada una corre sin argumentos: modos `-1` donde se admite,
 `IK_ARMS` en las de dedos.
@@ -111,6 +113,10 @@ Todas en `OK` (las 7 de nuevo tras P4 y P5, el mismo día). Medidas con el maniq
 - **Simulador de escritorio** (`test_desktop_simulator`, 2026-11-28): activo al entrar en el árbol,
   cámara a 1,70 m, mano a (0, 0, −0,5) con el cursor en el centro, caja cogida con `G` que sube
   0,247 m de 0,25, 2,45 m hacia atrás con `S` en un segundo. Sin el error del tracker de cabeza.
+- **Locomoción a pie** (`test_walk_movement`, 2026-11-28): 1,21 m adelante en medio segundo (de
+  1,25), 0,97 atrás y de lado (de 1,0), 0,60 agachado (de 0,625), deriva de 2 mm; un paso de −30°
+  con la flecha mantenida, 90,0° de giro suave en un segundo, salto de 0,78 m y, contra la pared,
+  el cuerpo a 0,30 m de la cara y la cámara a 0,20 m.
 
 ## Hallazgos
 
