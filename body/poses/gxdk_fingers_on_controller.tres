@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="GXDKFingerPoses" format=3 uid="uid://b4rb0q30pspbs"]
+
+[ext_resource type="Script" uid="uid://xrt22k41jo6" path="res://addons/godot-xr-development-kit/hands/poses/gxdk_finger_poses.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+thumb_enabled = true
+thumb_spread = -0.610865
+thumb_proximal_curl = 0.872665
+thumb_distal_curl = 0.872665
+index_enabled = true
+index_spread = 0.05236
+index_proximal_curl = 0.785398
+index_intermediate_curl = 1.047198
+index_distal_curl = 0.698132
+middle_enabled = true
+middle_proximal_curl = 0.872665
+middle_intermediate_curl = 1.134464
+middle_distal_curl = 0.785398
+ring_enabled = true
+ring_spread = -0.05236
+ring_proximal_curl = 0.959931
+ring_intermediate_curl = 1.134464
+ring_distal_curl = 0.785398
+little_enabled = true
+little_spread = -0.10472
+little_proximal_curl = 1.047198
+little_intermediate_curl = 1.134464
+little_distal_curl = 0.785398
