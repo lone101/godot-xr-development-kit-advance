@@ -20,6 +20,7 @@ python .claude/skills/gxdk-comprobar/comprobar.py --salida "<scratchpad>/comprob
 | `--salida DIR` | Carpeta de trabajo (se borra al empezar). Usa el scratchpad, nunca el repo. |
 | `--copiar-uid` | Copia al repo los `.uid` que Godot genere para scripts y recursos **nuevos**. |
 | `--sin-godot` | Solo cabeceras, LF y gdlint (segundos en vez de ~1 min). |
+| `--pruebas [PATRON]` | Además, ejecuta el [banco de pruebas](../../../DOC/pruebas/banco-de-pruebas.md) sin casco (`tests/test_*.tscn`, o las que contengan `PATRON`). Unos 10 min con todas. |
 | `--godot RUTA` | Ejecutable de consola de Godot. Por defecto busca `GODOT` y `C:/GODOT/Godot_v4*/*_console.exe` (hoy 4.7.2). |
 
 Qué hace, en orden:
@@ -32,7 +33,13 @@ Qué hace, en orden:
 4. **Godot:** copia el kit a `<salida>/anfitrion/addons/godot-xr-development-kit/` con el plugin
    activado y OpenXR apagado. Ejecuta `--import` **dos veces**, porque la primera da errores falsos
    de UID mientras se llena la caché. Después, `cargar_todo.gd` carga todos los `.gd`, `.tscn`,
-   `.tres`, `.material` y `.gdshader`. El log completo queda en `<salida>/godot_import.log`.
+   `.tres`, `.material` y `.gdshader` (salta las carpetas con `.gdignore`). El log completo queda
+   en `<salida>/godot_import.log`.
+5. **Pruebas** (con `--pruebas`): copia `tests/` a `res://tests/` del anfitrión (sin su
+   `.gdignore`, KIT-05) y ejecuta cada escena con `--headless --xr-mode off`. Una prueba falla si
+   no sale con 0, si no imprime `OK <nombre>` o si hay un `SCRIPT ERROR`; el log de cada una queda
+   en `<salida>/<escena>.tscn.log`. Los `ERROR: GXDK: Couldn't locate head tracker!` son normales
+   sin casco.
 
 Salida `== Resultado: todo OK` → código 0. Cualquier `FALLO` → código 1.
 
@@ -48,9 +55,9 @@ Salida `== Resultado: todo OK` → código 0. Cualquier `FALLO` → código 1.
 
 ## Lo que no cubre
 
-- **Comportamiento.** Que todo cargue no prueba que funcione. Para eso, una escena de prueba en un
-  proyecto anfitrión (ver [gxdk-nuevo-componente](../gxdk-nuevo-componente/SKILL.md#probarlo)) o el
-  juego.
+- **Comportamiento.** Que todo cargue no prueba que funcione. Para eso, `--pruebas` (lo que cubre
+  el banco de pruebas: hoy `body/` y las manos), una escena de prueba en el anfitrión (ver
+  [gxdk-nuevo-componente](../gxdk-nuevo-componente/SKILL.md#probarlo)) o el juego.
 - **El juego.** Probar el fork dentro de *the game* implica sustituir su
   `addons/godot-xr-development-kit/`, y el juego tiene la regla de no editarlo (DEC-02/203).
   Hazlo solo si el usuario lo pide, en una rama o worktree del juego, y nunca en su `main`.

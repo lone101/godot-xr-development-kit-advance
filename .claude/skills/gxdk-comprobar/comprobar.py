@@ -5,6 +5,7 @@
 Uso (desde la raíz del repo):
     python .claude/skills/gxdk-comprobar/comprobar.py [--godot RUTA] [--sin-godot]
                                                        [--copiar-uid] [--salida DIR]
+                                                       [--pruebas [PATRON]]
 
 Pasos:
   1. Cabeceras MIT de los .gd (misc/workflow_scripts/copyright_headers.py, sin tocar el repo).
@@ -12,6 +13,8 @@ Pasos:
   3. gdlint sobre los .gd cambiados respecto a origin/main (si gdtoolkit está instalado).
   4. Proyecto anfitrión temporal con el kit en addons/godot-xr-development-kit/ y
      `godot --headless --import`: errores de parseo, recursos rotos y UID que faltan.
+  5. Con --pruebas: copia tests/ a res://tests/ del anfitrión y ejecuta cada tests/test_*.tscn
+     (o las que casen con PATRON) sin casco; cada una imprime OK o FALLO y sale con 0 o 1 (KIT-05).
 
 No modifica el repositorio, salvo con --copiar-uid (copia al repo los .uid que Godot genere para
 scripts o recursos nuevos). Código de salida 0 = todo bien, 1 = hay fallos.
@@ -40,11 +43,12 @@ CARGAR_TODO = """extends SceneTree
 
 func _init() -> void:
 	var cuenta := 0
-	var pendientes : Array[String] = ["res://$ADDON"]
+	var pendientes : Array[String] = [$RAICES]
 	while not pendientes.is_empty():
 		var dir := pendientes.pop_back() as String
 		for sub in DirAccess.get_directories_at(dir):
-			pendientes.append(dir.path_join(sub))
+			if not FileAccess.file_exists(dir.path_join(sub).path_join(".gdignore")):
+				pendientes.append(dir.path_join(sub))
 		for f in DirAccess.get_files_at(dir):
 			if f.get_extension() in ["gd", "tscn", "tres", "material", "gdshader"]:
 				var ruta := dir.path_join(f)
@@ -148,7 +152,7 @@ def buscar_godot(ruta):
     return None
 
 
-def comprobar_godot(ficheros, temporal, godot, copiar_uid):
+def comprobar_godot(ficheros, temporal, godot, copiar_uid, pruebas=None):
     paso(f"Importación en proyecto anfitrión ({os.path.basename(godot)})")
     anfitrion = os.path.join(temporal, "anfitrion")
     addon = os.path.join(anfitrion, *RUTA_ADDON.split("/"))
@@ -157,6 +161,15 @@ def comprobar_godot(ficheros, temporal, godot, copiar_uid):
         destino = os.path.join(addon, f)
         os.makedirs(os.path.dirname(destino), exist_ok=True)
         shutil.copyfile(os.path.join(RAIZ, f), destino)
+    raices = [f"res://{RUTA_ADDON}"]
+    if pruebas is not None:
+        # tests/ lleva .gdignore dentro del addon; en el anfitrión va a res://tests/ sin él.
+        for f in propios:
+            if f.startswith("tests/") and not f.endswith(".gdignore"):
+                destino = os.path.join(anfitrion, f)
+                os.makedirs(os.path.dirname(destino), exist_ok=True)
+                shutil.copyfile(os.path.join(RAIZ, f), destino)
+        raices.append("res://tests")
     with open(os.path.join(anfitrion, "project.godot"), "w", encoding="utf-8", newline="\n") as p:
         p.write('config_version=5\n\n[application]\n\nconfig/name="GXDK anfitrion"\n\n'
                 '[editor_plugins]\n\n'
@@ -172,7 +185,7 @@ def comprobar_godot(ficheros, temporal, godot, copiar_uid):
 
     # --import no compila los scripts que nadie usa: se cargan todos, con escenas y recursos.
     with open(os.path.join(anfitrion, "cargar_todo.gd"), "w", encoding="utf-8", newline="\n") as c:
-        c.write(CARGAR_TODO.replace("$ADDON", RUTA_ADDON))
+        c.write(CARGAR_TODO.replace("$RAICES", ", ".join(f'"{r}"' for r in raices)))
     r = subprocess.run([godot, "--headless", "--path", anfitrion, "--script", "res://cargar_todo.gd"],
                        capture_output=True, text=True, encoding="utf-8", errors="replace",
                        timeout=600)
@@ -210,6 +223,39 @@ def comprobar_godot(ficheros, temporal, godot, copiar_uid):
             print(f"  FALTA UID: {rel}  (vuelve a lanzar con --copiar-uid)")
     if nuevos and not copiar_uid:
         fallos.append(f"{len(nuevos)} .uid sin versionar")
+    if pruebas is not None:
+        ejecutar_pruebas(anfitrion, temporal, godot, pruebas)
+
+
+def ejecutar_pruebas(anfitrion, temporal, godot, patron):
+    paso("Pruebas sin casco (tests/)")
+    escenas = sorted(glob.glob(os.path.join(anfitrion, "tests", "test_*.tscn")))
+    if patron:
+        escenas = [e for e in escenas if patron in os.path.basename(e)]
+    if not escenas:
+        print("  No hay pruebas que ejecutar")
+        return
+    for e in escenas:
+        nombre = os.path.basename(e)
+        try:
+            r = subprocess.run([godot, "--headless", "--xr-mode", "off", "--path", anfitrion,
+                                f"res://tests/{nombre}"], capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", timeout=600)
+            salida, codigo = r.stdout + r.stderr, r.returncode
+        except subprocess.TimeoutExpired as t:
+            salida, codigo = str(t.stdout or "") + " TIMEOUT", -1
+        with open(os.path.join(temporal, nombre + ".log"), "w", encoding="utf-8") as g:
+            g.write(salida)
+        errores = [l.strip() for l in salida.splitlines() if "SCRIPT ERROR" in l]
+        final = [l.strip() for l in salida.splitlines() if l.startswith(("OK ", "FALLO "))]
+        resultado = final[-1] if final else "sin resultado"
+        bien = codigo == 0 and not errores and resultado.startswith("OK ")
+        print(f"  {'OK   ' if bien else 'FALLO'} {nombre}: {resultado}")
+        for l in errores[:5]:
+            print(f"    {l}")
+        if not bien:
+            fallos.append(f"prueba {nombre}")
+    print(f"  Logs: {os.path.join(temporal, '<escena>.tscn.log')}")
 
 
 def main():
@@ -222,6 +268,8 @@ def main():
     parser.add_argument("--copiar-uid", action="store_true",
                         help="copia al repo los .uid nuevos que genere Godot")
     parser.add_argument("--salida", help="carpeta de trabajo (por defecto, una temporal)")
+    parser.add_argument("--pruebas", nargs="?", const="", metavar="PATRON",
+                        help="ejecuta las pruebas sin casco de tests/ (las que contengan PATRON)")
     args = parser.parse_args()
 
     temporal = args.salida or tempfile.mkdtemp(prefix="gxdk_comprobar_")
@@ -236,7 +284,7 @@ def main():
     if not args.sin_godot:
         godot = buscar_godot(args.godot)
         if godot:
-            comprobar_godot(ficheros, temporal, godot, args.copiar_uid)
+            comprobar_godot(ficheros, temporal, godot, args.copiar_uid, args.pruebas)
         else:
             print("\nAVISO: no encuentro Godot; pásalo con --godot o la variable GODOT.")
 
