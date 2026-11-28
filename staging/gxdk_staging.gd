@@ -42,6 +42,40 @@ signal showing_loaded_scene
 ## If true, the player is prompted to continue
 @export var prompt_for_continue : bool = false
 
+@export_group("Loading Screen")
+
+## Logo spinning on the loading screen. If empty, the one set in the loading
+## screen scene is kept (the kit icon).
+@export var loading_screen_logo : Texture2D:
+	set(value):
+		loading_screen_logo = value
+		if is_inside_tree():
+			_update_loading_screen()
+
+## Splash screen texture behind the loading screen. If empty, the one set in
+## the loading screen scene is kept (none).
+@export var loading_screen_splash : Texture2D:
+	set(value):
+		loading_screen_splash = value
+		if is_inside_tree():
+			_update_loading_screen()
+
+## Text shown when prompting the player to continue (it is translated if it
+## is a translation key). If empty, the loading screen's text is kept.
+@export var loading_screen_continue_text : String = "":
+	set(value):
+		loading_screen_continue_text = value
+		if is_inside_tree():
+			_update_loading_screen()
+
+## Icon shown before the continue text. If empty, the loading screen's icon
+## is kept (none).
+@export var loading_screen_button_icon : Texture2D:
+	set(value):
+		loading_screen_button_icon = value
+		if is_inside_tree():
+			_update_loading_screen()
+
 ## The current scene
 var _current_scene : GXDKStageBase
 
@@ -65,6 +99,9 @@ var _must_prompt_for_continue = true
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
+	# Apply the loading screen settings (also in the editor, as a preview)
+	_update_loading_screen()
+
 	# Do not initialise if in the editor
 	if Engine.is_editor_hint():
 		return
@@ -239,6 +276,21 @@ func load_scene(p_scene_path : String, user_data = null) -> void:
 # Updates fade setting, callback for tweening
 func _set_fade(p_value : float) -> void:
 	_fade.fade = p_value
+
+
+# Passes the loading screen settings that are set on to the loading screen
+func _update_loading_screen() -> void:
+	if not _loading_screen:
+		return
+
+	if loading_screen_logo:
+		_loading_screen.spinning_logo = loading_screen_logo
+	if loading_screen_splash:
+		_loading_screen.splash_screen = loading_screen_splash
+	if not loading_screen_continue_text.is_empty():
+		_loading_screen.press_to_continue_text = loading_screen_continue_text
+	if loading_screen_button_icon:
+		_loading_screen.button_icon = loading_screen_button_icon
 
 
 # Add signals to our scene
