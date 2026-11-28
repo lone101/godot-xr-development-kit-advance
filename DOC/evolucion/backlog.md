@@ -49,8 +49,12 @@
 - [ ] **Enviar los PR de P4 y P5 a GodotVR** (P5 después de P4): preparados en
   [borradores-pr-upstream.md](../modificaciones/borradores-pr-upstream.md), sin abrir. Lo decide el
   usuario.
-- [ ] **Simulador de escritorio** a partir de `ModoSinCasco`: cámara libre, mandos simulados y
-  capturas.
+- [x] 2026-11-28 · **Simulador de escritorio** a partir de `ModoSinCasco`: `GXDKDesktopSimulator` y
+  `GXDKFreeCamera` en `debug/` ([KIT-07](../modificaciones/decisiones.md#decisiones-propias-del-kit-kit-n)),
+  con cabeza y mandos simulados como trackers, cámara libre y capturas
+  ([controles](../caracteristicas/simulador-de-escritorio.md)). Probado con `test_desktop_simulator`
+  y con la staging; falta usarlo a mano un rato para ajustar controles y sensibilidad, y que el
+  juego cambie `ModoSinCasco` por él.
 - [ ] **Locomoción a pie** genérica a partir de `LocomocionPie`.
 - [ ] **Componente de asa, pomo o tirador** a partir de `TiradorAgarrable` + `encajar_en`.
 - [ ] **Calibración de brazo y altura** reutilizable (medición; la UI la pone cada juego).

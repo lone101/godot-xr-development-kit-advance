@@ -32,4 +32,6 @@ original y se mantiene casi intacto para facilitar las fusiones con upstream.
   casco con un maniquí de ejemplo en el banco de pruebas `tests/` (KIT-05); falta el casco.
 - Pantalla de carga configurable desde `GXDKStaging` (logo, textos, carga siempre visible):
   parches P4 y P5 del 2026-11-28, probados sin casco; PR a GodotVR en borrador.
+- Simulador de escritorio para jugar sin casco (`debug/gxdk_desktop_simulator.gd`, KIT-07): cabeza
+  y mandos simulados con teclado y ratón, cámara libre y capturas.
 - Última revisión de esta documentación: 2026-11-28.

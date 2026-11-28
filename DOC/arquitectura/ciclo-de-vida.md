@@ -72,5 +72,6 @@ el contenedor `$Scene` directamente. `user_data` pasa datos entre stages sin est
 ## Sin casco (escritorio)
 
 Sin visor, OpenXR no arranca y la única cámara (`XRCamera3D`) no pasa a ser `current`: la
-ventana queda en negro. El núcleo no lo resuelve. El juego usa un autoload propio, `ModoSinCasco`,
-que pone una cámara libre. Es candidato a módulo del kit ([backlog](../evolucion/backlog.md)).
+ventana queda en negro. Lo resuelve `GXDKDesktopSimulator` (`debug/`, KIT-07), como autoload:
+simula la cabeza y los mandos y hace actual la cámara del origen actual, también al cambiar de
+stage ([simulador de escritorio](../caracteristicas/simulador-de-escritorio.md)).

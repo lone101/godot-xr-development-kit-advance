@@ -8,7 +8,7 @@ hacia dónde lo llevamos. Está organizada para que una IA cargue solo el contex
 | Carpeta | Qué contiene | Cuándo cargarla |
 |---|---|---|
 | [arquitectura/](arquitectura/index.md) | Capas del sistema, ciclo de vida (staging → stage), rig del jugador, manos e interacción, física y utilidades `GXDK`. | Para entender o tocar el núcleo de GXDK. |
-| [caracteristicas/](caracteristicas/index.md) | Catálogo por capacidad: locomoción, agarre y snap, UI y puntero, staging y carga, depuración. | Para elegir el nodo adecuado y conocer su API. |
+| [caracteristicas/](caracteristicas/index.md) | Catálogo por capacidad: locomoción, agarre y snap, UI y puntero, staging y carga, depuración, simulador de escritorio. | Para elegir el nodo adecuado y conocer su API. |
 | [extension-cuerpo/](extension-cuerpo/index.md) | El módulo de cuerpo del jugador (`body/`): brazos con IK, cuerpo completo, dedos, agarre por forma y colisión del antebrazo. | Para todo lo que sea «brazos completos en lugar de manos». |
 | [pruebas/](pruebas/index.md) | Banco de pruebas sin casco (`tests/`), el maniquí de ejemplo y las licencias de los assets. | Para comprobar un cambio sin casco o añadir una prueba o un modelo de ejemplo. |
 | [modificaciones/](modificaciones/index.md) | De dónde viene el código, parches hechos al núcleo, extensiones del proyecto consumidor y decisiones tomadas. | Antes de actualizar desde upstream o de parchear el núcleo. |
@@ -39,3 +39,5 @@ hacia dónde lo llevamos. Está organizada para que una IA cargue solo el contex
   [migración del juego](extension-cuerpo/migracion-del-juego.md).
 - 2026-11-28: banco de pruebas sin casco en `tests/` (KIT-05), con un maniquí generado con Meshy;
   todo en `OK` sin casco ([pruebas](pruebas/index.md)).
+- 2026-11-28: simulador de escritorio `GXDKDesktopSimulator` en `debug/` (KIT-07), a partir de
+  `ModoSinCasco` del juego ([controles](caracteristicas/simulador-de-escritorio.md)).

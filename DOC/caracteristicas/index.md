@@ -9,6 +9,7 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 | [ui-y-puntero.md](ui-y-puntero.md) | Puntero láser, UI 2D en 3D, botón de mantener. |
 | [staging-y-carga.md](staging-y-carga.md) | Arranque, cambio de escenas, pantalla de carga, fundido. |
 | [depuracion-y-espectador.md](depuracion-y-espectador.md) | Log en el visor, ejes, vectores, huesos, cámaras de espectador. |
+| [simulador-de-escritorio.md](simulador-de-escritorio.md) | Jugar sin casco: cabeza y mandos simulados con teclado y ratón, cámara libre y capturas; controles y API. |
 
 ## Mapa rápido de decisión
 
@@ -24,11 +25,13 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 | Encajar objetos en un receptor | `GXDKSnapPoint` + `GXDKSnapZone` |
 | Pulsar UI en el mundo | `GXDKPointer` + `GXDKUI2Din3D` |
 | Ver la partida en el PC | `GXDKStabilizedCamera` o la escena del espectador |
+| Jugar o probar sin casco | `GXDKDesktopSimulator` (autoload); cámara libre `GXDKFreeCamera` |
 
 ## Clases públicas (`class_name`)
 
-`GXDK`, `GXDKBoneVisualiser`, `GXDKCollisionHand`, `GXDKDirectMovement`, `GXDKEffectFade`,
-`GXDKFingerPoses`, `GXDKFingerPosesModifier3D`, `GXDKFrameLimitedSubViewport`, `GXDKGrabPoint`,
+`GXDK`, `GXDKBoneVisualiser`, `GXDKCollisionHand`, `GXDKDesktopSimulator`, `GXDKDirectMovement`,
+`GXDKEffectFade`, `GXDKFingerPoses`, `GXDKFingerPosesModifier3D`, `GXDKFrameLimitedSubViewport`,
+`GXDKFreeCamera`, `GXDKGrabPoint`,
 `GXDKHandAttachment`, `GXDKHandModifier3D`, `GXDKHandPose`, `GXDKHoldButton`,
 `GXDKLinearPIDController`, `GXDKLoadingScreen`, `GXDKLocomotionHandler`, `GXDKLogger`,
 `GXDKMovementProvider`, `GXDKPhysicalMovementHandler`, `GXDKPickup`, `GXDKPointer`,

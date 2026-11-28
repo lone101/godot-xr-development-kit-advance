@@ -25,10 +25,10 @@
 
 ## Pruebas sin casco
 
-El núcleo no trae simulador de escritorio. El proyecto consumidor tiene `ModoSinCasco` (cámara
-libre cuando OpenXR no arranca) y escenas de prueba con mandos simulados
-(`poc/cuerpo_xr/`, `poc/colision_manos/`), que hacen capturas en varias poses. Son la base
-propuesta para un simulador y un banco de pruebas del kit ([backlog](../evolucion/backlog.md)).
+- `GXDKDesktopSimulator` (`debug/`, KIT-07): cabeza y mandos simulados con teclado y ratón,
+  cámara libre (`GXDKFreeCamera`) y capturas. Controles y API en
+  [simulador de escritorio](simulador-de-escritorio.md).
+- Banco de pruebas automático sin casco en `tests/` ([pruebas](../pruebas/index.md)).
 
 Regla del juego: lanzar Godot desde la terminal siempre con `--xr-mode off` y sin `--headless`
 para las pruebas visuales.

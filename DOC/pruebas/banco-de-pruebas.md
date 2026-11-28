@@ -38,7 +38,7 @@ Sin casco salen dos `ERROR: GXDK: Couldn't locate head tracker!` por jugador, de
 
 | Fichero | Qué es |
 |---|---|
-| `gxdk_test_bench.gd` | Utilidades (`preload`, sin `class_name`): jugador con el maniquí (`make_player(mode)`), trackers falsos de mando, cajas, luz, cámara de escritorio, capturas, lectura de huesos tras los modificadores (`read_bones`) y `finish()`. |
+| `gxdk_test_bench.gd` | Utilidades (`preload`, sin `class_name`): jugador con el maniquí (`make_player(mode)`), trackers falsos de mando, cajas, luz, cámara de escritorio (`GXDKFreeCamera` sin teclado), capturas (`GXDKDesktopSimulator.capture_viewport()`), lectura de huesos tras los modificadores (`read_bones`) y `finish()`. |
 | `test_avatar_modes` | Los tres modos de `GXDKPlayerAvatar` en cuatro poses de cabeza. |
 | `test_hand_wall` | Mano física contra un muro, en los tres modos. |
 | `test_forearm_wall` | `GXDKForearmCollision`: el antebrazo frena la mano sobre un murete. |
@@ -46,6 +46,7 @@ Sin casco salen dos `ERROR: GXDK: Couldn't locate head tracker!` por jugador, de
 | `test_controller_fingers` | `GXDKControllerFingersModifier3D`: dedos en cada estado del mando. |
 | `test_finger_grab` | `GXDKShapeGrabPoint` y contacto de dedos al coger cajas, cilindros y una esfera. |
 | `test_staging_loading_screen` | Opciones de pantalla de carga de `GXDKStaging` (parches P4 y P5), con la staging de GXDK. |
+| `test_desktop_simulator` | `GXDKDesktopSimulator` con el jugador de GXDK: ratón, gatillo, coger con `G`, andar con `S` y cámara libre. |
 | `gxdk_test_stage.tscn` / `.gd` | Stage mínima (`GXDKStageBase` con `XROrigin3D` y `XRCamera3D`) que guarda cuándo se instanció. No empieza por `test_`, así que no se ejecuta sola. |
 | `measure_hand.gd` | Herramienta (`--script`): largo de brazo y mano de un modelo, por huesos y malla. |
 | `models/` | El maniquí de ejemplo y los scripts que lo generan ([modelos y licencias](modelos-y-licencias.md)). |
@@ -61,6 +62,7 @@ Sin casco salen dos `ERROR: GXDK: Couldn't locate head tracker!` por jugador, de
 | `test_controller_fingers` | `[modo 0\|1\|2] [carpeta]`; `DOS_MANOS=1`, `MANO_DEL_MANDO=1` | Con gatillo, el índice no se acerca 1 cm a la palma; con agarre, el corazón tampoco. |
 | `test_finger_grab` | `[modo 1\|2] [con\|sin_contacto\|sin_gxdk] [carpeta]`; `MANO_DEL_MANDO=1` | No se coge el objeto, la palma entra más de 5 mm en él, o el objeto no sube al menos 15 cm cuando la mano sube 20. |
 | `test_staging_loading_screen` | ninguno | Por defecto el logo no es `icon.png` o el texto no es «Hold trigger to continue», o la recarga de una stage en caché enseña la pantalla; el logo y el texto puestos (en juego o antes de entrar en el árbol) no llegan a la pantalla ni a su `Label3D`; con `always_show_loading_screen` y 1,5 s de mínimo la recarga no la enseña, dura menos de 1,5 s más el fundido (1 s), o la stage no se instancia con ella a la vista. Pulsa «continuar» por su cuenta cuando la staging lo pide. |
+| `test_desktop_simulator` | `[carpeta]` | No se activa solo sin XR; la `XRCamera3D` no es la actual o no está a `head_height`; el cursor en el centro no lleva la mano derecha a (0, 0, −0,5); el clic izquierdo no da el gatillo o no lo suelta; la caja no se coge con `G`, no sube 15 cm cuando la mano sube 25 o no se suelta con `G`; `S` no hace retroceder 30 cm en un segundo; `F2` no va a la cámara libre o no vuelve. Teclas y ratón con `Input.parse_input_event()`. |
 
 Por defecto (`comprobar.py --pruebas`) cada una corre sin argumentos: modos `-1` donde se admite,
 `IK_ARMS` en las de dedos.
@@ -74,8 +76,11 @@ Por defecto (`comprobar.py --pruebas`) cada una corre sin argumentos: modos `-1`
 - **Criterios de `OK`/`FALLO`:** las del juego solo imprimían medidas. Los umbrales salen de las
   medidas con el maniquí del 2026-11-28.
 - **Cámara:** las del juego usaban el autoload `ModoSinCasco` si estaba. Aquí `desktop_camera()` es
-  lo mínimo equivalente: una `Camera3D` actual colocada con `look_from()`, porque sin sesión XR la
-  `XRCamera3D` no llega a ser la actual. El simulador de escritorio completo sigue en el backlog (P2).
+  una `GXDKFreeCamera` del [simulador de escritorio](../caracteristicas/simulador-de-escritorio.md)
+  sin teclado, actual y colocada con `look_from()`, porque sin sesión XR nadie hace actual la
+  `XRCamera3D`. Las pruebas que mueven mandos siguen con sus trackers falsos
+  (`add_controller_tracker`) para fijar cada pose a mano; el simulador entero se prueba en
+  `test_desktop_simulator`.
 - **Lectura de huesos:** fuera del paso de los modificadores el esqueleto da la pose sin IK; las
   pruebas leen los huesos en `skeleton_updated` (`read_bones()`).
 - **No se traen:** `prueba_agarre_hub` (usa el hub y sus objetos), `prueba_manos_stage` (una stage
@@ -103,6 +108,9 @@ Todas en `OK` (las 7 de nuevo tras P4 y P5, el mismo día). Medidas con el maniq
   no enseña la pantalla; con `always_show_loading_screen` y 1,5 s sale una vez, está 2,49 s a la
   vista (1,5 + 1 s de fundido de salida) y la stage se instancia a 1,01 s, al acabar el fundido de
   entrada. Logo y texto llegan a la pantalla en los dos casos. Unos 12 s.
+- **Simulador de escritorio** (`test_desktop_simulator`, 2026-11-28): activo al entrar en el árbol,
+  cámara a 1,70 m, mano a (0, 0, −0,5) con el cursor en el centro, caja cogida con `G` que sube
+  0,247 m de 0,25, 2,45 m hacia atrás con `S` en un segundo. Sin el error del tracker de cabeza.
 
 ## Hallazgos
 
