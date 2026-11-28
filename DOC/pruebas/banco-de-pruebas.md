@@ -1,0 +1,123 @@
+# Banco de pruebas sin casco
+
+> **Cuándo leer:** vas a comprobar sin casco un cambio en `body/` o en las manos de GXDK, o a
+> añadir una prueba nueva.
+> **Fuentes:** `tests/` (KIT-05), `.claude/skills/gxdk-comprobar/comprobar.py`, y en el juego
+> `poc/cuerpo_xr/` y `poc/colision_manos/` (a 2026-11-28).
+
+## Dónde está y cómo se ejecuta
+
+- **`tests/`** en la raíz del repo, con `.gdignore`: dentro de
+  `addons/godot-xr-development-kit/` Godot no lo importa, así que un juego que use el kit no carga
+  ni las pruebas ni sus modelos.
+- Se ejecutan en el **proyecto anfitrión** que monta `comprobar.py`: el kit en
+  `res://addons/godot-xr-development-kit/` y `tests/` copiado a `res://tests/` (sin `.gdignore`).
+  Por eso las pruebas usan rutas `res://tests/...` y no versionan `.uid` (el anfitrión es
+  desechable y las escenas apuntan a los scripts por ruta).
+- Cada `tests/test_*.tscn` es un nodo con su script: monta lo que necesita, imprime medidas,
+  termina con `OK <nombre>` o `FALLO <nombre>: <motivos>` y sale con código 0 o 1.
+
+```powershell
+python .claude/skills/gxdk-comprobar/comprobar.py --salida "<scratchpad>/comprobar" --pruebas
+python .claude/skills/gxdk-comprobar/comprobar.py --salida "<scratchpad>/comprobar" --pruebas finger
+```
+
+El primero pasa todas (unos 10 min en total con la importación); el segundo, solo las que
+contienen `finger`. El log de cada prueba queda en `<salida>/<escena>.tscn.log`. Para lanzar una a
+mano, con argumentos o con capturas (sin `--headless`), sobre el anfitrión que deja `comprobar.py`:
+
+```powershell
+& "C:/GODOT/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe" --xr-mode off --resolution 960x720 --path "<salida>/anfitrion" res://tests/test_avatar_modes.tscn -- -1 "<carpeta de capturas>"
+```
+
+Sin casco salen dos `ERROR: GXDK: Couldn't locate head tracker!` por jugador, de
+`GXDKPhysicalMovementHandler`: son del núcleo y no cuentan como fallo. Cuenta un `SCRIPT ERROR`.
+
+## Ficheros
+
+| Fichero | Qué es |
+|---|---|
+| `gxdk_test_bench.gd` | Utilidades (`preload`, sin `class_name`): jugador con el maniquí (`make_player(mode)`), trackers falsos de mando, cajas, luz, cámara de escritorio, capturas, lectura de huesos tras los modificadores (`read_bones`) y `finish()`. |
+| `test_avatar_modes` | Los tres modos de `GXDKPlayerAvatar` en cuatro poses de cabeza. |
+| `test_hand_wall` | Mano física contra un muro, en los tres modos. |
+| `test_forearm_wall` | `GXDKForearmCollision`: el antebrazo frena la mano sobre un murete. |
+| `test_finger_wall` | Dedos del avatar contra un muro, con y sin `avatar_shapes`. |
+| `test_controller_fingers` | `GXDKControllerFingersModifier3D`: dedos en cada estado del mando. |
+| `test_finger_grab` | `GXDKShapeGrabPoint` y contacto de dedos al coger cajas, cilindros y una esfera. |
+| `measure_hand.gd` | Herramienta (`--script`): largo de brazo y mano de un modelo, por huesos y malla. |
+| `models/` | El maniquí de ejemplo y los scripts que lo generan ([modelos y licencias](modelos-y-licencias.md)). |
+
+### Qué comprueba cada prueba
+
+| Prueba | Argumentos (tras `--`) | Falla si… |
+|---|---|---|
+| `test_avatar_modes` | `[modo 0\|1\|2\|-1] [carpeta]` | Hay modelo en `GXDK_HANDS` o falta en los otros; la palma del avatar (`get_hand_frame`) queda a más de 5 cm de la de la mano física; en `FULL_BODY`, la cabeza del modelo queda a más de 25 cm de la cámara. |
+| `test_hand_wall` | `[modo 0\|1\|2\|-1] [capa_muro]` | El origen de una mano física pasa más de 2 cm de la cara del muro. |
+| `test_forearm_wall` | `[modo 1\|2\|-1]` | Con antebrazos, la mano derecha no queda al menos 10 cm más arriba que sin ellos. |
+| `test_finger_wall` | `[modo 1\|2] [caja\|malla\|malla2]` | Con `avatar_shapes`, algún dedo (punta incluida) entra más de 2 cm en el muro. |
+| `test_controller_fingers` | `[modo 0\|1\|2] [carpeta]`; `DOS_MANOS=1`, `MANO_DEL_MANDO=1` | Con gatillo, el índice no se acerca 1 cm a la palma; con agarre, el corazón tampoco. |
+| `test_finger_grab` | `[modo 1\|2] [con\|sin_contacto\|sin_gxdk] [carpeta]`; `MANO_DEL_MANDO=1` | No se coge el objeto, la palma entra más de 5 mm en él, o el objeto no sube al menos 15 cm cuando la mano sube 20. |
+
+Por defecto (`comprobar.py --pruebas`) cada una corre sin argumentos: modos `-1` donde se admite,
+`IK_ARMS` en las de dedos.
+
+## Diferencias con las pruebas del juego
+
+- **Modelos:** el maniquí de Meshy en lugar de los modelos de los personajes del juego.
+- **`test_finger_grab`:** seis objetos genéricos con las medidas y formas de agarre de los del juego
+  (bote, limón, botella, taza, cuaderno, peluche), sin sus modelos. No trae la cápsula de muestras
+  (`CapsulaMuestras` es del juego; el componente genérico de asas está en el backlog, P2).
+- **Criterios de `OK`/`FALLO`:** las del juego solo imprimían medidas. Los umbrales salen de las
+  medidas con el maniquí del 2026-11-28.
+- **Cámara:** las del juego usaban el autoload `ModoSinCasco` si estaba. Aquí `desktop_camera()` es
+  lo mínimo equivalente: una `Camera3D` actual colocada con `look_from()`, porque sin sesión XR la
+  `XRCamera3D` no llega a ser la actual. El simulador de escritorio completo sigue en el backlog (P2).
+- **Lectura de huesos:** fuera del paso de los modificadores el esqueleto da la pose sin IK; las
+  pruebas leen los huesos en `skeleton_updated` (`read_bones()`).
+- **No se traen:** `prueba_agarre_hub` (usa el hub y sus objetos), `prueba_manos_stage` (una stage
+  del juego), `auditar_agarres`, `inventario_capas` y `comprobar_exportado` (recorren escenas y
+  stages del juego). Se pueden rehacer cuando el kit tenga una stage de demo.
+
+## Resultados (2026-11-28, Godot 4.7.2, sin casco)
+
+Todas en `OK`. Medidas con el maniquí:
+
+- **Modos:** palma del avatar a 1–1,3 cm de la física en `IK_ARMS` y a 1–2 mm en `FULL_BODY`;
+  cabeza a 12,5 cm de la cámara en las cuatro poses (agachado incluido).
+- **Muro:** la mano física se queda a 5–12 cm de la cara en los tres modos.
+- **Antebrazo:** con antebrazos la mano derecha se queda en y = 1,03 (`IK_ARMS`) y 0,99
+  (`FULL_BODY`), sobre el murete; sin ellos baja a 0,75.
+- **Dedos contra el muro:** sin `avatar_shapes` los dedos se quedan 1–7 cm delante del muro (la mano
+  física ya los frena); con ellas, entre 6 mm delante y 1 mm dentro.
+- **Dedos con mandos:** índice de 7,3 a 4,5 cm de la palma con el gatillo; corazón de 6,9 a 2,9 cm
+  con el agarre (`IK_ARMS`). Igual con `MANO_DEL_MANDO=1` en `FULL_BODY`.
+- **Agarre:** los 12 agarres (6 objetos, por delante y por arriba) se cogen y siguen a la mano en
+  los dos modos. La palma queda a 1–1,5 cm de la cara, salvo el libro por arriba (4 mm dentro,
+  dentro del umbral) y por delante (en la cara). Tocan 15 de 15 falanges, salvo con el libro.
+
+## Hallazgos
+
+- **Fallo del núcleo (backlog P2):** si se libera un objeto que aún es excepción de colisión del
+  jugador (GXDK la quita del objeto soltado cuando deja de tocar la mano, tras un retardo),
+  `get_collision_exceptions()` devuelve un nulo y `GXDKPhysicalMovementHandler` (línea 316) y
+  `GXDKRaycastBody` (línea 239) fallan con `get_rid` en cada frame. La prueba de agarre espera a que
+  GXDK quite la excepción antes de liberar cada objeto (`_free_object()`).
+- **Brazo aplastado junto al hombro** en `IK_ARMS` con el maniquí, visto desde fuera (el derecho):
+  el modelo está en T y el giro del brazo se concentra cerca del hombro. Desde los ojos no se ve;
+  pendiente de mirar en el casco y de ajustar `twist_share` si molesta.
+- **Manos grandes:** el maniquí tiene una mano de 0,416 veces el brazo (`measure_hand.gd`), frente a
+  `hand_ratio = 0.30`; en `IK_ARMS` las manos salen a escala 0,79.
+
+## Pendiente de validar en el casco
+
+Lo mismo que en el juego: alineación de la palma con el mando, sensación del hombro y del codo,
+pasos del cuerpo completo, cómo se ven los agarres y los dedos con mandos reales, y el brazo
+aplastado de arriba. Ver [decisiones](../modificaciones/decisiones.md#pendiente-de-validar-en-el-casco).
+
+## Añadir una prueba
+
+1. `tests/test_<cosa>.gd` con `extends Node3D` y `const Bench := preload("res://tests/gxdk_test_bench.gd")`,
+   y `tests/test_<cosa>.tscn` con un solo nodo y el script (por ruta, sin `uid`).
+2. Termina siempre con `Bench.finish(get_tree(), "<cosa>", _failures)`.
+3. Cabecera MIT (`python misc/workflow_scripts/copyright_headers.py tests/test_<cosa>.gd`),
+   gdlint limpio y una fila en las tablas de arriba.

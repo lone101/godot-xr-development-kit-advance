@@ -26,5 +26,5 @@ señales de las manos de GXDK: el avatar solo cambia lo que se ve, y la mano fí
 | [dedos-y-agarre.md](dedos-y-agarre.md) | Dedos copiados de GXDK, `GXDKControllerFingersModifier3D`, contacto, `GXDKShapeGrabPoint`, asas y pomos. | Los dedos o el agarre no se ven naturales. |
 | [modelos-y-huesos.md](modelos-y-huesos.md) | `GXDKBoneProfile`, requisitos de un modelo y cómo añadir uno nuevo. | Añades un avatar o falla la detección de huesos. |
 | [piezas-sobre-el-brazo.md](piezas-sobre-el-brazo.md) | Montar armas o herramientas sobre antebrazo y mano: `forearm_guide`, `hand_covered`, grosor. | Haces un brazo-cañón, un guante o un brazal. |
-| [pruebas-y-depuracion.md](pruebas-y-depuracion.md) | Pruebas sin casco, síntomas y causas. | Algo se ve mal y no sabes por qué. |
+| [pruebas-y-depuracion.md](pruebas-y-depuracion.md) | Pruebas sin casco (las del kit en `tests/` y las del juego), síntomas y causas. | Algo se ve mal y no sabes por qué. |
 | [migracion-del-juego.md](migracion-del-juego.md) | Tabla de renombrados (juego → kit), valores por defecto que cambian y pasos para que el juego use `body/`. | Pasas el juego (u otro proyecto con `gxdk_cuerpo_xr`) a la versión del kit. |

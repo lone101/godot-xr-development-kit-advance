@@ -1,17 +1,32 @@
 # Pruebas y depuración del cuerpo
 
 > **Cuándo leer:** algo del avatar se ve mal o quieres validar un cambio sin casco.
-> **Fuentes:** `poc/cuerpo_xr/`, `poc/colision_manos/` del proyecto consumidor (aún no están en
-> este repo).
+> **Fuentes:** `tests/` de este repo (KIT-05), que viene de `poc/cuerpo_xr/` y
+> `poc/colision_manos/` del proyecto consumidor.
 
 ## En el kit
 
-Hoy el kit solo comprueba que `body/` carga sin errores ([gxdk-comprobar](../../.claude/skills/gxdk-comprobar/SKILL.md)).
-El 2026-11-28 se probó además, sin casco, que `gxdk_avatar_character_body_3d.tscn` arranca en
-`GXDK_HANDS`: las manos son `GXDKAvatarCollisionHand`, ponen su
-`GXDKControllerFingersModifier3D` y calculan el marco de palma, y pasar a `IK_ARMS` sin modelo
-avisa y se queda en las manos de GXDK. Los tres modos con un modelo, los dedos y el antebrazo
-siguen **sin probar en el kit**: esperan al banco de pruebas con modelos de ejemplo (backlog P1).
+El [banco de pruebas](../pruebas/banco-de-pruebas.md) (`tests/`, desde el 2026-11-28) monta
+`gxdk_avatar_character_body_3d.tscn` con un maniquí de ejemplo y prueba sin casco los tres modos,
+la colisión de manos, antebrazo y dedos, los dedos con mandos y el agarre por forma, con `OK` o
+`FALLO`:
+
+```powershell
+python .claude/skills/gxdk-comprobar/comprobar.py --salida "<scratchpad>/comprobar" --pruebas
+```
+
+| Prueba del juego | En el kit |
+|---|---|
+| `poc/cuerpo_xr/prueba_cuerpo` | `tests/test_avatar_modes` |
+| `poc/cuerpo_xr/medir_mano.gd` | `tests/measure_hand.gd` |
+| `poc/colision_manos/prueba_colision_manos` | `tests/test_hand_wall` |
+| `poc/colision_manos/prueba_antebrazo` | `tests/test_forearm_wall` |
+| `poc/colision_manos/prueba_dedos_avatar` | `tests/test_finger_wall` |
+| `poc/colision_manos/prueba_dedos_mando` | `tests/test_controller_fingers` |
+| `poc/colision_manos/prueba_dedos_agarre` | `tests/test_finger_grab` (objetos genéricos, sin la cápsula) |
+
+Las que dependen de stages u objetos del juego no se traen; ver
+[diferencias](../pruebas/banco-de-pruebas.md#diferencias-con-las-pruebas-del-juego).
 
 ## Pruebas sin casco (proyecto consumidor)
 

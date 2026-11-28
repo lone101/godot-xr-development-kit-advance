@@ -73,7 +73,8 @@ python .claude/skills/gxdk-comprobar/comprobar.py --copiar-uid --salida "<scratc
    ```
    Para capturas, quita `--headless` y guarda `get_viewport().get_texture().get_image()` tras
    `await RenderingServer.frame_post_draw`. Enseña las capturas al usuario.
-4. Si la prueba merece quedarse, propón llevarla al banco de pruebas del kit (backlog P1).
+4. Si la prueba merece quedarse, llévala al [banco de pruebas](../../../DOC/pruebas/banco-de-pruebas.md#añadir-una-prueba)
+   (`tests/test_<cosa>.tscn`, con `OK`/`FALLO`) y pásala con `comprobar.py --pruebas`.
 5. Lo que solo se puede ver con el casco queda **pendiente de validar en VR**: dilo.
 
 ## 4. Documentarlo

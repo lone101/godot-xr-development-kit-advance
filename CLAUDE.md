@@ -22,5 +22,5 @@ necesita.
 | [gxdk-nuevo-componente](.claude/skills/gxdk-nuevo-componente/SKILL.md) | Crear una clase, escena o recurso nuevo, con su `.uid`, y probarlo sin casco. |
 | [gxdk-portar-del-juego](.claude/skills/gxdk-portar-del-juego/SKILL.md) | Traer al kit una pieza de *the game* (`gxdk_cuerpo_xr`, staging, locomoción…). |
 | [gxdk-sincronizar-upstream](.claude/skills/gxdk-sincronizar-upstream/SKILL.md) | Fusionar `godotvr/main` y poner al día parches y documentación. |
-| [gxdk-comprobar](.claude/skills/gxdk-comprobar/SKILL.md) | Validar antes de hacer commit: cabeceras, LF, gdlint y carga en Godot (`comprobar.py`). |
+| [gxdk-comprobar](.claude/skills/gxdk-comprobar/SKILL.md) | Validar antes de hacer commit: cabeceras, LF, gdlint, carga en Godot y banco de pruebas sin casco (`comprobar.py --pruebas`). |
 | [gxdk-documentar](.claude/skills/gxdk-documentar/SKILL.md) | Actualizar `DOC/`, registrar decisiones `KIT-n` y comprobar enlaces (`comprobar_doc.py`). |

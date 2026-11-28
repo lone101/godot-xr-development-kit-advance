@@ -29,6 +29,7 @@ añadirlas: skill `gxdk-documentar`.
 | 02 | 2026-11-28 | Los procedimientos para modificar el kit son skills de Claude Code versionadas en `.claude/skills/`, con sus scripts de comprobación al lado. | Ponerlos en `DOC/` no los carga el agente solo; ponerlos en `misc/` los mezcla con los scripts de upstream. |
 | 03 | 2026-11-28 | La extensión de cuerpo vive en la carpeta hermana **`body/`** de este repo (opción a del backlog), sin `plugin.cfg` propio: va con el plugin GXDK. | Lo eligió el usuario frente a un segundo addon o a otro repositorio. Godot 4.7.2 no lista un `plugin.cfg` dentro de una carpeta que ya tiene el suyo (probado el 2026-11-28 con la lista de plugins del editor), y el módulo no necesita `EditorPlugin`: todo son `class_name`. Si algún día lo necesita, se registra desde `plugin.gd` (parche) o se pasa a un segundo addon. |
 | 04 | 2026-11-28 | La API de la extensión de cuerpo está **en inglés y con prefijo `GXDK`**, como el núcleo, sin alias en español. Comentarios y documentación siguen en español. | Lo eligió el usuario. Dejarla en español mezclaba dos idiomas en la API del kit; los alias duplicaban todo. El juego migrará con la [tabla de renombrados](../extension-cuerpo/migracion-del-juego.md). |
+| 05 | 2026-11-28 | El banco de pruebas sin casco vive en **`tests/`** en la raíz del repo, con `.gdignore`, y se ejecuta en el proyecto anfitrión de `comprobar.py --pruebas`, que lo copia a `res://tests/`. Ficheros en inglés (`test_*.tscn`), comentarios en español; cada prueba dice `OK` o `FALLO`. Modelos de ejemplo generados con Meshy, sin texturas, en `tests/models/` ([banco de pruebas](../pruebas/banco-de-pruebas.md)). | Dentro del addon sin `.gdignore`, cada juego importaría los `.glb` y cargaría los scripts de prueba. Un proyecto de demo con `project.godot` dentro del repo no cabe (el repo es el contenido del addon) y en otro repositorio se separaría de los cambios que prueba. |
 
 ## Pendiente de validar en el casco
 
@@ -38,3 +39,9 @@ considerarlas cerradas en el kit.
 
 Los parches P1 (suelo CSG) y P2 (material nulo en la UI) también están comprobados solo sin casco
 ([parches](parches-al-nucleo.md)): falta andar sobre un suelo CSG con el `GXDKRaycastBody` real.
+
+El [banco de pruebas](../pruebas/banco-de-pruebas.md) (KIT-05, 2026-11-28) pasa sin casco los tres
+modos de `body/` con el maniquí de ejemplo, la colisión de manos, antebrazo y dedos, los dedos con
+mandos y el agarre por forma. Queda por ver en el Quest, con el maniquí: la palma sobre el mando, el
+hombro y el codo, los pasos del cuerpo completo, los dedos con mandos reales, cómo se ven los
+agarres y el brazo de `IK_ARMS` que se aplasta junto al hombro visto desde fuera.

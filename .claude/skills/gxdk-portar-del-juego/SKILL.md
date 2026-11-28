@@ -56,9 +56,11 @@ copiar nada, y registra la respuesta con [gxdk-documentar](../gxdk-documentar/SK
 
 Las de [gxdk-nuevo-componente](../gxdk-nuevo-componente/SKILL.md): cabecera MIT, `class_name`,
 `.uid` generados con `--copiar-uid`, sin geometría creada en `_ready()` salvo lo que ya era así en el
-juego (el modelo del cuerpo, documentado). Después, [gxdk-comprobar](../gxdk-comprobar/SKILL.md) y
-una escena de prueba en el anfitrión que repita la prueba del juego (`poc/cuerpo_xr`,
-`poc/colision_manos`) con un modelo de ejemplo. **Nunca uses los modelos de Mari, Tani o Chio.**
+juego (el modelo del cuerpo, documentado). Después, [gxdk-comprobar](../gxdk-comprobar/SKILL.md) con
+`--pruebas`: el [banco de pruebas](../../../DOC/pruebas/banco-de-pruebas.md) ya repite
+`poc/cuerpo_xr` y `poc/colision_manos` con el maniquí de ejemplo; si la pieza trae su propia prueba,
+añádela allí. **Nunca uses los modelos de Mari, Tani o Chio** ni otros assets del juego: los de
+ejemplo se generan ([modelos y licencias](../../../DOC/pruebas/modelos-y-licencias.md)).
 
 Lo que salió al traer `gxdk_cuerpo_xr` (2026-11-28):
 - **UID nuevos, nunca los del juego:** no copies sus `.uid` ni el `uid=` de sus `.tscn`/`.tres`;

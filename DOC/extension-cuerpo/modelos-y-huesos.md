@@ -34,6 +34,14 @@ sueltos y asígnalo a `GXDKPlayerAvatar.bone_profile`.
 API: `resolve(skel)`, `detect(skel, overrides)` (estática), `find_bone(skel, bone_name)`
 (acepta prefijos).
 
+## Modelo de ejemplo del kit
+
+`tests/models/gxdk_test_mannequin_body.glb` y `..._arms.glb`: un maniquí generado y riggeado con
+Meshy (esqueleto Mixamo con dedos, en T), sin texturas. Es el que usa el
+[banco de pruebas](../pruebas/banco-de-pruebas.md); origen, prompt y licencia en
+[modelos y licencias](../pruebas/modelos-y-licencias.md). Sirve también de ejemplo de modelo que
+`GXDKBoneProfile` detecta sin perfil.
+
 ## Añadir un modelo (pipeline del proyecto consumidor)
 
 1. **Rig:** si el modelo viene de IA con su propio esqueleto, se rehace con los nombres VRM. El juego
@@ -44,7 +52,8 @@ API: `resolve(skel)`, `detect(skel, overrides)` (estática), `find_bone(skel, bo
 3. **Brazos solos:** un modelo aparte, con los brazos cortados a unos 13 cm del eje.
 4. **Medir:** largo de mano y brazo (`poc/cuerpo_xr/medir_mano.gd`) para elegir `arms_scale`
    o decidir si conviene calibrar (DEC-143 / DEC-213).
-5. **Probar** sin casco en los tres modos ([pruebas](pruebas-y-depuracion.md)).
+5. **Probar** sin casco en los tres modos: en el kit, cambiando `ARMS_MODEL` y `BODY_MODEL` de
+   `tests/gxdk_test_bench.gd` ([pruebas](pruebas-y-depuracion.md)).
 
 Presupuesto orientativo en Quest 3: unos 20.000 triángulos para el cuerpo con unos 3.100 por mano.
 Las manos son lo que más se ve, así que no las reduzcas al decimar.

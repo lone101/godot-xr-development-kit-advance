@@ -17,6 +17,7 @@ original y se mantiene casi intacto para facilitar las fusiones con upstream.
 | Entender cómo está montado GXDK (staging, rig, manos, física) | [DOC/arquitectura](DOC/arquitectura/index.md) |
 | Saber qué nodo o clase usar para una capacidad | [DOC/caracteristicas](DOC/caracteristicas/index.md) |
 | Brazos con IK, cuerpo completo, dedos del avatar, colisión del antebrazo | [DOC/extension-cuerpo](DOC/extension-cuerpo/index.md) |
+| Probar sin casco, el banco de pruebas `tests/`, modelos de ejemplo y licencias | [DOC/pruebas](DOC/pruebas/index.md) |
 | Qué se ha cambiado respecto al GXDK original y por qué | [DOC/modificaciones](DOC/modificaciones/index.md) |
 | Qué queremos evolucionar, el backlog, cómo documentar | [DOC/evolucion](DOC/evolucion/index.md) |
 | **Modificar** el kit (parche, componente nuevo, portar del juego, sincronizar, comprobar) | Las skills de [CLAUDE.md](CLAUDE.md#skills-del-proyecto-claudeskills), en `.claude/skills/` |
@@ -27,6 +28,6 @@ original y se mantiene casi intacto para facilitar las fusiones con upstream.
   desde el 2026-11-28. Partió de `BastiaanOlij/godot-xr-development-kit@751d0d4` (ver
   [procedencia](DOC/modificaciones/procedencia-y-remotos.md)).
 - Godot objetivo: 4.6+ (upstream); el proyecto consumidor usa 4.7.x con renderer Mobile.
-- Extensión de cuerpo en `body/` desde el 2026-11-28 (API en inglés, KIT-03 y KIT-04); falta probarla
-  con un modelo y en el casco.
+- Extensión de cuerpo en `body/` desde el 2026-11-28 (API en inglés, KIT-03 y KIT-04), probada sin
+  casco con un maniquí de ejemplo en el banco de pruebas `tests/` (KIT-05); falta el casco.
 - Última revisión de esta documentación: 2026-11-28.

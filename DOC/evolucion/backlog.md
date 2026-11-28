@@ -32,8 +32,10 @@
   `body/gxdk_avatar_character_body_3d.tscn`, con UID nuevos y rutas del kit).
 - [ ] **Migrar el juego** a `body/` ([pasos](../extension-cuerpo/migracion-del-juego.md#pasos-para-que-el-juego-use-el-kit)).
   Depende de cómo lo consuma (P0).
-- [ ] Traer las escenas de prueba (`poc/cuerpo_xr`, `poc/colision_manos`) como banco de pruebas
-  del kit, con modelos de ejemplo libres de derechos (no los de Mari).
+- [x] 2026-11-28 · **Banco de pruebas** en `tests/` (KIT-05) a partir de `poc/cuerpo_xr` y
+  `poc/colision_manos`: 6 pruebas con `OK`/`FALLO` y `measure_hand.gd`, con un maniquí generado con
+  Meshy (20 créditos). Se lanzan con `comprobar.py --pruebas`; todas en `OK` sin casco
+  ([banco de pruebas](../pruebas/banco-de-pruebas.md)). Falta verlas en el casco.
 
 ## P2 · Mejoras detectadas
 
@@ -51,6 +53,13 @@
 - [ ] Orientación de un `PhysicalBone3D` agarrado (TODO upstream en `gxdk_pickup.gd`).
 - [ ] `finger_poses` dentro del sistema de overrides (TODO upstream).
 - [ ] Convención de **capas de física** documentada y con constantes.
+- [ ] **Excepción de colisión nula** (fallo del núcleo, visto en el banco de pruebas el 2026-11-28):
+  si se libera un objeto que aún es excepción de colisión del jugador, `GXDKPhysicalMovementHandler`
+  y `GXDKRaycastBody` llaman a `get_rid()` sobre un nulo en cada frame. Arreglarlo saltando los nulos
+  o quitando la excepción al liberar el cuerpo, y proponerlo a GodotVR
+  ([hallazgos](../pruebas/banco-de-pruebas.md#hallazgos)).
+- [ ] Brazo de `IK_ARMS` **aplastado junto al hombro** con un modelo en T (maniquí de ejemplo, visto
+  desde fuera): mirarlo en el casco y, si se nota, repartir el giro (`twist_share`).
 
 ## P3 · Calidad y mantenimiento
 
@@ -64,9 +73,13 @@
   sin espacio antes de `]` y nunca ejecuta gdlint. Decidir: comparar solo contra los problemas que
   ya había (recomendado, no ensucia las fusiones), limpiar el estilo upstream o enviar el arreglo
   del CI a GodotVR.
+- [ ] Llevar `comprobar.py --pruebas` (el [banco de pruebas](../pruebas/banco-de-pruebas.md)) a la CI
+  propia: necesita Godot 4.7 en el runner y unos 10 minutos.
 - [ ] Revisión periódica de GodotVR adaptada al fork (la del juego, DEC-203, es semanal).
 - [ ] Validar en el Quest lo que solo se ha probado sin casco ([decisiones](../modificaciones/decisiones.md#pendiente-de-validar-en-el-casco)).
-- [ ] Nota de licencias: MIT del kit y licencias de los modelos de ejemplo.
+- [~] 2026-11-28 · Nota de licencias: MIT del kit y origen, prompt y licencia del maniquí en
+  [modelos y licencias](../pruebas/modelos-y-licencias.md). Falta que el autor confirme el plan de
+  Meshy de la cuenta (de pago: el modelo es suyo; gratuito: CC BY 4.0).
 
 ## Hecho
 
