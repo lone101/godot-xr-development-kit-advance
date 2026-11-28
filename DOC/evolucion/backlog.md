@@ -88,7 +88,10 @@
   Quest, DEC-213): `GXDKHeadMeshSplitter` separa cabeza y cuello en una malla aparte que no se
   dibuja (KIT-13, [cuerpo completo](../extension-cuerpo/cuerpo-completo.md#cabeza-oculta-kit-13)).
   Pendiente de validar en el Quest: que se vayan las manchas.
-- [ ] Cuerpo completo **en modo sentado** (hoy sale agachado).
+- [x] 2026-11-28 · Cuerpo completo **en modo sentado** (salía agachado): `GXDKPlayerAvatar.posture`
+  (`STANDING`, `SEATED` o `AUTO` con la altura calibrada) y caderas y piernas sentadas en
+  `GXDKFullBodyModifier3D` (KIT-14, [sentado](../extension-cuerpo/cuerpo-completo.md#sentado-kit-14)).
+  Pendiente de validar en el Quest con sillas reales.
 - [ ] **Sombra del avatar** con cabeza (cámara de sombras o malla solo para sombras).
 - [ ] Orientación de un `PhysicalBone3D` agarrado (TODO upstream en `gxdk_pickup.gd`).
 - [ ] `finger_poses` dentro del sistema de overrides (TODO upstream).

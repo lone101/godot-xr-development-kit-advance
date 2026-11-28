@@ -52,6 +52,10 @@
 | | `hide_neck` | true | Oculta también el cuello (corte al ras de los hombros). |
 | | `head_cut_weight` | 0,5 | Peso medio en cabeza y cuello a partir del cual un triángulo se oculta. |
 | | `floor_mask` | 1 | Rayo al suelo real (el cuerpo de GXDK flota o se hunde unos cm). |
+| | `posture` | `STANDING` | `STANDING`, `SEATED` o `AUTO` ([sentado](cuerpo-completo.md#sentado-kit-14)). |
+| | `seated_eye_ratio`, `seated_min_ratio` | 0,85 / 0,55 | `AUTO`: franja de altura de ojos (fracción de la de pie) que cuenta como sentado. |
+| | `seated_detect_time` | 1,5 s | `AUTO`: tiempo en esa franja antes de sentarse. |
+| | `seat_recenter_distance` | 0,45 m | Sentado, el asiento solo se mueve si la cabeza se aleja más. |
 
 ## Escala de los brazos (DEC-143 y DEC-213)
 
@@ -85,6 +89,7 @@ El brazo calibrado lo mide `GXDKBodyCalibration` y lo pasa aquí con `apply_targ
 | `get_forearm_radius(side, up_to, percentile)` | Grosor del antebrazo medido en la malla en reposo. |
 | señal `forearms_placed` | Tras el IK de cada frame: el momento de leer los marcos. |
 | señal `mode_changed(mode)` | |
+| `is_seated()`, señal `seated_changed(seated)` | Si el cuerpo completo va sentado, y cuándo cambia. |
 
 `side`: 0 izquierda, 1 derecha. Para montar piezas usa estos marcos, **nunca un
 `BoneAttachment3D`** (el modelo se crea en juego y no tiene owner).

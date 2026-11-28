@@ -110,7 +110,8 @@ Métodos: `is_calibrated()` (tiene ojos y brazo), `clear()`, `copy_from()`, `to_
 `from_dictionary()` (para un `ConfigFile` o JSON) y `apply_to(target) -> bool`.
 
 `apply_to()` sabe usar dos tipos de nodo:
-- un `GXDKPlayerAvatar`: escribe `player_arm_length` y `player_eye_height`;
+- un `GXDKPlayerAvatar`: escribe `player_arm_length` y `player_eye_height` (con
+  `posture = AUTO`, la altura de pie con la que decide si va sentado, KIT-14);
 - un `GXDKPhysicalMovementHandler`: escribe `player_target_eye_height`, y solo si está calibrado.
 
 No pases el `GXDKPhysicalMovementHandler` si el juego tiene un modo sentado. Sentado, el juego deja

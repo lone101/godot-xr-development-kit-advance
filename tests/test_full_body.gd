@@ -29,6 +29,10 @@ extends Node3D
 ## Prueba sin casco del cuerpo completo de [GXDKPlayerAvatar] con el maniquí de ejemplo.[br]
 ## - Cabeza oculta (KIT-13): la cabeza y el cuello pasan a mallas aparte que ninguna cámara
 ##   dibuja, en el cuerpo no queda ningún triángulo de la cabeza y el hueso no se escala.[br]
+## - Sentado ([member GXDKPlayerAvatar.posture]): en [code]AUTO[/code], con la altura de pie
+##   calibrada, se sienta al bajar la cabeza a altura de sentado (caderas en el asiento, muslos
+##   casi horizontales, rodillas delante y pies en el suelo), inclinarse no mueve el asiento y se
+##   levanta al volver a ponerse de pie.[br]
 ## Uso: [code]res://tests/test_full_body.tscn -- [carpeta][/code] (con carpeta y sin
 ## [code]--headless[/code] guarda capturas desde fuera y desde los ojos).
 
@@ -37,6 +41,12 @@ const Bench := preload("res://tests/gxdk_test_bench.gd")
 const MAX_HEAD_GAP := 0.25
 ## Triángulos mínimos que debe tener la cabeza del maniquí.
 const MIN_HEAD_TRIANGLES := 500
+## Altura de ojos de pie calibrada y sentado (m).
+const STANDING_EYES := 1.6
+const SEATED_EYES := 1.18
+## Altura de las caderas sentado (m) y ángulo máximo del muslo con la horizontal (grados).
+const SEAT_RANGE := Vector2(0.35, 0.7)
+const MAX_THIGH_ANGLE := 35.0
 
 var _failures: Array[String] = []
 var _folder := ""
@@ -63,6 +73,7 @@ func _ready() -> void:
 	await _pose(Vector3(0, 1.6, 0), -15.0)
 	await _check_hidden_head()
 	await _capture("head_hidden")
+	await _check_seated()
 	Bench.finish(get_tree(), "full_body", _failures)
 
 
@@ -95,15 +106,101 @@ func _check_hidden_head() -> void:
 		print("cuerpo %s: %d triángulos de cabeza" % [g.name, left])
 		if left > 0:
 			_failures.append("%s conserva %d triángulos de cabeza" % [g.name, left])
+	await _check_head_gap(skel, bones, "de pie")
+	var scale := skel.get_bone_global_pose(bones["head"]).basis.get_scale()
+	print("hueso de la cabeza con escala %s" % scale)
+	if scale.x < 0.5:
+		_failures.append("hueso de la cabeza escalado (%s)" % scale)
+
+
+## Sentado en AUTO con la altura de pie calibrada; de pie otra vez al subir la cabeza.
+func _check_seated() -> void:
+	var skel := _avatar.get_skeleton()
+	var bones := GXDKBoneProfile.detect(skel)
+	# Antes: de pie a la misma altura de cabeza, el cuerpo sale agachado.
+	_avatar.posture = GXDKPlayerAvatar.Posture.STANDING
+	await _pose(Vector3(0, SEATED_EYES, 0), -10.0)
+	await _report_legs(skel, bones, "agachado (STANDING)")
+	await _capture("crouched")
+	_avatar.player_eye_height = STANDING_EYES
+	_avatar.posture = GXDKPlayerAvatar.Posture.AUTO
+	var changes: Array[bool] = []
+	_avatar.seated_changed.connect(func(s: bool) -> void: changes.append(s))
+	await _hold(0.6)
+	if _avatar.is_seated():
+		_failures.append("AUTO se sienta antes de %.1f s" % _avatar.seated_detect_time)
+	await _hold(1.4)
+	if not _avatar.is_seated() or changes != [true]:
+		_failures.append("AUTO no se sienta (señales %s)" % [changes])
+		return
+	var legs := await _report_legs(skel, bones, "sentado (AUTO)")
+	var hips: float = legs[0]
+	if hips < SEAT_RANGE.x or hips > SEAT_RANGE.y:
+		_failures.append("caderas sentado a %.2f m" % hips)
+	for s in 2:
+		var side: Dictionary = legs[1 + s]
+		if side.thigh > MAX_THIGH_ANGLE:
+			_failures.append("muslo %d a %.0f° de la horizontal" % [s, side.thigh])
+		if side.knee_forward < 0.25:
+			_failures.append("rodilla %d a %.2f m delante de la cadera" % [s, side.knee_forward])
+		if side.ankle > 0.2:
+			_failures.append("tobillo %d a %.2f m del suelo" % [s, side.ankle])
+	await _check_head_gap(skel, bones, "sentado")
+	await _capture("seated")
+	# Inclinarse hacia delante no mueve el asiento.
+	var root := _avatar.get_model().global_position
+	await _pose(Vector3(0, SEATED_EYES - 0.08, -0.25), -30.0)
+	var moved := Vector2(_avatar.get_model().global_position.x - root.x,
+		_avatar.get_model().global_position.z - root.z).length()
+	print("inclinado: el asiento se mueve %.3f m, sentado %s" % [moved, _avatar.is_seated()])
+	if moved > 0.01 or not _avatar.is_seated():
+		_failures.append("inclinarse mueve el asiento %.3f m o levanta" % moved)
+	await _capture("seated_leaning")
+	# De pie otra vez.
+	await _pose(Vector3(0, STANDING_EYES, 0), -15.0)
+	legs = await _report_legs(skel, bones, "de pie otra vez")
+	if _avatar.is_seated() or changes != [true, false] or legs[0] < 0.8:
+		_failures.append("no se levanta (señales %s, caderas a %.2f m)" % [changes, legs[0]])
+
+
+## Imprime y devuelve [altura de las caderas, {thigh, knee_forward, ankle} por pierna].
+func _report_legs(skel: Skeleton3D, bones: Dictionary, label: String) -> Array:
+	var ids: Array = [bones["hips"]]
+	for suffix in ["_l", "_r"]:
+		ids.append_array([bones["upper_leg" + suffix], bones["lower_leg" + suffix],
+			bones["foot" + suffix]])
+	var p: Dictionary = await Bench.read_bones(get_tree(), skel, ids)
+	var forward := -_xr_camera.global_basis.z.slide(Vector3.UP).normalized()
+	var out: Array = [(p[bones["hips"]] as Vector3).y]
+	for s in 2:
+		var suffix := "_l" if s == 0 else "_r"
+		var hip: Vector3 = p[bones["upper_leg" + suffix]]
+		var knee: Vector3 = p[bones["lower_leg" + suffix]]
+		var ankle: Vector3 = p[bones["foot" + suffix]]
+		var thigh := knee - hip
+		out.append({"thigh": rad_to_deg(asin(clampf(absf(thigh.y) / thigh.length(), 0.0, 1.0))),
+			"knee_forward": thigh.dot(forward), "ankle": ankle.y})
+	print(("%s: caderas a %.2f m; muslos %.0f° y %.0f°, rodillas %.2f y %.2f m delante, "
+		+ "tobillos a %.2f y %.2f m") % [label, out[0], out[1].thigh, out[2].thigh,
+		out[1].knee_forward, out[2].knee_forward, out[1].ankle, out[2].ankle])
+	return out
+
+
+func _check_head_gap(skel: Skeleton3D, bones: Dictionary, label: String) -> void:
 	var head: int = bones["head"]
 	var poses: Dictionary = await Bench.read_bones(get_tree(), skel, [head])
 	var gap := (poses[head] as Vector3).distance_to(_xr_camera.global_position)
-	var scale := skel.get_bone_global_pose(head).basis.get_scale()
-	print("hueso de la cabeza a %.3f m de la cámara, escala %s" % [gap, scale])
+	print("%s: cabeza a %.3f m de la cámara" % [label, gap])
 	if gap > MAX_HEAD_GAP:
-		_failures.append("cabeza a %.3f m de la cámara" % gap)
-	if scale.x < 0.5:
-		_failures.append("hueso de la cabeza escalado (%s)" % scale)
+		_failures.append("%s: cabeza a %.3f m de la cámara" % [label, gap])
+
+
+## Mantiene la cabeza y los mandos donde están [param seconds] segundos.
+func _hold(seconds: float) -> void:
+	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < end:
+		_place_controllers()
+		await get_tree().physics_frame
 
 
 ## Triángulos de [param mi] con peso medio >= [member GXDKPlayerAvatar.head_cut_weight] en

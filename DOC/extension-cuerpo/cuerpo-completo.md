@@ -19,7 +19,47 @@ guiñada del torso y escalado a la altura de ojos. Se accede con
    más de `step_threshold` (22 cm), si gira más de `foot_turn_threshold` (35°) o si se queda quieto mal
    colocado. Nunca dan el paso los dos a la vez (`step_duration` 0,22 s, `step_height` 7 cm,
    `stance_width` 22 cm, `knee_direction`). Sin suelo (vuelo, caída) cuelgan en reposo.
+3. **Sentado** (`seated`, lo pone `GXDKPlayerAvatar` según `posture`): caderas en el asiento y
+   piernas dobladas delante ([sentado](#sentado-kit-14)).
+
 El modificador no toca la escala de la cabeza: la oculta `GXDKPlayerAvatar` al montar el modelo.
+
+## Sentado (KIT-14)
+
+Sin postura, al bajar la cabeza el cuerpo de pie baja las caderas y dobla las rodillas: con el
+jugador en una silla salía agachado. `GXDKPlayerAvatar.posture` lo decide:
+
+| `posture` | Qué hace |
+|---|---|
+| `STANDING` (0, por defecto) | Como antes: de pie, se agacha al bajar la cabeza. |
+| `SEATED` (1) | Siempre sentado: el juego lo sabe (menú «jugar sentado»). |
+| `AUTO` (2) | Se sienta cuando los ojos se quedan `seated_detect_time` (1,5 s) entre `seated_min_ratio` (0,55) y `seated_eye_ratio` (0,85) de la altura de pie, y se levanta al salir de ahí (con 0,05 de margen). |
+
+- **Altura de pie** para `AUTO`: `player_eye_height` (la calibrada, que pone
+  `GXDKBodyMeasurements.apply_to()`, [calibración](calibracion.md)), si no la que fuerza
+  `GXDKPhysicalMovementHandler.player_target_eye_height`, si no la máxima medida de pie. Si GXDK
+  sube al jugador a esa altura al recentrar sentado, la cámara queda de pie y el cuerpo también.
+- **Agacharse un momento** no sienta (hace falta el tiempo); agacharse a fondo (por debajo de
+  0,55) tampoco. Una persona de rodillas más de 1,5 s sale sentada: no se distingue solo con la
+  cabeza.
+- **Asiento:** las caderas van a la altura del tronco erguido bajo la cabeza (la más alta desde
+  que se sentó, así que inclinarse no las baja), entre 0,7 y 1,6 veces la altura de las rodillas
+  en reposo; o a `seat_height` (m) si es > 0. Se deslizan hasta `seat_slide` (12 cm) para que la
+  cabeza llegue a la cámara y solo suben (medio de pie), nunca bajan del asiento. La columna hace
+  el resto: inclinarse dobla el tronco.
+- **Silla fija:** el avatar guarda el asiento en el espacio del `XROrigin3D` (GXDK mueve el cuerpo
+  del jugador bajo la cabeza) y solo lo mueve si la cabeza se aleja más de
+  `seat_recenter_distance` (45 cm).
+- **Piernas:** muslo hacia delante desde la cadera, rodillas separadas `seated_knee_width`
+  (24 cm) y pie en el suelo (rayo) `seated_foot_forward` (6 cm) por delante de la rodilla. Al
+  levantarse, los pies se vuelven a plantar.
+- Señal `seated_changed(seated)` e `is_seated()` en el avatar.
+
+Probado sin casco en `tests/test_full_body` con el maniquí y 1,6 m de pie: con los ojos a 1,18 m,
+`STANDING` da muslos a 30° (agachado) y `AUTO` se sienta a los 1,5 s con caderas a 0,56 m, muslos a
+7° de la horizontal, rodillas 35 cm delante y tobillos en el suelo; inclinado 25 cm hacia delante
+el asiento no se mueve; de pie otra vez se levanta. **Pendiente del Quest:** las proporciones con
+gente y sillas reales, y si 0,85 y 1,5 s distinguen bien sentarse de agacharse.
 
 ## Cabeza oculta (KIT-13)
 
@@ -57,7 +97,8 @@ manchas negras del ojo con sombras.
 - **Espejos:** la cabeza apagada tampoco se ve en un espejo ni en la cámara del espectador. Si un
   juego lo necesita, la misma malla separada puede ir a una capa de render que la `XRCamera3D` no
   vea (variante descartada por ahora en KIT-13).
-- **Modo sentado:** el cuerpo sale agachado.
+- **Modo sentado (resuelto, KIT-14):** con `posture = STANDING` el cuerpo sigue saliendo agachado
+  en una silla; usa `SEATED` o `AUTO` ([sentado](#sentado-kit-14)).
 - La sombra del avatar sale sin cabeza (por eso `cast_shadows` está apagado por defecto).
 - Rodillas dobladas estando de pie: escala o suelo mal. Revisa
   `GXDKPhysicalMovementHandler.player_target_eye_height`, `player_eye_height` y `floor_mask`.

@@ -54,12 +54,17 @@ signal mode_changed(mode: Mode)
 ## Los brazos del avatar ya están colocados en este frame (tras el IK): es el momento de leer
 ## [method get_forearm_frame] para montar algo encima.
 signal forearms_placed
+## El cuerpo completo se ha sentado ([param seated] true) o levantado ([member posture]).
+signal seated_changed(seated: bool)
 #endregion
 
 
 #region Enums
 ## Cómo se ve el jugador.
 enum Mode { GXDK_HANDS, IK_ARMS, FULL_BODY }
+## Postura del cuerpo completo: de pie (se agacha si baja la cabeza), sentado, o según la altura
+## de la cabeza respecto a la de pie.
+enum Posture { STANDING, SEATED, AUTO }
 #endregion
 
 
@@ -167,6 +172,21 @@ const GXDK_HAND_SCENES := [
 @export_range(0.05, 1.0, 0.05) var head_cut_weight := 0.5
 ## Capas del suelo sobre el que se apoya el cuerpo.
 @export_flags_3d_physics var floor_mask := 1
+## De pie, sentado o automático. En [code]AUTO[/code] se sienta cuando los ojos se quedan
+## [member seated_detect_time] entre [member seated_min_ratio] y [member seated_eye_ratio] de la
+## altura de pie ([member player_eye_height], la de GXDK o la máxima medida), y se levanta al
+## pasar de ahí. Asiento y piernas: grupo «Seated» de [GXDKFullBodyModifier3D].
+@export var posture := Posture.STANDING
+## AUTO: por debajo de esta fracción de la altura de ojos de pie, sentado.
+@export_range(0.5, 1.0, 0.01) var seated_eye_ratio := 0.85
+## AUTO: por debajo de esta fracción, agachado (no sentado).
+@export_range(0.2, 0.9, 0.01) var seated_min_ratio := 0.55
+## AUTO: tiempo con la cabeza a altura de sentado antes de sentarse (s); evita sentarse al
+## agacharse un momento.
+@export var seated_detect_time := 1.5
+## Sentado, el asiento queda fijo hasta que la cabeza se aleja de él más que esto en horizontal
+## (m): inclinarse no mueve la silla.
+@export var seat_recenter_distance := 0.45
 #endregion
 
 
@@ -190,6 +210,10 @@ var _arms_scale := 1.0            # arms_scale o la que sale de player_arm_lengt
 var _hands_scale := 1.0           # escala del modelo de brazos (la de las manos)
 var _lengthen := 1.0              # _arms_scale / _hands_scale: alargado de brazo y antebrazo
 var _scale_started := false
+var _seated := false
+var _seated_time := 0.0
+var _seat_anchor := Vector3()
+var _seat_anchored := false
 var _rebuild_pending := false
 # Mano -> [show_hand_mesh, enable_ghost_hand] (manos que no son GXDKAvatarCollisionHand).
 var _previous_meshes := {}
@@ -299,6 +323,11 @@ func get_model_scale() -> float:
 ## hay): ni la cámara XR ni otra cámara las dibuja.
 func get_head_meshes() -> Array[GeometryInstance3D]:
 	return _head_meshes.duplicate()
+
+
+## True si el cuerpo completo está sentado ([member posture]).
+func is_seated() -> bool:
+	return _seated and _active_mode == Mode.FULL_BODY
 
 
 ## Escala del modelo de brazos en [code]IK_ARMS[/code] (la de las manos); el resto hasta
@@ -413,6 +442,8 @@ func _rebuild() -> void:
 		_body_mod.name = "GXDKFullBodyModifier3D"
 		_body_mod.floor_mask = floor_mask
 		_body_mod.camera = _camera
+		_body_mod.seated = _seated
+		_seat_anchored = false
 		_body_mod.exclude = _excluded_rids()
 		_body_mod.configure(_skeleton, bones, forward_s, up_s, meter)
 		_model_eyes = _body_mod.rest_eye_height(_skeleton) / meter
@@ -483,14 +514,12 @@ func _place(delta: float) -> void:
 		_yaw = lerp_angle(_yaw, head_yaw, 1.0 - exp(-torso_recenter_speed * delta))
 	# Suelo real bajo la cámara (el cuerpo de GXDK puede flotar o hundirse unos cm).
 	var floor_y := _floor_below(frame, cam.origin)
-	if match_eye_height and not Engine.is_editor_hint():
-		if cam.origin.y - floor_y > 0.5:
+	if not Engine.is_editor_hint():
+		if cam.origin.y - floor_y > 0.5 and not _seated:
 			_auto_height = maxf(_auto_height, cam.origin.y - floor_y)
-		var h := player_eye_height
-		if h <= 0.0:
-			h = _gxdk_eye_height()
-		if h <= 0.0:
-			h = _auto_height
+		_update_posture(cam.origin.y - floor_y, delta)
+	if match_eye_height and not Engine.is_editor_hint():
+		var h := _standing_eye_height()
 		if h > 0.0 and _model_eyes > 0.0:
 			var target := clampf(h / _model_eyes, 0.8, 1.3)
 			_scale = target if not _scale_started \
@@ -500,7 +529,58 @@ func _place(delta: float) -> void:
 	var base := (torso * Basis(Vector3.UP, PI - _model_angle)).scaled(Vector3.ONE * _scale)
 	var pos := Vector3(cam.origin.x, floor_y, cam.origin.z) \
 		- torso * Vector3(0.0, 0.0, -0.1 * _scale)
+	if _seated:
+		# El asiento no se mueve al inclinarse: solo si la cabeza se va lejos. Se guarda en el
+		# espacio del XROrigin3D, porque GXDK mueve el cuerpo del jugador bajo la cabeza.
+		var to_origin := _origin_frame().affine_inverse() * frame
+		var here := to_origin * pos
+		if not _seat_anchored or Vector2(here.x - _seat_anchor.x, here.z - _seat_anchor.z) \
+				.length() > seat_recenter_distance:
+			_seat_anchor = here
+			_seat_anchored = true
+		var seat := to_origin.affine_inverse() * _seat_anchor
+		pos = Vector3(seat.x, floor_y, seat.z)
 	_model.global_transform = frame * Transform3D(base, pos)
+
+
+## Marco del padre (el XROrigin3D) en el mundo.
+func _origin_frame() -> Transform3D:
+	var p := get_parent() as Node3D
+	return p.global_transform.orthonormalized() if p else Transform3D()
+
+
+## Altura de ojos del jugador de pie (m): [member player_eye_height], la que fuerza GXDK o la
+## máxima medida de pie (0 si no se sabe).
+func _standing_eye_height() -> float:
+	if player_eye_height > 0.0:
+		return player_eye_height
+	var h := _gxdk_eye_height()
+	return h if h > 0.0 else _auto_height
+
+
+## Decide si el cuerpo va sentado ([member posture]) con los ojos a [param eye] m del suelo.
+func _update_posture(eye: float, delta: float) -> void:
+	var want := false
+	if posture == Posture.SEATED:
+		want = true
+	elif posture == Posture.AUTO:
+		var standing := _standing_eye_height()
+		var r := eye / standing if standing > 0.0 else 1.0
+		if _seated:
+			# Con margen, para no levantarse y sentarse en el borde.
+			want = r < seated_eye_ratio + 0.05 and r > seated_min_ratio - 0.05
+		else:
+			var low := r < seated_eye_ratio and r > seated_min_ratio
+			_seated_time = _seated_time + delta if low else 0.0
+			want = _seated_time >= seated_detect_time
+	if want == _seated:
+		return
+	_seated = want
+	_seated_time = 0.0
+	_seat_anchored = false
+	if _body_mod != null and is_instance_valid(_body_mod):
+		_body_mod.seated = want
+	seated_changed.emit(want)
 
 
 ## Separa la cabeza (y el cuello) del modelo en mallas aparte y las apaga (KIT-13).

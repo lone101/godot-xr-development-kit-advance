@@ -40,6 +40,8 @@ extends SkeletonModifier3D
 ## 2. Piernas con [GXDKTwoBoneIK] hacia pies plantados en el suelo (rayo hacia abajo). Un pie da
 ##    un paso cuando el cuerpo se aleja de él o gira demasiado, y nunca los dos a la vez. Sin
 ##    suelo debajo (vuelo, caída) las piernas cuelgan en reposo.[br]
+## 3. Sentado ([member seated], lo decide [GXDKPlayerAvatar]): caderas en el asiento con el
+##    tronco hacia la cabeza, muslos hacia delante y pies en el suelo delante de las rodillas.[br]
 ## La cabeza no se toca: la oculta [GXDKPlayerAvatar] separando su malla
 ## ([GXDKHeadMeshSplitter], KIT-13), no escalando el hueso.
 
@@ -68,6 +70,17 @@ extends SkeletonModifier3D
 @export var stance_width := 0.22
 ## Hacia dónde apunta la rodilla en el marco del avatar (x = fuera, y = arriba, z = adelante).
 @export var knee_direction := Vector3(0.12, 0.0, 1.0)
+
+@export_group("Seated")
+## Altura del asiento sobre el suelo (m). 0 = deducirla de la cabeza: las caderas quedan bajo los
+## ojos con el tronco erguido (la más alta desde que se sentó, para que inclinarse no las baje).
+@export var seat_height := 0.0
+## Cuánto pueden deslizarse las caderas por el asiento para que la cabeza llegue a la cámara (m).
+@export var seat_slide := 0.12
+## Separación de las rodillas sentado (m).
+@export var seated_knee_width := 0.24
+## Cuánto adelanta el pie a la rodilla sentado (m).
+@export var seated_foot_forward := 0.06
 #endregion
 
 
@@ -76,6 +89,15 @@ extends SkeletonModifier3D
 var camera: Node3D
 ## Cuerpos que el rayo del suelo ignora (el jugador y sus manos).
 var exclude: Array[RID] = []
+## Sentado: caderas en el asiento y piernas dobladas delante (lo pone [GXDKPlayerAvatar]). Al
+## cambiar se vuelve a medir el asiento y los pies se vuelven a plantar.
+var seated := false:
+	set(value):
+		if value != seated:
+			_seat_level = -INF
+			for f: Dictionary in _feet:
+				f["planted"] = false
+		seated = value
 #endregion
 
 
@@ -91,6 +113,8 @@ var _legs := [false, false]
 var _leg_length: Array[Vector2] = [Vector2(), Vector2()]
 var _feet := [{}, {}]
 var _last_us := 0
+var _knee_height := 0.0          # rodillas en reposo sobre el suelo (unidades del esqueleto)
+var _seat_level := -INF          # caderas sentado sobre el suelo (unidades del esqueleto)
 #endregion
 
 
@@ -121,6 +145,12 @@ func configure(skel: Skeleton3D, bones: Dictionary, forward: Vector3, up: Vector
 				_bones["lower_leg" + suffix], _bones["foot" + suffix])
 		_feet[s] = {"planted": false, "pos": Vector3(), "yaw": 0.0, "t": 1.0, "wait": 0.0,
 			"from": Vector3(), "to": Vector3()}
+	var knees: Array[float] = []
+	for suffix in ["_l", "_r"]:
+		if _bones.has("lower_leg" + suffix):
+			knees.append(_up.dot(skel.get_bone_global_rest(_bones["lower_leg" + suffix]).origin))
+	_knee_height = (knees[0] + knees[-1]) * 0.5 if not knees.is_empty() \
+		else 0.5 * _up.dot(skel.get_bone_global_rest(_bones["hips"]).origin)
 	_ready_to_pose = true
 
 
@@ -168,20 +198,81 @@ func _process_modification() -> void:
 	hips = hips_rest.origin + horizontal * (1.0 - tilt_share) \
 		+ _up * minf(_up.dot(vertical), 0.02 * _meter)
 	var relative_yaw := _yaw_around(turn, _up)
-	for _pass in 2:
-		var head_now := _pose_torso(skel, hips, hips_rest.basis, head_target, relative_yaw)
-		var error := head_target - head_now
-		# Solo se corrige en horizontal y hacia abajo: con las piernas estiradas, no sube más.
-		var ev := _up * minf(_up.dot(error), 0.0)
-		hips += error - _up * _up.dot(error) + ev
+	if seated:
+		hips = _seated_hips(skel, hips_rest, d_rest, head_target, relative_yaw)
+	else:
+		for _pass in 2:
+			var head_now := _pose_torso(skel, hips, hips_rest.basis, head_target, relative_yaw)
+			var error := head_target - head_now
+			# Solo se corrige en horizontal y hacia abajo: con las piernas estiradas, no sube más.
+			var ev := _up * minf(_up.dot(error), 0.0)
+			hips += error - _up * _up.dot(error) + ev
 	var head_pos := _pose_torso(skel, hips, hips_rest.basis, head_target, relative_yaw)
 	var head_b := turn * skel.get_bone_global_rest(_bones["head"]).basis.orthonormalized()
 	skel.set_bone_global_pose(_bones["head"], Transform3D(head_b, head_pos))
 
 	# 2. Piernas.
 	for s in 2:
-		if _legs[s]:
+		if not _legs[s]:
+			continue
+		if seated:
+			_pose_seated_leg(skel, s)
+		else:
 			_pose_leg(skel, s, hips, dt)
+
+
+## Caderas sentado: en el asiento, bajo la cabeza con el tronco erguido, y deslizándose hasta
+## [member seat_slide] para que la cabeza llegue a la cámara. Solo suben (medio de pie), nunca
+## bajan del asiento.
+func _seated_hips(skel: Skeleton3D, hips_rest: Transform3D, d_rest: Vector3,
+		head_target: Vector3, relative_yaw: float) -> Vector3:
+	if seat_height > 0.0:
+		_seat_level = seat_height / maxf(skel.global_transform.basis.get_scale().x, 1e-6)
+	else:
+		_seat_level = maxf(_seat_level, _up.dot(head_target - d_rest))
+	var level := clampf(_seat_level, _knee_height * 0.7, _knee_height * 1.6)
+	var seat := hips_rest.origin + _up * (level - _up.dot(hips_rest.origin))
+	var hips := seat
+	for _pass in 2:
+		var head_now := _pose_torso(skel, hips, hips_rest.basis, head_target, relative_yaw)
+		var error := head_target - head_now
+		hips += error - _up * _up.dot(error) + _up * maxf(_up.dot(error), 0.0)
+		var off := hips - seat
+		var rise := maxf(_up.dot(off), 0.0)
+		var slide := (off - _up * _up.dot(off)).limit_length(seat_slide * _meter)
+		hips = seat + slide + _up * rise
+	return hips
+
+
+## Pierna sentada: muslo hacia delante desde la cadera y pie en el suelo delante de la rodilla.
+func _pose_seated_leg(skel: Skeleton3D, s: int) -> void:
+	var suffix := "_l" if s == 0 else "_r"
+	var upper_leg: int = _bones["upper_leg" + suffix]
+	var foot: int = _bones["foot" + suffix]
+	var foot_rest := skel.get_bone_global_rest(foot)
+	var outward := _left * (1.0 if s == 0 else -1.0)
+	var root := skel.get_bone_global_pose(upper_leg).origin
+	var hips := skel.get_bone_global_pose(_bones["hips"]).origin
+	# Rodilla delante de la cadera, a la altura de la cadera y con las rodillas separadas.
+	var knee := root + _forward * _leg_length[s].x
+	knee += outward * (0.5 * seated_knee_width * _meter - _left.dot(knee - hips) \
+		* (1.0 if s == 0 else -1.0))
+	var ankle_height := _up.dot(foot_rest.origin)
+	var target := knee + _forward * seated_foot_forward * _meter
+	target += _up * (ankle_height - _up.dot(target))
+	# El suelo real, si lo hay a menos de medio metro de la planta del modelo.
+	var g_skel := skel.global_transform
+	var up_g := (g_skel.basis * _up).normalized()
+	var sc := g_skel.basis.get_scale().x
+	var from_g := g_skel * (target + _up * (_up.dot(knee) - _up.dot(target)))
+	var hit := _ray(skel, from_g, g_skel * target - up_g * 0.5)
+	if not hit.is_empty():
+		target = g_skel.affine_inverse() * ((hit.position as Vector3) + up_g * ankle_height * sc)
+	(_feet[s] as Dictionary)["planted"] = false
+	var pole := _forward + _up * 0.2 + outward * knee_direction.x
+	GXDKTwoBoneIK.solve(skel, upper_leg, _bones["lower_leg" + suffix], foot, _leg_length[s],
+		target, pole, false)
+	_orient_foot(skel, foot, foot_rest, 0.0)
 
 
 ## Pone caderas y columna; devuelve dónde queda el hueso de la cabeza.
