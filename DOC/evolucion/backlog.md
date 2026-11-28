@@ -179,9 +179,9 @@
   muchos agarrables, el coste de los cuerpos despiertos y el pico al activar muchos a la vez. La
   escala ×3-4 del PC al Quest de KIT-09 es una estimación sacada de Geekbench
   ([medidas](../pruebas/medidas-fisica-por-zonas.md#escala-al-quest-3)).
-- [~] 2026-11-28 · Nota de licencias: MIT del kit y origen, prompt y licencia del maniquí en
-  [modelos y licencias](../pruebas/modelos-y-licencias.md). Falta que el autor confirme el plan de
-  Meshy de la cuenta (de pago: el modelo es suyo; gratuito: CC BY 4.0).
+- [x] 2026-11-29 · Nota de licencias: MIT del kit y origen, prompt y licencia del maniquí en
+  [modelos y licencias](../pruebas/modelos-y-licencias.md). La cuenta de Meshy es de pago: el
+  maniquí es del autor y va bajo MIT.
 
 ## Hecho
 

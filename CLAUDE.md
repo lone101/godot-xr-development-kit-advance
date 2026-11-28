@@ -3,8 +3,10 @@
 - Idioma: español de España («tú»). Documentación y mensajes de commit en español.
 - Punto de entrada: [index.md](index.md). Elige **un área** y lee solo su `index.md`; desde ahí,
   solo los ficheros que la tarea necesite.
-- La documentación propia vive en `DOC/` (con `.gdignore`, Godot no la importa). No edites el
-  `README.md` original salvo para enlazar `index.md`: así las fusiones con upstream son limpias.
+- La documentación propia vive en `DOC/` (con `.gdignore`, Godot no la importa). Del `README.md`
+  solo es del fork la sección «GXDK Advance» de arriba, hasta la línea `---` (KIT-16). Mantenla al
+  día con cada cambio visible y no toques el texto original de debajo: así las fusiones con
+  upstream solo chocan, como mucho, en la cabecera.
 - Antes de cambiar código del núcleo de GXDK, lee
   [DOC/modificaciones/parches-al-nucleo.md](DOC/modificaciones/parches-al-nucleo.md) y apunta
   cada parche nuevo allí.

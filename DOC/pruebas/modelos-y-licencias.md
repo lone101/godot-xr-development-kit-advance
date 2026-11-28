@@ -52,9 +52,9 @@ pruebas y pesaría unos 2 MB.
 
 Según las condiciones de Meshy, lo que se genera con una **suscripción de pago** pertenece a quien
 lo genera y se puede usar y redistribuir, también comercialmente; lo generado con el **plan
-gratuito** queda bajo **CC BY 4.0** (atribución a Meshy). **Pendiente de confirmar por el autor**
-qué plan tenía la cuenta el 2026-11-28 (la API de Meshy exige créditos de pago). Mientras tanto, el
-maniquí se distribuye con el kit bajo MIT y con esta atribución: *«Maniquí de prueba generado con
+gratuito** queda bajo **CC BY 4.0** (atribución a Meshy). El autor confirmó el 2026-11-29 que la
+cuenta tiene **plan de pago**, así que el maniquí es suyo y se distribuye con el kit bajo **MIT**.
+La atribución no es obligatoria, pero se mantiene como cortesía: *«Maniquí de prueba generado con
 Meshy (meshy.ai)»*.
 
 ### Regenerarlo

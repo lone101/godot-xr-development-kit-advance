@@ -1,6 +1,46 @@
-# Godot XR Development Kit (GXDK)
+# GXDK Advance
 
-> **GXDK Advance (fork):** documentación propia del fork en [index.md](index.md) → [DOC/](DOC/index.md).
+Fork de [Godot XR Development Kit](https://github.com/GodotVR/godot-xr-development-kit) para usarlo
+de forma intensiva en producción (Meta Quest 3, Godot 4.7, renderer Mobile y Jolt). Está al día con
+GodotVR `605459a`. La documentación del fork empieza en [index.md](index.md) → [DOC/](DOC/index.md),
+y el texto original de GXDK sigue intacto [más abajo](#godot-xr-development-kit-gxdk).
+
+## Cambios respecto al original
+
+**Parches al núcleo** (detalle y borradores de PR a GodotVR en
+[parches-al-nucleo.md](DOC/modificaciones/parches-al-nucleo.md)):
+
+| Parche | Qué cambia |
+|---|---|
+| P1 | `GXDKRaycastBody` admite suelos CSG. |
+| P2 | `GXDKUI2Din3D` no falla con un material nulo. |
+| P4 | `GXDKStaging`: logo, splash, textos e icono de la pantalla de carga configurables. |
+| P5 | `GXDKStaging`: opción de pantalla de carga siempre visible, con tiempo mínimo. |
+| P6 | `GXDK` quita la excepción de colisión de un cuerpo liberado (antes daba un nulo en cada frame). |
+| P7 | `GXDKPickup`: un `PhysicalBone3D` cogido gira con la mano. |
+| P8 | `GXDKCollisionHand`: las poses de dedos entran en el sistema de overrides. |
+
+**Componentes nuevos** (API en inglés con prefijo `GXDK`, documentación en español):
+
+| Dónde | Qué |
+|---|---|
+| `body/` | Cuerpo del jugador: brazos con IK de dos huesos, cuerpo completo (de pie, sentado o automático), dedos con los mandos (pulgar a medias por proximidad, índice con el gatillo, el resto con el agarre), agarre por forma, colisión del antebrazo, cabeza oculta sin escalar el hueso y sombra con cabeza, y calibración de altura y brazos (`GXDKBodyCalibration`). Viene de *the game*, generalizado ([extensión de cuerpo](DOC/extension-cuerpo/index.md)). |
+| `components/handles/` | Asas, pomos y tiradores para puertas, cajones y palancas (`GXDKHandle`, `GXDKHandleJoint`). |
+| `player/movement_providers/` | Locomoción a pie (`GXDKWalkMovement`). |
+| `debug/` | Simulador de escritorio para jugar sin casco: cámara libre, mandos simulados, gatillos analógicos, toques capacitivos y capturas (`GXDKDesktopSimulator`, `GXDKFreeCamera`). |
+| `misc/` | Convención de capas de física con constantes (`GXDKPhysicsLayers`). |
+| `tests/` | Banco de pruebas sin casco (`comprobar.py --pruebas`) con un maniquí de ejemplo generado con Meshy, y medidas de rendimiento en `tests/bench/`. Godot no lo importa (`.gdignore`). |
+
+**Decisiones** del fork, numeradas `KIT-n`, en [decisiones.md](DOC/modificaciones/decisiones.md).
+Entre ellas está KIT-09: activar las físicas por zonas *no* ahorra con Jolt, así que no se hace.
+Lo que solo se ha probado sin casco queda pendiente de validar en el Quest
+([lista](DOC/modificaciones/decisiones.md#pendiente-de-validar-en-el-casco)).
+
+**Para modificar el kit con IA:** [CLAUDE.md](CLAUDE.md) y las skills de `.claude/skills/`.
+
+---
+
+# Godot XR Development Kit (GXDK)
 
 > [!IMPORTANT]
 > This development kit is the spiritual successor to [Godot XR Tools](https://github.com/godotvr/godot-xr-tools).
