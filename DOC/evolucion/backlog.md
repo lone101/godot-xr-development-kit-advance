@@ -8,8 +8,11 @@
 - [x] 2026-11-28 · **Fusionar `godotvr/main`** (4 commits: filtros de snap por grupo, callbacks de
   captura, huesos físicos). Sin conflictos; base del fork en GodotVR `605459a`
   ([procedencia](../modificaciones/procedencia-y-remotos.md#historial)).
-- [ ] **Aplicar P1 y P2** ([parches](../modificaciones/parches-al-nucleo.md)): suelo CSG y `null` en
-  la UI. Preparar los PR upstream.
+- [x] 2026-11-28 · **Aplicar P1 y P2** ([parches](../modificaciones/parches-al-nucleo.md)): suelo
+  CSG y `null` en la UI. Reproducidos y comprobados sin casco; falta probarlos en el casco.
+- [ ] **Enviar los PR de P1 y P2 a GodotVR**: preparados en
+  [borradores-pr-upstream.md](../modificaciones/borradores-pr-upstream.md), sin abrir. Lo decide el
+  usuario.
 - [?] **Identidad del plugin:** `plugin.cfg` (nombre, descripción, autor, versión) y ruta de
   instalación (`addons/godot-xr-development-kit` o una propia). Hay que decidirlo antes de que el
   juego pase a usar el fork.
@@ -50,7 +53,8 @@
 
 - [~] CI propia: checks de upstream (`static_checks.yml`, cabeceras, UIDs) y, más adelante, pruebas
   sin casco. Ya hay versión local: `.claude/skills/gxdk-comprobar/comprobar.py` (cabeceras, LF,
-  gdlint y carga en Godot). Falta llevarla a GitHub Actions.
+  gdlint y carga en Godot). Falta llevarla a GitHub Actions. gdlint no está instalado en esta
+  máquina (2026-11-28): P1 y P2 no lo han pasado.
 - [ ] Revisión periódica de GodotVR adaptada al fork (la del juego, DEC-203, es semanal).
 - [ ] Validar en el Quest lo que solo se ha probado sin casco ([decisiones](../modificaciones/decisiones.md#pendiente-de-validar-en-el-casco)).
 - [ ] Nota de licencias: MIT del kit y licencias de los modelos de ejemplo.

@@ -19,8 +19,9 @@ Al ser un `GXDKHandAttachment`, se ancla a un hueso de la mano con `bone_name`,
   coordenadas del viewport.
 - `GXDKFrameLimitedSubViewport` (`SubViewport`): `target_fps` (30; −1 sin límite) para que la UI
   no se redibuje cada frame.
-- **Parche local:** `_set_shader_parameters()` comprueba `_material != null` (fallaba al
-  configurar antes de crear el material). Ver [parches](../modificaciones/parches-al-nucleo.md).
+- **Parche P2** (aplicado en este repo): `_set_shader_parameters()` comprueba
+  `_material != null`. Con `custom_material` no se crea el material interno y fallaba en cada
+  frame. Ver [parches](../modificaciones/parches-al-nucleo.md#p2--gxdkui2din3d-material-nulo).
 
 ## `GXDKHoldButton` (`Node3D`)
 

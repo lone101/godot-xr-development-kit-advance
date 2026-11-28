@@ -33,3 +33,6 @@ añadirlas: skill `gxdk-documentar`.
 Casi todas están probadas solo sin casco: alineación de la palma, sensación del hombro, pasos del
 cuerpo completo, agarre por forma, manchas del cuerpo recortado. Tenlo en cuenta antes de
 considerarlas cerradas en el kit.
+
+Los parches P1 (suelo CSG) y P2 (material nulo en la UI) también están comprobados solo sin casco
+([parches](parches-al-nucleo.md)): falta andar sobre un suelo CSG con el `GXDKRaycastBody` real.

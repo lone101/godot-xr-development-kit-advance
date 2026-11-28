@@ -43,8 +43,9 @@ para cabinas. Está **obsoleto** y tiene problemas de recentrado en room-scale.
 ## Cuerpo físico y altura
 
 - `GXDKRaycastBody` mantiene el volumen del cuerpo con un PID (`default_raycast_pid_controller.tres`)
-  y lanza rayos al suelo. **Parche local:** el collider puede ser un `CSGShape3D`, que no es
-  `CollisionObject3D` (ver [parches](../modificaciones/parches-al-nucleo.md)).
+  y lanza rayos al suelo. **Parche P1** (aplicado en este repo): el collider puede ser un
+  `CSGShape3D`, que no es `CollisionObject3D`, así que la variable va sin tipo (ver
+  [parches](../modificaciones/parches-al-nucleo.md#p1--gxdkraycastbody-suelo-csg)).
 - `GXDKPhysicalMovementHandler` recalibra la altura de ojos a `player_target_eye_height` (1,6 m)
   al recentrar, tiene `player_neck_offset` y `player_head_collision_radius`, y funde la vista con
   un mensaje si la cabeza entra en un obstáculo. Sin casco, el cuerpo se hunde unos 19 cm: tenlo

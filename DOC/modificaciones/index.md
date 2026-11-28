@@ -14,9 +14,10 @@ Qué hemos cambiado o añadido respecto al GXDK original, de dónde viene cada p
 
 - **Base:** GodotVR `605459a`, la misma que la copia del juego. El fork partió de BastiaanOlij
   `751d0d4` y fusionó `godotvr/main` el 2026-11-28.
-- **3 parches funcionales** al núcleo: suelo CSG en `GXDKRaycastBody`, `null` en `GXDKUI2Din3D` y
-  el logo de la pantalla de carga. Además, recursos re-guardados por Godot 4.7, sin cambio
-  funcional.
+- **3 parches funcionales** al núcleo en la copia del juego: suelo CSG en `GXDKRaycastBody` (P1),
+  `null` en `GXDKUI2Din3D` (P2) y el logo de la pantalla de carga (P3). P1 y P2 están aplicados en
+  este repo desde el 2026-11-28, con su PR a GodotVR en borrador; P3 no se trae. Además, recursos
+  re-guardados por Godot 4.7, sin cambio funcional.
 - **1 extensión grande**: `gxdk_cuerpo_xr` (brazos con IK, cuerpo completo, dedos, agarre por
   forma, antebrazo).
 - **5 clases del juego** que heredan de GXDK o lo componen y son candidatas a pasar al kit.

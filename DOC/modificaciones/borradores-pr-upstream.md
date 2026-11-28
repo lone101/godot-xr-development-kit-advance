@@ -28,6 +28,9 @@ gh pr create --repo GodotVR/godot-xr-development-kit --head lone101:<rama> --bas
 git switch main
 ```
 
+Antes de abrirlos, pasa gdlint (el CI de GodotVR lo exige y aquí no estaba instalado el
+2026-11-28): `python -m pip install --user "gdtoolkit==4.*"` y vuelve a lanzar `comprobar.py`.
+
 La prueba sin casco que reproduce cada fallo (Godot 4.7.2, `--headless`, en el proyecto
 anfitrión de `comprobar.py`) está resumida en cada PR. No se ha probado en el casco.
 
