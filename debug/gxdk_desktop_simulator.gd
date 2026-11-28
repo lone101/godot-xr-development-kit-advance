@@ -64,6 +64,16 @@ enum Activation {
 	NEVER,
 }
 
+## Dedos de una mano sobre el mando, para los sensores capacitivos y de proximidad ([kbd]T[/kbd]).
+enum FingerRest {
+	## Los dedos lejos del mando: solo tocan lo que se pulse.
+	OFF,
+	## Índice y pulgar cerca del gatillo y de la cara del mando: proximidad sin toque.
+	NEAR,
+	## Índice sobre el gatillo y pulgar sobre el reposapulgar: toque.
+	TOUCHING,
+}
+
 ## Qué cámara se ve.
 enum View {
 	## La [XRCamera3D] del jugador, movida por el tracker de cabeza.
@@ -91,6 +101,8 @@ const HELP: Array[String] = [
 	"Ratón: la mano activa sigue al cursor · rueda: más cerca o más lejos",
 	"Botón derecho mantenido: mirar · Ctrl + ratón: girar la mano · Ctrl + rueda: muñeca",
 	"Clic izquierdo: gatillo · G: agarre fijo (otra vez, soltar) · botón central: agarre",
+	"Shift + rueda: gatillo fijo · Alt + rueda: agarre fijo (de 0,1 en 0,1)",
+	"T: dedos sobre el mando (lejos, cerca, tocando) · 5: tocar el reposapulgar",
 	"1: A/X · 2: B/Y · 3: clic del stick · 4: menú · Tab: cambiar de mano · R: reposo",
 	"W A S D: stick izquierdo · flechas: stick derecho · C: agacharse",
 	"F2: cámara libre (W A S D, Q E, Shift, Alt, botón derecho) · F12: captura · F1: ayuda",
@@ -139,6 +151,17 @@ var active_hand: int = RIGHT:
 	set(value):
 		active_hand = clampi(value, LEFT, RIGHT)
 		_warp_to_hand(active_hand)
+
+## Gatillo ([code]x[/code]) y agarre ([code]y[/code]) fijos de cada mano (0..1), los de
+## [kbd]Shift[/kbd]/[kbd]Alt[/kbd] + rueda. El ratón y [kbd]G[/kbd] los suben a 1 mientras se
+## pulsan. Se publican en el siguiente fotograma (o al llamar a [method set_hand_input]).
+var analog_levels: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
+
+## Dedos de cada mano sobre el mando ([kbd]T[/kbd]): desde [constant FingerRest.NEAR] el mando da
+## [code]trigger_proximity[/code] y [code]thumb_proximity[/code], y con
+## [constant FingerRest.TOUCHING] también [code]trigger_touch[/code] y
+## [code]thumbrest_touch[/code]. Se publican como [member analog_levels].
+var finger_rest: Array[FingerRest] = [FingerRest.OFF, FingerRest.OFF]
 
 ## Cabeza agachada ([kbd]C[/kbd]): a [member crouch_factor] de [member head_height].
 var crouched: bool = false:
@@ -544,6 +567,10 @@ func _send_inputs(hand: int) -> void:
 	var inputs := _read_inputs(hand)
 	inputs.merge(_input_overrides[hand], true)
 	var sent := _sent_inputs[hand]
+	# Una entrada forzada que ya no está (y que el teclado no da) vuelve a su valor en reposo.
+	for k: StringName in sent:
+		if not inputs.has(k):
+			inputs[k] = type_convert(null, typeof(sent[k]))
 	for k: StringName in inputs:
 		var v: Variant = inputs[k]
 		if not sent.has(k) or sent[k] != v:
@@ -561,20 +588,30 @@ func _read_inputs(hand: int) -> Dictionary:
 		else:
 			stick = Vector2(_axis(KEY_RIGHT, KEY_LEFT), _axis(KEY_UP, KEY_DOWN))
 		stick = stick.limit_length(1.0)
-	var trigger := 1.0 if active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) else 0.0
+	var levels := analog_levels[hand].clamp(Vector2.ZERO, Vector2.ONE)
+	var trigger := 1.0 if active and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
+		else levels.x
 	var grip := 1.0 if _grip_locked[hand] or \
-		(active and Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE)) else 0.0
+		(active and Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE)) else levels.y
 	var ax := active and Input.is_physical_key_pressed(KEY_1)
 	var by := active and Input.is_physical_key_pressed(KEY_2)
 	var click := active and Input.is_physical_key_pressed(KEY_3)
 	var menu := active and Input.is_physical_key_pressed(KEY_4)
-	var thumb := ax or by or click or stick != Vector2.ZERO
+	var rest := finger_rest[hand]
+	var touching := rest == FingerRest.TOUCHING
+	var near := rest != FingerRest.OFF
+	var thumbrest := touching or (active and Input.is_physical_key_pressed(KEY_5))
+	var stick_touch := click or stick != Vector2.ZERO
+	var thumb := ax or by or stick_touch or thumbrest
+	var trigger_touch := trigger > 0.0 or touching
 	return {
-		&"trigger": trigger, &"trigger_click": trigger > 0.5, &"trigger_touch": trigger > 0.0,
+		&"trigger": trigger, &"trigger_click": trigger > 0.5, &"trigger_touch": trigger_touch,
+		&"trigger_proximity": trigger_touch or near,
 		&"grip": grip, &"grip_click": grip > 0.5,
-		&"primary": stick, &"primary_click": click, &"primary_touch": thumb,
+		&"primary": stick, &"primary_click": click, &"primary_touch": stick_touch,
 		&"ax_button": ax, &"ax_touch": ax, &"by_button": by, &"by_touch": by,
-		&"menu_button": menu, &"thumb_touch": thumb,
+		&"menu_button": menu, &"thumbrest_touch": thumbrest, &"thumb_touch": thumb,
+		&"thumb_proximity": thumb or near,
 	}
 
 
@@ -625,6 +662,8 @@ func _on_key(key: InputEventKey) -> void:
 			active_hand = RIGHT if active_hand == LEFT else LEFT
 		KEY_G:
 			_grip_locked[active_hand] = not _grip_locked[active_hand]
+		KEY_T:
+			finger_rest[active_hand] = ((finger_rest[active_hand] + 1) % 3) as FingerRest
 		KEY_R:
 			reset_hands()
 		KEY_C:
@@ -644,7 +683,12 @@ func _on_mouse_button(button: InputEventMouseButton) -> void:
 			if not button.pressed:
 				return
 			var step := 1.0 if button.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
-			if button.ctrl_pressed:
+			if button.shift_pressed or button.alt_pressed:
+				var add := Vector2(0.1 * step, 0.0) if button.shift_pressed \
+					else Vector2(0.0, 0.1 * step)
+				analog_levels[h] = (analog_levels[h] + add).snapped(Vector2(0.1, 0.1)) \
+					.clamp(Vector2.ZERO, Vector2.ONE)
+			elif button.ctrl_pressed:
 				_hand_rotation[h].z += step * 0.15
 				_place_hand(h, _hands[h].origin)
 			else:
@@ -710,6 +754,11 @@ func _update_hud() -> void:
 		"jugador" if view == View.PLAYER else "cámara libre",
 		"izquierda" if active_hand == LEFT else "derecha",
 		"/".join([("I" if _grip_locked[LEFT] else "-"), ("D" if _grip_locked[RIGHT] else "-")])]
+	var h := active_hand
+	if analog_levels[h] != Vector2.ZERO:
+		text += " · gatillo %.1f, agarre %.1f" % [analog_levels[h].x, analog_levels[h].y]
+	if finger_rest[h] != FingerRest.OFF:
+		text += " · dedos %s" % ("cerca" if finger_rest[h] == FingerRest.NEAR else "tocando")
 	if crouched:
 		text += " · agachado"
 	if _help_visible:

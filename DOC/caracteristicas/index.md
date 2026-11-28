@@ -10,7 +10,7 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 | [ui-y-puntero.md](ui-y-puntero.md) | Puntero láser, UI 2D en 3D, botón de mantener. |
 | [staging-y-carga.md](staging-y-carga.md) | Arranque, cambio de escenas, pantalla de carga, fundido. |
 | [depuracion-y-espectador.md](depuracion-y-espectador.md) | Log en el visor, ejes, vectores, huesos, cámaras de espectador. |
-| [simulador-de-escritorio.md](simulador-de-escritorio.md) | Jugar sin casco: cabeza y mandos simulados con teclado y ratón, cámara libre y capturas; controles y API. |
+| [simulador-de-escritorio.md](simulador-de-escritorio.md) | Jugar sin casco: cabeza y mandos simulados con teclado y ratón (gatillo y agarre analógicos, proximidad y toques capacitivos), cámara libre y capturas; controles y API. |
 
 ## Mapa rápido de decisión
 

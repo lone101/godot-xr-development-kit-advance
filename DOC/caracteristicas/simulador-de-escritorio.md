@@ -63,6 +63,9 @@ juego lo explica en `Doc/godot/depuracion-sin-casco.md`).
 | `Ctrl` + rueda | Girar la muñeca (alabeo). |
 | Clic izquierdo | Gatillo de la mano activa (`trigger` = 1, `trigger_click`, `trigger_touch`). |
 | `G` | Agarre **fijo** de la mano activa (`grip` = 1, `grip_click`); otra vez, suelta. Sigue apretado al cambiar de mano o de vista. |
+| `Shift` + rueda · `Alt` + rueda | Gatillo · agarre **fijos** de la mano activa, de 0,1 en 0,1 (`analog_levels`): para ver los dedos a medio cerrar. El clic y `G` los suben a 1 mientras se pulsan. |
+| `T` | Dedos de la mano activa sobre el mando (`finger_rest`): lejos → **cerca** (`trigger_proximity`, `thumb_proximity`) → **tocando** (además `trigger_touch` y `thumbrest_touch`) → lejos. |
+| `5` | Pulgar sobre el reposapulgar (`thumbrest_touch`) mientras se mantiene. |
 | Botón central | Agarre mientras se mantiene. |
 | `1` · `2` · `3` · `4` | `ax_button` (A/X) · `by_button` (B/Y) · `primary_click` (clic del stick: teletransporte de GXDK) · `menu_button`, de la mano activa. |
 | `Tab` | Cambiar de mano activa (el cursor salta a la mano nueva). |
@@ -91,9 +94,14 @@ prioridad.
 
 ## Entradas que publica cada mando
 
-`trigger`, `trigger_click`, `trigger_touch`, `grip`, `grip_click`, `primary` (`Vector2`),
-`primary_click`, `primary_touch`, `ax_button`, `ax_touch`, `by_button`, `by_touch`,
-`menu_button` y `thumb_touch` (con cualquier botón de la cara o el stick). Son los nombres del
+`trigger`, `trigger_click`, `trigger_touch`, `trigger_proximity`, `grip`, `grip_click`,
+`primary` (`Vector2`), `primary_click`, `primary_touch` (stick movido o pulsado), `ax_button`,
+`ax_touch`, `by_button`, `by_touch`, `menu_button`, `thumbrest_touch`, `thumb_touch` (con
+cualquier botón de la cara, el stick o el reposapulgar) y `thumb_proximity`. `trigger` y `grip`
+son analógicos con `analog_levels`; la proximidad y el toque sin pulsar salen de `finger_rest`
+(lo que hace `T`). Una entrada forzada con `set_hand_input()` que el simulador no publica por su
+cuenta (`trigger_curl`, por ejemplo) vuelve a su valor en reposo (0, `false`) al quitarla con
+`clear_hand_inputs()`. Son los nombres del
 action map de upstream (ver [rig del jugador](../arquitectura/rig-jugador.md#acciones-de-entrada));
 si un nodo usa otro nombre, fuérzalo con `set_hand_input()`. Poses: `default`, `aim` y `grip`, las
 tres iguales, con velocidad lineal (para lanzar). No publica `palm_pose` (`GXDKCollisionHand` cae
@@ -114,6 +122,8 @@ a `grip`), ni seguimiento de manos, ni vibración.
 | `view` | `PLAYER` | `PLAYER` o `FREE`. |
 | `active_hand` | `RIGHT` (1) | Constantes `LEFT` (0) y `RIGHT` (1). |
 | `crouched` | false | |
+| `analog_levels` | `[(0, 0), (0, 0)]` | Gatillo (`x`) y agarre (`y`) fijos de cada mano, 0..1 (`Shift`/`Alt` + rueda). Se publican en el siguiente fotograma o con `set_hand_input()`. |
+| `finger_rest` | `[OFF, OFF]` | Dedos de cada mano sobre el mando (`T`), enum `FingerRest`: `OFF`, `NEAR` (proximidad), `TOUCHING` (proximidad y toque del gatillo y del reposapulgar). |
 
 ## API para scripts (pruebas, IA)
 
@@ -171,6 +181,11 @@ da el gatillo, la mano derecha coge una caja de una mesa con `G` y la sube 0,247
 la suelta, `S` hace retroceder 2,45 m en un segundo y `F2` va y vuelve de la cámara libre. Con la
 staging de GXDK (`prompt_for_continue`), el gatillo simulado pasa la pantalla de carga y el
 simulador cambia al origen de la stage cargada (prueba a mano en el anfitrión, no está en el banco).
+
+`tests/test_controller_fingers.tscn` (2026-11-28) usa `analog_levels`, `finger_rest` y
+`set_hand_input()` para mover los dedos con gatillo y agarre a cuartos, proximidad y cada toque
+([dedos y agarre](../extension-cuerpo/dedos-y-agarre.md)). `Shift`/`Alt` + rueda y `T` no se han
+probado a mano; en algunos sistemas `Shift` + rueda llega como rueda horizontal.
 
 No se ha probado a mano con un jugador real delante del teclado: la comodidad de los controles y la
 sensibilidad están por ajustar con el uso.
