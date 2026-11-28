@@ -80,6 +80,13 @@
   con el agarre). Falta revisar que el pulgar quede a medias y no cerrado del todo, que cada dedo
   siga al valor analógico sin saltos, y que funcione igual cuando el modelo del mando está oculto
   (solo la mano o el avatar). Probarlo con el simulador y validarlo en el Quest.
+- [ ] **Calculador de la posición de los dedos al agarrar y herramienta de editor para decidir
+  cómo se agarra** cada objeto (pedido por el usuario el 2026-11-28). Que los dedos se cierren
+  sobre la forma del objeto, calculados en vez de puestos a mano, y que desde el editor de Godot
+  se pueda decidir de forma sencilla por dónde y cómo se coge: punto, orientación de la mano, tipo
+  de presa y pose. Primero una propuesta de diseño para que la apruebe el usuario; después, la
+  implementación. Está relacionado con `finger_poses` en los overrides (arriba), con
+  `GXDKShapeGrabPoint` y `fingers_touch` de `body/`, y con los dedos según el mando.
 - [ ] Brazo de `IK_ARMS` **aplastado junto al hombro** con un modelo en T (maniquí de ejemplo, visto
   desde fuera): mirarlo en el casco y, si se nota, repartir el giro (`twist_share`).
 
