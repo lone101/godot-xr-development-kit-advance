@@ -44,6 +44,15 @@ signal showing_loaded_scene
 
 @export_group("Loading Screen")
 
+## If true, the loading screen is shown on every scene change, even when the
+## new scene is already cached, and the scene is instantiated while the loading
+## screen is visible (instead of while the view is black).
+@export var always_show_loading_screen : bool = false
+
+## Minimum time in seconds the loading screen stays visible once it is shown.
+@export_range(0.0, 10.0, 0.1, "or_greater", "suffix:s")
+var minimum_loading_screen_time : float = 0.0
+
 ## Logo spinning on the loading screen. If empty, the one set in the loading
 ## screen scene is kept (the kit icon).
 @export var loading_screen_logo : Texture2D:
@@ -169,9 +178,13 @@ func load_scene(p_scene_path : String, user_data = null) -> void:
 		_current_scene.queue_free()
 		_current_scene = null
 
-	# If a continue-prompt is desired or the new scene has not finished
-	# loading, then switch to the loading screen.
-	if prompt_for_continue or _must_prompt_for_continue or \
+	# The new scene instance, if created while the loading screen is visible
+	var new_scene_instance : Node = null
+	var loading_screen_shown_msec : int = Time.get_ticks_msec()
+
+	# If a continue-prompt is desired, the loading screen must always be shown
+	# or the new scene has not finished loading, then switch to the loading screen.
+	if prompt_for_continue or _must_prompt_for_continue or always_show_loading_screen or \
 		ResourceLoader.load_threaded_get_status(p_scene_path) != ResourceLoader.THREAD_LOAD_LOADED:
 
 		# Make our loading screen visible again and reset some stuff
@@ -224,6 +237,19 @@ func load_scene(p_scene_path : String, user_data = null) -> void:
 			# Terminate with a non-zero error code to indicate failure
 			get_tree().quit(1)
 
+		# Instantiate the new scene (the slow part) while the loading screen is visible
+		if always_show_loading_screen:
+			_loading_screen.progress = 1.0
+			await get_tree().process_frame
+			var loaded_scene : PackedScene = ResourceLoader.load_threaded_get(p_scene_path)
+			new_scene_instance = loaded_scene.instantiate()
+
+		# Keep the loading screen visible for the minimum time
+		var remaining_time : float = minimum_loading_screen_time - \
+			(Time.get_ticks_msec() - loading_screen_shown_msec) / 1000.0
+		if remaining_time > 0.0:
+			await get_tree().create_timer(remaining_time).timeout
+
 		# Wait for user to be ready
 		if prompt_for_continue or _must_prompt_for_continue:
 			_loading_screen.enable_press_to_continue = true
@@ -243,11 +269,13 @@ func load_scene(p_scene_path : String, user_data = null) -> void:
 		_loading_screen.visible = false
 		_loading_screen.follow_camera_enabled = false
 
-	# Get the loaded scene
-	var new_scene : PackedScene = ResourceLoader.load_threaded_get(p_scene_path)
+	# Get the loaded scene, unless already instantiated
+	if not new_scene_instance:
+		var new_scene : PackedScene = ResourceLoader.load_threaded_get(p_scene_path)
+		new_scene_instance = new_scene.instantiate()
 
 	# Setup our new scene
-	_current_scene = new_scene.instantiate()
+	_current_scene = new_scene_instance
 	_current_scene_path = p_scene_path
 	_scene.add_child(_current_scene)
 	_add_signals(_current_scene)
