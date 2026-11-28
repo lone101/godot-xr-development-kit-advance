@@ -1,7 +1,7 @@
 # Banco de pruebas sin casco
 
-> **Cuándo leer:** vas a comprobar sin casco un cambio en `body/` o en las manos de GXDK, o a
-> añadir una prueba nueva.
+> **Cuándo leer:** vas a comprobar sin casco un cambio en `body/`, en las manos de GXDK o en la
+> pantalla de carga de `GXDKStaging`, o a añadir una prueba nueva.
 > **Fuentes:** `tests/` (KIT-05), `.claude/skills/gxdk-comprobar/comprobar.py`, y en el juego
 > `poc/cuerpo_xr/` y `poc/colision_manos/` (a 2026-11-28).
 
@@ -31,7 +31,8 @@ mano, con argumentos o con capturas (sin `--headless`), sobre el anfitrión que 
 ```
 
 Sin casco salen dos `ERROR: GXDK: Couldn't locate head tracker!` por jugador, de
-`GXDKPhysicalMovementHandler`: son del núcleo y no cuentan como fallo. Cuenta un `SCRIPT ERROR`.
+`GXDKPhysicalMovementHandler`, y un `ERROR: OpenXR: Failed to initialize` por cada
+`GXDKStartXR` (la staging): son del núcleo y no cuentan como fallo. Cuenta un `SCRIPT ERROR`.
 
 ## Ficheros
 
@@ -44,6 +45,8 @@ Sin casco salen dos `ERROR: GXDK: Couldn't locate head tracker!` por jugador, de
 | `test_finger_wall` | Dedos del avatar contra un muro, con y sin `avatar_shapes`. |
 | `test_controller_fingers` | `GXDKControllerFingersModifier3D`: dedos en cada estado del mando. |
 | `test_finger_grab` | `GXDKShapeGrabPoint` y contacto de dedos al coger cajas, cilindros y una esfera. |
+| `test_staging_loading_screen` | Opciones de pantalla de carga de `GXDKStaging` (parches P4 y P5), con la staging de GXDK. |
+| `gxdk_test_stage.tscn` / `.gd` | Stage mínima (`GXDKStageBase` con `XROrigin3D` y `XRCamera3D`) que guarda cuándo se instanció. No empieza por `test_`, así que no se ejecuta sola. |
 | `measure_hand.gd` | Herramienta (`--script`): largo de brazo y mano de un modelo, por huesos y malla. |
 | `models/` | El maniquí de ejemplo y los scripts que lo generan ([modelos y licencias](modelos-y-licencias.md)). |
 
@@ -57,6 +60,7 @@ Sin casco salen dos `ERROR: GXDK: Couldn't locate head tracker!` por jugador, de
 | `test_finger_wall` | `[modo 1\|2] [caja\|malla\|malla2]` | Con `avatar_shapes`, algún dedo (punta incluida) entra más de 2 cm en el muro. |
 | `test_controller_fingers` | `[modo 0\|1\|2] [carpeta]`; `DOS_MANOS=1`, `MANO_DEL_MANDO=1` | Con gatillo, el índice no se acerca 1 cm a la palma; con agarre, el corazón tampoco. |
 | `test_finger_grab` | `[modo 1\|2] [con\|sin_contacto\|sin_gxdk] [carpeta]`; `MANO_DEL_MANDO=1` | No se coge el objeto, la palma entra más de 5 mm en él, o el objeto no sube al menos 15 cm cuando la mano sube 20. |
+| `test_staging_loading_screen` | ninguno | Por defecto el logo no es `icon.png` o el texto no es «Hold trigger to continue», o la recarga de una stage en caché enseña la pantalla; el logo y el texto puestos (en juego o antes de entrar en el árbol) no llegan a la pantalla ni a su `Label3D`; con `always_show_loading_screen` y 1,5 s de mínimo la recarga no la enseña, dura menos de 1,5 s más el fundido (1 s), o la stage no se instancia con ella a la vista. Pulsa «continuar» por su cuenta cuando la staging lo pide. |
 
 Por defecto (`comprobar.py --pruebas`) cada una corre sin argumentos: modos `-1` donde se admite,
 `IK_ARMS` en las de dedos.
@@ -80,7 +84,7 @@ Por defecto (`comprobar.py --pruebas`) cada una corre sin argumentos: modos `-1`
 
 ## Resultados (2026-11-28, Godot 4.7.2, sin casco)
 
-Todas en `OK`. Medidas con el maniquí:
+Todas en `OK` (las 7 de nuevo tras P4 y P5, el mismo día). Medidas con el maniquí:
 
 - **Modos:** palma del avatar a 1–1,3 cm de la física en `IK_ARMS` y a 1–2 mm en `FULL_BODY`;
   cabeza a 12,5 cm de la cámara en las cuatro poses (agachado incluido).
@@ -94,6 +98,11 @@ Todas en `OK`. Medidas con el maniquí:
 - **Agarre:** los 12 agarres (6 objetos, por delante y por arriba) se cogen y siguen a la mano en
   los dos modos. La palma queda a 1–1,5 cm de la cara, salvo el libro por arriba (4 mm dentro,
   dentro del umbral) y por delante (en la cara). Tocan 15 de 15 falanges, salvo con el libro.
+
+- **Pantalla de carga** (`test_staging_loading_screen`, 2026-11-28): por defecto la recarga en caché
+  no enseña la pantalla; con `always_show_loading_screen` y 1,5 s sale una vez, está 2,49 s a la
+  vista (1,5 + 1 s de fundido de salida) y la stage se instancia a 1,01 s, al acabar el fundido de
+  entrada. Logo y texto llegan a la pantalla en los dos casos. Unos 12 s.
 
 ## Hallazgos
 
@@ -110,7 +119,10 @@ Todas en `OK`. Medidas con el maniquí:
 
 ## Pendiente de validar en el casco
 
-Lo mismo que en el juego: alineación de la palma con el mando, sensación del hombro y del codo,
+De la pantalla de carga: el tirón al instanciar una stage grande con la pantalla a la vista (en el
+juego, DEC-193, se veía mejor que en negro) y que el logo y el texto propios se lean bien.
+
+Del resto, lo mismo que en el juego: alineación de la palma con el mando, sensación del hombro y del codo,
 pasos del cuerpo completo, cómo se ven los agarres y los dedos con mandos reales, y el brazo
 aplastado de arriba. Ver [decisiones](../modificaciones/decisiones.md#pendiente-de-validar-en-el-casco).
 

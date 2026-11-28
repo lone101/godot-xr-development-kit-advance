@@ -2,7 +2,8 @@
 
 Banco de pruebas sin casco del kit: escenas en `tests/` que montan el jugador con un maniquí de
 ejemplo, simulan los mandos y dicen `OK` o `FALLO`. Viene de `poc/cuerpo_xr` y
-`poc/colision_manos` del juego (KIT-05).
+`poc/colision_manos` del juego (KIT-05). También prueba las opciones de pantalla de carga de
+`GXDKStaging` (P4 y P5).
 
 | Fichero | Contenido | Léelo si… |
 |---|---|---|

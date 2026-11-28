@@ -31,6 +31,8 @@ añadirlas: skill `gxdk-documentar`.
 | 04 | 2026-11-28 | La API de la extensión de cuerpo está **en inglés y con prefijo `GXDK`**, como el núcleo, sin alias en español. Comentarios y documentación siguen en español. | Lo eligió el usuario. Dejarla en español mezclaba dos idiomas en la API del kit; los alias duplicaban todo. El juego migrará con la [tabla de renombrados](../extension-cuerpo/migracion-del-juego.md). |
 | 05 | 2026-11-28 | El banco de pruebas sin casco vive en **`tests/`** en la raíz del repo, con `.gdignore`, y se ejecuta en el proyecto anfitrión de `comprobar.py --pruebas`, que lo copia a `res://tests/`. Ficheros en inglés (`test_*.tscn`), comentarios en español; cada prueba dice `OK` o `FALLO`. Modelos de ejemplo generados con Meshy, sin texturas, en `tests/models/` ([banco de pruebas](../pruebas/banco-de-pruebas.md)). | Dentro del addon sin `.gdignore`, cada juego importaría los `.glb` y cargaría los scripts de prueba. Un proyecto de demo con `project.godot` dentro del repo no cabe (el repo es el contenido del addon) y en otro repositorio se separaría de los cambios que prueba. |
 
+| 06 | 2026-11-28 | Las opciones de pantalla de carga (logo, fondo, texto e icono; carga siempre visible y tiempo mínimo) son **propiedades nuevas de `GXDKStaging`** (parches P4 y P5, con PR a GodotVR en borrador), no una extensión. Los valores vacíos o por defecto mantienen el comportamiento de upstream. | Una subclase (`extends GXDKStaging`) tendría que copiar `load_scene()` entero, como `StagingJuego`, y revisarlo en cada fusión. Una escena heredada de la pantalla de carga solo resolvía el logo. Abrir el hueco en el núcleo es pequeño, genérico y candidato a upstream. |
+
 ## Pendiente de validar en el casco
 
 Casi todas están probadas solo sin casco: alineación de la palma, sensación del hombro, pasos del
@@ -39,6 +41,8 @@ considerarlas cerradas en el kit.
 
 Los parches P1 (suelo CSG) y P2 (material nulo en la UI) también están comprobados solo sin casco
 ([parches](parches-al-nucleo.md)): falta andar sobre un suelo CSG con el `GXDKRaycastBody` real.
+P4 y P5 (pantalla de carga) también: falta ver en el Quest el tirón al instanciar con la pantalla
+a la vista y el logo y el texto propios.
 
 El [banco de pruebas](../pruebas/banco-de-pruebas.md) (KIT-05, 2026-11-28) pasa sin casco los tres
 modos de `body/` con el maniquí de ejemplo, la colisión de manos, antebrazo y dedos, los dedos con

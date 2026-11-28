@@ -30,4 +30,6 @@ original y se mantiene casi intacto para facilitar las fusiones con upstream.
 - Godot objetivo: 4.6+ (upstream); el proyecto consumidor usa 4.7.x con renderer Mobile.
 - Extensión de cuerpo en `body/` desde el 2026-11-28 (API en inglés, KIT-03 y KIT-04), probada sin
   casco con un maniquí de ejemplo en el banco de pruebas `tests/` (KIT-05); falta el casco.
+- Pantalla de carga configurable desde `GXDKStaging` (logo, textos, carga siempre visible):
+  parches P4 y P5 del 2026-11-28, probados sin casco; PR a GodotVR en borrador.
 - Última revisión de esta documentación: 2026-11-28.

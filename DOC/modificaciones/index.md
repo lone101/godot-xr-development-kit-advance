@@ -16,7 +16,10 @@ Qué hemos cambiado o añadido respecto al GXDK original, de dónde viene cada p
   `751d0d4` y fusionó `godotvr/main` el 2026-11-28.
 - **3 parches funcionales** al núcleo en la copia del juego: suelo CSG en `GXDKRaycastBody` (P1),
   `null` en `GXDKUI2Din3D` (P2) y el logo de la pantalla de carga (P3). P1 y P2 están aplicados en
-  este repo desde el 2026-11-28, con su PR a GodotVR en borrador; P3 no se trae. Además, recursos
+  este repo desde el 2026-11-28, con su PR a GodotVR en borrador; P3 no se trae.
+- **2 parches propios** (2026-11-28) en `GXDKStaging`, con su PR en borrador: logo y textos de la
+  pantalla de carga desde fuera (P4, sustituye a P3) y carga siempre visible (P5, lo que hacía
+  `StagingJuego`). Además, recursos
   re-guardados por Godot 4.7, sin cambio funcional.
 - **1 extensión grande**: `gxdk_cuerpo_xr`, ya traída a `body/` (brazos con IK, cuerpo completo, dedos, agarre por
   forma, antebrazo).

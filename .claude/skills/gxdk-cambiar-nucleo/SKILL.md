@@ -19,7 +19,7 @@ Lee antes [parches-al-nucleo.md](../../../DOC/modificaciones/parches-al-nucleo.m
 | Fallo genérico de GXDK (null, tipos, error en consola) | **Parche** mínimo + PR upstream. |
 | Comportamiento nuevo que se puede añadir heredando (`extends GXDKCollisionHand`) o componiendo (hooks como `_xr_custom_pickup_handler`, overrides de destino) | **Extensión**: no es este skill, usa [gxdk-nuevo-componente](../gxdk-nuevo-componente/SKILL.md). |
 | Hace falta un punto de extensión que no existe (una señal, un método virtual, una propiedad) | **Parche pequeño que abre el hueco** + la lógica en una extensión. Es el mejor candidato a PR. |
-| Dato de un juego (logo, rutas, nombres) | **Nunca en el núcleo.** Hazlo configurable (P3). |
+| Dato de un juego (logo, rutas, nombres) | **Nunca en el núcleo.** Hazlo configurable (P3 → P4). |
 
 Si dudas entre parche y extensión, pregunta al usuario y apunta la respuesta en
 [decisiones.md](../../../DOC/modificaciones/decisiones.md#decisiones-propias-del-kit-kit-n).

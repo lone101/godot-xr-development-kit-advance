@@ -10,11 +10,17 @@ el usuario. Al abrirlo, apunta su número en el parche y aquí.
 |---|---|---|
 | [P1](#p1--suelo-csg) | `fix/raycast-body-csg-floor` | Borrador (2026-11-28), sin abrir. |
 | [P2](#p2--material-nulo-en-la-ui) | `fix/ui-2d-in-3d-null-material` | Borrador (2026-11-28), sin abrir. |
+| [P4](#p4--logo-y-textos-de-la-pantalla-de-carga) | `feature/staging-loading-screen-settings` | Borrador (2026-11-28), sin abrir. |
+| [P5](#p5--carga-siempre-visible) | `feature/staging-always-show-loading-screen` | Borrador (2026-11-28), sin abrir. Va después de P4. |
 
 ## Cómo enviarlo
 
 El diff de cada PR toca solo un fichero del núcleo, y ese fichero no ha cambiado en
-`godotvr/main` desde `605459a`. No hace falta cherry-pick (los commits del fork llevan también
+`godotvr/main` desde `605459a`. P4 y P5 tocan el mismo, `staging/gxdk_staging.gd`: P5 se aplica
+sobre P4 (comparten el grupo `Loading Screen` del inspector), así que su rama sale de la de P4 y
+se envía cuando P4 esté aceptado, o se juntan en un solo PR si el revisor lo prefiere. Para P4,
+`git diff godotvr/main b4c258d -- staging/gxdk_staging.gd`; para P5,
+`git diff b4c258d 26acd20 -- staging/gxdk_staging.gd`. No hace falta cherry-pick (los commits del fork llevan también
 `DOC/`): se saca el diff del fichero y se aplica sobre una rama limpia.
 
 ```powershell
@@ -28,7 +34,8 @@ gh pr create --repo GodotVR/godot-xr-development-kit --head lone101:<rama> --bas
 git switch main
 ```
 
-**gdlint** (gdtoolkit 4.5.0, 2026-11-28): ninguno de los dos parches añade problemas. Los dos
+**gdlint** (gdtoolkit 4.5.0, 2026-11-28): ninguno de los parches añade problemas
+(`gxdk_staging.gd` sale limpio antes y después de P4 y P5). Los dos
 ficheros ya los traen de upstream (7 cada uno: líneas de más de 100 caracteres, espacios al final,
 un argumento sin usar) y siguen siendo los mismos 7 tras el parche. `gxdk_raycast_body.gd` ni
 siquiera se puede analizar por la cadena multilínea de `debug_show_info`; se comparó con esa cadena
@@ -129,4 +136,210 @@ Diff:
  		_material.set_shader_parameter("albedo_texture", null)
  
  
+```
+
+## P4 · Logo y textos de la pantalla de carga
+
+- **Fichero:** `staging/gxdk_staging.gd`.
+- **Título:** `Add loading screen settings (logo, splash, continue text, button icon) to GXDKStaging`
+
+Cuerpo:
+
+```markdown
+The loading screen is an instance inside `gxdk_staging.tscn`, so a project that wants its own
+logo or prompt text has to edit the kit's `gxdk_loading_screen.tscn` (lost on every update) or
+enable "Editable Children" on the staging instance.
+
+This PR adds a "Loading Screen" inspector group to `GXDKStaging` with `loading_screen_logo`,
+`loading_screen_splash`, `loading_screen_continue_text` and `loading_screen_button_icon`. When set,
+each one is passed to the matching `GXDKLoadingScreen` property (`spinning_logo`, `splash_screen`,
+`press_to_continue_text`, `button_icon`) on `_ready()` (also in the editor, as a preview) and when
+changed. Left empty (the default), the loading screen keeps what its scene sets, so existing
+projects are unaffected.
+
+How to test: set `loading_screen_logo` and `loading_screen_continue_text` on the staging instance
+in `main.tscn` and run; the loading screen shows them. Checked headless in Godot 4.7.2 (settings
+set before entering the tree and at runtime); not yet checked on a headset.
+```
+
+Diff:
+
+```diff
+@@ -42,6 +42,40 @@ signal showing_loaded_scene
+ ## If true, the player is prompted to continue
+ @export var prompt_for_continue : bool = false
+ 
++@export_group("Loading Screen")
++
++## Logo spinning on the loading screen. If empty, the one set in the loading
++## screen scene is kept (the kit icon).
++@export var loading_screen_logo : Texture2D:
++	set(value):
++		loading_screen_logo = value
++		if is_inside_tree():
++			_update_loading_screen()
++
++## Splash screen texture behind the loading screen. If empty, the one set in
++## the loading screen scene is kept (none).
++@export var loading_screen_splash : Texture2D:
++	set(value):
++		loading_screen_splash = value
++		if is_inside_tree():
++			_update_loading_screen()
++
++## Text shown when prompting the player to continue (it is translated if it
++## is a translation key). If empty, the loading screen's text is kept.
++@export var loading_screen_continue_text : String = "":
++	set(value):
++		loading_screen_continue_text = value
++		if is_inside_tree():
++			_update_loading_screen()
++
++## Icon shown before the continue text. If empty, the loading screen's icon
++## is kept (none).
++@export var loading_screen_button_icon : Texture2D:
++	set(value):
++		loading_screen_button_icon = value
++		if is_inside_tree():
++			_update_loading_screen()
++
+ ## The current scene
+ var _current_scene : GXDKStageBase
+ 
+@@ -65,6 +99,9 @@ var _must_prompt_for_continue = true
+ 
+ # Called when the node enters the scene tree for the first time.
+ func _ready() -> void:
++	# Apply the loading screen settings (also in the editor, as a preview)
++	_update_loading_screen()
++
+ 	# Do not initialise if in the editor
+ 	if Engine.is_editor_hint():
+ 		return
+@@ -241,6 +278,21 @@ func _set_fade(p_value : float) -> void:
+ 	_fade.fade = p_value
+ 
+ 
++# Passes the loading screen settings that are set on to the loading screen
++func _update_loading_screen() -> void:
++	if not _loading_screen:
++		return
++
++	if loading_screen_logo:
++		_loading_screen.spinning_logo = loading_screen_logo
++	if loading_screen_splash:
++		_loading_screen.splash_screen = loading_screen_splash
++	if not loading_screen_continue_text.is_empty():
++		_loading_screen.press_to_continue_text = loading_screen_continue_text
++	if loading_screen_button_icon:
++		_loading_screen.button_icon = loading_screen_button_icon
++
++
+ # Add signals to our scene
+ func _add_signals(p_scene : GXDKStageBase):
+ 	p_scene.request_exit_to_main_menu.connect(_on_exit_to_main_menu)
+```
+
+## P5 · Carga siempre visible
+
+- **Fichero:** `staging/gxdk_staging.gd` (sobre P4).
+- **Título:** `Add option to always show the loading screen in GXDKStaging`
+
+Cuerpo:
+
+```markdown
+`GXDKStaging.load_scene()` only shows the loading screen if the new scene has not finished loading
+when the fade to black ends. When the scene is already cached (going back to a stage, resetting
+it) the loading screen is skipped and `instantiate()`, which can take seconds for a big scene,
+runs while the view is black, so the headset shows a black, stuttering view.
+
+This PR adds two settings to the "Loading Screen" group:
+
+- `always_show_loading_screen` (default `false`): show the loading screen on every scene change
+  and instantiate the new scene while it is visible, before fading to black.
+- `minimum_loading_screen_time` (default `0.0`): once shown, keep the loading screen visible for
+  at least this many seconds (counted from before its fade in).
+
+With the defaults `load_scene()` behaves as before. Projects currently override `load_scene()`
+entirely to get this behaviour.
+
+How to test: enable `always_show_loading_screen`, set `minimum_loading_screen_time` to 1.5 and
+call `reset_scene()` from a stage. Checked headless in Godot 4.7.2: with the defaults a cached
+reload skips the loading screen; with the option it is shown for the minimum time plus the fade
+and the stage is instantiated while it is visible. Not yet checked on a headset.
+```
+
+Diff (sobre P4):
+
+```diff
+@@ -44,6 +44,15 @@ signal showing_loaded_scene
+ 
+ @export_group("Loading Screen")
+ 
++## If true, the loading screen is shown on every scene change, even when the
++## new scene is already cached, and the scene is instantiated while the loading
++## screen is visible (instead of while the view is black).
++@export var always_show_loading_screen : bool = false
++
++## Minimum time in seconds the loading screen stays visible once it is shown.
++@export_range(0.0, 10.0, 0.1, "or_greater", "suffix:s")
++var minimum_loading_screen_time : float = 0.0
++
+ ## Logo spinning on the loading screen. If empty, the one set in the loading
+ ## screen scene is kept (the kit icon).
+ @export var loading_screen_logo : Texture2D:
+@@ -169,9 +178,13 @@ func load_scene(p_scene_path : String, user_data = null) -> void:
+ 		_current_scene.queue_free()
+ 		_current_scene = null
+ 
+-	# If a continue-prompt is desired or the new scene has not finished
+-	# loading, then switch to the loading screen.
+-	if prompt_for_continue or _must_prompt_for_continue or \
++	# The new scene instance, if created while the loading screen is visible
++	var new_scene_instance : Node = null
++	var loading_screen_shown_msec : int = Time.get_ticks_msec()
++
++	# If a continue-prompt is desired, the loading screen must always be shown
++	# or the new scene has not finished loading, then switch to the loading screen.
++	if prompt_for_continue or _must_prompt_for_continue or always_show_loading_screen or \
+ 		ResourceLoader.load_threaded_get_status(p_scene_path) != ResourceLoader.THREAD_LOAD_LOADED:
+ 
+ 		# Make our loading screen visible again and reset some stuff
+@@ -224,6 +237,19 @@ func load_scene(p_scene_path : String, user_data = null) -> void:
+ 			# Terminate with a non-zero error code to indicate failure
+ 			get_tree().quit(1)
+ 
++		# Instantiate the new scene (the slow part) while the loading screen is visible
++		if always_show_loading_screen:
++			_loading_screen.progress = 1.0
++			await get_tree().process_frame
++			var loaded_scene : PackedScene = ResourceLoader.load_threaded_get(p_scene_path)
++			new_scene_instance = loaded_scene.instantiate()
++
++		# Keep the loading screen visible for the minimum time
++		var remaining_time : float = minimum_loading_screen_time - \
++			(Time.get_ticks_msec() - loading_screen_shown_msec) / 1000.0
++		if remaining_time > 0.0:
++			await get_tree().create_timer(remaining_time).timeout
++
+ 		# Wait for user to be ready
+ 		if prompt_for_continue or _must_prompt_for_continue:
+ 			_loading_screen.enable_press_to_continue = true
+@@ -243,11 +269,13 @@ func load_scene(p_scene_path : String, user_data = null) -> void:
+ 		_loading_screen.visible = false
+ 		_loading_screen.follow_camera_enabled = false
+ 
+-	# Get the loaded scene
+-	var new_scene : PackedScene = ResourceLoader.load_threaded_get(p_scene_path)
++	# Get the loaded scene, unless already instantiated
++	if not new_scene_instance:
++		var new_scene : PackedScene = ResourceLoader.load_threaded_get(p_scene_path)
++		new_scene_instance = new_scene.instantiate()
+ 
+ 	# Setup our new scene
+-	_current_scene = new_scene.instantiate()
++	_current_scene = new_scene_instance
+ 	_current_scene_path = p_scene_path
+ 	_scene.add_child(_current_scene)
+ 	_add_signals(_current_scene)
 ```

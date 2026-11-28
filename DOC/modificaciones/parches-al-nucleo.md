@@ -7,7 +7,8 @@
 Comparación hecha el 2026-11-28 entre la copia del juego y `git archive 605459a` de GodotVR,
 sin tener en cuenta los finales de línea. La fusión de `godotvr/main` (2026-11-28, hasta
 `605459a`) no toca ninguno de estos ficheros. P1 y P2 están aplicados en este repo desde el
-2026-11-28; P3 no se trae.
+2026-11-28; P3 no se trae (lo sustituye P4). P4 y P5 son propios de este repo (2026-11-28) y abren
+opciones en `GXDKStaging`.
 
 ## P1 · `GXDKRaycastBody`: suelo CSG
 
@@ -57,9 +58,57 @@ sin tener en cuenta los finales de línea. La fusión de `godotvr/main` (2026-11
 - **Fichero:** `staging/loading_screen/gxdk_loading_screen.tscn`.
 - **Cambio:** la textura `2_y53v2` pasa de `icon.png` del kit a `res://assets/logo/logoV3_256.png`.
 - **Motivo:** marca del juego.
-- **Problema:** es un dato del juego dentro del núcleo. **No debe pasar a este repo.** La solución
-  es configurarlo desde fuera (propiedad en `GXDKStaging` o escena heredada; ver
-  [backlog](../evolucion/backlog.md)).
+- **Problema:** es un dato del juego dentro del núcleo. **No debe pasar a este repo.**
+- **Estado:** sustituido por [P4](#p4--gxdkstaging-logo-y-textos-de-carga): el juego pone
+  `loading_screen_logo` en la instancia de `gxdk_staging.tscn` de su `main.tscn` y deja la escena
+  del kit sin tocar.
+
+## P4 · `GXDKStaging`: logo y textos de carga
+
+- **Fichero:** `staging/gxdk_staging.gd`: exports nuevos, `_ready()` y `_update_loading_screen()`
+  nuevo.
+- **Cambio:** grupo de inspector `Loading Screen` con `loading_screen_logo`,
+  `loading_screen_splash`, `loading_screen_continue_text` y `loading_screen_button_icon`. Cada uno,
+  si tiene valor, se pasa a la propiedad equivalente de `$LoadingScreen` (`spinning_logo`,
+  `splash_screen`, `press_to_continue_text`, `button_icon`) en `_ready()` (también en el editor,
+  como vista previa) y al cambiarlo. Vacíos (por defecto) no tocan nada.
+- **Motivo:** la pantalla de carga es una instancia dentro de `gxdk_staging.tscn`. Para cambiar su
+  logo había que editar la escena del kit (P3 del juego) o activar «Editable Children» en la
+  instancia, que guarda en la escena del juego cualquier retoque de los nodos internos.
+- **Origen:** commit `b4c258d` de este repo (2026-11-28). Backlog P2, sustituye a P3.
+- **Comprobado (sin casco):** `tests/test_staging_loading_screen` (opciones puestas antes de entrar
+  en el árbol y en juego; por defecto se queda el icono del kit y «Hold trigger to continue»). No se
+  ha probado en el casco.
+- **Límite:** un valor vacío significa «el de la escena», así que desde aquí no se puede quitar el
+  logo. Para eso, «Editable Children» en la instancia o una textura transparente.
+- **Estado en este repo:** aplicado (2026-11-28).
+- **Upstream:** candidato a PR. Borrador listo, sin abrir:
+  [borradores-pr-upstream.md](borradores-pr-upstream.md#p4--logo-y-textos-de-la-pantalla-de-carga).
+
+## P5 · `GXDKStaging`: carga siempre visible
+
+- **Fichero:** `staging/gxdk_staging.gd`: exports nuevos y `load_scene()`.
+- **Cambio:** `always_show_loading_screen` (`false`) añade una condición más al `if` que decide si se
+  enseña la pantalla de carga y, con la escena ya cargada, la instancia con la pantalla a la vista
+  (antes del fundido a negro) en vez de después. `minimum_loading_screen_time` (`0.0` s) mantiene la
+  pantalla, una vez enseñada, al menos ese tiempo contado desde antes de su fundido de entrada. Con
+  los valores por defecto `load_scene()` hace lo mismo que antes.
+- **Motivo:** GXDK solo enseña la pantalla si la escena aún no ha terminado de cargar al acabar el
+  fundido a negro. Con escenas en caché (volver a una stage, reintentar) el `instantiate()`, que
+  puede tardar segundos, ocurre con la vista en negro y a tirones. El juego lo resolvió con
+  `StagingJuego`, que **copia** `load_scene()` entero (DEC-193) y hay que revisar en cada cambio de
+  upstream.
+- **Origen:** commit `26acd20` de este repo (2026-11-28), a partir de
+  `scripts/ui/staging_juego.gd` del juego.
+  Diferencias con él: los temporizadores siguen como los del núcleo (no se paran con
+  `get_tree().paused`) y, sin la opción, la instancia sigue haciéndose tras el fundido.
+- **Comprobado (sin casco):** `tests/test_staging_loading_screen`: por defecto la recarga de una
+  stage en caché no enseña la pantalla; con la opción y 1,5 s de mínimo la enseña, dura el mínimo
+  más el fundido y la stage se instancia con ella a la vista. No se ha probado en el casco (tirones
+  al instanciar con la pantalla a la vista y sensación del tiempo mínimo).
+- **Estado en este repo:** aplicado (2026-11-28).
+- **Upstream:** candidato a PR, después de P4 (comparten el grupo del inspector). Borrador listo,
+  sin abrir: [borradores-pr-upstream.md](borradores-pr-upstream.md#p5--carga-siempre-visible).
 
 ## Re-guardados sin cambio funcional
 

@@ -39,8 +39,16 @@
 
 ## P2 · Mejoras detectadas
 
-- [ ] **Logo y textos de la pantalla de carga configurables** desde fuera (sustituye a P3).
-- [ ] **Carga siempre visible** como opción de `GXDKStaging` (lo que hace `StagingJuego`).
+- [x] 2026-11-28 · **Logo y textos de la pantalla de carga configurables** desde fuera (sustituye a
+  P3): parche P4, grupo `Loading Screen` de `GXDKStaging` (`loading_screen_logo`, `_splash`,
+  `_continue_text`, `_button_icon`) ([KIT-06](../modificaciones/decisiones.md#decisiones-propias-del-kit-kit-n)).
+  Probado sin casco (`test_staging_loading_screen`); falta verlo en el casco.
+- [x] 2026-11-28 · **Carga siempre visible** como opción de `GXDKStaging` (lo que hace
+  `StagingJuego`): parche P5, `always_show_loading_screen` y `minimum_loading_screen_time`. Probado
+  sin casco; falta el casco y que el juego cambie `StagingJuego` por la opción.
+- [ ] **Enviar los PR de P4 y P5 a GodotVR** (P5 después de P4): preparados en
+  [borradores-pr-upstream.md](../modificaciones/borradores-pr-upstream.md), sin abrir. Lo decide el
+  usuario.
 - [ ] **Simulador de escritorio** a partir de `ModoSinCasco`: cámara libre, mandos simulados y
   capturas.
 - [ ] **Locomoción a pie** genérica a partir de `LocomocionPie`.

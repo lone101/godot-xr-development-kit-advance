@@ -2,6 +2,7 @@
 
 > **Cuándo leer:** configuras el arranque, la pantalla de carga o las transiciones.
 > **Fuentes:** `staging/`, `effects/fade/`. Flujo y hooks: [ciclo-de-vida.md](../arquitectura/ciclo-de-vida.md).
+> Comprobado contra el código el 2026-11-28 (parches P4 y P5).
 
 ## Montaje mínimo
 
@@ -10,9 +11,30 @@
    (`XROrigin3D` + `XRCamera3D`).
 3. Para cambiar de escena, la stage llama a `load_scene(ruta, user_data)`.
 
-Para personalizar el comportamiento, hereda de `GXDKStaging` y pon el script en la instancia de
-`main.tscn`. Ejemplo del juego: `StagingJuego`, que enseña la carga siempre durante un tiempo
-mínimo ([extensiones](../modificaciones/extensiones-del-proyecto.md)).
+La pantalla de carga se configura en la propia instancia de `gxdk_staging.tscn` de `main.tscn`
+(grupo **Loading Screen** del inspector), sin editar la escena del kit ni activar «Editable
+Children». Para más, hereda de `GXDKStaging` y pon el script en esa instancia.
+
+## Opciones de `GXDKStaging` para la pantalla de carga
+
+Parches del fork P4 y P5 ([parches](../modificaciones/parches-al-nucleo.md)). Por defecto no
+cambian nada.
+
+| Propiedad | Por defecto | Qué hace |
+|---|---|---|
+| `always_show_loading_screen` | `false` | Enseña la pantalla en **todos** los cambios de escena, también con la escena en caché, e instancia la escena con la pantalla a la vista (no con la vista en negro). |
+| `minimum_loading_screen_time` | `0.0` s | Una vez enseñada, la pantalla dura al menos esto (contado desde antes de su fundido de entrada; el fundido de salida va aparte). |
+| `loading_screen_logo` | vacío | Logo que gira (`spinning_logo`). Vacío: el de la escena, `icon.png` del kit. |
+| `loading_screen_splash` | vacío | Imagen de fondo (`splash_screen`). Vacío: ninguna. |
+| `loading_screen_continue_text` | vacío | Texto de «mantén para continuar». Vacío: «Hold trigger to continue». Si es una clave de traducción, el `Label3D` la traduce. |
+| `loading_screen_button_icon` | vacío | Icono del botón antes del texto (`button_icon`). Vacío: ninguno. |
+
+Se aplican en `_ready()` (también en el editor, como vista previa) y al cambiarlas en juego. Un
+valor vacío no quita nada: deja el de la escena. Para quitar el logo, una textura transparente o
+«Editable Children».
+
+Equivalente a `StagingJuego` del juego (DEC-193): `always_show_loading_screen = true` y
+`minimum_loading_screen_time = 1.5` ([extensiones](../modificaciones/extensiones-del-proyecto.md)).
 
 ## `GXDKLoadingScreen` (`Node3D`)
 
@@ -21,8 +43,8 @@ mínimo ([extensiones](../modificaciones/extensiones-del-proyecto.md)).
 `activate_action`. Señal `continue_pressed`.
 
 El logo por defecto es `icon.png` del kit. El juego lo cambió **editando** la escena
-`gxdk_loading_screen.tscn`, así que es un parche: debería ser una propiedad o una escena heredada
-([backlog](../evolucion/backlog.md)).
+`gxdk_loading_screen.tscn` (P3); en este repo se cambia con `loading_screen_logo` de
+`GXDKStaging` (P4). La barra de progreso (`progress`) aún no se dibuja (`TODO` de upstream).
 
 ## `GXDKEffectFade` (`Node3D`)
 

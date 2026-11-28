@@ -39,13 +39,18 @@ sequenceDiagram
 
 - `@tool`. Hijos esperados: `$Fade`, `$Player/XROrigin3D`, `$Player/XROrigin3D/XRCamera3D`,
   `$LoadingScreen`, `$Scene`, `$StartXR`.
-- Propiedades: `main_scene` (primera stage) y `prompt_for_continue` (mantener el gatillo para continuar).
+- Propiedades: `main_scene` (primera stage) y `prompt_for_continue` (mantener el gatillo para
+  continuar). Grupo **Loading Screen** (parches P4 y P5): `always_show_loading_screen`,
+  `minimum_loading_screen_time` y el logo, fondo, texto e icono de la pantalla de carga
+  ([staging y carga](../caracteristicas/staging-y-carga.md#opciones-de-gxdkstaging-para-la-pantalla-de-carga)).
 - Señales: `showing_loading_screen`, `showing_loaded_scene`.
 - `load_scene(path, user_data)`: funde a negro, descarga la stage anterior y carga la nueva en
-  segundo plano. **Solo enseña la pantalla de carga si la escena aún no ha terminado de cargar**
-  al acabar el fundido. Con escenas en caché, el `instantiate()` (que puede tardar segundos) ocurre
-  con la vista en negro. El proyecto consumidor lo evita con `StagingJuego` (ver
-  [extensiones del proyecto](../modificaciones/extensiones-del-proyecto.md)).
+  segundo plano. Por defecto **solo enseña la pantalla de carga si la escena aún no ha terminado
+  de cargar** al acabar el fundido (o si hay que pedir «continuar»). Con escenas en caché, el
+  `instantiate()` (que puede tardar segundos) ocurre con la vista en negro. Con
+  `always_show_loading_screen` (P5) la pantalla sale siempre y la escena se instancia con ella a la
+  vista, tras `minimum_loading_screen_time`, si lo hay. Es lo que el juego hacía con `StagingJuego`
+  ([extensiones del proyecto](../modificaciones/extensiones-del-proyecto.md)).
 
 ## `GXDKStageBase`
 
