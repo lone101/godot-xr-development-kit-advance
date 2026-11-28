@@ -6,7 +6,8 @@
 
 Comparación hecha el 2026-11-28 entre la copia del juego y `git archive 605459a` de GodotVR,
 sin tener en cuenta los finales de línea. La fusión de `godotvr/main` (2026-11-28, hasta
-`605459a`) no toca ninguno de estos ficheros: P1 y P2 siguen igual.
+`605459a`) no toca ninguno de estos ficheros. P1 y P2 están aplicados en este repo desde el
+2026-11-28; P3 no se trae.
 
 ## P1 · `GXDKRaycastBody`: suelo CSG
 
@@ -32,10 +33,20 @@ sin tener en cuenta los finales de línea. La fusión de `godotvr/main` (2026-11
 - **Fichero:** `components/ui/gxdk_ui_2d_in_3d.gd`, en `_set_shader_parameters()`.
 - **Cambio:** `if display_viewport:` pasa a `if display_viewport and _material != null:`, y el
   `else` a `elif _material != null:`.
-- **Motivo:** el setter se llama antes de que exista el material (al cargar la escena o en el editor)
-  y fallaba con `null`.
-- **Estado en este repo:** **no aplicado**.
-- **Upstream:** candidato a PR.
+- **Motivo:** con `custom_material` el nodo nunca crea su `ShaderMaterial` interno (`_material`
+  sigue `null`), pero `_set_shader_parameters()` se sigue llamando desde los setters de
+  `display_subrect` y `display_viewport` y desde `_process()`. Como `_viewport_size` no se actualiza,
+  `_process()` lo repite en cada frame: `SCRIPT ERROR: Cannot call method 'set_shader_parameter' on
+  a null value` en bucle, que en el juego congelaba el arranque.
+- **Origen:** commit `45654838` del juego (2026-08-30), con un `GXDKUI2Din3D` con `custom_material`
+  en `scenes/hub/entorno_casa.tscn`.
+- **Comprobado (sin casco):** en Godot 4.7.2 `--headless`, un `GXDKUI2Din3D` con `SubViewport` y
+  `custom_material`: antes, el error al cambiar `display_subrect` y en cada `_process()`; después,
+  ninguno. Sin `custom_material`, los parámetros (`albedo_texture`, `uv_scale`) se siguen poniendo y
+  la textura pasa a `null` al quitar el viewport. No se ha probado en el casco.
+- **Estado en este repo:** aplicado (2026-11-28).
+- **Upstream:** candidato a PR. Borrador listo, sin abrir:
+  [borradores-pr-upstream.md](borradores-pr-upstream.md#p2--material-nulo-en-la-ui).
 
 ## P3 · Pantalla de carga: logo del juego
 

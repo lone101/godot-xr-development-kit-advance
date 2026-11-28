@@ -9,6 +9,7 @@ el usuario. Al abrirlo, apunta su número en el parche y aquí.
 | Parche | Rama propuesta | Estado |
 |---|---|---|
 | [P1](#p1--suelo-csg) | `fix/raycast-body-csg-floor` | Borrador (2026-11-28), sin abrir. |
+| [P2](#p2--material-nulo-en-la-ui) | `fix/ui-2d-in-3d-null-material` | Borrador (2026-11-28), sin abrir. |
 
 ## Cómo enviarlo
 
@@ -69,4 +70,55 @@ Diff:
  		collision_height = (character_transform_inverse * collision.position).y
  		var collision_normal : Vector3 = character_transform_inverse.basis * collision.normal
  		if collision_height < 0.0:
+```
+
+## P2 · Material nulo en la UI
+
+- **Fichero:** `components/ui/gxdk_ui_2d_in_3d.gd`.
+- **Título:** `Fix GXDKUI2Din3D null material error when using custom_material`
+
+Cuerpo:
+
+```markdown
+When `custom_material` is set, `GXDKUI2Din3D._update_material()` never creates the internal
+`ShaderMaterial`, so `_material` stays `null`. `_set_shader_parameters()` is still called from the
+`display_subrect` and `display_viewport` setters and from `_process()`, and fails:
+
+    SCRIPT ERROR: Cannot call method 'set_shader_parameter' on a null value.
+       at: GXDKUI2Din3D._set_shader_parameters (gxdk_ui_2d_in_3d.gd:167)
+
+Because `_viewport_size` is never updated in that case, `_process()` keeps calling it, so the
+error repeats every frame (in our project it stalled the start-up).
+
+This PR guards both branches with `_material != null`. Without `custom_material` the behaviour is
+unchanged.
+
+How to reproduce: add a `GXDKUI2Din3D` with a `SubViewport` as `display_viewport` and any
+`custom_material`, then change `display_subrect` or resize the viewport.
+
+Note: with `custom_material`, `_process()` still calls `_set_shader_parameters()` every frame, now
+as a no-op. A follow-up could skip it, but this PR keeps the fix minimal.
+```
+
+Diff:
+
+```diff
+@@ -163,7 +163,7 @@ func _update_material():
+ 
+ 
+ func _set_shader_parameters():
+-	if display_viewport:
++	if display_viewport and _material != null:
+ 		_material.set_shader_parameter("albedo_texture", display_viewport.get_texture())
+ 
+ 		_viewport_size = display_viewport.size
+@@ -173,7 +173,7 @@ func _set_shader_parameters():
+ 		else:
+ 			_material.set_shader_parameter("uv_offset", Vector2(display_subrect.position) / Vector2(_viewport_size))
+ 			_material.set_shader_parameter("uv_scale", Vector2(display_subrect.size) / Vector2(_viewport_size))
+-	else:
++	elif _material != null:
+ 		_material.set_shader_parameter("albedo_texture", null)
+ 
+ 
 ```
