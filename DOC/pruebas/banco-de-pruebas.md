@@ -47,6 +47,7 @@ Sin casco salen dos `ERROR: GXDK: Couldn't locate head tracker!` por jugador, de
 | `test_finger_wall` | Dedos del avatar contra un muro, con y sin `avatar_shapes`. |
 | `test_controller_fingers` | `GXDKControllerFingersModifier3D` con el simulador: curva de cada dedo con gatillo, agarre, proximidad y toques, sin saltos, con las manos de GXDK y con el avatar, con y sin modelo del mando. |
 | `test_finger_grab` | `GXDKShapeGrabPoint` y contacto de dedos al coger cajas, cilindros y una esfera. |
+| `test_pickup_bodies` | `GXDKPickup` con la mano de GXDK: liberar un objeto que aún es excepción de colisión (parche P6). |
 | `test_staging_loading_screen` | Opciones de pantalla de carga de `GXDKStaging` (parches P4 y P5), con la staging de GXDK. |
 | `test_desktop_simulator` | `GXDKDesktopSimulator` con el jugador de GXDK: ratón, gatillo, coger con `G`, andar con `S` y cámara libre. |
 | `test_walk_movement` | `GXDKWalkMovement` con el jugador de GXDK, movido con las teclas del simulador: velocidades, parada, agache, giros, salto y pared. |
@@ -69,6 +70,7 @@ Sin casco salen dos `ERROR: GXDK: Couldn't locate head tracker!` por jugador, de
 | `test_finger_wall` | `[modo 1\|2] [caja\|malla\|malla2]` | Con `avatar_shapes`, algún dedo (punta incluida) entra más de 2 cm en el muro. |
 | `test_controller_fingers` | `[modo 0\|1\|2\|-1 = 0 y 1] [carpeta]`; `DOS_MANOS=1`, `MANO_DEL_MANDO=1` | En alguno de 22 estados (gatillo 0–1 a cuartos, agarre a cuartos, `trigger_curl`, proximidad y cada toque del pulgar, solos y juntos) el cierre del pulgar, el índice o el corazón se aparta más de 0,02 de la curva esperada, o anular y meñique no van con el corazón; la punta del índice no se acerca a la muñeca en cada paso del gatillo o la del corazón en cada paso del agarre; el pulgar no se mueve 5 mm al tocar, cerca no queda entre suelto y tocando, o el agarre lo mueve más; al cambiar de golpe la entrada, índice, pulgar o corazón saltan (menos de dos valores intermedios o bajan); con el modelo del mando visible, cierres o puntas cambian más de 2 mm; con avatar, su índice o su corazón no se acercan 1 cm a la palma, o el pulgar 3 mm. |
 | `test_finger_grab` | `[modo 1\|2] [con\|sin_contacto\|sin_gxdk] [carpeta]`; `MANO_DEL_MANDO=1` | No se coge el objeto, la palma entra más de 5 mm en él, o el objeto no sube al menos 15 cm cuando la mano sube 20. |
+| `test_pickup_bodies` | ninguno | Tras coger una caja, soltarla junto a la mano y liberarla (con `queue_free()` y con `free()`), el jugador o la mano se quedan con una excepción de colisión nula, o con `queue_free()` el motor avisa de un cuerpo nulo (cuenta los errores con un `Logger`). |
 | `test_staging_loading_screen` | ninguno | Por defecto el logo no es `icon.png` o el texto no es «Hold trigger to continue», o la recarga de una stage en caché enseña la pantalla; el logo y el texto puestos (en juego o antes de entrar en el árbol) no llegan a la pantalla ni a su `Label3D`; con `always_show_loading_screen` y 1,5 s de mínimo la recarga no la enseña, dura menos de 1,5 s más el fundido (1 s), o la stage no se instancia con ella a la vista. Pulsa «continuar» por su cuenta cuando la staging lo pide. |
 | `test_desktop_simulator` | `[carpeta]` | No se activa solo sin XR; la `XRCamera3D` no es la actual o no está a `head_height`; el cursor en el centro no lleva la mano derecha a (0, 0, −0,5); el clic izquierdo no da el gatillo o no lo suelta; la caja no se coge con `G`, no sube 15 cm cuando la mano sube 25 o no se suelta con `G`; `S` no hace retroceder 30 cm en un segundo; `F2` no va a la cámara libre o no vuelve. Teclas y ratón con `Input.parse_input_event()`. |
 | `test_walk_movement` | `[carpeta]` | Con `W`, `S`, `D` (y `W` agachado) en medio segundo la distancia se aparta más de un 15 % de la velocidad configurada, se desvía más de 5 cm o sigue más de 10 cm tras soltar; la flecha abajo no agacha o no levanta; la flecha derecha mantenida no da un solo paso de −30° o la izquierda no lo deshace; la flecha arriba mantenida salta más de una vez, sube fuera de 0,6–1,0 m o no vuelve al suelo; en tres segundos hacia la pared no llega a 0,6 m de ella, o el cuerpo o la cámara la pasan; el giro suave se aparta más de 10° de 90° en un segundo. |
@@ -131,6 +133,9 @@ Todas en `OK` (las 7 de nuevo tras P4 y P5, el mismo día). Medidas con el maniq
   pomo en 150,0°; palma a menos de 1 mm de su sitio; el cajón bloqueado no se mueve ni mueve al
   jugador (0,000 m) y el jugador se mueve 1-1,3 cm en toda la prueba. El control con un
   `StaticBody3D` normal mueve al jugador 0,2-0,4 m. Unos 20 s.
+- **Agarre de cuerpos** (`test_pickup_bodies`, 2026-11-29): con `queue_free()`, ninguna excepción
+  nula ni aviso del motor; con `free()`, ninguna excepción nula y dos avisos del motor durante un
+  frame. Sin P6, `SCRIPT ERROR` de `get_rid` en cada frame. Unos 10 s.
 
 ## Hallazgos
 
@@ -139,11 +144,13 @@ Todas en `OK` (las 7 de nuevo tras P4 y P5, el mismo día). Medidas con el maniq
   tipado y asignaba el resultado sin tipo a un `Array[XROrigin3D]`. Al liberar el `XROrigin3D`
   actual daba un `SCRIPT ERROR` en cada frame y las manos simuladas quedaban referidas al origen
   liberado.
-- **Fallo del núcleo (backlog P2):** si se libera un objeto que aún es excepción de colisión del
-  jugador (GXDK la quita del objeto soltado cuando deja de tocar la mano, tras un retardo),
-  `get_collision_exceptions()` devuelve un nulo y `GXDKPhysicalMovementHandler` (línea 316) y
-  `GXDKRaycastBody` (línea 239) fallan con `get_rid` en cada frame. La prueba de agarre espera a que
-  GXDK quite la excepción antes de liberar cada objeto (`_free_object()`).
+- **Fallo del núcleo** (arreglado el 2026-11-29 con el parche
+  [P6](../modificaciones/parches-al-nucleo.md#p6--gxdk-excepción-de-un-cuerpo-liberado)): si se
+  liberaba un objeto que aún era excepción de colisión del jugador (GXDK la quita del objeto soltado
+  cuando deja de tocar la mano, tras un retardo), `get_collision_exceptions()` devolvía un nulo y
+  `GXDKPhysicalMovementHandler` y `GXDKRaycastBody` fallaban con `get_rid` en cada frame. Lo
+  reproduce `test_pickup_bodies`. La prueba de agarre sigue esperando a que GXDK quite la excepción
+  antes de liberar cada objeto (`_free_object()`), aunque ya no hace falta.
 - **Brazo aplastado junto al hombro** en `IK_ARMS` con el maniquí, visto desde fuera (resuelto el
   2026-11-28): no era el giro. Con la piel calculada sobre la pose, la sección del brazo entre el
   10 % y el 40 % de su largo mide 6,0 × 4,5 cm frente a 6,2 × 4,8 cm en reposo (menos de un 8 %), y

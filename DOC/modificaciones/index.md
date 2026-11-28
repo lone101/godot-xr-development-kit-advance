@@ -19,7 +19,8 @@ Qué hemos cambiado o añadido respecto al GXDK original, de dónde viene cada p
   este repo desde el 2026-11-28, con su PR a GodotVR en borrador; P3 no se trae.
 - **2 parches propios** (2026-11-28) en `GXDKStaging`, con su PR en borrador: logo y textos de la
   pantalla de carga desde fuera (P4, sustituye a P3) y carga siempre visible (P5, lo que hacía
-  `StagingJuego`). Además, recursos
+  `StagingJuego`). **P6** (2026-11-29): `GXDK` quita la excepción de colisión de un cuerpo
+  liberado, que dejaba un nulo en el jugador. Además, recursos
   re-guardados por Godot 4.7, sin cambio funcional.
 - **1 extensión grande**: `gxdk_cuerpo_xr`, ya traída a `body/` (brazos con IK, cuerpo completo, dedos, agarre por
   forma, antebrazo).

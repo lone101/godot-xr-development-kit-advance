@@ -99,11 +99,12 @@
 - [ ] Orientación de un `PhysicalBone3D` agarrado (TODO upstream en `gxdk_pickup.gd`).
 - [ ] `finger_poses` dentro del sistema de overrides (TODO upstream).
 - [ ] Convención de **capas de física** documentada y con constantes.
-- [ ] **Excepción de colisión nula** (fallo del núcleo, visto en el banco de pruebas el 2026-11-28):
-  si se libera un objeto que aún es excepción de colisión del jugador, `GXDKPhysicalMovementHandler`
-  y `GXDKRaycastBody` llaman a `get_rid()` sobre un nulo en cada frame. Arreglarlo saltando los nulos
-  o quitando la excepción al liberar el cuerpo, y proponerlo a GodotVR
-  ([hallazgos](../pruebas/banco-de-pruebas.md#hallazgos)).
+- [x] 2026-11-29 · **Excepción de colisión nula** (fallo del núcleo, visto en el banco de pruebas el
+  2026-11-28): si se liberaba un objeto que aún era excepción de colisión del jugador,
+  `GXDKPhysicalMovementHandler` y `GXDKRaycastBody` llamaban a `get_rid()` sobre un nulo en cada
+  frame. Parche [P6](../modificaciones/parches-al-nucleo.md#p6--gxdk-excepción-de-un-cuerpo-liberado):
+  GXDK quita la excepción al liberar el cuerpo (por RID) y los bucles saltan los nulos. Probado con
+  `test_pickup_bodies`; PR a GodotVR en borrador, sin abrir.
 - [x] 2026-11-28 · **Dedos según el mando, con y sin el modelo del mando en la mano** (pedido por
   el usuario el 2026-11-28). `GXDKControllerFingersModifier3D` da un cierre por dedo (KIT-12): el
   pulgar a medias con los toques del stick, los botones o el reposapulgar (un cuarto con la

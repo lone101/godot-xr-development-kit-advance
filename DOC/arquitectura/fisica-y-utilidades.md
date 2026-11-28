@@ -29,6 +29,10 @@
   que sueltan a la vez no hacen saltar el objeto.
 - **Deducidas** (desde `751d0d4`): si A ignora a B y B ignora a C, A y C también se ignoran
   (mano → objeto → pieza encajada). Llevan la marca `inferred` y desaparecen al romperse la cadena.
+- **Cuerpo liberado** (parche [P6](../modificaciones/parches-al-nucleo.md#p6--gxdk-excepción-de-un-cuerpo-liberado),
+  2026-11-29): si un cuerpo de un par se libera, GXDK quita su excepción del otro (al salir del
+  árbol con `queue_free()`, o por RID con una llamada diferida tras `free()`). Sin eso, el servidor
+  de física dejaba un nulo en `get_collision_exceptions()` del jugador.
 
 ## Capas de física
 

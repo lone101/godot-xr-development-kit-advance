@@ -12,6 +12,7 @@ el usuario. Al abrirlo, apunta su número en el parche y aquí.
 | [P2](#p2--material-nulo-en-la-ui) | `fix/ui-2d-in-3d-null-material` | Borrador (2026-11-28), sin abrir. |
 | [P4](#p4--logo-y-textos-de-la-pantalla-de-carga) | `feature/staging-loading-screen-settings` | Borrador (2026-11-28), sin abrir. |
 | [P5](#p5--carga-siempre-visible) | `feature/staging-always-show-loading-screen` | Borrador (2026-11-28), sin abrir. Va después de P4. |
+| [P6](#p6--excepción-de-un-cuerpo-liberado) | `fix/collision-exception-freed-body` | Borrador (2026-11-29), sin abrir. |
 
 ## Cómo enviarlo
 
@@ -342,4 +343,155 @@ Diff (sobre P4):
  	_current_scene_path = p_scene_path
  	_scene.add_child(_current_scene)
  	_add_signals(_current_scene)
+```
+
+## P6 · Excepción de un cuerpo liberado
+
+- **Ficheros:** `gxdk.gd`, `player/components/gxdk_physical_movement_handler.gd`,
+  `player/movement_providers/gxdk_raycast_body.gd` (tres ficheros, un solo arreglo).
+- **Título:** `Fix null collision exception after freeing a body that is still an exception`
+- **gdlint:** no añade problemas (los nombres nuevos van en `snake_case`; `bodyA`/`bodyB` ya
+  traían avisos).
+
+Cuerpo:
+
+```markdown
+When a picked up body is dropped, `GXDKPickup` releases its collision exception with the player
+body, and `GXDK` removes it once the two bodies no longer overlap (after a 1 s delay). If the body
+is freed before that happens, the physics server keeps its RID in the exception list of the
+player's `CharacterBody3D`. From then on, `get_collision_exceptions()` returns `null` for it and
+logs an engine error on every call (Jolt and Godot Physics):
+
+    ERROR: Parameter "body" is null.
+       at: body_get_object_instance_id (modules/jolt_physics/jolt_physics_server_3d.cpp:662)
+
+and both `GXDKPhysicalMovementHandler._physics_process()` and
+`GXDKRaycastBody._process_locomotion()` fail every physics frame:
+
+    SCRIPT ERROR: Cannot call method 'get_rid' on a null value.
+
+`_on_collision_check_timer()` erases the pair once a body is invalid, but it never removes the
+exception from the body that is still alive, so the error never stops.
+
+This PR:
+- stores both RIDs in `CollisionExceptionPair`;
+- connects to `tree_exiting` of each body in a pair: when the body is queued for deletion its
+  exceptions are removed right away; otherwise (freed with `free()`, or just removed from the tree)
+  a deferred call removes the exception of the remaining body by RID if the other one is gone;
+- does the same RID cleanup in the timer for pairs with an invalid body;
+- skips `null` entries in the three loops over `get_collision_exceptions()`
+  (`check_body_collision()`, the head fade check and the floor raycast), as a safety net.
+
+How to reproduce: pick up a `RigidBody3D` with a `GXDKCollisionHand`, release it next to the hand
+(so it still overlaps) and `queue_free()` it within a second.
+Tested headless (Godot 4.7.2): before, the script error every frame; after, no null exception and
+no engine error with `queue_free()`. With a direct `free()`, the engine error shows once, for a
+single frame, until the deferred cleanup runs.
+```
+
+Diff:
+
+```diff
+diff --git a/gxdk.gd b/gxdk.gd
+index 9558146..5a6871a 100644
+--- a/gxdk.gd
++++ b/gxdk.gd
+@@ -106,3 +106,5 @@ static func check_body_collision(physics_body: PhysicsBody3D, at: Transform3D) -
+ 	for exception in physics_body.get_collision_exceptions():
+-		exclude.push_back(exception.get_rid())
++		# Null if the other body was freed before its exception was removed.
++		if exception:
++			exclude.push_back(exception.get_rid())
+ 
+@@ -249,2 +251,4 @@ class CollisionExceptionPair:
+ 	var registered: bool
++	var rid_a: RID
++	var rid_b: RID
+ 
+@@ -282,3 +286,7 @@ static func _find_collision_exception_pair(bodyA: PhysicsBody3D, bodyB: PhysicsB
+ 		cep.registered = false
++		cep.rid_a = bodyA.get_rid()
++		cep.rid_b = bodyB.get_rid()
+ 		_collision_exception_pairs.push_back(cep)
++		_watch_body(bodyA)
++		_watch_body(bodyB)
+ 		return cep
+@@ -296,3 +304,4 @@ static func _on_collision_check_timer():
+ 			# No longer valid, probably because our scene was unloaded.
+-			# Collision exceptions are no longer active so just erase.
++			# Remove the exception from the body that is still alive and erase.
++			_remove_freed_collision_exception(cep)
+ 			_collision_exception_pairs.erase(cep)
+@@ -405,2 +414,49 @@ static func remove_collision_exception(bodyA: PhysicsBody3D, bodyB: PhysicsBody3
+ 
++# Connect to a body so we can remove its collision exceptions when it is freed.
++static func _watch_body(body: PhysicsBody3D) -> void:
++	var callable: Callable = _on_watched_body_tree_exiting.bind(body)
++	if not body.tree_exiting.is_connected(callable):
++		body.tree_exiting.connect(callable)
++
++
++# A body with collision exceptions leaves the tree. If it is being freed,
++# the physics server would keep its RID in the exception list of the other body,
++# and get_collision_exceptions() would return null for it (and log an error).
++static func _on_watched_body_tree_exiting(body: PhysicsBody3D) -> void:
++	if body.is_queued_for_deletion():
++		var removed: bool = false
++		for cep in _collision_exception_pairs.duplicate():
++			if cep.bodyA == body or cep.bodyB == body:
++				if cep.registered and is_instance_valid(cep.bodyA) and is_instance_valid(cep.bodyB):
++					cep.bodyA.remove_collision_exception_with(cep.bodyB)
++					cep.bodyB.remove_collision_exception_with(cep.bodyA)
++				_collision_exception_pairs.erase(cep)
++				removed = true
++
++		if removed:
++			_update_inferred_collision_exceptions()
++	else:
++		# Freed directly or just removed from the tree, check once it is gone.
++		_remove_freed_collision_exceptions.call_deferred()
++
++
++# Remove the collision exceptions of pairs in which a body was freed.
++static func _remove_freed_collision_exceptions() -> void:
++	for cep in _collision_exception_pairs.duplicate():
++		if not is_instance_valid(cep.bodyA) or not is_instance_valid(cep.bodyB):
++			_remove_freed_collision_exception(cep)
++			_collision_exception_pairs.erase(cep)
++
++
++# Remove the exception from the body of this pair that is still alive, by RID.
++static func _remove_freed_collision_exception(cep: CollisionExceptionPair) -> void:
++	if not cep.registered:
++		return
++
++	if is_instance_valid(cep.bodyA):
++		PhysicsServer3D.body_remove_collision_exception(cep.rid_a, cep.rid_b)
++	if is_instance_valid(cep.bodyB):
++		PhysicsServer3D.body_remove_collision_exception(cep.rid_b, cep.rid_a)
++
++
+ # Make sure we have additional collisions for chained objects.
+diff --git a/player/components/gxdk_physical_movement_handler.gd b/player/components/gxdk_physical_movement_handler.gd
+index 1a92a8c..579dbea 100644
+--- a/player/components/gxdk_physical_movement_handler.gd
++++ b/player/components/gxdk_physical_movement_handler.gd
+@@ -315,3 +315,5 @@ func _physics_process(delta) -> void:
+ 		for exception in exceptions:
+-			exclude.push_back(exception.get_rid())
++			# Null if the other body was freed before its exception was removed.
++			if exception:
++				exclude.push_back(exception.get_rid())
+ 
+diff --git a/player/movement_providers/gxdk_raycast_body.gd b/player/movement_providers/gxdk_raycast_body.gd
+index fb31cc9..5f1d2b1 100644
+--- a/player/movement_providers/gxdk_raycast_body.gd
++++ b/player/movement_providers/gxdk_raycast_body.gd
+@@ -238,3 +238,5 @@ func _process_locomotion(delta : float) -> void:
+ 	for exception in _character_body.get_collision_exceptions():
+-		exclude.push_back(exception.get_rid())
++		# Null if the other body was freed before its exception was removed.
++		if exception:
++			exclude.push_back(exception.get_rid())
+ 
 ```

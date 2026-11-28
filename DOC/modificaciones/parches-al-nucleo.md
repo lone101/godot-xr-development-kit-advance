@@ -8,7 +8,8 @@ Comparación hecha el 2026-11-28 entre la copia del juego y `git archive 605459a
 sin tener en cuenta los finales de línea. La fusión de `godotvr/main` (2026-11-28, hasta
 `605459a`) no toca ninguno de estos ficheros. P1 y P2 están aplicados en este repo desde el
 2026-11-28; P3 no se trae (lo sustituye P4). P4 y P5 son propios de este repo (2026-11-28) y abren
-opciones en `GXDKStaging`.
+opciones en `GXDKStaging`. P6 (2026-11-29) arregla las excepciones de colisión de un cuerpo
+liberado.
 
 ## P1 · `GXDKRaycastBody`: suelo CSG
 
@@ -109,6 +110,39 @@ opciones en `GXDKStaging`.
 - **Estado en este repo:** aplicado (2026-11-28).
 - **Upstream:** candidato a PR, después de P4 (comparten el grupo del inspector). Borrador listo,
   sin abrir: [borradores-pr-upstream.md](borradores-pr-upstream.md#p5--carga-siempre-visible).
+
+## P6 · `GXDK`: excepción de un cuerpo liberado
+
+- **Ficheros:** `gxdk.gd` (gestor de excepciones de colisión),
+  `player/components/gxdk_physical_movement_handler.gd` (`_physics_process()`) y
+  `player/movement_providers/gxdk_raycast_body.gd` (`_process_locomotion()`).
+- **Cambio:** `CollisionExceptionPair` guarda los RID de sus dos cuerpos (`rid_a`, `rid_b`) y el
+  gestor se conecta a `tree_exiting` de cada uno. Si el cuerpo sale del árbol para liberarse
+  (`queue_free()`), quita en ese momento sus excepciones con el otro cuerpo; si no (`free()` o solo
+  sale del árbol), lo mira con una llamada diferida y, si ya no existe, quita la excepción del
+  cuerpo que queda **por RID**. El temporizador hace lo mismo con los pares inválidos, que antes
+  solo borraba de su lista. Además, los tres bucles sobre `get_collision_exceptions()`
+  (`check_body_collision()`, el fundido de la cabeza y el rayo del suelo) se saltan los nulos.
+- **Motivo:** si se libera un objeto que aún es excepción de colisión del jugador (GXDK la quita
+  del objeto soltado cuando deja de tocar la mano, tras un retardo de 1 s), el servidor de física
+  se queda con su RID en la lista del `CharacterBody3D`. `get_collision_exceptions()` devuelve un
+  nulo y, en cada llamada, `ERROR: Parameter "body" is null` (`body_get_object_instance_id`, con
+  Jolt y con Godot Physics). `GXDKPhysicalMovementHandler` y `GXDKRaycastBody` fallaban en cada
+  frame con `SCRIPT ERROR: Cannot call method 'get_rid' on a null value`, para siempre: el
+  temporizador borraba el par sin quitar la excepción.
+- **Origen:** visto en el banco de pruebas (`test_finger_grab`, 2026-11-28); arreglado el
+  2026-11-29. Backlog P2.
+- **Comprobado (sin casco):** `tests/test_pickup_bodies` coge una caja con la mano de GXDK, la
+  suelta junto a la mano y la libera. Sin el parche, `SCRIPT ERROR` en cada frame; con él, ninguna
+  excepción nula y ningún aviso del motor con `queue_free()`. Con `free()` directo quedan dos
+  avisos del motor durante un frame (hasta la llamada diferida) y ningún `SCRIPT ERROR`. No se ha
+  probado en el casco.
+- **Visto, no incluido:** `_on_collision_check_timer()` dice recorrer una copia de la lista, pero
+  la asigna sin `duplicate()`; al borrar un par se salta el siguiente hasta el próximo tic (0,1 s).
+  No da errores.
+- **Estado en este repo:** aplicado (2026-11-29).
+- **Upstream:** candidato a PR. Borrador listo, sin abrir:
+  [borradores-pr-upstream.md](borradores-pr-upstream.md#p6--excepción-de-un-cuerpo-liberado).
 
 ## Re-guardados sin cambio funcional
 
