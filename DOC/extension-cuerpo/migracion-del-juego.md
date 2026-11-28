@@ -101,7 +101,7 @@ avatar se llaman como su clase (`GXDKArmsModifier3D`, `GXDKFullBodyModifier3D`,
 | `configurar()`, `altura_ojos_reposo()` | `configure()`, `rest_eye_height()` |
 | `ModificadorMandoXR.mano` | `GXDKControllerFingersModifier3D.hand` |
 | `pose_suelta`, `pose_mando`, `pose_cerrada`, `pose_agarre` | `relaxed_pose`, `controller_pose`, `closed_pose`, `grab_pose` |
-| `accion_gatillo`, `accion_agarre`, `accion_toque_gatillo`, `accion_toque_pulgar`, `rapidez` | `trigger_action`, `grip_action`, `trigger_touch_action`, `thumb_touch_action`, `blend_speed` |
+| `accion_gatillo`, `accion_agarre`, `accion_toque_gatillo`, `accion_toque_pulgar`, `rapidez` | `trigger_action`, `grip_action`, `trigger_touch_action`, `thumb_touch_actions` (lista; `thumb_touch` va en ella), `blend_speed` (el pulgar tiene `thumb_blend_speed`, KIT-12) |
 | `AntebrazoColisionXR.lado` (`"Izquierdo"`, `"Derecho"`) | `GXDKForearmCollision.side` (`"Left"`, `"Right"`) |
 | `mano_path`, `cuerpo_path` (`../CuerpoJugadorXR`) | `hand_path`, `avatar_path` (`../GXDKPlayerAvatar`) |
 | `cobertura`, `margen_muneca`, `tramo_mano`, `paso_barrido` | `coverage`, `wrist_margin`, `hand_zone`, `sweep_step` |

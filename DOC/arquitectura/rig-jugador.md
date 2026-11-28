@@ -60,4 +60,6 @@ Desde `30dbd14`, los nombres por defecto siguen el action map de upstream: `grip
 `trigger`, `primary` (stick, `Vector2`), `primary_click` (teletransporte) y `palm_pose`/`grip`
 (poses). Un proyecto con otro action map debe **añadir esas acciones** o cambiar las propiedades
 de cada nodo. El proyecto consumidor añadió además `trigger_touch` y `thumb_touch` (toque
-capacitivo del Touch), que usa la extensión de cuerpo.
+capacitivo del Touch), que usa la extensión de cuerpo. Los dedos con mandos leen también, si
+están, `primary_touch`, `ax_touch`, `by_touch`, `thumbrest_touch`, `trigger_proximity`,
+`thumb_proximity` y `trigger_curl` ([acciones y rutas](../extension-cuerpo/dedos-y-agarre.md#acciones-de-entrada)).

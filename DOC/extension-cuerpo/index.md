@@ -24,7 +24,7 @@ señales de las manos de GXDK: el avatar solo cambia lo que se ve, y la mano fí
 | [brazos-ik.md](brazos-ik.md) | `GXDKArmsModifier3D` (los 8 pasos) y `GXDKTwoBoneIK`. | Codos, hombros, muñecas o dedos del avatar salen mal. |
 | [cuerpo-completo.md](cuerpo-completo.md) | `GXDKFullBodyModifier3D`: cabeza, tronco, piernas y pasos. | Tocas el modo de cuerpo completo. |
 | [colision-antebrazo.md](colision-antebrazo.md) | `GXDKForearmCollision`: la palanca cinemática sobre el codo. | El antebrazo atraviesa cosas o frena raro. |
-| [dedos-y-agarre.md](dedos-y-agarre.md) | Dedos copiados de GXDK, `GXDKControllerFingersModifier3D`, contacto, `GXDKShapeGrabPoint`, asas y pomos. | Los dedos o el agarre no se ven naturales. |
+| [dedos-y-agarre.md](dedos-y-agarre.md) | Dedos copiados de GXDK, `GXDKControllerFingersModifier3D` (cierre de cada dedo con gatillo, agarre, toques y proximidad; acciones de OpenXR), contacto, `GXDKShapeGrabPoint`, asas y pomos. | Los dedos o el agarre no se ven naturales. |
 | [modelos-y-huesos.md](modelos-y-huesos.md) | `GXDKBoneProfile`, requisitos de un modelo y cómo añadir uno nuevo. | Añades un avatar o falla la detección de huesos. |
 | [piezas-sobre-el-brazo.md](piezas-sobre-el-brazo.md) | Montar armas o herramientas sobre antebrazo y mano: `forearm_guide`, `hand_covered`, grosor. | Haces un brazo-cañón, un guante o un brazal. |
 | [pruebas-y-depuracion.md](pruebas-y-depuracion.md) | Pruebas sin casco (las del kit en `tests/` y las del juego), síntomas y causas. | Algo se ve mal y no sabes por qué. |
