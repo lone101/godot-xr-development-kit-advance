@@ -21,14 +21,17 @@
 
 ## P1 · Traer la extensión de cuerpo
 
-- [ ] Mover `gxdk_cuerpo_xr` a este repositorio como módulo propio, sin depender del juego. Dónde ponerlo:
-  - (a) carpeta hermana dentro del repo (`body/` o `cuerpo/`) con su propio `plugin.cfg`;
-  - (b) un segundo addon en el mismo repo;
-  - (c) otro repositorio.
-- [?] **Idioma de la API:** hoy está en español (`CuerpoJugadorXR`, `encajar_en`…) y el núcleo en
-  inglés. Opciones: dejarla así, traducirla, o traducirla con alias en español para no romper el juego.
-- [ ] Traer `poses/*.tres` y `jugador_xr.tscn`, y cambiar las rutas `res://addons/gxdk_cuerpo_xr/`
-  por la ruta nueva.
+- [x] 2026-11-28 · **Mover `gxdk_cuerpo_xr` a este repositorio** como módulo propio, sin depender
+  del juego: carpeta hermana `body/` ([KIT-03](../modificaciones/decisiones.md#decisiones-propias-del-kit-kit-n)).
+  Godot 4.7.2 no detecta un `plugin.cfg` dentro de la carpeta del kit, así que va sin el suyo, con
+  el plugin GXDK. Las 9 clases cargan sin errores; falta probarlas con un modelo y en el casco.
+- [x] 2026-11-28 · **Idioma de la API:** inglés con prefijo `GXDK`, sin alias
+  ([KIT-04](../modificaciones/decisiones.md#decisiones-propias-del-kit-kit-n)). Renombrados en
+  [migración del juego](../extension-cuerpo/migracion-del-juego.md).
+- [x] 2026-11-28 · Traer `poses/*.tres` y `jugador_xr.tscn` (`body/poses/gxdk_fingers_*.tres` y
+  `body/gxdk_avatar_character_body_3d.tscn`, con UID nuevos y rutas del kit).
+- [ ] **Migrar el juego** a `body/` ([pasos](../extension-cuerpo/migracion-del-juego.md#pasos-para-que-el-juego-use-el-kit)).
+  Depende de cómo lo consuma (P0).
 - [ ] Traer las escenas de prueba (`poc/cuerpo_xr`, `poc/colision_manos`) como banco de pruebas
   del kit, con modelos de ejemplo libres de derechos (no los de Mari).
 

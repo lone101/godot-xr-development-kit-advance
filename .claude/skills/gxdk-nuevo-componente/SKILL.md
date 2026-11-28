@@ -17,14 +17,12 @@ necesitas exige cambiar un fichero existente, empieza por
 2. Lee la página de [arquitectura](../../../DOC/arquitectura/index.md) de la pieza que vas a
    extender: los scripts de GXDK buscan ancestros y hermanos por tipo (`GXDKCollisionHand`,
    `XROrigin3D`, `GXDKLocomotionHandler`, `CharacterBody3D`).
-3. **Dos decisiones que aún están abiertas** en el [backlog](../../../DOC/evolucion/backlog.md):
-   - **dónde va el código propio del fork:** en las carpetas del núcleo, o en un módulo aparte;
-   - **en qué idioma va la API:** inglés como el núcleo, o español como `gxdk_cuerpo_xr`.
-
-   Si en [decisiones.md](../../../DOC/modificaciones/decisiones.md#decisiones-propias-del-kit-kit-n)
-   no hay una `KIT-n` que las cierre, **pregunta al usuario antes de crear ficheros** y registra la
-   respuesta. Mientras no se decida, lo que pueda acabar upstream va en las carpetas del núcleo, en
-   inglés y con prefijo `GXDK`.
+3. **Dónde va y en qué idioma.** La extensión de cuerpo ya lo tiene decidido: carpeta `body/`
+   (KIT-03) y API en inglés con prefijo `GXDK` (KIT-04). Para otro código propio del fork, mira en
+   [decisiones.md](../../../DOC/modificaciones/decisiones.md#decisiones-propias-del-kit-kit-n) si
+   hay una `KIT-n` que lo cierre; si no, **pregunta al usuario antes de crear ficheros** y registra
+   la respuesta. Mientras no se decida, lo que pueda acabar upstream va en las carpetas del núcleo,
+   en inglés y con prefijo `GXDK`.
 
 ## 2. Escribirlo
 

@@ -14,7 +14,7 @@ Las convenciones completas están en la
 |---|---|
 | API de una clase (export, señal, método, valor por defecto) | Su página en `DOC/caracteristicas/` y la lista de `class_name` de su `index.md` |
 | Cómo encajan las piezas, el flujo o el orden por frame | La página de `DOC/arquitectura/` correspondiente (solo un resumen que enlaza a características) |
-| Módulo de cuerpo (`gxdk_cuerpo_xr`) | `DOC/extension-cuerpo/` |
+| Módulo de cuerpo (`body/`) | `DOC/extension-cuerpo/` (y los renombrados, en `migracion-del-juego.md`) |
 | Un cambio dentro del núcleo | `DOC/modificaciones/parches-al-nucleo.md` (formato en [gxdk-cambiar-nucleo](../gxdk-cambiar-nucleo/SKILL.md)) |
 | Fusión con upstream | `DOC/modificaciones/procedencia-y-remotos.md` |
 | Algo que se trae del juego | `DOC/modificaciones/extensiones-del-proyecto.md` |

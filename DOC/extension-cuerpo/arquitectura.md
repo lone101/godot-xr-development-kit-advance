@@ -1,7 +1,7 @@
 # Arquitectura de la extensión de cuerpo
 
 > **Cuándo leer:** primera vez con la extensión o antes de cambiarla.
-> **Fuentes:** `addons/gxdk_cuerpo_xr/*.gd`, `jugador_xr.tscn` (proyecto consumidor).
+> **Fuentes:** `body/*.gd`, `body/gxdk_avatar_character_body_3d.tscn`.
 
 ## Idea clave
 
@@ -22,37 +22,37 @@ siguen funcionando, y el avatar los hereda.
 
 | Clase | Base | Papel |
 |---|---|---|
-| `CuerpoJugadorXR` | `Node3D` (`@tool`) | Elige el modo, instancia el modelo, crea los modificadores, coloca el torso o el cuerpo. |
-| `ManoColisionXR` | `GXDKCollisionHand` (`@tool`) | Mano de GXDK que cede su aspecto y acepta formas, encajes y guías. |
-| `ModificadorBrazosXR` | `SkeletonModifier3D` | Mano, codo, hombro, dedos y formas de colisión del avatar. |
-| `ModificadorCuerpoXR` | `SkeletonModifier3D` | Cabeza, caderas, columna y piernas en cuerpo completo. |
-| `ModificadorMandoXR` | `SkeletonModifier3D` | Dedos de la mano de GXDK con mandos (pulgar, toque capacitivo, rodear lo cogido). |
-| `AntebrazoColisionXR` | `ShapeCast3D` | Colisión del antebrazo (cápsula que gira sobre el codo). |
-| `PuntoAgarreXR` | `GXDKGrabPoint` (`@tool`) | Punto de agarre que calcula la pose de la palma según la forma del objeto. |
-| `PerfilHuesosXR` | `Resource` (`@tool`) | Papel → hueso; detecta humanoide de Godot, VRM y Mixamo. |
-| `IKDosHuesos` | `RefCounted` | IK analítica de dos huesos sin suponer ejes locales. |
+| `GXDKPlayerAvatar` | `Node3D` (`@tool`) | Elige el modo, instancia el modelo, crea los modificadores, coloca el torso o el cuerpo. |
+| `GXDKAvatarCollisionHand` | `GXDKCollisionHand` (`@tool`) | Mano de GXDK que cede su aspecto y acepta formas, encajes y guías. |
+| `GXDKArmsModifier3D` | `SkeletonModifier3D` | Mano, codo, hombro, dedos y formas de colisión del avatar. |
+| `GXDKFullBodyModifier3D` | `SkeletonModifier3D` | Cabeza, caderas, columna y piernas en cuerpo completo. |
+| `GXDKControllerFingersModifier3D` | `SkeletonModifier3D` | Dedos de la mano de GXDK con mandos (pulgar, toque capacitivo, rodear lo cogido). |
+| `GXDKForearmCollision` | `ShapeCast3D` | Colisión del antebrazo (cápsula que gira sobre el codo). |
+| `GXDKShapeGrabPoint` | `GXDKGrabPoint` (`@tool`) | Punto de agarre que calcula la pose de la palma según la forma del objeto. |
+| `GXDKBoneProfile` | `Resource` (`@tool`) | Papel → hueso; detecta humanoide de Godot, VRM y Mixamo. |
+| `GXDKTwoBoneIK` | `RefCounted` | IK analítica de dos huesos sin suponer ejes locales. |
 
-## Árbol de `jugador_xr.tscn`
+## Árbol de `gxdk_avatar_character_body_3d.tscn`
 
 Escena **heredada** de `gxdk_character_body_3d.tscn`:
 
 ```
-JugadorXR (GXDKCharacterBody3D heredado)
+GXDKAvatarCharacterBody3D (hereda de prefabs/gxdk_character_body_3d.tscn)
 ├── GXDKLocomotionHandler, GXDKRaycastBody          (sin cambios)
 └── XROrigin3D
     ├── GXDKPhysicalMovementHandler, XRCamera3D      (sin cambios)
-    ├── LeftCollisionHand    script → ManoColisionXR
-    ├── RightCollisionHand   script → ManoColisionXR
-    ├── CuerpoJugadorXR      (modo, escena_brazos, escena_cuerpo…)
+    ├── LeftCollisionHand    script → GXDKAvatarCollisionHand
+    ├── RightCollisionHand   script → GXDKAvatarCollisionHand
+    ├── GXDKPlayerAvatar     (mode, arms_scene, body_scene…)
     │   └── <modelo>         creado en juego, sin owner (no se guarda)
     │       └── Skeleton3D
-    │           ├── ModificadorCuerpoXR   (solo CUERPO_COMPLETO)
-    │           └── ModificadorBrazosXR
-    ├── AntebrazoIzquierdo   ShapeCast3D + AntebrazoColisionXR (cápsula r 3,5 cm, h 20 cm)
-    └── AntebrazoDerecho     ShapeCast3D + AntebrazoColisionXR (lado = 1)
+    │           ├── GXDKFullBodyModifier3D   (solo FULL_BODY)
+    │           └── GXDKArmsModifier3D
+    ├── LeftForearmCollision   ShapeCast3D + GXDKForearmCollision (cápsula r 3,5 cm, h 20 cm)
+    └── RightForearmCollision  ShapeCast3D + GXDKForearmCollision (side = 1)
 ```
 
-El esqueleto oculto de cada mano de GXDK lleva además un `ModificadorMandoXR` detrás de los
+El esqueleto oculto de cada mano de GXDK lleva además un `GXDKControllerFingersModifier3D` detrás de los
 modificadores de GXDK.
 
 ## Orden en cada frame
@@ -60,12 +60,12 @@ modificadores de GXDK.
 ```mermaid
 sequenceDiagram
     participant Ph as Física (GXDK)
-    participant Ant as AntebrazoColisionXR
-    participant Mano as ManoColisionXR
-    participant GH as Esqueleto mano GXDK<br/>(GXDKHandModifier3D + ModificadorMandoXR)
-    participant CJ as CuerpoJugadorXR
-    participant MC as ModificadorCuerpoXR
-    participant MB as ModificadorBrazosXR
+    participant Ant as GXDKForearmCollision
+    participant Mano as GXDKAvatarCollisionHand
+    participant GH as Esqueleto mano GXDK<br/>(GXDKHandModifier3D + GXDKControllerFingersModifier3D)
+    participant CJ as GXDKPlayerAvatar
+    participant MC as GXDKFullBodyModifier3D
+    participant MB as GXDKArmsModifier3D
     Ant->>Ant: _physics_process: barre la cápsula codo→muñeca, calcula el desvío
     Ph->>Mano: get_tracked_transform() = mando + desvío del antebrazo (o encaje)
     Mano->>Mano: fuerzas hacia el objetivo (física de GXDK)
@@ -73,15 +73,15 @@ sequenceDiagram
     CJ->>CJ: _process: torso virtual bajo la cámara (brazos) o cuerpo en el suelo
     MC->>MC: cabeza, caderas, columna, piernas (solo cuerpo completo)
     MB->>MB: mano a la palma de GXDK, IK del codo, dedos copiados y apoyados
-    MB->>Mano: fijar_formas_avatar(palma, falanges)
-    MB-->>CJ: modification_processed → antebrazos_colocados
+    MB->>Mano: set_avatar_shapes(palma, falanges)
+    MB-->>CJ: modification_processed → forearms_placed
     CJ-->>Ant: codo y muñeca para el siguiente paso de física
 ```
 
 ## Contratos con GXDK que hay que vigilar al actualizar
 
 - `GXDKCollisionHand.get_tracked_transform()`, `get_is_hand_tracking()`, `get_hand_tracker()` y
-  `get_pose()` se **sobrescriben** en `ManoColisionXR`. Si upstream cambia sus firmas o deja de
+  `get_pose()` se **sobrescriben** en `GXDKAvatarCollisionHand`. Si upstream cambia sus firmas o deja de
   llamarlas, la extensión se rompe.
 - Nombres de huesos de las manos glTF de GXDK (`LeftHand`, `LeftIndexProximal`…).
 - `add_target_override` / `remove_target_override` (encajes).

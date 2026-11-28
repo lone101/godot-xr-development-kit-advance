@@ -9,7 +9,7 @@ hacia dónde lo llevamos. Está organizada para que una IA cargue solo el contex
 |---|---|---|
 | [arquitectura/](arquitectura/index.md) | Capas del sistema, ciclo de vida (staging → stage), rig del jugador, manos e interacción, física y utilidades `GXDK`. | Para entender o tocar el núcleo de GXDK. |
 | [caracteristicas/](caracteristicas/index.md) | Catálogo por capacidad: locomoción, agarre y snap, UI y puntero, staging y carga, depuración. | Para elegir el nodo adecuado y conocer su API. |
-| [extension-cuerpo/](extension-cuerpo/index.md) | El módulo de cuerpo del jugador (`gxdk_cuerpo_xr`): brazos con IK, cuerpo completo, dedos, agarre por forma y colisión del antebrazo. | Para todo lo que sea «brazos completos en lugar de manos». |
+| [extension-cuerpo/](extension-cuerpo/index.md) | El módulo de cuerpo del jugador (`body/`): brazos con IK, cuerpo completo, dedos, agarre por forma y colisión del antebrazo. | Para todo lo que sea «brazos completos en lugar de manos». |
 | [modificaciones/](modificaciones/index.md) | De dónde viene el código, parches hechos al núcleo, extensiones del proyecto consumidor y decisiones tomadas. | Antes de actualizar desde upstream o de parchear el núcleo. |
 | [evolucion/](evolucion/index.md) | Backlog de necesidades, hoja de ruta y convenciones de documentación. | Para planificar trabajo nuevo o escribir documentación. |
 
@@ -17,7 +17,7 @@ hacia dónde lo llevamos. Está organizada para que una IA cargue solo el contex
 
 - **Núcleo**: el código de GXDK tal como viene de upstream (la raíz de este repositorio).
 - **Parche**: un cambio hecho dentro del núcleo. Hay que mantenerlo al fusionar con upstream.
-- **Extensión**: código que hereda de clases de GXDK o se compone con ellas sin tocarlas (por ejemplo, `gxdk_cuerpo_xr`).
+- **Extensión**: código que hereda de clases de GXDK o se compone con ellas sin tocarlas (por ejemplo, la extensión de cuerpo de `body/`).
 - **Proyecto consumidor**: un juego que usa el kit. Hoy, *the game*, en
   `C:\GODOT\Projects\the-game`. Allí GXDK está copiado en
   `addons/godot-xr-development-kit/` y la extensión, en `addons/gxdk_cuerpo_xr/`.
@@ -30,7 +30,9 @@ hacia dónde lo llevamos. Está organizada para que una IA cargue solo el contex
 ## Estado
 
 - 2026-11-28: primera versión. Documenta GXDK hasta `605459a` (GodotVR) y la extensión de cuerpo
-  tal como está en el proyecto consumidor. La extensión **todavía no está** en este repositorio
-  (ver [backlog](evolucion/backlog.md)).
+  tal como está en el proyecto consumidor.
 - 2026-11-28: fusionado `godotvr/main`; la base del fork es GodotVR `605459a`, al día con el
   canónico.
+- 2026-11-28: traída la extensión de cuerpo a `body/` (KIT-03), con la API en inglés (KIT-04). El
+  juego sigue con su copia; cómo pasar a la del kit, en
+  [migración del juego](extension-cuerpo/migracion-del-juego.md).

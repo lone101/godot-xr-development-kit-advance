@@ -1,20 +1,20 @@
-# Modelos y huesos: `PerfilHuesosXR`
+# Modelos y huesos: `GXDKBoneProfile`
 
 > **Cuándo leer:** añades un avatar nuevo o falla la detección de huesos.
-> **Fuentes:** `addons/gxdk_cuerpo_xr/perfil_huesos_xr.gd` (114 líneas).
+> **Fuentes:** `body/gxdk_bone_profile.gd` (159 líneas).
 
 ## Requisitos del modelo
 
 - Humanoide con `Skeleton3D`, en **metros**, de pie sobre su origen y con el frente a **+Z**. Si
-  el frente es otro, se detecta por los pies (`pie` → `punta_pie`); si falla, fija
-  `CuerpoJugadorXR.adelante_modelo`.
+  el frente es otro, se detecta por los pies (`foot` → `toes`); si falla, fija
+  `GXDKPlayerAvatar.model_forward`.
 - Brazos solos: basta con brazo, antebrazo y mano (con o sin dedos).
 - Cuerpo completo: también piernas y pies.
 - El esqueleto puede venir girado o escalado dentro del modelo: se compensa.
 
 ## Detección automática
 
-Sin perfil (o con `nombres` vacío) se prueban las convenciones conocidas y gana la que encuentra
+Sin perfil (o con `bone_names` vacío) se prueban las convenciones conocidas y gana la que encuentra
 más huesos:
 
 - humanoide de Godot (retarget);
@@ -23,15 +23,15 @@ más huesos:
 
 ## Papeles
 
-- Tronco: `caderas`, `columna`, `pecho`, `pecho_alto`, `cuello`, `cabeza`.
-- Por lado, con sufijo `_l` / `_r`: `clavicula`, `brazo`, `antebrazo`, `mano`, `muslo`, `pierna`,
-  `pie`, `punta_pie`.
-- Dedos: cadenas de 3 huesos, `pulgar|indice|corazon|anular|menique` + `_l1.._l3` / `_r1.._r3`.
+- Tronco: `hips`, `spine`, `chest`, `upper_chest`, `neck`, `head`.
+- Por lado, con sufijo `_l` / `_r`: `shoulder`, `upper_arm`, `lower_arm`, `hand`, `upper_leg`, `lower_leg`,
+  `foot`, `toes`.
+- Dedos: cadenas de 3 huesos, `thumb|index|middle|ring|little` + `_l1.._l3` / `_r1.._r3`.
 
-Si la detección falla, crea un `PerfilHuesosXR` con `nombres` (papel → hueso) solo para los papeles
-sueltos y asígnalo a `CuerpoJugadorXR.perfil`.
+Si la detección falla, crea un `GXDKBoneProfile` con `bone_names` (papel → hueso) solo para los papeles
+sueltos y asígnalo a `GXDKPlayerAvatar.bone_profile`.
 
-API: `resolver(skel)`, `detectar(skel, sobrescritos)` (estática), `buscar_hueso(skel, nombre)`
+API: `resolve(skel)`, `detect(skel, overrides)` (estática), `find_bone(skel, bone_name)`
 (acepta prefijos).
 
 ## Añadir un modelo (pipeline del proyecto consumidor)
@@ -42,7 +42,7 @@ API: `resolver(skel)`, `detectar(skel, sobrescritos)` (estática), `buscar_hueso
 2. **Exportar** `.glb`: malla y rig, sin texturas embebidas, albedo aparte (2048 px como mucho) y
    material externo en el `.import`.
 3. **Brazos solos:** un modelo aparte, con los brazos cortados a unos 13 cm del eje.
-4. **Medir:** largo de mano y brazo (`poc/cuerpo_xr/medir_mano.gd`) para elegir `escala_brazos`
+4. **Medir:** largo de mano y brazo (`poc/cuerpo_xr/medir_mano.gd`) para elegir `arms_scale`
    o decidir si conviene calibrar (DEC-143 / DEC-213).
 5. **Probar** sin casco en los tres modos ([pruebas](pruebas-y-depuracion.md)).
 

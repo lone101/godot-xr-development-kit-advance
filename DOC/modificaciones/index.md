@@ -18,7 +18,7 @@ Qué hemos cambiado o añadido respecto al GXDK original, de dónde viene cada p
   `null` en `GXDKUI2Din3D` (P2) y el logo de la pantalla de carga (P3). P1 y P2 están aplicados en
   este repo desde el 2026-11-28, con su PR a GodotVR en borrador; P3 no se trae. Además, recursos
   re-guardados por Godot 4.7, sin cambio funcional.
-- **1 extensión grande**: `gxdk_cuerpo_xr` (brazos con IK, cuerpo completo, dedos, agarre por
+- **1 extensión grande**: `gxdk_cuerpo_xr`, ya traída a `body/` (brazos con IK, cuerpo completo, dedos, agarre por
   forma, antebrazo).
 - **5 clases del juego** que heredan de GXDK o lo componen y son candidatas a pasar al kit.
 - **Action map ampliado:** `grip`, `primary`, `primary_click`, `trigger_touch`, `thumb_touch`.

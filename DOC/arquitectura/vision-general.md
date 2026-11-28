@@ -1,7 +1,7 @@
 # Visión general y capas
 
 > **Cuándo leer:** primera sesión en el repositorio, o antes de decidir dónde va un cambio.
-> **Fuentes:** raíz del repo (núcleo); `the-game/addons/gxdk_cuerpo_xr/` (extensión).
+> **Fuentes:** raíz del repo (núcleo); `body/` (extensión de cuerpo, KIT-03).
 
 ## Qué es GXDK
 
@@ -23,7 +23,7 @@ o con las funciones estáticas de `GXDK`. El plugin de editor solo añade el giz
 ```mermaid
 flowchart TB
     J["4 · Proyecto consumidor<br/>(stages, traje, armas, UI del juego)"]
-    E["3 · Extensión de cuerpo gxdk_cuerpo_xr<br/>(ManoColisionXR, CuerpoJugadorXR, IK, dedos, antebrazo)"]
+    E["3 · Extensión de cuerpo body/<br/>(GXDKAvatarCollisionHand, GXDKPlayerAvatar, IK, dedos, antebrazo)"]
     P["2 · Parches al núcleo<br/>(cambios mínimos dentro de GXDK)"]
     N["1 · Núcleo GXDK upstream<br/>(GodotVR/main)"]
     J --> E --> N
@@ -35,7 +35,7 @@ flowchart TB
 |---|---|---|
 | 1 · Núcleo | Raíz de este repo (copia en `addons/godot-xr-development-kit/` del juego). | Se actualiza desde upstream. No se toca salvo con un parche documentado. |
 | 2 · Parches | Dentro del núcleo, listados en [parches-al-nucleo.md](../modificaciones/parches-al-nucleo.md). | Mínimos, genéricos y candidatos a enviarse upstream. |
-| 3 · Extensión | `addons/gxdk_cuerpo_xr/` del juego; **pendiente de traer** a este repo. | Hereda o compone clases de GXDK. Sin nada propio de un juego (ni rutas, ni modelos, ni nombres de huesos fijos). |
+| 3 · Extensión | `body/` de este repo (traída del juego el 2026-11-28, KIT-03). | Hereda o compone clases de GXDK. Sin nada propio de un juego (ni rutas, ni modelos, ni nombres de huesos fijos). |
 | 4 · Juego | El proyecto consumidor. | Usa las capas 1 y 3. Lo que resulte genérico es candidato a subir de capa ([backlog](../evolucion/backlog.md)). |
 
 Dependencias permitidas: 4 → 3 → 1 y 4 → 1. Nunca 1 → 3 ni 3 → 4.
@@ -43,9 +43,9 @@ Dependencias permitidas: 4 → 3 → 1 y 4 → 1. Nunca 1 → 3 ni 3 → 4.
 ## Por qué así
 
 El proyecto consumidor decidió **no editar GXDK** (DEC-108) para poder seguir actualizándolo:
-todo lo nuevo se hizo heredando (`ManoColisionXR extends GXDKCollisionHand`,
-`PuntoAgarreXR extends GXDKGrabPoint`, `StagingJuego extends GXDKStaging`) o componiendo nodos
-(`CuerpoJugadorXR`, `AntebrazoColisionXR`). Este fork mantiene ese principio. La diferencia es
+todo lo nuevo se hizo heredando (`GXDKAvatarCollisionHand extends GXDKCollisionHand`,
+`GXDKShapeGrabPoint extends GXDKGrabPoint`, `StagingJuego extends GXDKStaging`) o componiendo nodos
+(`GXDKPlayerAvatar`, `GXDKForearmCollision`). Este fork mantiene ese principio. La diferencia es
 que ahora la extensión y los parches tienen su propio repositorio y su propia documentación.
 
 ## Mapa de carpetas del núcleo

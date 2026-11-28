@@ -17,7 +17,7 @@ necesita, y fácil de sincronizar con GodotVR.
 
 1. **Núcleo cerca de upstream.** Los cambios genéricos se proponen upstream; los demás se aíslan
    en módulos.
-2. **Módulos propios separados del núcleo** (como `gxdk_cuerpo_xr`), que heredan o componen.
+2. **Módulos propios separados del núcleo** (como la extensión de cuerpo en `body/`), que heredan o componen.
 3. **Nada de un juego concreto** dentro del kit: ni rutas, ni modelos, ni marcas.
 4. **Todo cambio queda documentado**: un parche en [parches-al-nucleo.md](../modificaciones/parches-al-nucleo.md),
    un módulo en su carpeta de `DOC/`, una decisión en el backlog o en

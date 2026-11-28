@@ -14,13 +14,13 @@
 
 | Pieza | Dónde (juego) | Hereda o compone | Qué aporta | ¿Al kit? |
 |---|---|---|---|---|
-| **`gxdk_cuerpo_xr`** (9 clases) | `addons/gxdk_cuerpo_xr/` | `GXDKCollisionHand`, `GXDKGrabPoint`, prefab del jugador | Brazos con IK, cuerpo completo, dedos, agarre por forma, colisión del antebrazo. Ver [extension-cuerpo](../extension-cuerpo/index.md). | **Sí, primera prioridad.** Ya es genérico. |
+| **`gxdk_cuerpo_xr`** (9 clases) | `addons/gxdk_cuerpo_xr/` | `GXDKCollisionHand`, `GXDKGrabPoint`, prefab del jugador | Brazos con IK, cuerpo completo, dedos, agarre por forma, colisión del antebrazo. Ver [extension-cuerpo](../extension-cuerpo/index.md). | **Portado (2026-11-28)** a `body/`, con la API en inglés ([migración del juego](../extension-cuerpo/migracion-del-juego.md)). El juego sigue con su copia. |
 | `StagingJuego` | `scripts/ui/staging_juego.gd` | `extends GXDKStaging` | Pantalla de carga en **todos** los cambios de escena, al menos `tiempo_minimo_carga` (1,5 s), instanciando con ella a la vista (DEC-193). Sobrescribe `load_scene()`: hay que revisarlo cuando upstream cambie el suyo. | Sí, como opción de `GXDKStaging`. |
 | `LocomocionPie` | `scripts/traje/locomocion_pie.gd` | `extends GXDKMovementProvider` | Avanzar y moverse en lateral, giro a pasos (30°) o suave, salto, agacharse y multiplicador de velocidad. | Sí, quitando las referencias a `TrajeEspacial` y `ConfigManager`. |
 | `TiradorAgarrable` | `scripts/componentes/tirador_agarrable.gd` | `StaticBody3D` + `_xr_custom_pickup_handler` | Pomo o tirador que encaja la mano (`normal_hoja`, `eje_tirador`, `holgura`) y reenvía el movimiento. Capa 19. | Sí, como componente genérico de asas. |
 | `ManijaPuerta`, `TrampillaPuerta`, `CapsulaMuestras` | `scripts/…` | `_xr_custom_pickup_handler` + `encajar_en` | Puertas, trampillas y cajones agarrables. | Como ejemplos o demo. |
 | `ModoSinCasco` | `autoloads/modo_sin_casco.gd` (168 líneas) | Autoload | Detecta que OpenXR no arranca e instala una cámara libre (teclado, ratón o `game_eval`). | Sí, como simulador de escritorio. |
-| Calibración de altura y brazos | `ConfigManager.largo_brazo_calibrado`, `aplicar_altura()` | Rellena `CuerpoJugadorXR.largo_brazo_jugador` | Medir el brazo real del jugador. | Sí, la medición; la UI la pone cada juego. |
+| Calibración de altura y brazos | `ConfigManager.largo_brazo_calibrado`, `aplicar_altura()` | Rellena `CuerpoJugadorXR.largo_brazo_jugador` (en el kit, `GXDKPlayerAvatar.player_arm_length`) | Medir el brazo real del jugador. | Sí, la medición; la UI la pone cada juego. |
 | Pruebas con mandos simulados | `poc/cuerpo_xr/`, `poc/colision_manos/` | Escenas y scripts | Capturas reproducibles sin casco. | Sí, como banco de pruebas. |
 | `MontajeMano`, `PiezaMovilTraje` | `scripts/traje/` | Usan `guia_antebrazo`, `mano_cubierta`, marcos | Brazo-cañón del traje. | No (es del juego); sirve de ejemplo. |
 

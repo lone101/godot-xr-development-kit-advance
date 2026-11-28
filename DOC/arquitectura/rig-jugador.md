@@ -18,8 +18,8 @@ GXDKCharacterBody3D           CharacterBody3D (raíz; aquí va el script del jue
     └── RightCollisionHand    RigidBody3D + GXDKCollisionHand (hand = 1)
 ```
 
-Con la extensión de cuerpo, el jugador es `jugador_xr.tscn`, una escena heredada de este prefab
-que cambia el script de las manos y añade `CuerpoJugadorXR` y dos `AntebrazoColisionXR` en
+Con la extensión de cuerpo, el jugador es `gxdk_avatar_character_body_3d.tscn`, una escena heredada de este prefab
+que cambia el script de las manos y añade `GXDKPlayerAvatar` y dos `GXDKForearmCollision` en
 `XROrigin3D` (ver [extension-cuerpo/arquitectura.md](../extension-cuerpo/arquitectura.md)).
 
 `GXDKStaticPlayerRig` (`prefabs/gxdk_static_player_rig.tscn`) es un rig anclado, sin colisión,

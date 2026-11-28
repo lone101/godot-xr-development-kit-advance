@@ -60,6 +60,20 @@ juego (el modelo del cuerpo, documentado). Después, [gxdk-comprobar](../gxdk-co
 una escena de prueba en el anfitrión que repita la prueba del juego (`poc/cuerpo_xr`,
 `poc/colision_manos`) con un modelo de ejemplo. **Nunca uses los modelos de Mari, Tani o Chio.**
 
+Lo que salió al traer `gxdk_cuerpo_xr` (2026-11-28):
+- **UID nuevos, nunca los del juego:** no copies sus `.uid` ni el `uid=` de sus `.tscn`/`.tres`;
+  si el juego llega a cargar las dos copias, chocarían. Quita el `uid=` de la cabecera y deja que
+  Godot lo ponga al guardar.
+- **`.tres` y `.tscn` con UID:** solo se los pone el editor. Con `--script` no hay UID y una escena
+  heredada sale aplanada. Usa un `EditorPlugin` temporal en el anfitrión, lanzado con
+  `--headless --editor`: `EditorInterface.open_scene_from_path(prefab, true)` (nueva escena
+  heredada), cambia nodos y `EditorInterface.save_scene_as(ruta)`; después copia el fichero al repo.
+- **`set_script()` en un nodo ya creado pierde sus variables de script** (la mano derecha quedaba
+  con `hand = 0`). Guarda antes las propiedades con `PROPERTY_USAGE_SCRIPT_VARIABLE` y vuelve a
+  ponerlas.
+- gdlint pide el orden de definiciones de gdtoolkit (señales, enums, constantes, `@export`,
+  variables públicas, privadas) y líneas de 100 columnas como mucho.
+
 ## 5. No romper al juego
 
 El juego sigue con su copia hasta que se decida cómo consume el kit (submódulo o copia, backlog

@@ -15,12 +15,12 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 | Necesito… | Usa |
 |---|---|
 | Arrancar OpenXR y cambiar de escena | `GXDKStaging` (+ `GXDKStartXR`) |
-| Jugador room-scale con colisión | `gxdk_character_body_3d.tscn`, o `jugador_xr.tscn` con avatar |
-| Ver brazos o cuerpo en lugar de manos | Extensión de cuerpo: `CuerpoJugadorXR` ([extension-cuerpo](../extension-cuerpo/index.md)) |
+| Jugador room-scale con colisión | `gxdk_character_body_3d.tscn`, o `gxdk_avatar_character_body_3d.tscn` con avatar |
+| Ver brazos o cuerpo en lugar de manos | Extensión de cuerpo: `GXDKPlayerAvatar` ([extension-cuerpo](../extension-cuerpo/index.md)) |
 | Andar y girar con el stick | `GXDKDirectMovement` o un `GXDKMovementProvider` propio |
 | Teletransporte | `GXDKTeleport` |
-| Coger y lanzar | `GXDKPickup` en la mano (+ `GXDKGrabPoint` o `PuntoAgarreXR`) |
-| Pomos, puertas o palancas | `_xr_custom_pickup_handler` en el cuerpo (+ `ManoColisionXR.encajar_en`) |
+| Coger y lanzar | `GXDKPickup` en la mano (+ `GXDKGrabPoint` o `GXDKShapeGrabPoint`) |
+| Pomos, puertas o palancas | `_xr_custom_pickup_handler` en el cuerpo (+ `GXDKAvatarCollisionHand.attach_palm_to`) |
 | Encajar objetos en un receptor | `GXDKSnapPoint` + `GXDKSnapZone` |
 | Pulsar UI en el mundo | `GXDKPointer` + `GXDKUI2Din3D` |
 | Ver la partida en el PC | `GXDKStabilizedCamera` o la escena del espectador |
@@ -35,6 +35,11 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 `GXDKRaycastBody`, `GXDKRigidBodyBehaviour`, `GXDKSnapPoint`, `GXDKSnapZone`, `GXDKStageBase`,
 `GXDKStaging`, `GXDKStartXR`, `GXDKStaticPlayerRig`, `GXDKStabilizedCamera`, `GXDKTeleport`,
 `GXDKUI2Din3D`.
+
+De la extensión de cuerpo (`body/`, ver [extension-cuerpo](../extension-cuerpo/index.md)):
+`GXDKArmsModifier3D`, `GXDKAvatarCollisionHand`, `GXDKBoneProfile`,
+`GXDKControllerFingersModifier3D`, `GXDKForearmCollision`, `GXDKFullBodyModifier3D`,
+`GXDKPlayerAvatar`, `GXDKShapeGrabPoint`, `GXDKTwoBoneIK`.
 
 **Sin `class_name`** (se instancian por ruta, no se usan como tipo): `debug/gxdk_log.gd`,
 `debug/gxdk_axis.gd`, `debug/gxdk_vector.gd`, `spectator/gxdk_spectator_camera.gd`,

@@ -27,4 +27,6 @@ original y se mantiene casi intacto para facilitar las fusiones con upstream.
   desde el 2026-11-28. Partió de `BastiaanOlij/godot-xr-development-kit@751d0d4` (ver
   [procedencia](DOC/modificaciones/procedencia-y-remotos.md)).
 - Godot objetivo: 4.6+ (upstream); el proyecto consumidor usa 4.7.x con renderer Mobile.
+- Extensión de cuerpo en `body/` desde el 2026-11-28 (API en inglés, KIT-03 y KIT-04); falta probarla
+  con un modelo y en el casco.
 - Última revisión de esta documentación: 2026-11-28.

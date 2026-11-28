@@ -4,6 +4,15 @@
 > **Fuentes:** `poc/cuerpo_xr/`, `poc/colision_manos/` del proyecto consumidor (aún no están en
 > este repo).
 
+## En el kit
+
+Hoy el kit solo comprueba que `body/` carga sin errores ([gxdk-comprobar](../../.claude/skills/gxdk-comprobar/SKILL.md)).
+El 2026-11-28 se probó además, sin casco, que `gxdk_avatar_character_body_3d.tscn` arranca en
+`GXDK_HANDS`: las manos son `GXDKAvatarCollisionHand`, ponen su
+`GXDKControllerFingersModifier3D` y calculan el marco de palma, y pasar a `IK_ARMS` sin modelo
+avisa y se queda en las manos de GXDK. Los tres modos con un modelo, los dedos y el antebrazo
+siguen **sin probar en el kit**: esperan al banco de pruebas con modelos de ejemplo (backlog P1).
+
 ## Pruebas sin casco (proyecto consumidor)
 
 Siempre con `--xr-mode off` y **sin** `--headless` (hacen capturas):
@@ -29,7 +38,7 @@ validar en el casco.
 
 - Sin casco, el cuerpo de GXDK se hunde unos 19 cm: coloca la cámara en coordenadas del mundo y
   toma el suelo con un rayo.
-- `ModificadorBrazosXR` y `ModificadorCuerpoXR` no salen en el inspector; búscalos bajo el esqueleto.
+- `GXDKArmsModifier3D` y `GXDKFullBodyModifier3D` no salen en el inspector; búscalos bajo el esqueleto.
 - El editor cachea scripts `@tool`, `.glb` y escenas: reinícialo tras cambios hechos fuera.
 - Tras cambiar el `.import` de un `.glb` (material externo), `reimport` puede no rehacerlo: borra su
   `.md5` en `.godot/imported/` y vuelve a escanear.
@@ -38,13 +47,13 @@ validar en el casco.
 
 | Síntoma | Causa probable | Arreglo |
 |---|---|---|
-| Pecho deformado u hombro desplazado | El mando queda más lejos de lo que alcanza el brazo. | Baja `desliz_hombro` o sube `estirar_brazo`. |
-| Brazos que se estiran al extenderlos | Avatar más corto que el jugador sin calibrar. | Calibra (`largo_brazo_jugador`) o sube `escala_brazos`. |
-| Manos gigantes | Escala por brazo con manos grandes en el modelo. | `proporcion_mano`/`largo_mano_jugador`, o `escalar_por_brazo = false` (DEC-213). |
-| Brazos largos y finos | Alargado en el tope `alargar_max`. | Igual que el anterior. |
-| Palma girada respecto al mando | Marco de palma distinto (¿`alternative_hand_scene`?), o mano sacada del mando. | Revisa `get_marco_palma()` y `get_mano_del_mando()`. |
-| Dedos metidos en el objeto | Sin `dedos_tocan` o máscara incorrecta. | Activa `dedos_tocan`; revisa `collision_mask` de la mano. |
-| Palma dentro del objeto | `GXDKGrabPoint` genérico en el centro. | Quítalo o usa `PuntoAgarreXR`. |
-| Rodillas dobladas de pie | Escala o suelo mal. | `player_target_eye_height`, `altura_ojos_jugador`, `mascara_suelo`. |
-| «must be normalized» en el log | Dedos con brazo alargado. | Ya resuelto con `_girar_hueso_global`; si vuelve, revisa el alargado. |
+| Pecho deformado u hombro desplazado | El mando queda más lejos de lo que alcanza el brazo. | Baja `shoulder_slide` o sube `arm_stretch`. |
+| Brazos que se estiran al extenderlos | Avatar más corto que el jugador sin calibrar. | Calibra (`player_arm_length`) o sube `arms_scale`. |
+| Manos gigantes | Escala por brazo con manos grandes en el modelo. | `hand_ratio`/`player_hand_length`, o `scale_by_arm_length = false` (DEC-213). |
+| Brazos largos y finos | Alargado en el tope `max_arm_lengthen`. | Igual que el anterior. |
+| Palma girada respecto al mando | Marco de palma distinto (¿`alternative_hand_scene`?), o mano sacada del mando. | Revisa `get_palm_frame()` y `is_controller_hand()`. |
+| Dedos metidos en el objeto | Sin `fingers_touch` o máscara incorrecta. | Activa `fingers_touch`; revisa `collision_mask` de la mano. |
+| Palma dentro del objeto | `GXDKGrabPoint` genérico en el centro. | Quítalo o usa `GXDKShapeGrabPoint`. |
+| Rodillas dobladas de pie | Escala o suelo mal. | `player_target_eye_height`, `player_eye_height`, `floor_mask`. |
+| «must be normalized» en el log | Dedos con brazo alargado. | Ya resuelto con `_rotate_bone_global`; si vuelve, revisa el alargado. |
 | En el casco no hay brazos | Falta `[editable path="Player"]` en la escena. | Añádelo. |

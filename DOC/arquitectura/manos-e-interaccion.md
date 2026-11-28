@@ -60,7 +60,7 @@ flowchart LR
 
 - `GXDKGrabPoint`: dónde y cómo se coge (`left_hand`, `right_hand`, `exclusive`,
   `highlight_mode`, `finger_poses`). `get_hand_transform(hand_position)` es el punto de
-  extensión (lo sobrescribe `PuntoAgarreXR` de la extensión). Un punto genérico en el centro del
+  extensión (lo sobrescribe `GXDKShapeGrabPoint` de la extensión). Un punto genérico en el centro del
   objeto deja la palma dentro: úsalo solo si está pensado por mano.
 - `GXDKRigidBodyBehaviour` (hijo de un `RigidBody3D`): `pivot_on_primary`, `grab_as_static_body`.
 
