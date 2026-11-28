@@ -65,6 +65,12 @@ signal released(body)
 ## Optional, object to snap must not belong to this group
 @export var exclude_group: String
 
+## Optional, snap point to snap must be part of this group
+@export var require_snap_point_group: String
+
+## Optional, snap point to snap must not belong to this group
+@export var exclude_snap_point_group: String
+
 ## We only snap objects belonging to these physics layers
 @export_flags_3d_physics var detection_mask: int = 1
 #endregion
@@ -130,6 +136,11 @@ func get_closest_offset(global: bool = true):
 		return _closest_offset
 
 
+# Return the node we've captured!
+func get_captured_node() -> PhysicsBody3D:
+	return _captured_body
+
+
 ## Capture this node
 func capture_node(body: PhysicsBody3D, offset: Transform3D = Transform3D()):
 	if not enabled:
@@ -169,6 +180,10 @@ func capture_node(body: PhysicsBody3D, offset: Transform3D = Transform3D()):
 
 	set_process(true)
 
+	# Let object know that we captured it
+	if _captured_body.has_method("captured"):
+		_captured_body.captured(self)
+
 	captured.emit(_captured_body)
 
 ## Release our current captured node
@@ -198,6 +213,11 @@ func release_captured_body():
 	_captured_body = null
 
 	set_process(false)
+
+	# Let object know that we released it
+	if was_captured.has_method("released"):
+		was_captured.released(self)
+
 
 	released.emit(was_captured)
 #endregion
@@ -348,7 +368,23 @@ func _physics_process(delta):
 	if snap_point:
 		closest_point = snap_point.global_position
 		offset_transform = snap_point.transform
+
+		# Is our snap point in the required group?
+		if require_snap_point_group and not snap_point.is_in_group(require_snap_point_group):
+			_clear_closest_body()
+			return
+
+		# Is our snap point not in the excluded group?
+		if exclude_snap_point_group and snap_point.is_in_group(exclude_snap_point_group):
+			_clear_closest_body()
+			return
 	else:
+		# If we don't have a snap point, we can't require a snap point group. 
+		if require_snap_point_group:
+			_clear_closest_body()
+			return
+
+		# Calculate our offset based on our collision
 		offset_transform.basis.y = -result.normal.normalized()
 		offset_transform.basis.x = global_basis.z.cross(offset_transform.basis.y).normalized()
 		offset_transform.basis.z = offset_transform.basis.x.cross(offset_transform.basis.y).normalized()
