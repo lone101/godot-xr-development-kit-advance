@@ -66,6 +66,16 @@
   y `GXDKRaycastBody` llaman a `get_rid()` sobre un nulo en cada frame. Arreglarlo saltando los nulos
   o quitando la excepción al liberar el cuerpo, y proponerlo a GodotVR
   ([hallazgos](../pruebas/banco-de-pruebas.md#hallazgos)).
+- [ ] **Dedos según el mando, con y sin el modelo del mando en la mano** (pedido por el usuario el
+  2026-11-28). Los sensores capacitivos y los gatillos mueven cada dedo de forma proporcional:
+  - **pulgar:** se cierra a medias al acercarse o tocar los botones, el stick o el reposapulgar;
+  - **índice:** se pliega según lo que se apriete el gatillo principal;
+  - **corazón, anular y meñique:** se pliegan según el segundo gatillo (agarre).
+
+  `GXDKControllerFingersModifier3D` ya hace parte (toque del pulgar, índice con el gatillo, los tres
+  con el agarre). Falta revisar que el pulgar quede a medias y no cerrado del todo, que cada dedo
+  siga al valor analógico sin saltos, y que funcione igual cuando el modelo del mando está oculto
+  (solo la mano o el avatar). Probarlo con el simulador y validarlo en el Quest.
 - [ ] Brazo de `IK_ARMS` **aplastado junto al hombro** con un modelo en T (maniquí de ejemplo, visto
   desde fuera): mirarlo en el casco y, si se nota, repartir el giro (`twist_share`).
 
