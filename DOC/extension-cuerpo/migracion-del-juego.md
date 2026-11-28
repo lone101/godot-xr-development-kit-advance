@@ -146,4 +146,6 @@ del juego, nunca en su `main`.
 3. Renombrar en los scripts del juego clases, propiedades, métodos, señales, gestos y papeles según
    las tablas de arriba (ojo con `has_method("...")` y `get(&"...")` en cadenas).
 4. Poner `hand_ratio = 0.27` si se quiere el mismo aspecto.
+   La calibración (`ConfigManager.medir_cuerpo()`) pasa a `GXDKBodyCalibration`: pasos en
+   [calibración](calibracion.md#diferencias-con-el-juego).
 5. Borrar `addons/gxdk_cuerpo_xr/` cuando nada lo use, y pasar las pruebas sin casco del juego.

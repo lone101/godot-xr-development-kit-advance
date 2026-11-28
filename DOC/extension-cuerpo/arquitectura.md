@@ -27,6 +27,8 @@ siguen funcionando, y el avatar los hereda.
 | `GXDKArmsModifier3D` | `SkeletonModifier3D` | Mano, codo, hombro, dedos y formas de colisión del avatar. |
 | `GXDKFullBodyModifier3D` | `SkeletonModifier3D` | Cabeza, caderas, columna y piernas en cuerpo completo. |
 | `GXDKControllerFingersModifier3D` | `SkeletonModifier3D` | Dedos de la mano de GXDK con mandos (pulgar, toque capacitivo, rodear lo cogido). |
+| `GXDKBodyCalibration` | `Node` | Mide altura de ojos, brazos y envergadura con los trackers ([calibración](calibracion.md)). |
+| `GXDKBodyMeasurements` | `Resource` | Las medidas; se guardan donde quiera el juego y se pasan al avatar con `apply_to()`. |
 | `GXDKForearmCollision` | `ShapeCast3D` | Colisión del antebrazo (cápsula que gira sobre el codo). |
 | `GXDKShapeGrabPoint` | `GXDKGrabPoint` (`@tool`) | Punto de agarre que calcula la pose de la palma según la forma del objeto. |
 | `GXDKBoneProfile` | `Resource` (`@tool`) | Papel → hueso; detecta humanoide de Godot, VRM y Mixamo. |

@@ -81,7 +81,9 @@
   `_xr_custom_pickup_handler`, devuelva lo que devuelva, así que con un `GXDKLocomotionHandler` no
   se puede delegar en GXDK. Haría falta un parche que respete el valor de vuelta del gancho
   (candidato a PR a GodotVR). Solo si un juego lo pide.
-- [ ] **Calibración de brazo y altura** reutilizable (medición; la UI la pone cada juego).
+- [x] 2026-11-28 · **Calibración de brazo y altura** reutilizable: `GXDKBodyCalibration` y
+  `GXDKBodyMeasurements` en `body/` (KIT-11, [calibración](../extension-cuerpo/calibracion.md)).
+  La UI la pone cada juego. Pendiente de validar en el Quest: el hombro estimado y la holgura.
 - [ ] **Ocultar la cabeza** en cuerpo completo por capa de render o máscara, no escalando el hueso
   (manchas en el Quest, DEC-213).
 - [ ] Cuerpo completo **en modo sentado** (hoy sale agachado).

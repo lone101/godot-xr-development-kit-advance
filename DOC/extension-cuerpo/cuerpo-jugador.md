@@ -65,6 +65,9 @@ Ejemplo del juego: su avatar con un brazo calibrado de 60 cm daba escala 1,41 y 
 grandes y brazos cortos se queda en el tope ×1,6 y se ve deforme: en ese caso, apaga
 `scale_by_arm_length`, pon `arms_scale` a mano y `max_arm_lengthen = 1` (DEC-213).
 
+El brazo calibrado lo mide `GXDKBodyCalibration` y lo pasa aquí con `apply_targets` o
+`GXDKBodyMeasurements.apply_to()` ([calibración](calibracion.md)).
+
 `get_arms_scale()` da la escala total; `get_model_scale()`, la del modelo en cualquier modo.
 
 ## API pública

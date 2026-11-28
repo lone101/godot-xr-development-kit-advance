@@ -19,6 +19,7 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 | Arrancar OpenXR y cambiar de escena | `GXDKStaging` (+ `GXDKStartXR`) |
 | Jugador room-scale con colisión | `gxdk_character_body_3d.tscn`, o `gxdk_avatar_character_body_3d.tscn` con avatar |
 | Ver brazos o cuerpo en lugar de manos | Extensión de cuerpo: `GXDKPlayerAvatar` ([extension-cuerpo](../extension-cuerpo/index.md)) |
+| Medir la altura y los brazos del jugador | `GXDKBodyCalibration` y `GXDKBodyMeasurements` ([calibración](../extension-cuerpo/calibracion.md)) |
 | Andar con un stick y girar con el otro (a pasos, salto, agache) | `GXDKWalkMovement` |
 | Andar y girar con un solo stick | `GXDKDirectMovement` o un `GXDKMovementProvider` propio |
 | Teletransporte | `GXDKTeleport` |
@@ -43,7 +44,8 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 `GXDKUI2Din3D`, `GXDKWalkMovement`.
 
 De la extensión de cuerpo (`body/`, ver [extension-cuerpo](../extension-cuerpo/index.md)):
-`GXDKArmsModifier3D`, `GXDKAvatarCollisionHand`, `GXDKBoneProfile`,
+`GXDKArmsModifier3D`, `GXDKAvatarCollisionHand`, `GXDKBodyCalibration`, `GXDKBodyMeasurements`,
+`GXDKBoneProfile`,
 `GXDKControllerFingersModifier3D`, `GXDKForearmCollision`, `GXDKFullBodyModifier3D`,
 `GXDKPlayerAvatar`, `GXDKShapeGrabPoint`, `GXDKTwoBoneIK`.
 

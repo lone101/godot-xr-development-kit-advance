@@ -43,3 +43,6 @@ hacia dónde lo llevamos. Está organizada para que una IA cargue solo el contex
   `ModoSinCasco` del juego ([controles](caracteristicas/simulador-de-escritorio.md)).
 - 2026-11-28: estudio con medidas de activar las físicas de los agarrables por zonas: no compensa
   con Jolt (KIT-09, [medidas](pruebas/medidas-fisica-por-zonas.md)).
+- 2026-11-28: calibración de altura y brazos (`GXDKBodyCalibration`, `GXDKBodyMeasurements`) en
+  `body/` (KIT-11), a partir de `ConfigManager.medir_cuerpo()` del juego
+  ([calibración](extension-cuerpo/calibracion.md)).
