@@ -478,8 +478,10 @@ func _on_node_added(node: Node) -> void:
 func _refresh_origin() -> void:
 	if _origin and is_instance_valid(_origin) and _origin.is_inside_tree() and _origin.current:
 		return
-	_origins = _origins.filter(func(o: XROrigin3D) -> bool:
-		return is_instance_valid(o) and o.is_inside_tree())
+	# Sin tipo en el parámetro: un origen liberado ya no es un XROrigin3D. assign() conserva el
+	# tipo del array (filter() devuelve uno sin tipo).
+	_origins.assign(_origins.filter(func(o: Variant) -> bool:
+		return is_instance_valid(o) and (o as Node).is_inside_tree()))
 	_origin = null
 	for o in _origins:
 		if o.current:
