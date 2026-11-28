@@ -1,0 +1,50 @@
+[gd_scene format=3 uid="uid://bpmaewbg2g4g1"]
+
+[ext_resource type="PackedScene" uid="uid://xrt2qimm3dy" path="res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn" id="1_s082h"]
+[ext_resource type="Script" uid="uid://cerytb5ljrh53" path="res://addons/godot-xr-development-kit/body/gxdk_avatar_collision_hand.gd" id="2_ri8ql"]
+[ext_resource type="Script" uid="uid://bbubhed0v3rj6" path="res://addons/godot-xr-development-kit/body/gxdk_player_avatar.gd" id="3_fs1vv"]
+[ext_resource type="Script" uid="uid://db5l728ltlrda" path="res://addons/godot-xr-development-kit/body/gxdk_forearm_collision.gd" id="4_t1uf1"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_ohs51"]
+resource_local_to_scene = true
+radius = 0.035
+height = 0.2
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_d0xcq"]
+resource_local_to_scene = true
+radius = 0.035
+height = 0.2
+
+[node name="GXDKAvatarCharacterBody3D" unique_id=795871005 instance=ExtResource("1_s082h")]
+
+[node name="LeftCollisionHand" parent="XROrigin3D" parent_id_path=PackedInt32Array(1272081866) index="2" unique_id=360497191]
+script = ExtResource("2_ri8ql")
+external_representation = false
+palm_clearance = 0.015
+controller_fingers = true
+
+[node name="RightCollisionHand" parent="XROrigin3D" parent_id_path=PackedInt32Array(1272081866) index="3" unique_id=709012286]
+script = ExtResource("2_ri8ql")
+external_representation = false
+palm_clearance = 0.015
+controller_fingers = true
+
+[node name="GXDKPlayerAvatar" type="Node3D" parent="XROrigin3D" parent_id_path=PackedInt32Array(1272081866) index="4" unique_id=1085730263]
+script = ExtResource("3_fs1vv")
+
+[node name="LeftForearmCollision" type="ShapeCast3D" parent="XROrigin3D" parent_id_path=PackedInt32Array(1272081866) index="5" unique_id=383094668]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 1.1, -0.3)
+enabled = false
+shape = SubResource("CapsuleShape3D_ohs51")
+target_position = Vector3(0, 0, 0)
+script = ExtResource("4_t1uf1")
+hand_path = NodePath("../LeftCollisionHand")
+
+[node name="RightForearmCollision" type="ShapeCast3D" parent="XROrigin3D" parent_id_path=PackedInt32Array(1272081866) index="6" unique_id=1830894709]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.1, -0.3)
+enabled = false
+shape = SubResource("CapsuleShape3D_d0xcq")
+target_position = Vector3(0, 0, 0)
+script = ExtResource("4_t1uf1")
+side = 1
+hand_path = NodePath("../RightCollisionHand")
