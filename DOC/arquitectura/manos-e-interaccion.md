@@ -50,7 +50,8 @@ flowchart LR
 - Señales `picked_up(by, what)` y `dropped(by, what)`. También llama, si existen, a
   `picked_up()`/`dropped()` del objeto y a `_xr_custom_pickup_handler(pickup, delta,
   controller_target, global_target)`: si devuelve `true`, GXDK no aplica su lógica de cuerpo
-  estático. Es el gancho para pomos, puertas y palancas.
+  estático. Es el gancho para pomos, puertas y palancas: lo usa `GXDKHandle`
+  ([asas y articulaciones](../caracteristicas/asas-y-articulaciones.md)).
 - Estáticas útiles: `GXDKPickup.get_pickup(mano)`, `picked_up_by(cuerpo)`, `picked_up_count(cuerpo)`.
 - Al coger se añaden excepciones de colisión mano↔objeto (ver [física](fisica-y-utilidades.md)).
 - **Cuidado:** GXDK busca el `GXDKPickup` recorriendo los hijos de la mano como `Node3D`. Un hijo

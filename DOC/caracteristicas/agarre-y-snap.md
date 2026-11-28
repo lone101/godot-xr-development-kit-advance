@@ -32,7 +32,7 @@ API: `has_picked_up()`, `get_picked_up()`, `get_picked_up_grab_point()`, `is_pri
 | `RigidBody3D` | Sigue a la mano con fuerza y par. A dos manos, según `pivot_on_primary`. |
 | `RigidBody3D` congelado, o con `grab_as_static_body` | Como estático: se mueve el jugador. |
 | `StaticBody3D` / `AnimatableBody3D` | Trepar o apoyarse. Admite dos manos. |
-| Con `_xr_custom_pickup_handler` | Lo decide el objeto (pomos, palancas, cajones). |
+| Con `_xr_custom_pickup_handler` | Lo decide el objeto. Para pomos, puertas, cajones y palancas ya está hecho: [asas y articulaciones](asas-y-articulaciones.md). |
 | `PhysicalBone3D` (desde `605459a`) | Sigue la posición con impulsos; la orientación aún no (TODO). |
 
 ## `GXDKGrabPoint`

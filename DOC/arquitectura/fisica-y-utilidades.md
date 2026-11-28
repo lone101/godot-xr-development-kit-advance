@@ -39,7 +39,7 @@ jugador choca con las capas 1-8. Convención del proyecto consumidor, útil como
 |---|---|
 | 1 | Mundo estático (suelo, paredes). |
 | 2 | Interactuables que se cogen. |
-| 19 | Tiradores y pomos (fuera de 1-8, para que el cuerpo del jugador no choque con ellos en las puertas). |
+| 19 | Tiradores y pomos (fuera de 1-8, para que el cuerpo del jugador no choque con ellos en las puertas). Es la capa por defecto de `GXDKHandle` (`DEFAULT_LAYER`). |
 
 Documenta siempre la `collision_mask` de manos, pickups, suelo, snap zones y rayos de cada escena.
 

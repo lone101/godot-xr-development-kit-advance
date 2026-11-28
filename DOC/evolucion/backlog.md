@@ -64,7 +64,23 @@
 - [ ] **Viñeta de confort** genérica al andar y al girar (la del juego va en el shader de su visor,
   DEC-104): un nodo en la `XRCamera3D` que oscurezca la periferia con la velocidad, conectado a
   `GXDKWalkMovement` (`get_desired_velocity()`, `snap_turned`) y a `GXDKDirectMovement`.
-- [ ] **Componente de asa, pomo o tirador** a partir de `TiradorAgarrable` + `encajar_en`.
+- [x] 2026-11-28 · **Componente de asa, pomo o tirador** a partir de `TiradorAgarrable` +
+  `encajar_en`: `GXDKHandle` y `GXDKHandleJoint` en `components/handles/`
+  ([KIT-10](../modificaciones/decisiones.md#decisiones-propias-del-kit-kit-n)), con bisagra, raíl y
+  giro de muñeca, límites, vuelta con muelle, bloqueo y suelta por distancia; la mano se encaja
+  con el avatar y con las manos de GXDK, y el asa nunca hace trepar
+  ([asas y articulaciones](../caracteristicas/asas-y-articulaciones.md)). Probado con
+  `test_handles` y el simulador; falta el casco y que el juego cambie `TiradorAgarrable`,
+  `PuertaTirador` y `CajonTirador` por ellas.
+- [ ] **Asas: lo que el juego tenía y el kit aún no.** La manilla que gira al cogerla o al pulsar
+  (`giro_manilla_grados` de `PuertaTirador`) y alternar abierto/cerrado con el gatillo con la mano
+  en el asa (`PulsacionMano`). Las dos se pueden hacer encima de `GXDKHandle.grabbed` y
+  `GXDKHandleJoint.move_to()`.
+- [ ] **Asas que hacen trepar cuando se quiere** (una puerta con llave o un peldaño articulado):
+  `GXDKPickup._process_locomotion()` se salta la lógica de cuerpo estático de todo cuerpo con
+  `_xr_custom_pickup_handler`, devuelva lo que devuelva, así que con un `GXDKLocomotionHandler` no
+  se puede delegar en GXDK. Haría falta un parche que respete el valor de vuelta del gancho
+  (candidato a PR a GodotVR). Solo si un juego lo pide.
 - [ ] **Calibración de brazo y altura** reutilizable (medición; la UI la pone cada juego).
 - [ ] **Ocultar la cabeza** en cuerpo completo por capa de render o máscara, no escalando el hueso
   (manchas en el Quest, DEC-213).

@@ -48,6 +48,7 @@ Sin casco salen dos `ERROR: GXDK: Couldn't locate head tracker!` por jugador, de
 | `test_staging_loading_screen` | Opciones de pantalla de carga de `GXDKStaging` (parches P4 y P5), con la staging de GXDK. |
 | `test_desktop_simulator` | `GXDKDesktopSimulator` con el jugador de GXDK: ratón, gatillo, coger con `G`, andar con `S` y cámara libre. |
 | `test_walk_movement` | `GXDKWalkMovement` con el jugador de GXDK, movido con las teclas del simulador: velocidades, parada, agache, giros, salto y pared. |
+| `test_handles` | `GXDKHandle` y `GXDKHandleJoint` con el simulador: puerta, cajón, palanca y pomo hechos con primitivas, con el jugador de GXDK y con el avatar. |
 | `gxdk_test_stage.tscn` / `.gd` | Stage mínima (`GXDKStageBase` con `XROrigin3D` y `XRCamera3D`) que guarda cuándo se instanció. No empieza por `test_`, así que no se ejecuta sola. |
 | `measure_hand.gd` | Herramienta (`--script`): largo de brazo y mano de un modelo, por huesos y malla. |
 | `bench/` | Medidas de rendimiento, no pruebas (no empiezan por `test_` y `--pruebas` no las lanza): activar las físicas por zonas, con su lanzador `medir_fisica_zonas.py` ([medidas](medidas-fisica-por-zonas.md), KIT-09). |
@@ -66,6 +67,7 @@ Sin casco salen dos `ERROR: GXDK: Couldn't locate head tracker!` por jugador, de
 | `test_staging_loading_screen` | ninguno | Por defecto el logo no es `icon.png` o el texto no es «Hold trigger to continue», o la recarga de una stage en caché enseña la pantalla; el logo y el texto puestos (en juego o antes de entrar en el árbol) no llegan a la pantalla ni a su `Label3D`; con `always_show_loading_screen` y 1,5 s de mínimo la recarga no la enseña, dura menos de 1,5 s más el fundido (1 s), o la stage no se instancia con ella a la vista. Pulsa «continuar» por su cuenta cuando la staging lo pide. |
 | `test_desktop_simulator` | `[carpeta]` | No se activa solo sin XR; la `XRCamera3D` no es la actual o no está a `head_height`; el cursor en el centro no lleva la mano derecha a (0, 0, −0,5); el clic izquierdo no da el gatillo o no lo suelta; la caja no se coge con `G`, no sube 15 cm cuando la mano sube 25 o no se suelta con `G`; `S` no hace retroceder 30 cm en un segundo; `F2` no va a la cámara libre o no vuelve. Teclas y ratón con `Input.parse_input_event()`. |
 | `test_walk_movement` | `[carpeta]` | Con `W`, `S`, `D` (y `W` agachado) en medio segundo la distancia se aparta más de un 15 % de la velocidad configurada, se desvía más de 5 cm o sigue más de 10 cm tras soltar; la flecha abajo no agacha o no levanta; la flecha derecha mantenida no da un solo paso de −30° o la izquierda no lo deshace; la flecha arriba mantenida salta más de una vez, sube fuera de 0,6–1,0 m o no vuelve al suelo; en tres segundos hacia la pared no llega a 0,6 m de ella, o el cuerpo o la cámara la pasan; el giro suave se aparta más de 10° de 90° en un segundo. |
+| `test_handles` | `[modo -1\|0\|1] [carpeta]` | Con el jugador de GXDK (0) y con el avatar en `IK_ARMS` (1): no se coge un asa; la palma queda a más de 2 cm de su sitio al cogerla o mientras la puerta y el cajón se mueven; tirando 20 cm de un cajón bloqueado, el cajón se mueve o el jugador se mueve más de 1 cm, o el cajón salta al desbloquearlo con la mano en el asa; la puerta, empujada hasta 105°, no se para en 90°, no avisa del límite o no se queda abierta al soltarla; el cajón no se para en 0,35 m, no avisa o se suelta antes de tiempo, o no se suelta solo (ni avisa) al alejar la mano 40 cm más; la palanca no llega a 45° o no vuelve a 0° en un segundo; el pomo se aparta más de 10° de los 150° de la muñeca; el jugador se mueve más de 3 cm en toda la prueba. Al final, como control, informa de cuánto mueve GXDK al jugador al tirar de un `StaticBody3D` normal. Con carpeta (y ventana), capturas de la puerta y el cajón con la mano en el asa. |
 
 Por defecto (`comprobar.py --pruebas`) cada una corre sin argumentos: modos `-1` donde se admite,
 `IK_ARMS` en las de dedos.
@@ -75,7 +77,7 @@ Por defecto (`comprobar.py --pruebas`) cada una corre sin argumentos: modos `-1`
 - **Modelos:** el maniquí de Meshy en lugar de los modelos de los personajes del juego.
 - **`test_finger_grab`:** seis objetos genéricos con las medidas y formas de agarre de los del juego
   (bote, limón, botella, taza, cuaderno, peluche), sin sus modelos. No trae la cápsula de muestras
-  (`CapsulaMuestras` es del juego; el componente genérico de asas está en el backlog, P2).
+  (`CapsulaMuestras` es del juego; las asas genéricas se prueban en `test_handles`).
 - **Criterios de `OK`/`FALLO`:** las del juego solo imprimían medidas. Los umbrales salen de las
   medidas con el maniquí del 2026-11-28.
 - **Cámara:** las del juego usaban el autoload `ModoSinCasco` si estaba. Aquí `desktop_camera()` es
@@ -118,9 +120,19 @@ Todas en `OK` (las 7 de nuevo tras P4 y P5, el mismo día). Medidas con el maniq
   1,25), 0,97 atrás y de lado (de 1,0), 0,60 agachado (de 0,625), deriva de 2 mm; un paso de −30°
   con la flecha mantenida, 90,0° de giro suave en un segundo, salto de 0,78 m y, contra la pared,
   el cuerpo a 0,30 m de la cara y la cámara a 0,20 m.
+- **Asas** (`test_handles`, 2026-11-28): con las dos manos, puerta en 90,0° (la mano a 105°), cajón
+  en 0,350 m y suelto solo al alejar la mano, palanca en 45,0° y de vuelta a 0,0° en un segundo,
+  pomo en 150,0°; palma a menos de 1 mm de su sitio; el cajón bloqueado no se mueve ni mueve al
+  jugador (0,000 m) y el jugador se mueve 1-1,3 cm en toda la prueba. El control con un
+  `StaticBody3D` normal mueve al jugador 0,2-0,4 m. Unos 20 s.
 
 ## Hallazgos
 
+- **Simulador al liberar un jugador** (arreglado el 2026-11-28, visto con `test_handles`):
+  `GXDKDesktopSimulator._refresh_origin()` filtraba sus orígenes con una lambda de parámetro
+  tipado y asignaba el resultado sin tipo a un `Array[XROrigin3D]`. Al liberar el `XROrigin3D`
+  actual daba un `SCRIPT ERROR` en cada frame y las manos simuladas quedaban referidas al origen
+  liberado.
 - **Fallo del núcleo (backlog P2):** si se libera un objeto que aún es excepción de colisión del
   jugador (GXDK la quita del objeto soltado cuando deja de tocar la mano, tras un retardo),
   `get_collision_exceptions()` devuelve un nulo y `GXDKPhysicalMovementHandler` (línea 316) y

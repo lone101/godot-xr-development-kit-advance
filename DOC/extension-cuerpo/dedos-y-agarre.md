@@ -92,4 +92,6 @@ Para piezas que no se mueven como rígidos (puertas, cajones, palancas):
 4. Al soltarlo, `detach_palm(anchor)`.
 
 Ejemplos del juego: `TiradorAgarrable` (28 puertas y muebles, capa 19), `ManijaPuerta`,
-`TrampillaPuerta`, `CapsulaMuestras`. El patrón es genérico: candidato a componente del kit.
+`TrampillaPuerta`, `CapsulaMuestras`. En el kit, el patrón ya es un componente: `GXDKHandle` con
+`palm_normal` llama a `attach_palm_to()` si la mano es del avatar, y `GXDKHandleJoint` mueve la
+pieza ([asas y articulaciones](../caracteristicas/asas-y-articulaciones.md)).

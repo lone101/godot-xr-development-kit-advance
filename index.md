@@ -36,6 +36,9 @@ original y se mantiene casi intacto para facilitar las fusiones con upstream.
   y mandos simulados con teclado y ratón, cámara libre y capturas.
 - Locomoción a pie con dos sticks (`GXDKWalkMovement`, KIT-08): andar, giro a pasos, salto y
   agache opcionales; probada sin casco con el simulador.
+- Asas, pomos y tiradores (`GXDKHandle` + `GXDKHandleJoint`, KIT-10): puertas, cajones, palancas y
+  pomos que se mueven con la mano dentro de sus límites, sin hacer trepar al jugador; probados sin
+  casco con el simulador.
 - Físicas por zonas para los agarrables: estudiado y descartado con Jolt (KIT-09); lo que se pide
   es que los agarrables se duerman ([medidas](DOC/pruebas/medidas-fisica-por-zonas.md)).
 - Última revisión de esta documentación: 2026-11-28.

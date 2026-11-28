@@ -6,6 +6,7 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 |---|---|
 | [locomocion.md](locomocion.md) | Movimiento con stick, locomoción a pie con dos sticks (giro a pasos, salto, agache), teletransporte y proveedores propios; valores de confort. |
 | [agarre-y-snap.md](agarre-y-snap.md) | Coger objetos, puntos de agarre, poses de dedos, snap points y zonas. |
+| [asas-y-articulaciones.md](asas-y-articulaciones.md) | Puertas, cajones, palancas y pomos que se cogen y se mueven con sus límites (`GXDKHandle`, `GXDKHandleJoint`), sin trepar ni lanzar al jugador. |
 | [ui-y-puntero.md](ui-y-puntero.md) | Puntero láser, UI 2D en 3D, botón de mantener. |
 | [staging-y-carga.md](staging-y-carga.md) | Arranque, cambio de escenas, pantalla de carga, fundido. |
 | [depuracion-y-espectador.md](depuracion-y-espectador.md) | Log en el visor, ejes, vectores, huesos, cámaras de espectador. |
@@ -22,7 +23,8 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 | Andar y girar con un solo stick | `GXDKDirectMovement` o un `GXDKMovementProvider` propio |
 | Teletransporte | `GXDKTeleport` |
 | Coger y lanzar | `GXDKPickup` en la mano (+ `GXDKGrabPoint` o `GXDKShapeGrabPoint`) |
-| Pomos, puertas o palancas | `_xr_custom_pickup_handler` en el cuerpo (+ `GXDKAvatarCollisionHand.attach_palm_to`) |
+| Pomos, puertas, cajones o palancas | `GXDKHandle` (el asa) + `GXDKHandleJoint` (bisagra, raíl o giro) |
+| Un agarre a medida que el objeto resuelve él mismo | `_xr_custom_pickup_handler` en el cuerpo (+ `GXDKAvatarCollisionHand.attach_palm_to`) |
 | Encajar objetos en un receptor | `GXDKSnapPoint` + `GXDKSnapZone` |
 | Pulsar UI en el mundo | `GXDKPointer` + `GXDKUI2Din3D` |
 | Ver la partida en el PC | `GXDKStabilizedCamera` o la escena del espectador |
@@ -33,7 +35,7 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 `GXDK`, `GXDKBoneVisualiser`, `GXDKCollisionHand`, `GXDKDesktopSimulator`, `GXDKDirectMovement`,
 `GXDKEffectFade`, `GXDKFingerPoses`, `GXDKFingerPosesModifier3D`, `GXDKFrameLimitedSubViewport`,
 `GXDKFreeCamera`, `GXDKGrabPoint`,
-`GXDKHandAttachment`, `GXDKHandModifier3D`, `GXDKHandPose`, `GXDKHoldButton`,
+`GXDKHandAttachment`, `GXDKHandle`, `GXDKHandleJoint`, `GXDKHandModifier3D`, `GXDKHandPose`, `GXDKHoldButton`,
 `GXDKLinearPIDController`, `GXDKLoadingScreen`, `GXDKLocomotionHandler`, `GXDKLogger`,
 `GXDKMovementProvider`, `GXDKPhysicalMovementHandler`, `GXDKPickup`, `GXDKPointer`,
 `GXDKRaycastBody`, `GXDKRigidBodyBehaviour`, `GXDKSnapPoint`, `GXDKSnapZone`, `GXDKStageBase`,
