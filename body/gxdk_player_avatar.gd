@@ -156,8 +156,15 @@ const GXDK_HAND_SCENES := [
 @export_range(0.0, 90.0, 1.0, "radians_as_degrees") var torso_turn_threshold := deg_to_rad(40.0)
 ## Rapidez con que el torso se recentra hacia la cabeza dentro del umbral (1/s).
 @export var torso_recenter_speed := 0.6
-## Oculta la cabeza del avatar para que no tape la vista.
+## Oculta la cabeza del avatar para que no tape la vista: sus triángulos pasan a una malla
+## aparte que no se dibuja ([GXDKHeadMeshSplitter], KIT-13). El hueso no se escala.
 @export var hide_head := true
+## Oculta también el cuello (corte al ras de los hombros, como DEC-213): desde los ojos se veía
+## por dentro al mirar abajo.
+@export var hide_neck := true
+## Peso medio en los huesos de cabeza (y cuello) a partir del cual un triángulo se oculta (0..1).
+## Menos se lleva más piel del cuello y los hombros.
+@export_range(0.05, 1.0, 0.05) var head_cut_weight := 0.5
 ## Capas del suelo sobre el que se apoya el cuerpo.
 @export_flags_3d_physics var floor_mask := 1
 #endregion
@@ -169,6 +176,7 @@ var _hands: Array[Node3D] = [null, null]
 var _model: Node3D
 var _skeleton: Skeleton3D
 var _body_mod: GXDKFullBodyModifier3D
+var _head_meshes: Array[GeometryInstance3D] = []
 var _arms_mod: GXDKArmsModifier3D
 var _active_mode := Mode.GXDK_HANDS
 var _model_angle := 0.0           # guiñada del frente del modelo en su espacio
@@ -287,6 +295,12 @@ func get_model_scale() -> float:
 	return 1.0
 
 
+## Geometrías de la cabeza oculta en [code]FULL_BODY[/code] con [member hide_head] (vacío si no
+## hay): ni la cámara XR ni otra cámara las dibuja.
+func get_head_meshes() -> Array[GeometryInstance3D]:
+	return _head_meshes.duplicate()
+
+
 ## Escala del modelo de brazos en [code]IK_ARMS[/code] (la de las manos); el resto hasta
 ## [method get_arms_scale] es alargado de brazo y antebrazo.
 func get_hands_scale() -> float:
@@ -320,6 +334,7 @@ func _rebuild() -> void:
 	_skeleton = null
 	_body_mod = null
 	_arms_mod = null
+	_head_meshes = []
 	_yaw_started = false
 	_scale_started = false
 	_arms_scale = arms_scale
@@ -396,7 +411,6 @@ func _rebuild() -> void:
 	if _active_mode == Mode.FULL_BODY:
 		_body_mod = GXDKFullBodyModifier3D.new()
 		_body_mod.name = "GXDKFullBodyModifier3D"
-		_body_mod.hide_head = hide_head
 		_body_mod.floor_mask = floor_mask
 		_body_mod.camera = _camera
 		_body_mod.exclude = _excluded_rids()
@@ -410,6 +424,8 @@ func _rebuild() -> void:
 		return
 	if _body_mod:
 		_skeleton.add_child(_body_mod)
+		if hide_head:
+			_hide_head(bones)
 
 	var references: Array[Transform3D] = [Transform3D(), Transform3D()]
 	for s in 2:
@@ -485,6 +501,17 @@ func _place(delta: float) -> void:
 	var pos := Vector3(cam.origin.x, floor_y, cam.origin.z) \
 		- torso * Vector3(0.0, 0.0, -0.1 * _scale)
 	_model.global_transform = frame * Transform3D(base, pos)
+
+
+## Separa la cabeza (y el cuello) del modelo en mallas aparte y las apaga (KIT-13).
+func _hide_head(bones: Dictionary) -> void:
+	var hidden := GXDKHeadMeshSplitter.head_bones(_skeleton, bones, hide_neck)
+	_head_meshes = GXDKHeadMeshSplitter.split(_model, _skeleton, hidden, head_cut_weight)
+	if _head_meshes.is_empty():
+		push_warning("GXDKPlayerAvatar: no hay malla de cabeza que ocultar en %s"
+			% body_scene.resource_path)
+	for g in _head_meshes:
+		g.visible = false
 
 
 ## Largo medio hombro→muñeca de los dos brazos del modelo, en espacio del esqueleto (0 si no

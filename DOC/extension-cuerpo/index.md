@@ -5,7 +5,7 @@ completo** de cualquier humanoide, sin editar GXDK. Conserva la física, el agar
 señales de las manos de GXDK: el avatar solo cambia lo que se ve, y la mano física se adapta a él.
 
 - **Código:** `body/` de este repositorio, que en un proyecto queda en
-  `res://addons/godot-xr-development-kit/body/` (KIT-03): 11 scripts (unas 3.800 líneas con cabeceras),
+  `res://addons/godot-xr-development-kit/body/` (KIT-03): 12 scripts (unas 4.000 líneas con cabeceras),
   `gxdk_avatar_character_body_3d.tscn` y 4 poses de dedos en `body/poses/`. Sin `plugin.cfg`
   propio: viene con el plugin GXDK y no hay que activar nada más.
 - **Origen:** `addons/gxdk_cuerpo_xr/` de *the game*, traído el 2026-11-28 con la API en
@@ -22,7 +22,7 @@ señales de las manos de GXDK: el avatar solo cambia lo que se ve, y la mano fí
 | [calibracion.md](calibracion.md) | `GXDKBodyCalibration` y `GXDKBodyMeasurements`: medir altura de ojos, brazo y envergadura, señales del paso a paso, guardar y aplicar al avatar (KIT-11). | Haces la pantalla de calibración de un juego o escalas el avatar al jugador real. |
 | [mano-colision.md](mano-colision.md) | `GXDKAvatarCollisionHand`: representación externa, marco de palma, formas del avatar, encajes, mano del mando. | Tocas la mano física o un agarre propio. |
 | [brazos-ik.md](brazos-ik.md) | `GXDKArmsModifier3D` (los 8 pasos) y `GXDKTwoBoneIK`. | Codos, hombros, muñecas o dedos del avatar salen mal. |
-| [cuerpo-completo.md](cuerpo-completo.md) | `GXDKFullBodyModifier3D`: cabeza, tronco, piernas y pasos. | Tocas el modo de cuerpo completo. |
+| [cuerpo-completo.md](cuerpo-completo.md) | `GXDKFullBodyModifier3D`: cabeza, tronco, piernas y pasos; cabeza oculta separando su malla (`GXDKHeadMeshSplitter`, KIT-13). | Tocas el modo de cuerpo completo. |
 | [colision-antebrazo.md](colision-antebrazo.md) | `GXDKForearmCollision`: la palanca cinemática sobre el codo. | El antebrazo atraviesa cosas o frena raro. |
 | [dedos-y-agarre.md](dedos-y-agarre.md) | Dedos copiados de GXDK, `GXDKControllerFingersModifier3D` (cierre de cada dedo con gatillo, agarre, toques y proximidad; acciones de OpenXR), contacto, `GXDKShapeGrabPoint`, asas y pomos. | Los dedos o el agarre no se ven naturales. |
 | [modelos-y-huesos.md](modelos-y-huesos.md) | `GXDKBoneProfile`, requisitos de un modelo y cómo añadir uno nuevo. | Añades un avatar o falla la detección de huesos. |

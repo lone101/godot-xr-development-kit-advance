@@ -47,6 +47,7 @@ De la extensión de cuerpo (`body/`, ver [extension-cuerpo](../extension-cuerpo/
 `GXDKArmsModifier3D`, `GXDKAvatarCollisionHand`, `GXDKBodyCalibration`, `GXDKBodyMeasurements`,
 `GXDKBoneProfile`,
 `GXDKControllerFingersModifier3D`, `GXDKForearmCollision`, `GXDKFullBodyModifier3D`,
+`GXDKHeadMeshSplitter`,
 `GXDKPlayerAvatar`, `GXDKShapeGrabPoint`, `GXDKTwoBoneIK`.
 
 **Sin `class_name`** (se instancian por ruta, no se usan como tipo): `debug/gxdk_log.gd`,

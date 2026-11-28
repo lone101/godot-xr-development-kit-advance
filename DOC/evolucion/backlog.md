@@ -84,8 +84,10 @@
 - [x] 2026-11-28 · **Calibración de brazo y altura** reutilizable: `GXDKBodyCalibration` y
   `GXDKBodyMeasurements` en `body/` (KIT-11, [calibración](../extension-cuerpo/calibracion.md)).
   La UI la pone cada juego. Pendiente de validar en el Quest: el hombro estimado y la holgura.
-- [ ] **Ocultar la cabeza** en cuerpo completo por capa de render o máscara, no escalando el hueso
-  (manchas en el Quest, DEC-213).
+- [x] 2026-11-28 · **Ocultar la cabeza** en cuerpo completo sin escalar el hueso (manchas en el
+  Quest, DEC-213): `GXDKHeadMeshSplitter` separa cabeza y cuello en una malla aparte que no se
+  dibuja (KIT-13, [cuerpo completo](../extension-cuerpo/cuerpo-completo.md#cabeza-oculta-kit-13)).
+  Pendiente de validar en el Quest: que se vayan las manchas.
 - [ ] Cuerpo completo **en modo sentado** (hoy sale agachado).
 - [ ] **Sombra del avatar** con cabeza (cámara de sombras o malla solo para sombras).
 - [ ] Orientación de un `PhysicalBone3D` agarrado (TODO upstream en `gxdk_pickup.gd`).

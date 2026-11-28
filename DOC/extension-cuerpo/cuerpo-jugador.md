@@ -48,7 +48,9 @@
 | Cuerpo completo | `match_eye_height` | true | Ojos del avatar a los del jugador (escala 0,8–1,3). |
 | | `player_eye_height` | 0 | 0 = la de `GXDKPhysicalMovementHandler`, o la máxima medida. |
 | | `torso_turn_threshold`, `torso_recenter_speed` | 40°, 0,6 | |
-| | `hide_head` | true | |
+| | `hide_head` | true | Separa la cabeza en una malla aparte que no se dibuja ([KIT-13](cuerpo-completo.md#cabeza-oculta-kit-13)). |
+| | `hide_neck` | true | Oculta también el cuello (corte al ras de los hombros). |
+| | `head_cut_weight` | 0,5 | Peso medio en cabeza y cuello a partir del cual un triángulo se oculta. |
 | | `floor_mask` | 1 | Rayo al suelo real (el cuerpo de GXDK flota o se hunde unos cm). |
 
 ## Escala de los brazos (DEC-143 y DEC-213)
@@ -75,6 +77,7 @@ El brazo calibrado lo mide `GXDKBodyCalibration` y lo pasa aquí con `apply_targ
 | Método o señal | Devuelve |
 |---|---|
 | `get_model()`, `get_skeleton()` | Modelo y esqueleto activos (null en `GXDK_HANDS`). |
+| `get_head_meshes()` | Geometrías de la cabeza oculta en `FULL_BODY` (vacío sin `hide_head`). |
 | `gesture(side, &"recoil" \| &"press", strength)` | Retroceso con la palma abierta, o palma apoyada. |
 | `get_forearm_frame(side)` | Marco del antebrazo en el mundo: origen en la muñeca, −Z del codo a la muñeca, +Y hacia el dorso. |
 | `get_hand_frame(side)` | Marco de la palma del avatar con los gestos (origen en el centro, Y hacia los dedos, X hacia el índice). |

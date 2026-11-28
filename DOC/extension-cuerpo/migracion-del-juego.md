@@ -94,7 +94,8 @@ avatar se llaman como su clase (`GXDKArmsModifier3D`, `GXDKFullBodyModifier3D`,
 | `pasos_contacto`, `lado_contacto`, `refresco_contacto` | `contact_steps`, `contact_offset`, `contact_refresh` |
 | `escala_mano_cubierta`, `estirar_guiado`, `retroceso`, `avance_apoyo` | `covered_hand_scale`, `guided_stretch`, `recoil`, `press_advance` |
 | `gesto()`, `configurar()`, `get_marco_antebrazo()`, `get_marco_mano()`, `get_codo()` | `gesture()`, `configure()`, `get_forearm_frame()`, `get_hand_frame()`, `get_elbow()` |
-| `ModificadorCuerpoXR.camara`, `excluir`, `ocultar_cabeza`, `ojos` | `GXDKFullBodyModifier3D.camera`, `exclude`, `hide_head`, `eye_offset` |
+| `ModificadorCuerpoXR.camara`, `excluir`, `ojos` | `GXDKFullBodyModifier3D.camera`, `exclude`, `eye_offset` |
+| `ModificadorCuerpoXR.ocultar_cabeza` (escala el hueso) | Ya no existe: la cabeza la oculta `GXDKPlayerAvatar.hide_head` separando la malla (KIT-13). |
 | `reparto_inclinacion`, `giro_columna` | `tilt_share`, `spine_twist` |
 | `mascara_suelo`, `umbral_paso`, `umbral_giro_pie`, `duracion_paso`, `altura_paso` | `floor_mask`, `step_threshold`, `foot_turn_threshold`, `step_duration`, `step_height` |
 | `ancho_pies`, `direccion_rodilla`, grupo «Piernas» | `stance_width`, `knee_direction`, grupo «Legs» |

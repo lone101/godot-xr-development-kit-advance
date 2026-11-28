@@ -40,12 +40,11 @@ extends SkeletonModifier3D
 ## 2. Piernas con [GXDKTwoBoneIK] hacia pies plantados en el suelo (rayo hacia abajo). Un pie da
 ##    un paso cuando el cuerpo se aleja de él o gira demasiado, y nunca los dos a la vez. Sin
 ##    suelo debajo (vuelo, caída) las piernas cuelgan en reposo.[br]
-## 3. Cabeza oculta (escala casi 0) para que no tape la vista; su sombra tampoco se ve.
+## La cabeza no se toca: la oculta [GXDKPlayerAvatar] separando su malla
+## ([GXDKHeadMeshSplitter], KIT-13), no escalando el hueso.
 
 
 #region Export variables
-## Oculta la cabeza del avatar (escala casi 0) para que no tape la vista.
-@export var hide_head := true
 ## Ojos respecto al hueso de la cabeza en reposo, en metros y en el marco del avatar
 ## (x = izquierda, y = arriba, z = adelante).
 @export var eye_offset := Vector3(0.0, 0.08, 0.09)
@@ -177,8 +176,6 @@ func _process_modification() -> void:
 		hips += error - _up * _up.dot(error) + ev
 	var head_pos := _pose_torso(skel, hips, hips_rest.basis, head_target, relative_yaw)
 	var head_b := turn * skel.get_bone_global_rest(_bones["head"]).basis.orthonormalized()
-	if hide_head:
-		head_b = head_b.scaled(Vector3.ONE * 0.001)
 	skel.set_bone_global_pose(_bones["head"], Transform3D(head_b, head_pos))
 
 	# 2. Piernas.

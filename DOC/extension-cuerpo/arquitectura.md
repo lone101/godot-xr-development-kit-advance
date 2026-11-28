@@ -33,6 +33,7 @@ siguen funcionando, y el avatar los hereda.
 | `GXDKShapeGrabPoint` | `GXDKGrabPoint` (`@tool`) | Punto de agarre que calcula la pose de la palma según la forma del objeto. |
 | `GXDKBoneProfile` | `Resource` (`@tool`) | Papel → hueso; detecta humanoide de Godot, VRM y Mixamo. |
 | `GXDKTwoBoneIK` | `RefCounted` | IK analítica de dos huesos sin suponer ejes locales. |
+| `GXDKHeadMeshSplitter` | `RefCounted` | Separa cabeza y cuello en mallas aparte para ocultarlos sin escalar el hueso (KIT-13). |
 
 ## Árbol de `gxdk_avatar_character_body_3d.tscn`
 
