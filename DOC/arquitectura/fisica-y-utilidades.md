@@ -1,0 +1,54 @@
+# Física y utilidades `GXDK`
+
+> **Cuándo leer:** tocas la física de manos u objetos, o ves colisiones o giros raros.
+> **Fuentes:** `gxdk.gd` (`class_name GXDK`, todo `static`), `misc/gxdk_linear_pid_controller.gd`.
+
+## Búsqueda de ancestros
+
+`get_xr_controller(n)`, `get_xr_node(n)`, `get_xr_origin(n)`, `get_character_body(n)` y
+`get_collision_object(n)` suben por `get_parent()` hasta encontrar el tipo o devuelven `null`.
+Úsalas en lugar de rutas fijas.
+
+## Mover cuerpos hacia un objetivo
+
+- `apply_force_to_target(delta, cuerpo, posición, proporción, vel_lineal_padre, vel_angular_padre,
+  pos_padre)`: aceleración = (distancia − v·t) / (½·t²). En la base de este fork solo admite
+  `RigidBody3D`. En GodotVR `605459a` admite `PhysicsBody3D`: a un `PhysicalBone3D` le aplica un
+  impulso (fuerza × delta) y con otros tipos da error.
+- `apply_torque_to_target(...)`: usa el **tensor de inercia completo** desde `41bef8c`; corrige
+  giros raros al coger objetos alargados y la rotación de la mano.
+- `apply_linear_force` / `apply_torque`: `@deprecated` (PID antiguo). No las uses.
+- `check_body_collision(cuerpo, transform)`: ¿chocaría si estuviera ahí? (destinos de teletransporte).
+- `angle_in_plane()`, `rotation_to_axis_angle()`: ayudas geométricas.
+
+## Excepciones de colisión
+
+- `add_collision_exception(a, b)` / `remove_collision_exception(a, b)` llevan un **contador**. La
+  excepción no se quita al llegar a 0: un temporizador compartido (10 Hz,
+  `set_collision_check_update_rate()`) espera a que los cuerpos dejen de solaparse. Así dos manos
+  que sueltan a la vez no hacen saltar el objeto.
+- **Deducidas** (desde `751d0d4`): si A ignora a B y B ignora a C, A y C también se ignoran
+  (mano → objeto → pieza encajada). Llevan la marca `inferred` y desaparecen al romperse la cadena.
+
+## Capas de física
+
+GXDK no impone capas, pero el demo usa la 1 (`Default`) y la 2 (`Can't pickup`). El cuerpo del
+jugador choca con las capas 1-8. Convención del proyecto consumidor, útil como referencia:
+
+| Capa | Uso |
+|---|---|
+| 1 | Mundo estático (suelo, paredes). |
+| 2 | Interactuables que se cogen. |
+| 19 | Tiradores y pomos (fuera de 1-8, para que el cuerpo del jugador no choque con ellos en las puertas). |
+
+Documenta siempre la `collision_mask` de manos, pickups, suelo, snap zones y rayos de cada escena.
+
+## PID
+
+`GXDKLinearPIDController` (`Resource`) lo usa `GXDKRaycastBody`. Desde `b29a1fa`,
+`integral_saturation` del recurso por defecto vale 0,1 (antes 10).
+
+## Jolt
+
+El proyecto consumidor usa Jolt Physics. Con Jolt, empujar dedos con formas de colisión los
+separa tarde y tiembla: por eso la extensión apoya los dedos con rayos, no con cuerpos (DEC-204).

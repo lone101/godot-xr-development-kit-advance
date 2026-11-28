@@ -1,0 +1,41 @@
+# Características — índice
+
+Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el código el 2026-11-28.
+
+| Fichero | Capacidad |
+|---|---|
+| [locomocion.md](locomocion.md) | Movimiento con stick, giro, teletransporte y proveedores propios. |
+| [agarre-y-snap.md](agarre-y-snap.md) | Coger objetos, puntos de agarre, poses de dedos, snap points y zonas. |
+| [ui-y-puntero.md](ui-y-puntero.md) | Puntero láser, UI 2D en 3D, botón de mantener. |
+| [staging-y-carga.md](staging-y-carga.md) | Arranque, cambio de escenas, pantalla de carga, fundido. |
+| [depuracion-y-espectador.md](depuracion-y-espectador.md) | Log en el visor, ejes, vectores, huesos, cámaras de espectador. |
+
+## Mapa rápido de decisión
+
+| Necesito… | Usa |
+|---|---|
+| Arrancar OpenXR y cambiar de escena | `GXDKStaging` (+ `GXDKStartXR`) |
+| Jugador room-scale con colisión | `gxdk_character_body_3d.tscn`, o `jugador_xr.tscn` con avatar |
+| Ver brazos o cuerpo en lugar de manos | Extensión de cuerpo: `CuerpoJugadorXR` ([extension-cuerpo](../extension-cuerpo/index.md)) |
+| Andar y girar con el stick | `GXDKDirectMovement` o un `GXDKMovementProvider` propio |
+| Teletransporte | `GXDKTeleport` |
+| Coger y lanzar | `GXDKPickup` en la mano (+ `GXDKGrabPoint` o `PuntoAgarreXR`) |
+| Pomos, puertas o palancas | `_xr_custom_pickup_handler` en el cuerpo (+ `ManoColisionXR.encajar_en`) |
+| Encajar objetos en un receptor | `GXDKSnapPoint` + `GXDKSnapZone` |
+| Pulsar UI en el mundo | `GXDKPointer` + `GXDKUI2Din3D` |
+| Ver la partida en el PC | `GXDKStabilizedCamera` o la escena del espectador |
+
+## Clases públicas (`class_name`)
+
+`GXDK`, `GXDKBoneVisualiser`, `GXDKCollisionHand`, `GXDKDirectMovement`, `GXDKEffectFade`,
+`GXDKFingerPoses`, `GXDKFingerPosesModifier3D`, `GXDKFrameLimitedSubViewport`, `GXDKGrabPoint`,
+`GXDKHandAttachment`, `GXDKHandModifier3D`, `GXDKHandPose`, `GXDKHoldButton`,
+`GXDKLinearPIDController`, `GXDKLoadingScreen`, `GXDKLocomotionHandler`, `GXDKLogger`,
+`GXDKMovementProvider`, `GXDKPhysicalMovementHandler`, `GXDKPickup`, `GXDKPointer`,
+`GXDKRaycastBody`, `GXDKRigidBodyBehaviour`, `GXDKSnapPoint`, `GXDKSnapZone`, `GXDKStageBase`,
+`GXDKStaging`, `GXDKStartXR`, `GXDKStaticPlayerRig`, `GXDKStabilizedCamera`, `GXDKTeleport`,
+`GXDKUI2Din3D`.
+
+**Sin `class_name`** (se instancian por ruta, no se usan como tipo): `debug/gxdk_log.gd`,
+`debug/gxdk_axis.gd`, `debug/gxdk_vector.gd`, `spectator/gxdk_spectator_camera.gd`,
+`components/ui/gxdk_ui_2d_in_3d_area.gd`.

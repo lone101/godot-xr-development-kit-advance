@@ -1,0 +1,31 @@
+# DOC — índice general
+
+Documentación de **GXDK Advance**: cómo funciona el kit, qué le hemos añadido o cambiado y
+hacia dónde lo llevamos. Está organizada para que una IA cargue solo el contexto de la tarea.
+
+## Áreas
+
+| Carpeta | Qué contiene | Cuándo cargarla |
+|---|---|---|
+| [arquitectura/](arquitectura/index.md) | Capas del sistema, ciclo de vida (staging → stage), rig del jugador, manos e interacción, física y utilidades `GXDK`. | Para entender o tocar el núcleo de GXDK. |
+| [caracteristicas/](caracteristicas/index.md) | Catálogo por capacidad: locomoción, agarre y snap, UI y puntero, staging y carga, depuración. | Para elegir el nodo adecuado y conocer su API. |
+| [extension-cuerpo/](extension-cuerpo/index.md) | El módulo de cuerpo del jugador (`gxdk_cuerpo_xr`): brazos con IK, cuerpo completo, dedos, agarre por forma y colisión del antebrazo. | Para todo lo que sea «brazos completos en lugar de manos». |
+| [modificaciones/](modificaciones/index.md) | De dónde viene el código, parches hechos al núcleo, extensiones del proyecto consumidor y decisiones tomadas. | Antes de actualizar desde upstream o de parchear el núcleo. |
+| [evolucion/](evolucion/index.md) | Backlog de necesidades, hoja de ruta y convenciones de documentación. | Para planificar trabajo nuevo o escribir documentación. |
+
+## Glosario mínimo
+
+- **Núcleo**: el código de GXDK tal como viene de upstream (la raíz de este repositorio).
+- **Parche**: un cambio hecho dentro del núcleo. Hay que mantenerlo al fusionar con upstream.
+- **Extensión**: código que hereda de clases de GXDK o se compone con ellas sin tocarlas (por ejemplo, `gxdk_cuerpo_xr`).
+- **Proyecto consumidor**: un juego que usa el kit. Hoy, *the game*, en
+  `C:\GODOT\Projects\the-game`. Allí GXDK está copiado en
+  `addons/godot-xr-development-kit/` y la extensión, en `addons/gxdk_cuerpo_xr/`.
+- **Decisión DEC-n**: entrada del registro de decisiones del proyecto consumidor
+  (`Doc/decisiones.md`), resumidas en [modificaciones/decisiones.md](modificaciones/decisiones.md).
+
+## Estado
+
+- 2026-11-28: primera versión. Documenta GXDK hasta `605459a` (GodotVR) y la extensión de cuerpo
+  tal como está en el proyecto consumidor. La extensión **todavía no está** en este repositorio
+  (ver [backlog](evolucion/backlog.md)).

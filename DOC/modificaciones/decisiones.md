@@ -1,0 +1,25 @@
+# Decisiones que afectan al kit
+
+> **Cuándo leer:** necesitas el porqué de un diseño. Fuente completa: `Doc/decisiones.md` del
+> proyecto consumidor (lo más reciente arriba). Aquí, en orden cronológico y solo lo que toca al kit.
+
+| DEC | Fecha | Decisión | Por qué / alternativas descartadas |
+|---|---|---|---|
+| 02 / 203 | 2026-08-20 / 2026-10-30 | GXDK se actualiza desde upstream **sin editarlo**; revisión semanal (viernes) que integra sola y para si hay retoques locales. | Mantener el kit actualizable. |
+| 63 | 2026-09-21 | Ampliar el action map con `grip`, `primary_click` y `primary` en vez de cambiar las propiedades de cada nodo. | Upstream renombró las acciones y el pickup y el teletransporte dejaron de responder. |
+| 108 | 2026-10-02 | **Addon propio `gxdk_cuerpo_xr`**: `ManoColisionXR` hereda de `GXDKCollisionHand`, `CuerpoJugadorXR` elige el modo y `jugador_xr.tscn` hereda del prefab. | (a) Editar GXDK: rompe las actualizaciones. (b) Script de raíz en el jugador: choca con los scripts del juego. Genérico para cualquier humanoide. |
+| 115 | 2026-10-03 | Rig propio medido en la malla con los nombres VRM para modelos de IA; brazos aparte. | El rig de la herramienta de IA venía desplazado; la autodetección necesita nombres conocidos. |
+| 143 | 2026-10-09 | Con la calibración, la escala la fija la mano y el resto del largo se alarga sin engordar. | Escalar todo daba manos gigantes; escalar solo la mano dejaba la muñeca estrecha de golpe. |
+| 149 | 2026-10-11 | Antebrazo con **palanca cinemática** sobre el codo. | Un `RigidBody3D` resbalaba y el bucle del IK lo amplificaba; un fork de GXDK no hacía falta. |
+| 193 | 2026-10-21 | La pantalla de carga sale siempre (`StagingJuego`). | Con escenas en caché, GXDK instanciaba con la vista en negro y a tirones. |
+| 199 | 2026-10-25 | La mano física choca con los dedos del avatar (`fijar_formas_avatar`), manteniendo la palma de GXDK; los tiradores recolocan la mano; las esferas de agarre van en la capa 19. | Los dedos del avatar entraban en las paredes. Bajar la fuerza de la mano exigía tocar GXDK. |
+| 204 | 2026-10-30 | Los dedos del avatar **copian** los de GXDK por dirección respecto a la palma y se apoyan con rayos; se quitan los puntos de agarre genéricos; encaje común para asas. | Copiar rotaciones locales depende de los ejes de cada esqueleto; empujar con formas tiembla con Jolt. |
+| 206 | 2026-10-31 | `PuntoAgarreXR` calcula la pose según la forma; `ModificadorMandoXR` mezcla poses con toque capacitivo; se ignora la mano que el Quest saca del mando. | Un punto fijo por mano y objeto eran 112 poses a mano; `finger_poses` en la mano las pisa GXDK y no tiene toque. |
+| 208 | 2026-10-31 | Las armas son un brazo-cañón rígido que lleva mano y antebrazo (`guia_antebrazo`, `mano_cubierta`). | Partido por la muñeca, se veía el muñón al girarla. |
+| 213 | 2026-11-01 | Modelos estilizados: brazos a escala de cuerpo, sin calibración ni alargado (`escalar_por_brazo`); cuerpo sin cabeza en primera persona. | El alargado ×1,6 deformaba los brazos; ocultar la cabeza escalándola daba manchas en el Quest. |
+
+## Pendiente de validar en el casco
+
+Casi todas están probadas solo sin casco: alineación de la palma, sensación del hombro, pasos del
+cuerpo completo, agarre por forma, manchas del cuerpo recortado. Tenlo en cuenta antes de
+considerarlas cerradas en el kit.

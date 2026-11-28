@@ -1,0 +1,22 @@
+# Modificaciones — índice
+
+Qué hemos cambiado o añadido respecto al GXDK original, de dónde viene cada pieza y por qué.
+
+| Fichero | Contenido | Léelo si… |
+|---|---|---|
+| [procedencia-y-remotos.md](procedencia-y-remotos.md) | GodotVR, BastiaanOlij, este fork, la copia del juego; remotos de git y cómo sincronizar. | Vas a actualizar desde upstream. |
+| [parches-al-nucleo.md](parches-al-nucleo.md) | Cada cambio hecho **dentro** de GXDK, con su motivo y su estado. | Vas a tocar el núcleo o fusionar upstream. |
+| [extensiones-del-proyecto.md](extensiones-del-proyecto.md) | Lo que el juego construyó encima de GXDK: el módulo de cuerpo y las clases propias (staging, locomoción, tiradores, modo sin casco). | Buscas qué se puede pasar al kit. |
+| [decisiones.md](decisiones.md) | Resumen de las decisiones de diseño (DEC-n) que afectan al kit. | Necesitas el porqué de algo. |
+
+## Resumen
+
+- **Base:** GodotVR `605459a` (la copia del juego). Este fork parte de BastiaanOlij `751d0d4`, 4
+  commits por detrás.
+- **3 parches funcionales** al núcleo: suelo CSG en `GXDKRaycastBody`, `null` en `GXDKUI2Din3D` y
+  el logo de la pantalla de carga. Además, recursos re-guardados por Godot 4.7, sin cambio
+  funcional.
+- **1 extensión grande**: `gxdk_cuerpo_xr` (brazos con IK, cuerpo completo, dedos, agarre por
+  forma, antebrazo).
+- **5 clases del juego** que heredan de GXDK o lo componen y son candidatas a pasar al kit.
+- **Action map ampliado:** `grip`, `primary`, `primary_click`, `trigger_touch`, `thumb_touch`.

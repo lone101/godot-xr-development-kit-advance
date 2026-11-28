@@ -1,0 +1,29 @@
+# Godot XR Development Kit Advance — índice del repositorio
+
+Fork personal de **Godot XR Development Kit (GXDK)** para evolucionarlo hacia un uso intensivo,
+con las necesidades que van saliendo de los proyectos que lo usan (el primero,
+*the game*, Meta Quest 3).
+
+Toda la documentación propia está en [DOC/](DOC/index.md). El `README.md` es el del proyecto
+original y se mantiene casi intacto para facilitar las fusiones con upstream.
+
+## ¿Qué contexto necesitas? (pregunta obligada para la IA)
+
+> Carga **solo** la carpeta que corresponda a la tarea; cada `index.md` dice qué fichero leer.
+> No leas toda la documentación de golpe.
+
+| Si la tarea es… | Empieza por |
+|---|---|
+| Entender cómo está montado GXDK (staging, rig, manos, física) | [DOC/arquitectura](DOC/arquitectura/index.md) |
+| Saber qué nodo o clase usar para una capacidad | [DOC/caracteristicas](DOC/caracteristicas/index.md) |
+| Brazos con IK, cuerpo completo, dedos del avatar, colisión del antebrazo | [DOC/extension-cuerpo](DOC/extension-cuerpo/index.md) |
+| Qué se ha cambiado respecto al GXDK original y por qué | [DOC/modificaciones](DOC/modificaciones/index.md) |
+| Qué queremos evolucionar, el backlog, cómo documentar | [DOC/evolucion](DOC/evolucion/index.md) |
+
+## Estado rápido
+
+- Base del fork: `BastiaanOlij/godot-xr-development-kit@751d0d4`. El repositorio canónico es
+  `GodotVR/godot-xr-development-kit`, que va 4 commits por delante (ver
+  [procedencia](DOC/modificaciones/procedencia-y-remotos.md)).
+- Godot objetivo: 4.6+ (upstream); el proyecto consumidor usa 4.7.x con renderer Mobile.
+- Última revisión de esta documentación: 2026-11-28.

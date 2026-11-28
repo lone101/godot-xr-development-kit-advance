@@ -1,5 +1,7 @@
 # Godot XR Development Kit (GXDK)
 
+> **GXDK Advance (fork):** documentación propia del fork en [index.md](index.md) → [DOC/](DOC/index.md).
+
 > [!IMPORTANT]
 > This development kit is the spiritual successor to [Godot XR Tools](https://github.com/godotvr/godot-xr-tools).
 > It does not have feature parity with XR Tools and likely won't until a few releases have been made.

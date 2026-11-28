@@ -1,0 +1,60 @@
+# Backlog de necesidades
+
+> **Cuándo leer:** al planificar o al empezar una tarea. Actualízalo al cerrar cada una.
+> Estado: `[ ]` pendiente · `[~]` en curso · `[x]` hecha · `[?]` por decidir.
+
+## P0 · Base del fork
+
+- [ ] **Fusionar `godotvr/main`** (4 commits: filtros de snap por grupo, callbacks de captura, huesos
+  físicos). Sin conflictos esperados: la base no tiene parches.
+- [ ] **Aplicar P1 y P2** ([parches](../modificaciones/parches-al-nucleo.md)): suelo CSG y `null` en
+  la UI. Preparar los PR upstream.
+- [?] **Identidad del plugin:** `plugin.cfg` (nombre, descripción, autor, versión) y ruta de
+  instalación (`addons/godot-xr-development-kit` o una propia). Hay que decidirlo antes de que el
+  juego pase a usar el fork.
+- [?] **Cómo lo consume el juego:** submódulo de git en `addons/` (recomendado por upstream) o copia
+  sincronizada. Con submódulo desaparece `.gxdk-source-commit` y la revisión semanal cambia.
+
+## P1 · Traer la extensión de cuerpo
+
+- [ ] Mover `gxdk_cuerpo_xr` a este repositorio como módulo propio, sin depender del juego. Dónde ponerlo:
+  - (a) carpeta hermana dentro del repo (`body/` o `cuerpo/`) con su propio `plugin.cfg`;
+  - (b) un segundo addon en el mismo repo;
+  - (c) otro repositorio.
+- [?] **Idioma de la API:** hoy está en español (`CuerpoJugadorXR`, `encajar_en`…) y el núcleo en
+  inglés. Opciones: dejarla así, traducirla, o traducirla con alias en español para no romper el juego.
+- [ ] Traer `poses/*.tres` y `jugador_xr.tscn`, y cambiar las rutas `res://addons/gxdk_cuerpo_xr/`
+  por la ruta nueva.
+- [ ] Traer las escenas de prueba (`poc/cuerpo_xr`, `poc/colision_manos`) como banco de pruebas
+  del kit, con modelos de ejemplo libres de derechos (no los de Mari).
+
+## P2 · Mejoras detectadas
+
+- [ ] **Logo y textos de la pantalla de carga configurables** desde fuera (sustituye a P3).
+- [ ] **Carga siempre visible** como opción de `GXDKStaging` (lo que hace `StagingJuego`).
+- [ ] **Simulador de escritorio** a partir de `ModoSinCasco`: cámara libre, mandos simulados y
+  capturas.
+- [ ] **Locomoción a pie** genérica a partir de `LocomocionPie`.
+- [ ] **Componente de asa, pomo o tirador** a partir de `TiradorAgarrable` + `encajar_en`.
+- [ ] **Calibración de brazo y altura** reutilizable (medición; la UI la pone cada juego).
+- [ ] **Ocultar la cabeza** en cuerpo completo por capa de render o máscara, no escalando el hueso
+  (manchas en el Quest, DEC-213).
+- [ ] Cuerpo completo **en modo sentado** (hoy sale agachado).
+- [ ] **Sombra del avatar** con cabeza (cámara de sombras o malla solo para sombras).
+- [ ] Orientación de un `PhysicalBone3D` agarrado (TODO upstream en `gxdk_pickup.gd`).
+- [ ] `finger_poses` dentro del sistema de overrides (TODO upstream).
+- [ ] Convención de **capas de física** documentada y con constantes.
+
+## P3 · Calidad y mantenimiento
+
+- [ ] CI propia: checks de upstream (`static_checks.yml`, cabeceras, UIDs) y, más adelante, pruebas
+  sin casco.
+- [ ] Revisión periódica de GodotVR adaptada al fork (la del juego, DEC-203, es semanal).
+- [ ] Validar en el Quest lo que solo se ha probado sin casco ([decisiones](../modificaciones/decisiones.md#pendiente-de-validar-en-el-casco)).
+- [ ] Nota de licencias: MIT del kit y licencias de los modelos de ejemplo.
+
+## Hecho
+
+- [x] 2026-11-28 · Fork creado, clonado y con remotos `origin`, `upstream` y `godotvr`.
+- [x] 2026-11-28 · Primera documentación en `DOC/` (arquitectura, características, extensión de
+  cuerpo, modificaciones, evolución).
