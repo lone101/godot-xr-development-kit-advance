@@ -14,8 +14,13 @@ atravesarlo.
   `XRController3D` en el árbol; sin datos de mano usa `fallback_pose_actions` (`palm_pose`,
   `grip`) con `fallback_offset_*`.
 - **Objetivo:** `get_tracked_transform()` da la pose del tracker. `add_target_override(target,
-  prioridad, offset)` / `remove_target_override(target)` lo sustituyen (lo usa el agarre para llevar
-  la mano a un punto). `tween_hand_from_location()` suaviza el salto.
+  prioridad, offset, finger_poses, open_finger_poses)` / `remove_target_override(target)` lo
+  sustituyen (lo usa el agarre para llevar la mano a un punto). Las poses de dedos del override son
+  opcionales (parche [P8](../modificaciones/parches-al-nucleo.md#p8--gxdkcollisionhand-poses-de-dedos-en-los-overrides)): manda el override de más prioridad que las trae y,
+  si ninguno, las `finger_poses` de la mano; al volver a añadir el override de un `target` sin
+  poses se conservan las que tenía. `get_current_finger_poses()` /
+  `get_current_open_finger_poses()` dan las que se aplican. `tween_hand_from_location()` suaviza el
+  salto.
 - **Modos** (`mode`): `DISABLED` (la mueve otro), `TELEPORT` (salta al objetivo), `COLLIDE` (choca
   según su máscara). Con `teleport_distance` se teletransporta si se aleja demasiado y, con
   `drop_on_teleport`, suelta lo cogido.
@@ -23,7 +28,8 @@ atravesarlo.
   `alternative_hand_scene`. `GXDKHandModifier3D` aplica el seguimiento de dedos o, sin él, dobla el
   índice con `trigger` (`trigger_curl`) y los tres últimos con `grip` (`grip_curl`). **El pulgar
   nunca se mueve con mandos.** `keep_bone_length` conserva el tamaño de la mano. `finger_poses` y
-  `open_finger_poses` (`GXDKFingerPoses`) fijan poses.
+  `open_finger_poses` (`GXDKFingerPoses`) fijan poses propias de la mano, que un override con poses
+  sustituye mientras está activo.
 - **Colisión:** palma (`gxdk_hand_palm.shape`) y falanges (`gxdk_hand_digit.shape`) colocadas
   sobre el esqueleto.
 - **Entrada:** señales `button_pressed`, `button_released`, `input_float_changed`,
@@ -39,7 +45,7 @@ flowchart LR
     D[Detecta cuerpo cercano] --> G{¿GXDKGrabPoint<br/>válido para esta mano?}
     G -- sí --> T["Pose de la mano = grab_point.get_hand_transform()"]
     G -- no --> S[Pose sobre la superficie que toca]
-    T --> O[add_target_override en la mano<br/>+ finger_poses]
+    T --> O[add_target_override en la mano,<br/>con las finger_poses del punto]
     S --> O
     O --> K{Tipo de cuerpo}
     K -- RigidBody3D --> R[Fuerzas y par hacia la mano;<br/>a dos manos, pivot_on_primary]
@@ -85,7 +91,9 @@ callbacks vienen de GodotVR (`99652f8`, `825288d`, `ea4030c`), fusionados el 202
 - Un `PhysicalBone3D` cogido sigue la posición y, desde el parche
   [P7](../modificaciones/parches-al-nucleo.md#p7--gxdkpickup-giro-de-un-physicalbone3d), también la
   orientación (antes era un TODO en `gxdk_pickup.gd`).
-- Las `finger_poses` no forman parte del sistema de overrides (TODO en `gxdk_pickup.gd`).
+- Desde el parche [P8](../modificaciones/parches-al-nucleo.md#p8--gxdkcollisionhand-poses-de-dedos-en-los-overrides) las `finger_poses` del punto de agarre van en el
+  override de destino (antes el agarre pisaba las `finger_poses` de la mano y las dejaba a `null`
+  al soltar).
 
 La extensión de cuerpo resuelve las tres primeras; ver
 [extension-cuerpo/dedos-y-agarre.md](../extension-cuerpo/dedos-y-agarre.md).

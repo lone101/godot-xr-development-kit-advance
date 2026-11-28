@@ -40,8 +40,11 @@ Cada dedo tiene un **cierre** de 0 a 1 que recorre tres `GXDKFingerPoses`:
 | 1 | `closed_pose` (`gxdk_fingers_closed.tres`): gatillo y agarre a fondo. |
 
 Con algo cogido, todos los dedos van además a `grab_pose` (`gxdk_fingers_grab.tres`), con el
-mismo suavizado. Si el punto agarrado trae sus `finger_poses`, mandan las suyas y el modificador
-no toca los huesos.
+mismo suavizado. Si la mano lleva poses de dedos (`get_current_finger_poses()` de
+`GXDKCollisionHand`: las del punto agarrado, las de cualquier override de destino o las propias de
+la mano, parche [P8](../modificaciones/parches-al-nucleo.md#p8--gxdkcollisionhand-poses-de-dedos-en-los-overrides)), mandan esas y el modificador no toca los huesos. Así, lo
+que ponga poses en un override (un asa, la futura herramienta de agarre del editor) no necesita
+saber nada de este modificador.
 
 Cierre de cada dedo con los valores por defecto (`trigger` y `grip` ya pasados por sus curvas):
 

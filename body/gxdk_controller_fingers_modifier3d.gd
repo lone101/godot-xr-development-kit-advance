@@ -47,8 +47,9 @@ extends SkeletonModifier3D
 ## y [member closed_pose] (1). El cierre se suaviza en el tiempo ([member blend_speed],
 ## [member thumb_blend_speed]), así que no hay saltos aunque las señales capacitivas sean de sí o
 ## no. Con algo cogido, todos los dedos van a [member grab_pose] y los del avatar se paran al
-## tocarlo ([member GXDKArmsModifier3D.fingers_touch]). Si el [GXDKGrabPoint] agarrado trae sus
-## propias [code]finger_poses[/code], mandan las de GXDK.[br]
+## tocarlo ([member GXDKArmsModifier3D.fingers_touch]). Si la mano lleva poses de dedos
+## ([method GXDKCollisionHand.get_current_finger_poses]: las del [GXDKGrabPoint] agarrado, las de
+## un override de destino o las suyas), mandan las de GXDK.[br]
 ## No depende de que se vea o no un modelo del mando: los dedos son los mismos con él y sin él,
 ## en la mano de GXDK y en la del avatar (que los copia de este esqueleto). Con seguimiento de
 ## manos no hace nada (la mano que el Meta Quest saca del mando cuenta como mandos,
@@ -204,8 +205,9 @@ func _process_modification() -> void:
 				list.append(skel.find_bone(PREFIXES[hand.hand] + b))
 			_bones[d] = list
 	var pickup := hand.get("_pickup") as GXDKPickup
-	var point := pickup.get_picked_up_grab_point() if pickup else null
-	if point and point.finger_poses:
+	# Con poses de dedos en la mano (las del GXDKGrabPoint agarrado, las de otro override o las
+	# suyas), mandan las de GXDK.
+	if hand.get_current_finger_poses():
 		return
 	_target = _read_targets()
 	var now := Time.get_ticks_usec()

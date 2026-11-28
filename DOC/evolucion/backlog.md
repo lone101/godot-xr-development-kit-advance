@@ -101,7 +101,12 @@
   `GXDK.apply_torque_to_target()` le aplica un impulso de giro. Probado con `test_pickup_bodies`
   (60° con el mando a 60°; antes, 0,1°); PR en borrador, sin abrir. Falta verlo en el casco con un
   ragdoll de verdad (con articulaciones).
-- [ ] `finger_poses` dentro del sistema de overrides (TODO upstream).
+- [x] 2026-11-29 · `finger_poses` dentro del sistema de overrides (TODO upstream): parche
+  [P8](../modificaciones/parches-al-nucleo.md#p8--gxdkcollisionhand-poses-de-dedos-en-los-overrides).
+  `add_target_override()` acepta poses de dedos opcionales, manda el override de más prioridad que
+  las trae y la mano ya no pierde las suyas al soltar. `GXDKControllerFingersModifier3D` (KIT-12) y
+  `GXDKArmsModifier3D` miran `get_current_finger_poses()`. Probado con `test_pickup_bodies`; PR en
+  borrador, sin abrir.
 - [ ] Convención de **capas de física** documentada y con constantes.
 - [x] 2026-11-29 · **Excepción de colisión nula** (fallo del núcleo, visto en el banco de pruebas el
   2026-11-28): si se liberaba un objeto que aún era excepción de colisión del jugador,
@@ -122,7 +127,8 @@
   sobre la forma del objeto, calculados en vez de puestos a mano, y que desde el editor de Godot
   se pueda decidir de forma sencilla por dónde y cómo se coge: punto, orientación de la mano, tipo
   de presa y pose. Primero una propuesta de diseño para que la apruebe el usuario; después, la
-  implementación. Está relacionado con `finger_poses` en los overrides (arriba), con
+  implementación. Está relacionado con `finger_poses` en los overrides (arriba, P8: la herramienta
+  puede dar las poses con el `GXDKGrabPoint` o pasarlas en el override de destino), con
   `GXDKShapeGrabPoint` y `fingers_touch` de `body/`, y con los dedos según el mando.
 - [x] 2026-11-28 · Brazo de `IK_ARMS` **aplastado junto al hombro** con un modelo en T (maniquí de
   ejemplo, visto desde fuera). Se reproduce, pero **no es el giro**: la sección del brazo junto al

@@ -713,7 +713,7 @@ func _copy_gxdk_fingers(skel: Skeleton3D, s: int, hand: Node3D, axis: Vector3,
 	# Sin seguimiento de manos ni pose del objeto agarrado, la mano relajada del modelo de GXDK
 	# queda casi recta: se le añade la curva de reposo, que se va al cerrar. Con
 	# GXDKControllerFingersModifier3D la mano de GXDK ya trae su pose con mandos (DEC-206).
-	if not avatar_hand.get_is_hand_tracking() and avatar_hand.finger_poses == null \
+	if not avatar_hand.get_is_hand_tracking() and avatar_hand.get_current_finger_poses() == null \
 			and avatar_hand.get_controller_fingers_modifier() == null:
 		var curl := avatar_hand.get_finger_curl().clamp(Vector2.ZERO, Vector2.ONE)
 		var curls := [curl.x, curl.y, curl.y]

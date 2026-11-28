@@ -349,14 +349,9 @@ func pickup_object(object : GrabObject):
 	_grab_offset = local_grab_transform * target_offset
 
 	if _xr_collision_hand:
-		# Apply target override
-		_xr_collision_hand.add_target_override(_picked_up, 1, _grab_offset)
-
-		# TODO make finger poses part of the override system as well!
-
-		# Set finger poses based on what we've picked up (if applicable)
-		_xr_collision_hand.finger_poses = finger_poses
-		_xr_collision_hand.open_finger_poses = open_finger_poses
+		# Apply target override, with finger poses based on what we've picked up (if applicable)
+		_xr_collision_hand.add_target_override(
+			_picked_up, 1, _grab_offset, finger_poses, open_finger_poses)
 
 		# TODO, should make this an automatic when target override changes
 
@@ -393,8 +388,6 @@ func drop_held_object( \
 		GXDK.remove_collision_exception(_xr_collision_hand, _picked_up)
 
 		_xr_collision_hand.remove_target_override(_picked_up)
-		_xr_collision_hand.finger_poses = null
-		_xr_collision_hand.open_finger_poses = null
 
 		# Reset our tween
 		_xr_collision_hand.reset_tween()

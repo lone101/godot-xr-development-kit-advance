@@ -9,7 +9,8 @@ sin tener en cuenta los finales de línea. La fusión de `godotvr/main` (2026-11
 `605459a`) no toca ninguno de estos ficheros. P1 y P2 están aplicados en este repo desde el
 2026-11-28; P3 no se trae (lo sustituye P4). P4 y P5 son propios de este repo (2026-11-28) y abren
 opciones en `GXDKStaging`. P6 (2026-11-29) arregla las excepciones de colisión de un cuerpo
-liberado y P7 (2026-11-29) hace que un `PhysicalBone3D` cogido gire con la mano.
+liberado, P7 (2026-11-29) hace que un `PhysicalBone3D` cogido gire con la mano y P8
+(2026-11-29) lleva las poses de dedos al sistema de overrides de la mano.
 
 ## P1 · `GXDKRaycastBody`: suelo CSG
 
@@ -164,6 +165,44 @@ liberado y P7 (2026-11-29) hace que un `PhysicalBone3D` cogido gire con la mano.
 - **Estado en este repo:** aplicado (2026-11-29).
 - **Upstream:** candidato a PR. Borrador listo, sin abrir:
   [borradores-pr-upstream.md](borradores-pr-upstream.md#p7--giro-de-un-physicalbone3d).
+
+## P8 · `GXDKCollisionHand`: poses de dedos en los overrides
+
+- **Ficheros:** `hands/gxdk_collision_hand.gd` (clase `TargetOverride`, `add_target_override()`,
+  `_update_target()`, los setters de `finger_poses` y `open_finger_poses`, funciones nuevas
+  `get_current_finger_poses()`, `get_current_open_finger_poses()`, `_get_finger_poses_override()` y
+  `_update_finger_poses()`) y `player/interaction_functions/gxdk_pickup.gd` (`pickup_object()` y
+  `drop_held_object()`).
+- **Cambio:** `TargetOverride` lleva `finger_poses` y `open_finger_poses` opcionales, y
+  `add_target_override(target, priority, offset, p_finger_poses = null, p_open_finger_poses = null)`
+  los recibe. La mano aplica a su `GXDKFingerPosesModifier3D` las poses del override de más
+  prioridad que las trae o, si ninguno, sus `finger_poses` y `open_finger_poses`. Si se vuelve a
+  añadir el override de un `target` sin poses, se conservan las que tenía (así se puede mover el
+  offset sin perderlas, como hacen `GXDKHandle` y `GXDKAvatarCollisionHand`). `GXDKPickup` pasa las
+  poses del `GXDKGrabPoint` en el override, en vez de escribirlas en la mano, y al soltar ya no las
+  pone a `null`. Con los valores por defecto, la API anterior funciona igual.
+- **Motivo:** TODO de upstream en `pickup_object()`. El agarre pisaba las `finger_poses` propias
+  de la mano (las de un juego se perdían al soltar) y otro override (un asa, una herramienta de
+  agarre) no podía poner poses sin pelearse con el agarre.
+- **Compatibilidad:** quien leía `hand.finger_poses` para saber las poses del objeto cogido debe
+  usar `get_current_finger_poses()`; en este repo, `GXDKControllerFingersModifier3D` (KIT-12) y
+  `GXDKArmsModifier3D` ya lo hacen. El módulo `gxdk_cuerpo_xr` del juego lee `finger_poses` en su
+  copia de GXDK, sin este parche; al migrar a `body/` queda resuelto.
+- **Encaje con KIT-12 y la herramienta de agarre del editor:** `GXDKControllerFingersModifier3D`
+  deja los dedos a GXDK cuando la mano lleva poses, vengan del punto agarrado, de otro override o
+  de la propia mano (antes solo miraba el `GXDKGrabPoint`). La futura herramienta puede dar las
+  poses con un `GXDKGrabPoint` o pasarlas en un override propio, y el modificador de mandos se
+  aparta solo.
+- **Origen:** TODO de upstream; hecho en este repo el 2026-11-29. Backlog P2.
+- **Comprobado (sin casco):** `tests/test_pickup_bodies` (poses propias en la mano, coger una caja
+  con un `GXDKGrabPoint` con poses, actualizar su override sin poses, otro override de más
+  prioridad con otras poses, quitarlo y soltar: en cada paso, las poses esperadas en
+  `get_current_finger_poses()` y en el modificador, y las propias sin cambiar). El banco entero
+  pasa (`test_controller_fingers`, `test_finger_grab`, `test_handles`…). No se ha probado en el
+  casco.
+- **Estado en este repo:** aplicado (2026-11-29).
+- **Upstream:** candidato a PR. Borrador listo, sin abrir:
+  [borradores-pr-upstream.md](borradores-pr-upstream.md#p8--poses-de-dedos-en-los-overrides).
 
 ## Re-guardados sin cambio funcional
 

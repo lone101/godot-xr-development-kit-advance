@@ -37,6 +37,11 @@ extends Node3D
 ##   (un hueso con su [PhysicalBoneSimulator3D], simulando), se levantan y el mando gira 60° sobre
 ##   la vertical. Falla si alguno no se coge o si gira menos de 45° o más de 75°; antes de P7 el
 ##   [PhysicalBone3D] no giraba.
+## - [b]Poses de dedos en los overrides de destino[/b] (parche P8): con poses propias en la mano,
+##   se coge una caja con un [GXDKGrabPoint] que trae las suyas, se actualiza el override del objeto
+##   sin poses, se añade otro de más prioridad con otras y se quita, y se suelta. Falla si las poses
+##   que aplica la mano ([method GXDKCollisionHand.get_current_finger_poses] y su
+##   [GXDKFingerPosesModifier3D]) no son las esperadas en cada paso o si cambian las propias.
 ## Uso: [code]res://tests/test_pickup_bodies.tscn[/code]
 
 ## Cuenta los errores del motor que hablan de un cuerpo nulo.
@@ -60,6 +65,7 @@ const BOX := Vector3(0.1, 0.12, 0.1)
 ## Giro del mando con lo cogido, y lo que se admite de diferencia.
 const TURN_DEG := 60.0
 const TURN_TOLERANCE_DEG := 15.0
+const POSES := "res://addons/godot-xr-development-kit/body/poses/"
 
 var _tracker: XRControllerTracker
 var _origin: Node3D
@@ -95,6 +101,7 @@ func _ready() -> void:
 	await _test_turn(box, box, "RigidBody3D")
 	var ragdoll := await _make_physical_bone()
 	await _test_turn(ragdoll.get_child(0).get_child(0) as PhysicsBody3D, ragdoll, "PhysicalBone3D")
+	await _test_finger_poses()
 	OS.remove_logger(_logger)
 	Bench.finish(get_tree(), "pickup_bodies", _failures)
 
@@ -134,6 +141,66 @@ func _test_freed_exception(direct: bool) -> void:
 		_failures.append("%s: quedan %d excepciones nulas" % [label, nulls])
 	if not direct and errors > 0:
 		_failures.append("%s: %d errores de cuerpo nulo" % [label, errors])
+
+
+## Poses de dedos que aplica la mano según sus overrides de destino (parche P8).
+func _test_finger_poses() -> void:
+	var own := load(POSES + "gxdk_fingers_relaxed.tres") as GXDKFingerPoses
+	var grab := load(POSES + "gxdk_fingers_grab.tres") as GXDKFingerPoses
+	var other := load(POSES + "gxdk_fingers_closed.tres") as GXDKFingerPoses
+	_hand.finger_poses = own
+	_check_poses("con poses propias", own)
+	var box := _make_box()
+	var point := GXDKGrabPoint.new()
+	point.name = "GrabPoint"
+	point.finger_poses = grab
+	point.transform = Transform3D(_palm_toward(Vector3.FORWARD, Vector3.UP),
+		Vector3(0, BOX.y * 0.5, BOX.z * 0.5 + 0.045))
+	box.add_child(point)
+	add_child(box)
+	box.global_position = TABLE
+	await _hold(20, Transform3D(Basis(), IDLE), 0.0)
+	var pose := await _grab(box.global_position + Vector3(0, BOX.y * 0.5, 0))
+	if GXDKPickup.picked_up_by(box) == null:
+		_failures.append("poses: no se coge la caja")
+	else:
+		_check_poses("cogida por el GXDKGrabPoint", grab)
+		# Como hacen GXDKHandle y body/: mover el override del objeto sin pasar poses.
+		_hand.add_target_override(box, 1, _hand.get("_target_offset") as Transform3D)
+		_check_poses("override del objeto actualizado sin poses", grab)
+		var anchor := Node3D.new()
+		add_child(anchor)
+		anchor.global_transform = _hand.global_transform
+		_hand.add_target_override(anchor, 2, Transform3D(), other)
+		_check_poses("override de más prioridad con otras poses", other)
+		_hand.remove_target_override(anchor)
+		anchor.queue_free()
+		_check_poses("sin el override de más prioridad", grab)
+		await _hold(10, pose, 0.0)
+		_check_poses("soltada", own)
+	if _hand.finger_poses != own:
+		_failures.append("poses: cambian las poses propias de la mano")
+	_hand.finger_poses = null
+	await _hold(30, Transform3D(Basis(), IDLE), 0.0)
+	box.queue_free()
+	await get_tree().physics_frame
+
+
+## Comprueba que la mano aplica [param expected] (en [method
+## GXDKCollisionHand.get_current_finger_poses] y en su [GXDKFingerPosesModifier3D]).
+func _check_poses(step: String, expected: GXDKFingerPoses) -> void:
+	var current := _hand.get_current_finger_poses()
+	var modifier := _hand.get("_finger_pose_modifier") as GXDKFingerPosesModifier3D
+	var applied: GXDKFingerPoses = modifier.finger_poses if modifier else null
+	print("poses %-44s %s / modificador %s" % [step + ":", _pose_name(current),
+		_pose_name(applied)])
+	if current != expected or applied != expected:
+		_failures.append("poses %s: %s y %s en vez de %s" % [step, _pose_name(current),
+			_pose_name(applied), _pose_name(expected)])
+
+
+func _pose_name(poses: GXDKFingerPoses) -> String:
+	return poses.resource_path.get_file().get_basename() if poses else "ninguna"
 
 
 ## Coge [param body], lo levanta y gira el mando [constant TURN_DEG] grados sobre la vertical;

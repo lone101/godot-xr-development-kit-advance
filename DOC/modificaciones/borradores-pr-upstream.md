@@ -14,6 +14,7 @@ el usuario. Al abrirlo, apunta su número en el parche y aquí.
 | [P5](#p5--carga-siempre-visible) | `feature/staging-always-show-loading-screen` | Borrador (2026-11-28), sin abrir. Va después de P4. |
 | [P6](#p6--excepción-de-un-cuerpo-liberado) | `fix/collision-exception-freed-body` | Borrador (2026-11-29), sin abrir. |
 | [P7](#p7--giro-de-un-physicalbone3d) | `feature/pickup-physical-bone-orientation` | Borrador (2026-11-29), sin abrir. Toca `gxdk.gd`, como P6, en otra función: se pueden enviar en cualquier orden. |
+| [P8](#p8--poses-de-dedos-en-los-overrides) | `feature/finger-poses-in-target-overrides` | Borrador (2026-11-29), sin abrir. Toca `gxdk_pickup.gd`, como P7, en otra función. |
 
 ## Cómo enviarlo
 
@@ -581,4 +582,208 @@ index 7eef459..2d27ebc 100644
 -			pass
  
  	# If we're close to a snap zone, lerp!
+```
+
+## P8 · Poses de dedos en los overrides
+
+- **Ficheros:** `hands/gxdk_collision_hand.gd`, `player/interaction_functions/gxdk_pickup.gd`.
+- **Título:** `Make finger poses part of the target override system`
+- **gdlint:** no añade problemas (9 y 42, los mismos que antes).
+
+Cuerpo:
+
+```markdown
+`GXDKPickup.pickup_object()` had a TODO: "make finger poses part of the override system as well".
+Today the pickup writes the grab point's finger poses straight into the hand's `finger_poses` and
+`open_finger_poses`, and sets them to `null` on drop. Any poses set on the hand itself are lost
+after the first pickup, and any other code that moves the hand with a target override has no way
+to set finger poses without fighting the pickup.
+
+This PR:
+- adds optional `finger_poses` / `open_finger_poses` to `TargetOverride` and to
+  `GXDKCollisionHand.add_target_override()` (new trailing parameters, default `null`);
+- applies to the finger poses modifier the poses of the highest priority override that has them,
+  or the hand's own `finger_poses` / `open_finger_poses` when none does;
+- keeps the poses of an existing override when the same target is added again without poses, so
+  an offset can be updated on its own (a common pattern: re-adding an override to adjust it);
+- adds `get_current_finger_poses()` / `get_current_open_finger_poses()` to read what is applied;
+- makes `GXDKPickup` pass the grab point poses in its override, and stop clearing the hand's poses
+  on drop.
+
+Existing calls keep working with the defaults. The only behaviour change: the hand's own
+`finger_poses` now survive a pickup. Code that read `hand.finger_poses` to find the held object's
+poses should use `get_current_finger_poses()`.
+
+How to test: set `finger_poses` on a `GXDKCollisionHand`, pick up an object with a `GXDKGrabPoint`
+that has its own poses, then drop it. Tested headless (Godot 4.7.2): the grab point poses apply
+while held (also after re-adding the override without poses), a higher priority override with
+other poses wins while active, and the hand's own poses come back on drop.
+```
+
+Diff:
+
+```diff
+diff --git a/hands/gxdk_collision_hand.gd b/hands/gxdk_collision_hand.gd
+index 82eec87..3fd52df 100644
+--- a/hands/gxdk_collision_hand.gd
++++ b/hands/gxdk_collision_hand.gd
+@@ -112,9 +112,11 @@ const ORIENT_DISPLACEMENT := 0.05
+ 
+ ## Set finger poses
++## A target override with finger poses takes precedence over these,
++## see [method add_target_override].
+ @export var finger_poses: GXDKFingerPoses:
+ 	set(value):
+ 		finger_poses = value
+ 		if _finger_pose_modifier:
+-			_finger_pose_modifier.finger_poses = finger_poses
++			_update_finger_poses()
+ 
+ 
+@@ -127,5 +129,5 @@ const ORIENT_DISPLACEMENT := 0.05
+ 		open_finger_poses = value
+ 		if _finger_pose_modifier:
+-			_finger_pose_modifier.open_finger_poses = open_finger_poses
++			_update_finger_poses()
+ 
+ 
+@@ -226,9 +228,18 @@ class TargetOverride:
+ 	var offset : Transform3D
+ 
++	## Finger poses while this override is active (optional)
++	var finger_poses : GXDKFingerPoses
++
++	## Open finger poses while this override is active (optional)
++	var open_finger_poses : GXDKFingerPoses
++
+ 	## Target-override constructor
+-	func _init(t : Node3D, p : int, o : Transform3D = Transform3D()):
++	func _init(t : Node3D, p : int, o : Transform3D = Transform3D(), \
++		fp : GXDKFingerPoses = null, ofp : GXDKFingerPoses = null):
+ 		target = t
+ 		priority = p
+ 		offset = o
++		finger_poses = fp
++		open_finger_poses = ofp
+ 
+ 
+@@ -442,11 +453,25 @@ func trigger_haptic_pulse(action_name: String, frequency: float = 0.0, amplitude
+ ## move to the highest priority target, or the [XRController3D] if no override
+ ## is specified.
+-func add_target_override(target : Node3D, priority : int, offset : Transform3D = Transform3D()) \
++## [param p_finger_poses] and [param p_open_finger_poses] optionally set the
++## finger poses while this override is active. The highest priority override
++## with finger poses wins over [member finger_poses] and [member open_finger_poses].
++## If an override for [param target] already exists and no finger poses are
++## given, its finger poses are kept (so the offset can be updated on its own).
++func add_target_override(target : Node3D, priority : int, offset : Transform3D = Transform3D(), \
++	p_finger_poses : GXDKFingerPoses = null, p_open_finger_poses : GXDKFingerPoses = null) \
+ 	-> void:
++	# Keep the finger poses of an existing override for this target
++	if not p_finger_poses and not p_open_finger_poses:
++		for o in _target_overrides:
++			if o.target == target:
++				p_finger_poses = o.finger_poses
++				p_open_finger_poses = o.open_finger_poses
++				break
++
+ 	# Remove any existing target override from this source
+ 	var modified := _remove_target_override(target)
+ 
+ 	# Insert the target override
+-	_insert_target_override(target, priority, offset)
++	_insert_target_override(target, priority, offset, p_finger_poses, p_open_finger_poses)
+ 	modified = true
+ 
+@@ -464,4 +489,17 @@ func remove_target_override(target : Node3D) -> void:
+ 	if modified:
+ 		_update_target()
++
++
++## Returns the finger poses applied to the hand: those of the highest priority
++## target override that has finger poses, or [member finger_poses].
++func get_current_finger_poses() -> GXDKFingerPoses:
++	var override : TargetOverride = _get_finger_poses_override()
++	return override.finger_poses if override else finger_poses
++
++
++## Returns the open finger poses applied to the hand, see [method get_current_finger_poses].
++func get_current_open_finger_poses() -> GXDKFingerPoses:
++	var override : TargetOverride = _get_finger_poses_override()
++	return override.open_finger_poses if override else open_finger_poses
+ #endregion
+ 
+@@ -760,8 +798,9 @@ func _process(_delta):
+ # order.
+ func _insert_target_override( \
+-	target : Node3D, priority : int, offset : Transform3D = Transform3D() \
++	target : Node3D, priority : int, offset : Transform3D = Transform3D(), \
++	p_finger_poses : GXDKFingerPoses = null, p_open_finger_poses : GXDKFingerPoses = null \
+ 	) -> void:
+ 	# Construct the target override
+-	var override := TargetOverride.new(target, priority, offset)
++	var override := TargetOverride.new(target, priority, offset, p_finger_poses, p_open_finger_poses)
+ 
+ 	# Iterate over all target overrides in the list
+@@ -818,4 +857,25 @@ func _update_target() -> void:
+ 			# Reposition to our target override
+ 			global_transform = _target_override.global_transform * _target_offset
++
++	# Finger poses may come from our target overrides
++	_update_finger_poses()
++
++
++# Returns the highest priority target override with finger poses (or null)
++func _get_finger_poses_override() -> TargetOverride:
++	for o in _target_overrides:
++		if o.finger_poses or o.open_finger_poses:
++			return o
++
++	return null
++
++
++# This function applies the current finger poses to our finger poses modifier.
++func _update_finger_poses() -> void:
++	if not _finger_pose_modifier:
++		return
++
++	_finger_pose_modifier.finger_poses = get_current_finger_poses()
++	_finger_pose_modifier.open_finger_poses = get_current_open_finger_poses()
+ #endregion
+ 
+@@ -853,6 +913,5 @@ func _add_hand_modifiers(p_hand_mesh : Node3D) -> void:
+ 	# Add finger poses modifier
+ 	_finger_pose_modifier = GXDKFingerPosesModifier3D.new()
+-	_finger_pose_modifier.finger_poses = finger_poses
+-	_finger_pose_modifier.open_finger_poses = open_finger_poses
++	_update_finger_poses()
+ 	skeleton_node.add_child(_finger_pose_modifier)
+ 
+diff --git a/player/interaction_functions/gxdk_pickup.gd b/player/interaction_functions/gxdk_pickup.gd
+index 2d27ebc..69c8ad4 100644
+--- a/player/interaction_functions/gxdk_pickup.gd
++++ b/player/interaction_functions/gxdk_pickup.gd
+@@ -350,12 +350,7 @@ func pickup_object(object : GrabObject):
+ 
+ 	if _xr_collision_hand:
+-		# Apply target override
+-		_xr_collision_hand.add_target_override(_picked_up, 1, _grab_offset)
+-
+-		# TODO make finger poses part of the override system as well!
+-
+-		# Set finger poses based on what we've picked up (if applicable)
+-		_xr_collision_hand.finger_poses = finger_poses
+-		_xr_collision_hand.open_finger_poses = open_finger_poses
++		# Apply target override, with finger poses based on what we've picked up (if applicable)
++		_xr_collision_hand.add_target_override(
++			_picked_up, 1, _grab_offset, finger_poses, open_finger_poses)
+ 
+ 		# TODO, should make this an automatic when target override changes
+@@ -394,6 +389,4 @@ func drop_held_object( \
+ 
+ 		_xr_collision_hand.remove_target_override(_picked_up)
+-		_xr_collision_hand.finger_poses = null
+-		_xr_collision_hand.open_finger_poses = null
+ 
+ 		# Reset our tween
 ```
