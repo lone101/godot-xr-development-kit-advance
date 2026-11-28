@@ -45,4 +45,7 @@ original y se mantiene casi intacto para facilitar las fusiones con upstream.
   casco con el simulador.
 - Físicas por zonas para los agarrables: estudiado y descartado con Jolt (KIT-09); lo que se pide
   es que los agarrables se duerman ([medidas](DOC/pruebas/medidas-fisica-por-zonas.md)).
-- Última revisión de esta documentación: 2026-11-28.
+- Núcleo (2026-11-29): parches P6 (excepción de colisión de un cuerpo liberado), P7 (giro de un
+  `PhysicalBone3D` cogido) y P8 (poses de dedos en los overrides de la mano), probados sin casco;
+  PR a GodotVR en borrador. Capas de física con constantes en `GXDKPhysicsLayers` (KIT-15).
+- Última revisión de esta documentación: 2026-11-29.

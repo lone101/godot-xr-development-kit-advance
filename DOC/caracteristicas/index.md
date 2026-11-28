@@ -38,7 +38,7 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 `GXDKFreeCamera`, `GXDKGrabPoint`,
 `GXDKHandAttachment`, `GXDKHandle`, `GXDKHandleJoint`, `GXDKHandModifier3D`, `GXDKHandPose`, `GXDKHoldButton`,
 `GXDKLinearPIDController`, `GXDKLoadingScreen`, `GXDKLocomotionHandler`, `GXDKLogger`,
-`GXDKMovementProvider`, `GXDKPhysicalMovementHandler`, `GXDKPickup`, `GXDKPointer`,
+`GXDKMovementProvider`, `GXDKPhysicalMovementHandler`, `GXDKPhysicsLayers`, `GXDKPickup`, `GXDKPointer`,
 `GXDKRaycastBody`, `GXDKRigidBodyBehaviour`, `GXDKSnapPoint`, `GXDKSnapZone`, `GXDKStageBase`,
 `GXDKStaging`, `GXDKStartXR`, `GXDKStaticPlayerRig`, `GXDKStabilizedCamera`, `GXDKTeleport`,
 `GXDKUI2Din3D`, `GXDKWalkMovement`.

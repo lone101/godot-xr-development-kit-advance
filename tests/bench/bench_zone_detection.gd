@@ -58,7 +58,7 @@ func _ready() -> void:
 			"out": out_path = kv[1]
 	process_physics_priority = -1000
 	_player = CharacterBody3D.new()
-	_player.collision_layer = 1 << 21
+	_player.collision_layer = GXDKPhysicsLayers.PLAYER_PROBE
 	_player.collision_mask = 0
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -74,8 +74,8 @@ func _ready() -> void:
 		_inside.append(0)
 		if mode == "area":
 			var area := Area3D.new()
-			area.collision_layer = 1 << 20
-			area.collision_mask = 1 << 21
+			area.collision_layer = GXDKPhysicsLayers.ZONE
+			area.collision_mask = GXDKPhysicsLayers.PLAYER_PROBE
 			area.monitorable = false
 			var area_shape := CollisionShape3D.new()
 			var sphere := SphereShape3D.new()

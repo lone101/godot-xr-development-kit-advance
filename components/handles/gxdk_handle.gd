@@ -58,8 +58,8 @@ signal grabbed(pickup: GXDKPickup)
 ## Se emite al soltar el asa (también si se suelta por alejarse, ver [member release_distance]).
 signal released(pickup: GXDKPickup)
 
-## Capa de física por defecto de las asas (la 19).
-const DEFAULT_LAYER := 1 << 18
+## Capa de física por defecto de las asas (la 19, [constant GXDKPhysicsLayers.HANDLE]).
+const DEFAULT_LAYER := GXDKPhysicsLayers.HANDLE
 
 #region Export variables
 ## Articulación que mueve el asa. Vacío = el [GXDKHandleJoint] más cercano entre los ancestros.

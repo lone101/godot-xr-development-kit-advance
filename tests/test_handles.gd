@@ -43,7 +43,7 @@ const Bench := preload("res://tests/gxdk_test_bench.gd")
 const PLAYER_SCENE := "res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn"
 const RIGHT := GXDKDesktopSimulator.RIGHT
 ## Capas 2 y 19 en el pickup, como un juego con asas.
-const PICKUP_MASK := (1 << 1) | GXDKHandle.DEFAULT_LAYER
+const PICKUP_MASK := GXDKPhysicsLayers.PICKUP_MASK
 ## Del centro del asa (esfera de 4 cm) a donde se pone el mando para cogerla.
 const GRAB_GAP := 0.085
 ## Error máximo de la palma respecto a su sitio sobre el asa.

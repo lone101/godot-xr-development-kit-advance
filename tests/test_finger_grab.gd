@@ -78,10 +78,10 @@ func _ready() -> void:
 	_camera = Bench.desktop_camera(self)
 	var player := Bench.make_player(mode)
 	_hand = player.get_node("XROrigin3D/RightCollisionHand") as GXDKAvatarCollisionHand
-	# GXDKPickup en la mano, como lo pondría un juego (capas 2 y 19).
+	# GXDKPickup en la mano, como lo pondría un juego (capas 2 y 19, PICKUP_MASK).
 	var pickup := GXDKPickup.new()
 	pickup.name = "GXDKPickup"
-	pickup.collision_mask = 262146
+	pickup.collision_mask = GXDKPhysicsLayers.PICKUP_MASK
 	_hand.add_child(pickup)
 	add_child(player)
 	_origin = player.get_node("XROrigin3D")

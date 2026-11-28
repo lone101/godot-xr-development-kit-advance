@@ -72,7 +72,7 @@ func _ready() -> void:
 	# GXDKPickup en la mano derecha y GXDKDirectMovement en la izquierda, como lo pondría un juego.
 	var pickup := GXDKPickup.new()
 	pickup.name = "GXDKPickup"
-	pickup.collision_mask = 262146
+	pickup.collision_mask = GXDKPhysicsLayers.PICKUP_MASK
 	_player.get_node("XROrigin3D/RightCollisionHand").add_child(pickup)
 	var walk := GXDKDirectMovement.new()
 	walk.name = "GXDKDirectMovement"

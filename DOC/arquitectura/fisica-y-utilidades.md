@@ -39,14 +39,38 @@
 
 ## Capas de física
 
-GXDK no impone capas, pero el demo usa la 1 (`Default`) y la 2 (`Can't pickup`). El cuerpo del
-jugador choca con las capas 1-8. Convención del proyecto consumidor, útil como referencia:
+Convención del kit (KIT-15, 2026-11-29), con constantes en `GXDKPhysicsLayers`
+(`misc/gxdk_physics_layers.gd`): máscaras de bits con nombre y `layer(n)` para pasar de número de
+capa a máscara. GXDK no la impone (los `collision_mask` de `GXDKPickup`, `GXDKPointer`,
+`GXDKTeleport` y `GXDKSnapZone` siguen valiendo 1 por defecto, como en upstream), pero es la que
+usan `GXDKHandle`, el banco de pruebas y el estudio KIT-09. Úsala en vez de números sueltos:
+`pickup.collision_mask = GXDKPhysicsLayers.PICKUP_MASK`.
 
-| Capa | Uso |
-|---|---|
-| 1 | Mundo estático (suelo, paredes). |
-| 2 | Interactuables que se cogen. |
-| 19 | Tiradores y pomos (fuera de 1-8, para que el cuerpo del jugador no choque con ellos en las puertas). Es la capa por defecto de `GXDKHandle` (`DEFAULT_LAYER`). |
+| Capa | Constante | Uso | Quién la usa hoy |
+|---|---|---|---|
+| 1 | `WORLD` | Mundo estático: suelo, paredes, muebles. | Capa por defecto de Godot: el cuerpo del jugador, las manos (`GXDKCollisionHand`, capa y máscara 1) y lo que no diga otra cosa. |
+| 2 | `PICKABLE` | Lo que se coge con la mano. | El juego y las pruebas (`collision_layer = 3`: mundo y agarrable). |
+| 3-8 | `PROJECT_SOLID` | Libres para el juego, **chocan con el cuerpo del jugador**. | El juego: 5 (escudo de la mano), 7 (trozos del estallido). |
+| 9-18 | (ninguna) | Libres para el juego, sin choque con el jugador. | |
+| 19 | `HANDLE` | Asas y pomos: fuera de 1-8 para que el jugador no tropiece con ellas en una puerta. | `GXDKHandle` (`DEFAULT_LAYER`), el juego (`TiradorAgarrable`). |
+| 20 | `UI_POINTER` | Paneles de UI que toca el puntero (solo en la máscara de `GXDKPointer`). | El juego (`PanelUI3D`). |
+| 21 | `ZONE` | `Area3D` de activación de zonas, que solo miran la sonda del jugador. | Estudio KIT-09 (`tests/bench/`). |
+| 22 | `PLAYER_PROBE` | Sonda del jugador para las zonas (cuerpo pequeño, máscara 0). | Estudio KIT-09. |
+| 23 | `INACTIVE` | Agarrables inactivos (congelados), fuera de `PICKUP_MASK`, para que no se cojan como estáticos (trepar). | Reservada: la variante B1s de KIT-09, si algún día se implementa. |
+| 24-31 | (ninguna) | Libres. | |
+| 32 | `GXDK_RESERVED` | **No usar.** `GXDK` la pone un instante en un cuerpo para comprobar si aún toca a otro antes de quitar una excepción de colisión. | `gxdk.gd` (`_on_collision_check_timer()`). |
+
+Máscaras:
+
+| Constante | Valor | Para |
+|---|---|---|
+| `PLAYER_BODY_MASK` | 255 (capas 1-8) | La máscara del `CharacterBody3D` de `prefabs/gxdk_character_body_3d.tscn`. |
+| `PICKUP_MASK` | 262146 (capas 2 y 19) | `GXDKPickup.collision_mask` de un juego con asas. |
+
+Diferencia con el demo de GXDK: llama a la capa 2 `Can't pickup`. El kit sigue al juego, donde la 2
+es lo que se coge y los `GXDKPickup` miran solo la 2 (y la 19) para no agarrar paredes y muebles
+como si se trepara. Los nombres para el editor (`layer_names/3d_physics/layer_n` en
+`project.godot`) están en `GXDKPhysicsLayers.LAYER_NAMES`; el kit no los escribe en el proyecto.
 
 Documenta siempre la `collision_mask` de manos, pickups, suelo, snap zones y rayos de cada escena.
 

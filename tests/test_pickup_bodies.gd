@@ -86,7 +86,7 @@ func _ready() -> void:
 	_hand = player.get_node("XROrigin3D/RightCollisionHand") as GXDKCollisionHand
 	var pickup := GXDKPickup.new()
 	pickup.name = "GXDKPickup"
-	pickup.collision_mask = 262146
+	pickup.collision_mask = GXDKPhysicsLayers.PICKUP_MASK
 	_hand.add_child(pickup)
 	add_child(player)
 	_player = player as PhysicsBody3D

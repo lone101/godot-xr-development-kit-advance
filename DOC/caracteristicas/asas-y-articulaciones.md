@@ -110,7 +110,7 @@ deshacer lo que la mano se pasó. En `HINGE`, si la mano está a menos de 2 cm d
 
 | Propiedad | Por defecto | Qué hace |
 |---|---|---|
-| `collision_layer` / `collision_mask` | capa 19 (`DEFAULT_LAYER`) / 0 | Fuera de las capas 1-8 con las que choca el cuerpo del jugador ([capas](../arquitectura/fisica-y-utilidades.md#capas-de-física)). **Añade la 19 a `GXDKPickup.collision_mask`** (`262146` = capas 2 y 19). |
+| `collision_layer` / `collision_mask` | capa 19 (`DEFAULT_LAYER` = `GXDKPhysicsLayers.HANDLE`) / 0 | Fuera de las capas 1-8 con las que choca el cuerpo del jugador ([capas](../arquitectura/fisica-y-utilidades.md#capas-de-física)). **Añade la 19 a `GXDKPickup.collision_mask`** (`GXDKPhysicsLayers.PICKUP_MASK` = 262146, capas 2 y 19). |
 | `joint` | vacío | Articulación que mueve. Vacío = el `GXDKHandleJoint` ancestro más cercano. |
 | `palm_normal` | `Vector3.ZERO` | Hacia dónde sale el asa de su superficie, en el espacio del asa (la palma mira al revés). |
 | `bar_axis` | `Vector3.ZERO` | Eje de la barra en el espacio del asa (los nudillos corren por él); cero en un pomo. |

@@ -61,10 +61,10 @@ class Clock:
 			bench.on_process_start()
 
 
-const LAYER_FLOOR := 1
-const LAYER_OBJECT := 2
-const LAYER_ZONE := 1 << 20
-const LAYER_PLAYER := 1 << 21
+const LAYER_FLOOR := GXDKPhysicsLayers.WORLD
+const LAYER_OBJECT := GXDKPhysicsLayers.PICKABLE
+const LAYER_ZONE := GXDKPhysicsLayers.ZONE
+const LAYER_PLAYER := GXDKPhysicsLayers.PLAYER_PROBE
 const BOX_SIZE := 0.15
 const ZONE_SPACING := 12.0
 const ZONE_RADIUS := 4.0

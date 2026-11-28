@@ -107,7 +107,10 @@
   las trae y la mano ya no pierde las suyas al soltar. `GXDKControllerFingersModifier3D` (KIT-12) y
   `GXDKArmsModifier3D` miran `get_current_finger_poses()`. Probado con `test_pickup_bodies`; PR en
   borrador, sin abrir.
-- [ ] Convención de **capas de física** documentada y con constantes.
+- [x] 2026-11-29 · Convención de **capas de física** documentada y con constantes (KIT-15):
+  `GXDKPhysicsLayers` en `misc/` (1 mundo, 2 agarrables, 19 asas, 20 UI, 21-23 zonas e inactivos
+  de KIT-09, 32 reservada por `GXDK`), usada por `GXDKHandle`, las pruebas y el estudio KIT-09
+  ([capas de física](../arquitectura/fisica-y-utilidades.md#capas-de-física)).
 - [x] 2026-11-29 · **Excepción de colisión nula** (fallo del núcleo, visto en el banco de pruebas el
   2026-11-28): si se liberaba un objeto que aún era excepción de colisión del jugador,
   `GXDKPhysicalMovementHandler` y `GXDKRaycastBody` llamaban a `get_rid()` sobre un nulo en cada
