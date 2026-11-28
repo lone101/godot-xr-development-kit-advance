@@ -55,7 +55,7 @@ var _trackers: Array[XRControllerTracker] = []
 var _controller_hands: Array[XRHandTracker] = []
 var _origin: Node3D
 var _folder := ""
-var _camera: Camera3D
+var _camera: GXDKFreeCamera
 
 
 func _ready() -> void:

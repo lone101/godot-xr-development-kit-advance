@@ -63,7 +63,7 @@ var _origin: Node3D
 var _hand: GXDKAvatarCollisionHand
 var _mod: GXDKArmsModifier3D
 var _folder := ""
-var _camera: Camera3D
+var _camera: GXDKFreeCamera
 var _failures: Array[String] = []
 
 

@@ -48,7 +48,7 @@ const MAX_HEAD_GAP := 0.25
 
 var _failures: Array[String] = []
 var _folder := ""
-var _camera: Camera3D
+var _camera: GXDKFreeCamera
 var _player: Node3D
 var _avatar: GXDKPlayerAvatar
 var _xr_camera: XRCamera3D

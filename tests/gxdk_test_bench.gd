@@ -34,8 +34,10 @@ extends RefCounted
 ## ([code]comprobar.py --pruebas[/code]). Cada prueba imprime [code]OK[/code] o
 ## [code]FALLO <motivo>[/code] y sale con código 0 o 1.[br]
 ## Sin casco no hay tracking: los mandos se simulan con [XRControllerTracker] falsos y la cámara
-## del jugador se coloca a mano. [method desktop_camera] es la versión mínima del
-## [code]ModoSinCasco[/code] del juego: una cámara de escritorio para las capturas.
+## del jugador se coloca a mano. Para las capturas, [method desktop_camera] da una
+## [GXDKFreeCamera] sin teclado y [method capture] usa
+## [method GXDKDesktopSimulator.capture_viewport] (el simulador de escritorio entero se prueba en
+## [code]test_desktop_simulator[/code]).
 
 
 const AVATAR_SCENE := \
@@ -137,35 +139,32 @@ static func add_environment(parent: Node) -> void:
 	parent.add_child(we)
 
 
-## Cámara de escritorio (lo mínimo del [code]ModoSinCasco[/code] del juego): sin sesión XR la
-## [XRCamera3D] no llega a ser la actual y la ventana sale en negro. Esta cámara se hace actual y
-## se coloca con [method look_from].
-static func desktop_camera(parent: Node) -> Camera3D:
-	var cam := Camera3D.new()
+## Cámara de escritorio para las capturas: sin sesión XR nadie hace actual la [XRCamera3D] y la
+## ventana sale en negro. Es una [GXDKFreeCamera] sin teclado ni ratón, que se hace actual y se
+## coloca con [method look_from].
+static func desktop_camera(parent: Node) -> GXDKFreeCamera:
+	var cam := GXDKFreeCamera.new()
 	cam.name = "DesktopCamera"
 	cam.near = 0.01
+	cam.input_enabled = false
 	parent.add_child(cam)
 	cam.current = true
 	return cam
 
 
 ## Coloca [param cam] en [param from] mirando a [param to].
-static func look_from(cam: Camera3D, from: Vector3, to: Vector3) -> void:
-	cam.current = true
-	var up := Vector3.UP if absf((to - from).normalized().y) < 0.99 else Vector3.FORWARD
-	cam.look_at_from_position(from, to, up)
+static func look_from(cam: GXDKFreeCamera, from: Vector3, to: Vector3) -> void:
+	cam.look_from(from, to)
 
 
 ## Guarda una captura de la ventana en [param folder]/[param file_name].png (si hay ventana).
 static func capture(tree: SceneTree, folder: String, file_name: String) -> void:
 	if folder == "" or not can_capture():
 		return
-	DirAccess.make_dir_recursive_absolute(folder)
 	for i in 4:
 		await tree.process_frame
-	await RenderingServer.frame_post_draw
-	var img := tree.root.get_viewport().get_texture().get_image()
-	img.save_png(folder.path_join(file_name + ".png"))
+	await GXDKDesktopSimulator.capture_viewport(tree.root.get_viewport(),
+		folder.path_join(file_name + ".png"))
 
 
 ## Palma de la mano física [param hand] en el mundo.
