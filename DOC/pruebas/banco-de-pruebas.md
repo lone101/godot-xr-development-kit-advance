@@ -50,6 +50,7 @@ Sin casco salen dos `ERROR: GXDK: Couldn't locate head tracker!` por jugador, de
 | `test_walk_movement` | `GXDKWalkMovement` con el jugador de GXDK, movido con las teclas del simulador: velocidades, parada, agache, giros, salto y pared. |
 | `gxdk_test_stage.tscn` / `.gd` | Stage mínima (`GXDKStageBase` con `XROrigin3D` y `XRCamera3D`) que guarda cuándo se instanció. No empieza por `test_`, así que no se ejecuta sola. |
 | `measure_hand.gd` | Herramienta (`--script`): largo de brazo y mano de un modelo, por huesos y malla. |
+| `bench/` | Medidas de rendimiento, no pruebas (no empiezan por `test_` y `--pruebas` no las lanza): activar las físicas por zonas, con su lanzador `medir_fisica_zonas.py` ([medidas](medidas-fisica-por-zonas.md), KIT-09). |
 | `models/` | El maniquí de ejemplo y los scripts que lo generan ([modelos y licencias](modelos-y-licencias.md)). |
 
 ### Qué comprueba cada prueba

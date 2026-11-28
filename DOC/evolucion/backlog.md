@@ -97,6 +97,24 @@
   `GXDKShapeGrabPoint` y `fingers_touch` de `body/`, y con los dedos según el mando.
 - [ ] Brazo de `IK_ARMS` **aplastado junto al hombro** con un modelo en T (maniquí de ejemplo, visto
   desde fuera): mirarlo en el casco y, si se nota, repartir el giro (`twist_share`).
+- [x] 2026-11-28 · **Estudio: activar las físicas de los agarrables por zonas.** No se hace
+  (KIT-09): con Jolt, los cuerpos dormidos casi no cuestan y cada activación mete un pico
+  ([medidas](../pruebas/medidas-fisica-por-zonas.md), banco en `tests/bench/`). Salen de él las tres
+  tareas siguientes y la medida en el Quest (P3).
+- [ ] **Recomendar o fijar Jolt.** Si `project.godot` no fija `physics/3d/physics_engine`
+  (`DEFAULT`), Godot 4.7.2 usa Godot Physics, donde un cuerpo despierto cuesta el triple y las pilas
+  de cajas no llegan a dormirse (KIT-09). Mínimo: decirlo en la documentación de instalación del
+  kit. Más: un aviso del plugin (`plugin.gd`, sería un parche) cuando el motor no sea Jolt.
+- [ ] **Comprobar que los agarrables de GXDK se pueden dormir** (`can_sleep`). A 2026-11-28 ningún
+  fichero del kit toca `can_sleep` ni `sleeping` (solo `freeze`, en `GXDKSnapZone` y
+  `GXDKCollisionHand`). Falta una prueba `test_` que compruebe que un `RigidBody3D` con
+  `GXDKGrabPoint` o `GXDKRigidBodyBehaviour` se duerme tras soltarlo, tras salir de un
+  `GXDKSnapZone` y con la mano quieta cerca. Valorar también un aviso de configuración si un
+  agarrable tiene `can_sleep = false`.
+- [ ] **Contar los cuerpos despiertos en el depurador.** Con Jolt,
+  `PhysicsServer3D.get_process_info(INFO_ACTIVE_OBJECTS)` devuelve siempre 0 (KIT-09), así que hay
+  que contar los `sleeping` de los `RigidBody3D` (por ejemplo, una herramienta en `debug/` junto al
+  simulador) para vigilarlo en el casco.
 
 ## P3 · Calidad y mantenimiento
 
@@ -114,6 +132,10 @@
   propia: necesita Godot 4.7 en el runner y unos 10 minutos.
 - [ ] Revisión periódica de GodotVR adaptada al fork (la del juego, DEC-203, es semanal).
 - [ ] Validar en el Quest lo que solo se ha probado sin casco ([decisiones](../modificaciones/decisiones.md#pendiente-de-validar-en-el-casco)).
+- [ ] **Medir la física en el Quest** con el perfilador de Godot o con OVR Metrics: el reposo con
+  muchos agarrables, el coste de los cuerpos despiertos y el pico al activar muchos a la vez. La
+  escala ×3-4 del PC al Quest de KIT-09 es una estimación sacada de Geekbench
+  ([medidas](../pruebas/medidas-fisica-por-zonas.md#escala-al-quest-3)).
 - [~] 2026-11-28 · Nota de licencias: MIT del kit y origen, prompt y licencia del maniquí en
   [modelos y licencias](../pruebas/modelos-y-licencias.md). Falta que el autor confirme el plan de
   Meshy de la cuenta (de pago: el modelo es suyo; gratuito: CC BY 4.0).

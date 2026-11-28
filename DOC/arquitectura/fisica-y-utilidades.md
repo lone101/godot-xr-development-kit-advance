@@ -52,3 +52,9 @@ Documenta siempre la `collision_mask` de manos, pickups, suelo, snap zones y ray
 
 El proyecto consumidor usa Jolt Physics. Con Jolt, empujar dedos con formas de colisión los
 separa tarde y tiembla: por eso la extensión apoya los dedos con rayos, no con cuerpos (DEC-204).
+
+Si `project.godot` no fija `physics/3d/physics_engine` (`DEFAULT`), Godot 4.7.2 usa **Godot
+Physics**, no Jolt. Con Jolt, un `RigidBody3D` dormido casi no cuesta nada y uno despierto cuesta
+1,1-1,5 µs por frame en el PC. Por eso no compensa activar las físicas por zonas: lo que hay que
+conseguir es que los agarrables se duerman (KIT-09,
+[medidas](../pruebas/medidas-fisica-por-zonas.md)). Con Jolt, `INFO_ACTIVE_OBJECTS` da siempre 0.
