@@ -38,8 +38,12 @@ a una pregunta concreta y se puede leer solo.
 
 ## Al cerrar una tarea
 
+El procedimiento paso a paso está en la skill `gxdk-documentar`
+([.claude/skills/gxdk-documentar](../../.claude/skills/gxdk-documentar/SKILL.md)), que incluye el
+comprobador de enlaces `comprobar_doc.py`.
+
 1. Actualiza el fichero afectado y la fecha si la tiene.
 2. Si es un parche al núcleo, añádelo a `modificaciones/parches-al-nucleo.md`.
-3. Si es una decisión, añádela a `modificaciones/decisiones.md`.
+3. Si es una decisión, añádela a `modificaciones/decisiones.md` como `KIT-n`.
 4. Marca la tarea en `evolucion/backlog.md`.
 5. Si creas o quitas un fichero, actualiza el `index.md` de su carpeta.

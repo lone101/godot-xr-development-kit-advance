@@ -18,6 +18,16 @@
 | 208 | 2026-10-31 | Las armas son un brazo-cañón rígido que lleva mano y antebrazo (`guia_antebrazo`, `mano_cubierta`). | Partido por la muñeca, se veía el muñón al girarla. |
 | 213 | 2026-11-01 | Modelos estilizados: brazos a escala de cuerpo, sin calibración ni alargado (`escalar_por_brazo`); cuerpo sin cabeza en primera persona. | El alargado ×1,6 deformaba los brazos; ocultar la cabeza escalándola daba manchas en el Quest. |
 
+## Decisiones propias del kit (KIT-n)
+
+Las que se toman en este fork. Numeración propia para no chocar con las DEC del juego. Cómo
+añadirlas: skill `gxdk-documentar`.
+
+| KIT | Fecha | Decisión | Por qué / alternativas descartadas |
+|---|---|---|---|
+| 01 | 2026-11-28 | Las decisiones del fork se numeran `KIT-n` en esta tabla. | Seguir la numeración DEC del juego mezclaría dos registros que avanzan por separado. |
+| 02 | 2026-11-28 | Los procedimientos para modificar el kit son skills de Claude Code versionadas en `.claude/skills/`, con sus scripts de comprobación al lado. | Ponerlos en `DOC/` no los carga el agente solo; ponerlos en `misc/` los mezcla con los scripts de upstream. |
+
 ## Pendiente de validar en el casco
 
 Casi todas están probadas solo sin casco: alineación de la palma, sensación del hombro, pasos del

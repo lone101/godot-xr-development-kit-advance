@@ -19,6 +19,7 @@ original y se mantiene casi intacto para facilitar las fusiones con upstream.
 | Brazos con IK, cuerpo completo, dedos del avatar, colisión del antebrazo | [DOC/extension-cuerpo](DOC/extension-cuerpo/index.md) |
 | Qué se ha cambiado respecto al GXDK original y por qué | [DOC/modificaciones](DOC/modificaciones/index.md) |
 | Qué queremos evolucionar, el backlog, cómo documentar | [DOC/evolucion](DOC/evolucion/index.md) |
+| **Modificar** el kit (parche, componente nuevo, portar del juego, sincronizar, comprobar) | Las skills de [CLAUDE.md](CLAUDE.md#skills-del-proyecto-claudeskills), en `.claude/skills/` |
 
 ## Estado rápido
 

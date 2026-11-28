@@ -10,3 +10,17 @@
   cada parche nuevo allí.
 - Al terminar una tarea, actualiza el documento afectado y su `index.md`. Las convenciones están
   en [DOC/evolucion/guia-documentacion.md](DOC/evolucion/guia-documentacion.md).
+
+## Skills del proyecto (`.claude/skills/`)
+
+Antes de modificar el kit, carga la skill que corresponda; cada una enlaza la documentación que
+necesita.
+
+| Skill | Para |
+|---|---|
+| [gxdk-cambiar-nucleo](.claude/skills/gxdk-cambiar-nucleo/SKILL.md) | Tocar un fichero que viene de upstream: parche o extensión, convenciones, registro del parche, PR a GodotVR. |
+| [gxdk-nuevo-componente](.claude/skills/gxdk-nuevo-componente/SKILL.md) | Crear una clase, escena o recurso nuevo, con su `.uid`, y probarlo sin casco. |
+| [gxdk-portar-del-juego](.claude/skills/gxdk-portar-del-juego/SKILL.md) | Traer al kit una pieza de *the game* (`gxdk_cuerpo_xr`, staging, locomoción…). |
+| [gxdk-sincronizar-upstream](.claude/skills/gxdk-sincronizar-upstream/SKILL.md) | Fusionar `godotvr/main` y poner al día parches y documentación. |
+| [gxdk-comprobar](.claude/skills/gxdk-comprobar/SKILL.md) | Validar antes de hacer commit: cabeceras, LF, gdlint y carga en Godot (`comprobar.py`). |
+| [gxdk-documentar](.claude/skills/gxdk-documentar/SKILL.md) | Actualizar `DOC/`, registrar decisiones `KIT-n` y comprobar enlaces (`comprobar_doc.py`). |

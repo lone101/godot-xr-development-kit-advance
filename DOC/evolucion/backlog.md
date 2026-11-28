@@ -47,8 +47,9 @@
 
 ## P3 · Calidad y mantenimiento
 
-- [ ] CI propia: checks de upstream (`static_checks.yml`, cabeceras, UIDs) y, más adelante, pruebas
-  sin casco.
+- [~] CI propia: checks de upstream (`static_checks.yml`, cabeceras, UIDs) y, más adelante, pruebas
+  sin casco. Ya hay versión local: `.claude/skills/gxdk-comprobar/comprobar.py` (cabeceras, LF,
+  gdlint y carga en Godot). Falta llevarla a GitHub Actions.
 - [ ] Revisión periódica de GodotVR adaptada al fork (la del juego, DEC-203, es semanal).
 - [ ] Validar en el Quest lo que solo se ha probado sin casco ([decisiones](../modificaciones/decisiones.md#pendiente-de-validar-en-el-casco)).
 - [ ] Nota de licencias: MIT del kit y licencias de los modelos de ejemplo.
@@ -58,3 +59,5 @@
 - [x] 2026-11-28 · Fork creado, clonado y con remotos `origin`, `upstream` y `godotvr`.
 - [x] 2026-11-28 · Primera documentación en `DOC/` (arquitectura, características, extensión de
   cuerpo, modificaciones, evolución).
+- [x] 2026-11-28 · Skills para modificar el kit en `.claude/skills/` (KIT-02): cambiar el núcleo,
+  componente nuevo, portar del juego, sincronizar upstream, comprobar y documentar.

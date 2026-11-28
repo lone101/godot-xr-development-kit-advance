@@ -23,6 +23,9 @@ hacia dónde lo llevamos. Está organizada para que una IA cargue solo el contex
   `addons/godot-xr-development-kit/` y la extensión, en `addons/gxdk_cuerpo_xr/`.
 - **Decisión DEC-n**: entrada del registro de decisiones del proyecto consumidor
   (`Doc/decisiones.md`), resumidas en [modificaciones/decisiones.md](modificaciones/decisiones.md).
+- **Decisión KIT-n**: decisión propia de este fork, en la misma página.
+- **Skill**: procedimiento para modificar el kit, en `.claude/skills/` (lista en
+  [CLAUDE.md](../CLAUDE.md#skills-del-proyecto-claudeskills)).
 
 ## Estado
 
