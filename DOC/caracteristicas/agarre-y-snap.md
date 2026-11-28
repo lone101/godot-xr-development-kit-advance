@@ -33,7 +33,7 @@ API: `has_picked_up()`, `get_picked_up()`, `get_picked_up_grab_point()`, `is_pri
 | `RigidBody3D` congelado, o con `grab_as_static_body` | Como estático: se mueve el jugador. |
 | `StaticBody3D` / `AnimatableBody3D` | Trepar o apoyarse. Admite dos manos. |
 | Con `_xr_custom_pickup_handler` | Lo decide el objeto (pomos, palancas, cajones). |
-| `PhysicalBone3D` (GodotVR `605459a`) | Sigue la posición; la orientación aún no (TODO). |
+| `PhysicalBone3D` (desde `605459a`) | Sigue la posición con impulsos; la orientación aún no (TODO). |
 
 ## `GXDKGrabPoint`
 
@@ -61,6 +61,9 @@ Para agarres que se adaptan a la forma del objeto, usa `PuntoAgarreXR` de la ext
 - `GXDKSnapPoint`: marcador sin propiedades, hijo del objeto.
 - `GXDKSnapZone`: `radius`, `require_group` / `exclude_group` (grupo del cuerpo), `detection_mask`,
   efecto imán, señales `captured` / `released`, y gizmo en el editor.
-- **Solo en GodotVR (pendiente de fusionar):** `require_snap_point_group` /
-  `exclude_snap_point_group`, `get_captured_node()` y las llamadas `captured(zona)` /
-  `released(zona)` al cuerpo.
+- Filtros por grupo del snap point (desde `99652f8`/`ea4030c`): `require_snap_point_group` /
+  `exclude_snap_point_group` (`String`, vacíos por defecto). Si hay `require_snap_point_group`, un
+  cuerpo sin `GXDKSnapPoint` no se acepta.
+- `get_captured_node() -> PhysicsBody3D` devuelve el cuerpo capturado (desde `825288d`).
+- Al capturar y al soltar, la zona llama a `captured(zona)` / `released(zona)` en el cuerpo si
+  tiene esos métodos, antes de emitir sus señales (desde `825288d`).

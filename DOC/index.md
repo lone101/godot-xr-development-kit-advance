@@ -32,3 +32,5 @@ hacia dónde lo llevamos. Está organizada para que una IA cargue solo el contex
 - 2026-11-28: primera versión. Documenta GXDK hasta `605459a` (GodotVR) y la extensión de cuerpo
   tal como está en el proyecto consumidor. La extensión **todavía no está** en este repositorio
   (ver [backlog](evolucion/backlog.md)).
+- 2026-11-28: fusionado `godotvr/main`; la base del fork es GodotVR `605459a`, al día con el
+  canónico.

@@ -12,9 +12,9 @@
 ## Mover cuerpos hacia un objetivo
 
 - `apply_force_to_target(delta, cuerpo, posición, proporción, vel_lineal_padre, vel_angular_padre,
-  pos_padre)`: aceleración = (distancia − v·t) / (½·t²). En la base de este fork solo admite
-  `RigidBody3D`. En GodotVR `605459a` admite `PhysicsBody3D`: a un `PhysicalBone3D` le aplica un
-  impulso (fuerza × delta) y con otros tipos da error.
+  pos_padre)`: aceleración = (distancia − v·t) / (½·t²). Admite `PhysicsBody3D` (desde
+  `605459a`): a un `RigidBody3D` le aplica una fuerza central y a un `PhysicalBone3D`, un impulso
+  (fuerza × delta). Con otros tipos hace `push_error` y no hace nada.
 - `apply_torque_to_target(...)`: usa el **tensor de inercia completo** desde `41bef8c`; corrige
   giros raros al coger objetos alargados y la rotación de la mano.
 - `apply_linear_force` / `apply_torque`: `@deprecated` (PID antiguo). No las uses.

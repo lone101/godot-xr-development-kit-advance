@@ -69,8 +69,7 @@ flowchart LR
 `GXDKSnapPoint` (marcador en el objeto) + `GXDKSnapZone` (receptor con `radius`, filtros por grupo
 del cuerpo y del snap point, efecto imán). La zona llama a `captured(zona)`/`released(zona)` en el
 cuerpo si existen y ofrece `get_captured_node()`. Los filtros por grupo de snap point y los
-callbacks vienen de GodotVR (`99652f8`, `825288d`, `ea4030c`) y aún no están en la base de este
-fork.
+callbacks vienen de GodotVR (`99652f8`, `825288d`, `ea4030c`), fusionados el 2026-11-28.
 
 ## Puntero y UI
 

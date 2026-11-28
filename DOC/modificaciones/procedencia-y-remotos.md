@@ -7,16 +7,11 @@
 | Repositorio | Papel | Estado (2026-11-28) |
 |---|---|---|
 | `GodotVR/godot-xr-development-kit` | **Canónico** desde el 2026-09-21 (antes era de BastiaanOlij). | `main` en `605459a` («Fix runtime errors around physical bones»). Tag `1.0.0-dev3`. |
-| `BastiaanOlij/godot-xr-development-kit` | Fork personal del mantenedor (ahora es él quien hace fork de GodotVR). | `main` en `751d0d4`, 4 commits por detrás de GodotVR. |
-| `lone101/godot-xr-development-kit-advance` | **Este repositorio.** Fork del de BastiaanOlij. | `main` = `751d0d4` + esta documentación. |
+| `BastiaanOlij/godot-xr-development-kit` | Fork personal del mantenedor (ahora es él quien hace fork de GodotVR). Padre del fork en GitHub. | `main` en `751d0d4`, 4 commits por detrás de GodotVR. |
+| `lone101/godot-xr-development-kit-advance` | **Este repositorio.** Fork del de BastiaanOlij. | `main` = GodotVR `605459a` + esta documentación. Al día con `godotvr/main`. |
 | Copia en *the game* | `addons/godot-xr-development-kit/`, copiada a mano. `.gxdk-source-commit` = `605459a`. | GodotVR `605459a` + parches locales. |
 
-Commits de GodotVR que faltan en la base del fork:
-
-- `99652f8` Add snap point filtering on grouping
-- `825288d` Add calls to snapped object and retrieval of captured object to snap zone
-- `ea4030c` Fix required snap point group if we have no snap point
-- `605459a` Fix runtime errors around physical bones
+Commits de GodotVR que faltan en la base del fork: ninguno (2026-11-28).
 
 ## Remotos del clon local
 
@@ -52,7 +47,8 @@ terminar, apunta la sincronización en el historial de abajo.
 
 | Fecha | De → a | Notas |
 |---|---|---|
-| 2026-11-28 | — → `751d0d4` (BastiaanOlij) | Creación del fork. Pendiente: fusionar `godotvr/main` (4 commits). |
+| 2026-11-28 | — → `751d0d4` (BastiaanOlij) | Creación del fork. |
+| 2026-11-28 | `751d0d4` → `605459a` (GodotVR) | Fusión `--no-ff` sin conflictos. Trae filtros por grupo de snap point (`99652f8`, `ea4030c`), `get_captured_node()` y callbacks `captured`/`released` en `GXDKSnapZone` (`825288d`) y soporte de `PhysicalBone3D` en `GXDK.apply_force_to_target` y `GXDKPickup` (`605459a`). Sin cambios en acciones de OpenXR, `plugin.cfg` ni `VERSIONS.md`. Ningún parche afectado. |
 
 Historial previo de la copia del juego (resumen de su `Doc/Context/XrDeveloperToolkit/index.md`):
 `9027501` → `b29a1fa` (2026-09-21, cambio de nombres de acciones) → `ea4030c` (2026-10-04,

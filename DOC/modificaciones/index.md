@@ -11,8 +11,8 @@ Qué hemos cambiado o añadido respecto al GXDK original, de dónde viene cada p
 
 ## Resumen
 
-- **Base:** GodotVR `605459a` (la copia del juego). Este fork parte de BastiaanOlij `751d0d4`, 4
-  commits por detrás.
+- **Base:** GodotVR `605459a`, la misma que la copia del juego. El fork partió de BastiaanOlij
+  `751d0d4` y fusionó `godotvr/main` el 2026-11-28.
 - **3 parches funcionales** al núcleo: suelo CSG en `GXDKRaycastBody`, `null` en `GXDKUI2Din3D` y
   el logo de la pantalla de carga. Además, recursos re-guardados por Godot 4.7, sin cambio
   funcional.

@@ -5,7 +5,8 @@
 > enviar upstream.
 
 Comparación hecha el 2026-11-28 entre la copia del juego y `git archive 605459a` de GodotVR,
-sin tener en cuenta los finales de línea.
+sin tener en cuenta los finales de línea. La fusión de `godotvr/main` (2026-11-28, hasta
+`605459a`) no toca ninguno de estos ficheros: P1 y P2 siguen igual.
 
 ## P1 · `GXDKRaycastBody`: suelo CSG
 

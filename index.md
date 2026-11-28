@@ -23,8 +23,8 @@ original y se mantiene casi intacto para facilitar las fusiones con upstream.
 
 ## Estado rápido
 
-- Base del fork: `BastiaanOlij/godot-xr-development-kit@751d0d4`. El repositorio canónico es
-  `GodotVR/godot-xr-development-kit`, que va 4 commits por delante (ver
+- Base del fork: `GodotVR/godot-xr-development-kit@605459a` (el canónico), al día con su `main`
+  desde el 2026-11-28. Partió de `BastiaanOlij/godot-xr-development-kit@751d0d4` (ver
   [procedencia](DOC/modificaciones/procedencia-y-remotos.md)).
 - Godot objetivo: 4.6+ (upstream); el proyecto consumidor usa 4.7.x con renderer Mobile.
 - Última revisión de esta documentación: 2026-11-28.

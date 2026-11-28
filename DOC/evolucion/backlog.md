@@ -5,8 +5,9 @@
 
 ## P0 · Base del fork
 
-- [ ] **Fusionar `godotvr/main`** (4 commits: filtros de snap por grupo, callbacks de captura, huesos
-  físicos). Sin conflictos esperados: la base no tiene parches.
+- [x] 2026-11-28 · **Fusionar `godotvr/main`** (4 commits: filtros de snap por grupo, callbacks de
+  captura, huesos físicos). Sin conflictos; base del fork en GodotVR `605459a`
+  ([procedencia](../modificaciones/procedencia-y-remotos.md#historial)).
 - [ ] **Aplicar P1 y P2** ([parches](../modificaciones/parches-al-nucleo.md)): suelo CSG y `null` en
   la UI. Preparar los PR upstream.
 - [?] **Identidad del plugin:** `plugin.cfg` (nombre, descripción, autor, versión) y ruta de
