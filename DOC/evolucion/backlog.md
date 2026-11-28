@@ -53,8 +53,14 @@
 
 - [~] CI propia: checks de upstream (`static_checks.yml`, cabeceras, UIDs) y, más adelante, pruebas
   sin casco. Ya hay versión local: `.claude/skills/gxdk-comprobar/comprobar.py` (cabeceras, LF,
-  gdlint y carga en Godot). Falta llevarla a GitHub Actions. gdlint no está instalado en esta
-  máquina (2026-11-28): P1 y P2 no lo han pasado.
+  gdlint y carga en Godot). Falta llevarla a GitHub Actions.
+- [ ] **gdlint en rojo por código heredado** (2026-11-28, gdtoolkit 4.5.0): `comprobar.py` revisa todo
+  lo que difiere de `origin/main` y encuentra 81 problemas de estilo que ya estaban en GodotVR
+  (`gxdk_pickup.gd`, `gxdk_ui_2d_in_3d.gd`…); `gxdk_raycast_body.gd` no se puede analizar por una
+  cadena multilínea. El CI de upstream no lo ve porque `static_checks.yml` tiene `if [ -f $file]`
+  sin espacio antes de `]` y nunca ejecuta gdlint. Decidir: comparar solo contra los problemas que
+  ya había (recomendado, no ensucia las fusiones), limpiar el estilo upstream o enviar el arreglo
+  del CI a GodotVR.
 - [ ] Revisión periódica de GodotVR adaptada al fork (la del juego, DEC-203, es semanal).
 - [ ] Validar en el Quest lo que solo se ha probado sin casco ([decisiones](../modificaciones/decisiones.md#pendiente-de-validar-en-el-casco)).
 - [ ] Nota de licencias: MIT del kit y licencias de los modelos de ejemplo.

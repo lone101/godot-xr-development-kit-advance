@@ -24,6 +24,8 @@ sin tener en cuenta los finales de línea. La fusión de `godotvr/main` (2026-11
   `use_collision` devuelve el CSG como `collider`; asignarlo a una variable `CollisionObject3D` da
   `SCRIPT ERROR: Trying to assign value of type 'CSGBox3D'…` y sin tipo funciona. No se ha probado
   el `GXDKRaycastBody` completo andando sobre CSG ni en el casco.
+  gdlint no añade problemas a los que el fichero ya trae de upstream
+  ([detalle](borradores-pr-upstream.md#cómo-enviarlo)).
 - **Estado en este repo:** aplicado (2026-11-28).
 - **Upstream:** candidato a PR (genérico y mínimo). Borrador listo, sin abrir:
   [borradores-pr-upstream.md](borradores-pr-upstream.md#p1--suelo-csg).
@@ -44,6 +46,8 @@ sin tener en cuenta los finales de línea. La fusión de `godotvr/main` (2026-11
   `custom_material`: antes, el error al cambiar `display_subrect` y en cada `_process()`; después,
   ninguno. Sin `custom_material`, los parámetros (`albedo_texture`, `uv_scale`) se siguen poniendo y
   la textura pasa a `null` al quitar el viewport. No se ha probado en el casco.
+  gdlint no añade problemas a los que el fichero ya trae de upstream
+  ([detalle](borradores-pr-upstream.md#cómo-enviarlo)).
 - **Estado en este repo:** aplicado (2026-11-28).
 - **Upstream:** candidato a PR. Borrador listo, sin abrir:
   [borradores-pr-upstream.md](borradores-pr-upstream.md#p2--material-nulo-en-la-ui).

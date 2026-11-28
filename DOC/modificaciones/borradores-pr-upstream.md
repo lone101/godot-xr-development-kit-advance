@@ -28,8 +28,13 @@ gh pr create --repo GodotVR/godot-xr-development-kit --head lone101:<rama> --bas
 git switch main
 ```
 
-Antes de abrirlos, pasa gdlint (el CI de GodotVR lo exige y aquí no estaba instalado el
-2026-11-28): `python -m pip install --user "gdtoolkit==4.*"` y vuelve a lanzar `comprobar.py`.
+**gdlint** (gdtoolkit 4.5.0, 2026-11-28): ninguno de los dos parches añade problemas. Los dos
+ficheros ya los traen de upstream (7 cada uno: líneas de más de 100 caracteres, espacios al final,
+un argumento sin usar) y siguen siendo los mismos 7 tras el parche. `gxdk_raycast_body.gd` ni
+siquiera se puede analizar por la cadena multilínea de `debug_show_info`; se comparó con esa cadena
+puesta en una sola línea. El CI de GodotVR no los detecta porque en `static_checks.yml` la línea
+`if [ -f $file]; then` no tiene espacio antes de `]`, la condición siempre falla y gdlint nunca se
+ejecuta. Si el revisor pregunta, es eso.
 
 La prueba sin casco que reproduce cada fallo (Godot 4.7.2, `--headless`, en el proyecto
 anfitrión de `comprobar.py`) está resumida en cada PR. No se ha probado en el casco.
