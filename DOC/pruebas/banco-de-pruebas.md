@@ -40,7 +40,7 @@ Sin casco salen dos `ERROR: GXDK: Couldn't locate head tracker!` por jugador, de
 |---|---|
 | `gxdk_test_bench.gd` | Utilidades (`preload`, sin `class_name`): jugador con el maniquí (`make_player(mode)`), trackers falsos de mando, cajas, luz, cámara de escritorio (`GXDKFreeCamera` sin teclado), capturas (`GXDKDesktopSimulator.capture_viewport()`), lectura de huesos tras los modificadores (`read_bones`) y `finish()`. |
 | `test_avatar_modes` | Los tres modos de `GXDKPlayerAvatar` en cuatro poses de cabeza. |
-| `test_full_body` | Cuerpo completo de `GXDKPlayerAvatar`: cabeza oculta separando su malla (KIT-13) y sentado (KIT-14). |
+| `test_full_body` | Cuerpo completo de `GXDKPlayerAvatar`: cabeza oculta separando su malla y su sombra (KIT-13), y sentado (KIT-14). |
 | `test_hand_wall` | Mano física contra un muro, en los tres modos. |
 | `test_forearm_wall` | `GXDKForearmCollision`: el antebrazo frena la mano sobre un murete. |
 | `test_finger_wall` | Dedos del avatar contra un muro, con y sin `avatar_shapes`. |
@@ -61,7 +61,7 @@ Sin casco salen dos `ERROR: GXDK: Couldn't locate head tracker!` por jugador, de
 | Prueba | Argumentos (tras `--`) | Falla si… |
 |---|---|---|
 | `test_avatar_modes` | `[modo 0\|1\|2\|-1] [carpeta]` | Hay modelo en `GXDK_HANDS` o falta en los otros; la palma del avatar (`get_hand_frame`) queda a más de 5 cm de la de la mano física; en `FULL_BODY`, la cabeza del modelo queda a más de 25 cm de la cámara. |
-| `test_full_body` | `[carpeta]` | Con `hide_head`: no hay mallas de cabeza, alguna se ve, tienen menos de 500 triángulos o queda en el cuerpo algún triángulo de cabeza y cuello; el hueso de la cabeza está escalado (< 0,5) o a más de 25 cm de la cámara. Sentado (`AUTO`, 1,6 m de pie, ojos a 1,18 m): se sienta antes de `seated_detect_time` o no se sienta a los 2 s; caderas fuera de 0,35–0,70 m, algún muslo a más de 35° de la horizontal, rodilla a menos de 25 cm delante de la cadera o tobillo a más de 20 cm del suelo; inclinarse 25 cm mueve el asiento más de 1 cm; al volver a 1,6 m no se levanta (caderas < 0,8 m). Con carpeta (y ventana), capturas desde fuera, desde los ojos y mirando abajo, agachado, sentado e inclinado. |
+| `test_full_body` | `[carpeta]` | Con `hide_head`: no hay mallas de cabeza, alguna se ve, tienen menos de 500 triángulos o queda en el cuerpo algún triángulo de cabeza y cuello; el hueso de la cabeza está escalado (< 0,5) o a más de 25 cm de la cámara. Con `cast_shadows` la cabeza no está en `SHADOWS_ONLY` y visible, o el cuerpo no proyecta sombra; sin ellas, la cabeza no está apagada o el cuerpo proyecta sombra. Sentado (`AUTO`, 1,6 m de pie, ojos a 1,18 m): se sienta antes de `seated_detect_time` o no se sienta a los 2 s; caderas fuera de 0,35–0,70 m, algún muslo a más de 35° de la horizontal, rodilla a menos de 25 cm delante de la cadera o tobillo a más de 20 cm del suelo; inclinarse 25 cm mueve el asiento más de 1 cm; al volver a 1,6 m no se levanta (caderas < 0,8 m). Con carpeta (y ventana), capturas desde fuera, desde los ojos y mirando abajo, agachado, sentado e inclinado. |
 | `test_hand_wall` | `[modo 0\|1\|2\|-1] [capa_muro]` | El origen de una mano física pasa más de 2 cm de la cara del muro. |
 | `test_forearm_wall` | `[modo 1\|2\|-1]` | Con antebrazos, la mano derecha no queda al menos 10 cm más arriba que sin ellos. |
 | `test_finger_wall` | `[modo 1\|2] [caja\|malla\|malla2]` | Con `avatar_shapes`, algún dedo (punta incluida) entra más de 2 cm en el muro. |

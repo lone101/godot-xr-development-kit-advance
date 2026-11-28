@@ -36,7 +36,7 @@
 | General | `bone_profile` | null | `GXDKBoneProfile` opcional; sin él, autodetección. |
 | | `camera_path`, `left_hand_path`, `right_hand_path` | `../XRCamera3D`, `../LeftCollisionHand`, `../RightCollisionHand` | |
 | | `model_forward` | (0, 0, 0) | Frente del modelo; 0 = deducirlo de los pies (o +Z). |
-| | `cast_shadows` | false | |
+| | `cast_shadows` | false | Sombra del avatar; se puede cambiar en juego. En `FULL_BODY` la cabeza oculta proyecta sombra sin verse (`SHADOWS_ONLY`, KIT-13). Lo que el modelo trae sin sombra sigue sin ella. |
 | Brazos | `shoulder_drop`, `shoulder_back` | 0,27 / 0,07 m | Torso virtual. |
 | | `arms_scale` | 1,0 | Escala sin calibrar. |
 | | `player_arm_length` | 0 | Hombro→muñeca real (m). Con > 0 y `scale_by_arm_length`, sustituye a `arms_scale`. |

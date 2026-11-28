@@ -33,6 +33,9 @@ extends Node3D
 ##   calibrada, se sienta al bajar la cabeza a altura de sentado (caderas en el asiento, muslos
 ##   casi horizontales, rodillas delante y pies en el suelo), inclinarse no mueve el asiento y se
 ##   levanta al volver a ponerse de pie.[br]
+## - Sombra con cabeza ([member GXDKPlayerAvatar.cast_shadows], KIT-13): la cabeza queda solo
+##   para sombras (la cámara no la dibuja) y el cuerpo proyecta sombra; al apagarlas se oculta
+##   otra vez.[br]
 ## Uso: [code]res://tests/test_full_body.tscn -- [carpeta][/code] (con carpeta y sin
 ## [code]--headless[/code] guarda capturas desde fuera y desde los ojos).
 
@@ -73,6 +76,7 @@ func _ready() -> void:
 	await _pose(Vector3(0, 1.6, 0), -15.0)
 	await _check_hidden_head()
 	await _capture("head_hidden")
+	await _check_shadows()
 	await _check_seated()
 	Bench.finish(get_tree(), "full_body", _failures)
 
@@ -111,6 +115,50 @@ func _check_hidden_head() -> void:
 	print("hueso de la cabeza con escala %s" % scale)
 	if scale.x < 0.5:
 		_failures.append("hueso de la cabeza escalado (%s)" % scale)
+
+
+## Con [member GXDKPlayerAvatar.cast_shadows], la cabeza solo para sombras y el cuerpo con
+## sombra; sin ellas, la cabeza apagada y el cuerpo sin sombra.
+func _check_shadows() -> void:
+	for on in [true, false]:
+		_avatar.cast_shadows = on
+		await get_tree().process_frame
+		var heads := _avatar.get_head_meshes()
+		for g in heads:
+			var want := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if on \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if g.cast_shadow != want or g.is_visible_in_tree() != on:
+				_failures.append("sombras %s: cabeza %s con cast_shadow %d y visible %s"
+					% [on, g.name, g.cast_shadow, g.is_visible_in_tree()])
+		for g in _avatar.get_model().find_children("*", "GeometryInstance3D", true, false):
+			if heads.has(g):
+				continue
+			var body := g as GeometryInstance3D
+			var casts := body.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if casts != on or not body.is_visible_in_tree():
+				_failures.append("sombras %s: cuerpo %s con cast_shadow %d"
+					% [on, body.name, body.cast_shadow])
+		print("sombras %s: cabeza %s, cuerpo %s" % [on,
+			heads.map(func(h: GeometryInstance3D) -> int: return h.cast_shadow),
+			_avatar.get_model().find_children("*", "GeometryInstance3D", true, false).map(
+				func(h: GeometryInstance3D) -> int: return h.cast_shadow)])
+		if on:
+			await _capture_shadow()
+
+
+## Captura desde fuera con la sombra en el suelo, y desde los ojos (la cabeza no se ve).
+func _capture_shadow() -> void:
+	if _folder == "" or not Bench.can_capture():
+		return
+	var c := _xr_camera.global_position
+	var feet := Vector3(c.x, 0.0, c.z)
+	# Desde arriba: la sombra en el suelo, con la cabeza al final.
+	_camera.fov = 70.0
+	Bench.look_from(_camera, feet + Vector3(0.0, 4.0, 0.3), feet)
+	await Bench.capture(get_tree(), _folder, "shadow_outside")
+	_camera.fov = 90.0
+	_camera.global_transform = _xr_camera.global_transform
+	await Bench.capture(get_tree(), _folder, "shadow_eyes")
 
 
 ## Sentado en AUTO con la altura de pie calibrada; de pie otra vez al subir la cabeza.

@@ -92,7 +92,10 @@
   (`STANDING`, `SEATED` o `AUTO` con la altura calibrada) y caderas y piernas sentadas en
   `GXDKFullBodyModifier3D` (KIT-14, [sentado](../extension-cuerpo/cuerpo-completo.md#sentado-kit-14)).
   Pendiente de validar en el Quest con sillas reales.
-- [ ] **Sombra del avatar** con cabeza (cámara de sombras o malla solo para sombras).
+- [x] 2026-11-28 · **Sombra del avatar** con cabeza: con `cast_shadows`, la cabeza separada de
+  KIT-13 queda en `SHADOWS_ONLY` (no se ve y proyecta sombra); `cast_shadows` se puede cambiar en
+  juego ([cuerpo completo](../extension-cuerpo/cuerpo-completo.md#cabeza-oculta-kit-13)).
+  Pendiente de validar en el Quest con sombras (manchas).
 - [ ] Orientación de un `PhysicalBone3D` agarrado (TODO upstream en `gxdk_pickup.gd`).
 - [ ] `finger_poses` dentro del sistema de overrides (TODO upstream).
 - [ ] Convención de **capas de física** documentada y con constantes.

@@ -75,8 +75,10 @@ parte cada malla con piel del modelo:
    esqueleto, y el cuerpo conserva el resto. Las mallas que son todo cabeza (pelo, ojos) y lo que
    cuelga de un `BoneAttachment3D` de un hueso oculto (gafas, gorros) se ocultan enteras, sin
    partir.
-4. Las geometrías de la cabeza se apagan (`visible = false`): ni la cámara XR ni ninguna otra las
-   dibuja. `get_head_meshes()` las devuelve.
+4. Sin sombras (`cast_shadows = false`, por defecto) las geometrías de la cabeza se apagan
+   (`visible = false`). Con sombras quedan **solo para sombras**
+   (`SHADOW_CASTING_SETTING_SHADOWS_ONLY`): ninguna cámara las dibuja, pero la sombra del avatar
+   tiene cabeza. `get_head_meshes()` las devuelve.
 
 El hueso de la cabeza sigue a la cámara sin escalar, así que no queda malla aplastada junto a los
 ojos. El reparto se hace una vez por malla y se guarda: 30 ms en el PC con el maniquí de 11.000
@@ -84,8 +86,10 @@ vértices (unos 100 ms estimados en el Quest, al montar el avatar). Apagada, la 
 Si el modelo no tiene malla con peso en la cabeza, avisa y no oculta nada.
 
 Probado sin casco en `tests/test_full_body`: cabeza de 4.197 triángulos aparte, ninguno en el
-cuerpo, hueso a escala 1 y a 13 cm de la cámara. **Pendiente del Quest:** que desaparezcan las
-manchas negras del ojo con sombras.
+cuerpo, hueso a escala 1 y a 13 cm de la cámara; con `cast_shadows`, cabeza en `SHADOWS_ONLY` y
+cuerpo con sombra, y la sombra en el suelo con cabeza (capturas con el renderer Mobile).
+**Pendiente del Quest:** que desaparezcan las manchas negras del ojo con sombras, ahora con la
+cabeza en el pase de sombras justo sobre la cámara.
 
 ## Problemas conocidos
 
@@ -94,12 +98,15 @@ manchas negras del ojo con sombras.
   juego lo resolvió con un modelo sin cabeza ni cuello (DEC-213); el kit ya no escala el hueso,
   separa la malla. Un modelo recortado como el del juego sigue valiendo: no hay cabeza que separar
   y solo avisa.
-- **Espejos:** la cabeza apagada tampoco se ve en un espejo ni en la cámara del espectador. Si un
+- **Espejos:** la cabeza apagada tampoco se ve en un espejo ni en la cámara del espectador (se ve
+  el hueco del cuello desde arriba). Si un
   juego lo necesita, la misma malla separada puede ir a una capa de render que la `XRCamera3D` no
   vea (variante descartada por ahora en KIT-13).
 - **Modo sentado (resuelto, KIT-14):** con `posture = STANDING` el cuerpo sigue saliendo agachado
   en una silla; usa `SEATED` o `AUTO` ([sentado](#sentado-kit-14)).
-- La sombra del avatar sale sin cabeza (por eso `cast_shadows` está apagado por defecto).
+- **Sombra sin cabeza (resuelto, KIT-13):** con `cast_shadows` la cabeza separada proyecta sombra
+  sin verse (`SHADOWS_ONLY`). `cast_shadows` sigue apagado por defecto por el coste del pase de
+  sombras en el Quest; se puede cambiar en juego.
 - Rodillas dobladas estando de pie: escala o suelo mal. Revisa
   `GXDKPhysicalMovementHandler.player_target_eye_height`, `player_eye_height` y `floor_mask`.
 - Pies abiertos: `stance_width`.

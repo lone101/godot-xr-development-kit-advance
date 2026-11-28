@@ -101,9 +101,16 @@ const GXDK_HAND_SCENES := [
 @export var right_hand_path: NodePath = ^"../RightCollisionHand"
 ## Frente del modelo en su propio espacio. (0, 0, 0) = detectarlo por los pies (o +Z).
 @export var model_forward := Vector3.ZERO
-## Si el cuerpo o los brazos del avatar proyectan sombra. Apagado por defecto: en primera
-## persona la cabeza va oculta y la sombra saldría sin cabeza.
-@export var cast_shadows := false
+## Si el cuerpo o los brazos del avatar proyectan sombra (se puede cambiar en juego). La cabeza
+## oculta de [member hide_head] también la proyecta: su malla aparte pasa a
+## [constant GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY] (KIT-13). Apagado por
+## defecto por el coste del pase de sombras en el Quest. Lo que el modelo trae sin sombra sigue
+## sin ella.
+@export var cast_shadows := false:
+	set(value):
+		cast_shadows = value
+		if _model != null and is_instance_valid(_model):
+			_apply_shadows()
 
 @export_group("Arms")
 ## Distancia vertical de los ojos a los hombros (m).
@@ -197,6 +204,7 @@ var _model: Node3D
 var _skeleton: Skeleton3D
 var _body_mod: GXDKFullBodyModifier3D
 var _head_meshes: Array[GeometryInstance3D] = []
+var _shadow_settings := {}        # geometría -> cast_shadow que traía el modelo
 var _arms_mod: GXDKArmsModifier3D
 var _active_mode := Mode.GXDK_HANDS
 var _model_angle := 0.0           # guiñada del frente del modelo en su espacio
@@ -364,6 +372,7 @@ func _rebuild() -> void:
 	_body_mod = null
 	_arms_mod = null
 	_head_meshes = []
+	_shadow_settings = {}
 	_yaw_started = false
 	_scale_started = false
 	_arms_scale = arms_scale
@@ -396,13 +405,10 @@ func _rebuild() -> void:
 
 	_model = scene.instantiate()
 	add_child(_model)
-	if not cast_shadows:
-		for g in _model.find_children("*", "GeometryInstance3D", true, false):
-			(g as GeometryInstance3D).cast_shadow = \
-				GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_skeleton = _find_skeleton(_model)
 	if not _skeleton:
 		push_error("GXDKPlayerAvatar: el modelo no tiene Skeleton3D")
+		_apply_shadows()
 		return
 	var bones := bone_profile.resolve(_skeleton) if bone_profile \
 		else GXDKBoneProfile.detect(_skeleton)
@@ -451,6 +457,7 @@ func _rebuild() -> void:
 		if _body_mod:
 			_body_mod.free()
 			_body_mod = null
+		_apply_shadows()
 		_place(0.0)
 		return
 	if _body_mod:
@@ -479,6 +486,7 @@ func _rebuild() -> void:
 	_skeleton.add_child(_arms_mod)
 	if _arms_mod.has_signal(&"modification_processed"):
 		_arms_mod.connect(&"modification_processed", forearms_placed.emit)
+	_apply_shadows()
 	mode_changed.emit(_active_mode)
 
 
@@ -590,8 +598,24 @@ func _hide_head(bones: Dictionary) -> void:
 	if _head_meshes.is_empty():
 		push_warning("GXDKPlayerAvatar: no hay malla de cabeza que ocultar en %s"
 			% body_scene.resource_path)
-	for g in _head_meshes:
-		g.visible = false
+
+
+## Sombras del modelo según [member cast_shadows]. La cabeza oculta no se dibuja nunca: sin
+## sombras se apaga y con sombras queda solo para el pase de sombras (KIT-13).
+func _apply_shadows() -> void:
+	for n in _model.find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		if not _shadow_settings.has(g):
+			_shadow_settings[g] = g.cast_shadow
+		var original: int = _shadow_settings[g]
+		var casts := cast_shadows and original != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if _head_meshes.has(g):
+			g.visible = casts
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if casts \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else:
+			g.cast_shadow = original as GeometryInstance3D.ShadowCastingSetting if cast_shadows \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Largo medio hombro→muñeca de los dos brazos del modelo, en espacio del esqueleto (0 si no
