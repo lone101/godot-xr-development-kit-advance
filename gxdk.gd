@@ -206,14 +206,19 @@ static func apply_force_to_target(
 
 
 ## Calculate and apply torque needed to orientate rigid body to target.
+## Works with RigidBody3D and PhysicalBone3D.
 static func apply_torque_to_target(
 		delta : float,
-		apply_to: RigidBody3D,
+		apply_to: PhysicsBody3D,
 		global_target_orientation : Basis,
 		proportion : float = 1.0,
 		parent_angular_velocity : Vector3 = Vector3(),
 		parent_global_orientation : Basis = Basis()
 	):
+	if not apply_to is RigidBody3D and not apply_to is PhysicalBone3D:
+		push_error("apply_torque_to_target only works with RigidBody3D and PhysicalBone3D")
+		return
+
 	# Apply torque to rotate hand to tracked orientation:
 	var half_t2 = 0.5 * delta * delta
 
@@ -232,7 +237,11 @@ static func apply_torque_to_target(
 	var torque : Vector3 = inertia_tensor * needed_angular_acceleration * 0.5 # Why 0.5?
 
 	# Apply as our torque
-	apply_to.apply_torque(proportion * torque)
+	if apply_to is RigidBody3D:
+		apply_to.apply_torque(proportion * torque)
+	elif apply_to is PhysicalBone3D:
+		# PhysicalBone3D has no torque functions, apply the impulse for this step instead.
+		PhysicsServer3D.body_apply_torque_impulse(apply_to.get_rid(), proportion * torque * delta)
 #endregion
 
 #region GXDK Collision exception handler

@@ -82,7 +82,9 @@ callbacks vienen de GodotVR (`99652f8`, `825288d`, `ea4030c`), fusionados el 202
 - Con mandos, solo índice y tres dedos; el pulgar no se mueve y no hay toque capacitivo.
 - Al coger con el botón de agarre, el índice queda estirado.
 - Sin punto de agarre la palma queda unos 4 mm dentro del objeto.
-- Un `PhysicalBone3D` cogido sigue la posición pero no la orientación (TODO en `gxdk_pickup.gd`).
+- Un `PhysicalBone3D` cogido sigue la posición y, desde el parche
+  [P7](../modificaciones/parches-al-nucleo.md#p7--gxdkpickup-giro-de-un-physicalbone3d), también la
+  orientación (antes era un TODO en `gxdk_pickup.gd`).
 - Las `finger_poses` no forman parte del sistema de overrides (TODO en `gxdk_pickup.gd`).
 
 La extensión de cuerpo resuelve las tres primeras; ver

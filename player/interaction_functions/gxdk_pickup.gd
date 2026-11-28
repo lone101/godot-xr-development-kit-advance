@@ -883,16 +883,13 @@ func _handle_picked_up_dynamic(delta: float, controller_target: Transform3D, glo
 		if closest_snap_zone:
 			global_target.basis = global_target.basis.orthonormalized().slerp(closest_offset.basis, closest_factor)
 
-		if _picked_up is RigidBody3D:
+		if _picked_up is RigidBody3D or _picked_up is PhysicalBone3D:
 			# Apply angular motion to picked up object.
 			# We always do this on primary only!
 			GXDK.apply_torque_to_target(
 				delta, _picked_up, global_target.basis, primary_factor,
 				parent_angular_velocity, parent_global_basis
 			)
-		else:
-			# TODO implement something for this!
-			pass
 
 	# If we're close to a snap zone, lerp!
 	if closest_snap_zone:

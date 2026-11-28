@@ -32,7 +32,11 @@ extends Node3D
 ##   junto a la mano (sigue siendo excepción de colisión del jugador) y se libera, con
 ##   [method Node.queue_free] y con [method Object.free]. Falla si el [CharacterBody3D] o la mano se
 ##   quedan con una excepción nula o si el motor avisa de un cuerpo nulo
-##   ([code]body_get_object_instance_id[/code]) con [method Node.queue_free].
+##   ([code]body_get_object_instance_id[/code]) con [method Node.queue_free].[br]
+## - [b]Giro de lo que se coge[/b] (parche P7): se coge una caja rígida y un [PhysicalBone3D]
+##   (un hueso con su [PhysicalBoneSimulator3D], simulando), se levantan y el mando gira 60° sobre
+##   la vertical. Falla si alguno no se coge o si gira menos de 45° o más de 75°; antes de P7 el
+##   [PhysicalBone3D] no giraba.
 ## Uso: [code]res://tests/test_pickup_bodies.tscn[/code]
 
 ## Cuenta los errores del motor que hablan de un cuerpo nulo.
@@ -53,6 +57,9 @@ const Bench := preload("res://tests/gxdk_test_bench.gd")
 const TABLE := Vector3(0.2, 0.75, -0.45)
 const IDLE := Vector3(0.2, 1.0, -0.1)
 const BOX := Vector3(0.1, 0.12, 0.1)
+## Giro del mando con lo cogido, y lo que se admite de diferencia.
+const TURN_DEG := 60.0
+const TURN_TOLERANCE_DEG := 15.0
 
 var _tracker: XRControllerTracker
 var _origin: Node3D
@@ -82,6 +89,12 @@ func _ready() -> void:
 	await _hold(30, Transform3D(Basis(), IDLE), 0.0)
 	await _test_freed_exception(false)
 	await _test_freed_exception(true)
+	var box := _make_box()
+	add_child(box)
+	box.global_position = TABLE
+	await _test_turn(box, box, "RigidBody3D")
+	var ragdoll := await _make_physical_bone()
+	await _test_turn(ragdoll.get_child(0).get_child(0) as PhysicsBody3D, ragdoll, "PhysicalBone3D")
 	OS.remove_logger(_logger)
 	Bench.finish(get_tree(), "pickup_bodies", _failures)
 
@@ -94,7 +107,7 @@ func _test_freed_exception(direct: bool) -> void:
 	add_child(obj)
 	obj.global_position = TABLE
 	await _hold(20, Transform3D(Basis(), IDLE), 0.0)
-	var pose := await _grab(obj)
+	var pose := await _grab(obj.global_position + Vector3(0, BOX.y * 0.5, 0))
 	if GXDKPickup.picked_up_by(obj) == null:
 		_failures.append("%s: no se coge la caja" % label)
 		obj.queue_free()
@@ -123,6 +136,68 @@ func _test_freed_exception(direct: bool) -> void:
 		_failures.append("%s: %d errores de cuerpo nulo" % [label, errors])
 
 
+## Coge [param body], lo levanta y gira el mando [constant TURN_DEG] grados sobre la vertical;
+## luego lo suelta y libera [param root].
+func _test_turn(body: PhysicsBody3D, root: Node, label: String) -> void:
+	await _hold(20, Transform3D(Basis(), IDLE), 0.0)
+	var pose := await _grab((body.get_child(0) as Node3D).global_position)
+	if GXDKPickup.picked_up_by(body) == null:
+		_failures.append("%s: no se coge" % label)
+		root.queue_free()
+		return
+	var lifted := Transform3D(pose.basis, pose.origin + Vector3(0, 0.15, 0))
+	for i in 15:
+		await _hold(1, pose.interpolate_with(lifted, (i + 1) / 15.0), 1.0)
+	await _hold(15, lifted, 1.0)
+	var b0 := body.global_basis.orthonormalized()
+	var p0 := body.global_position
+	for i in 30:
+		var turn := Basis(Vector3.UP, deg_to_rad(TURN_DEG) * (i + 1) / 30.0)
+		await _hold(1, Transform3D(turn * lifted.basis, lifted.origin), 1.0)
+	var turned := Transform3D(Basis(Vector3.UP, deg_to_rad(TURN_DEG)) * lifted.basis, lifted.origin)
+	await _hold(30, turned, 1.0)
+	var delta := body.global_basis.orthonormalized() * b0.inverse()
+	var angle := rad_to_deg(delta.get_rotation_quaternion().get_angle())
+	var up := rad_to_deg(delta.get_rotation_quaternion().get_axis().angle_to(Vector3.UP))
+	print("%-14s giro %.1f° de %.0f° (eje a %.0f° de la vertical), subió %.3f m" % [label, angle,
+		TURN_DEG, up, body.global_position.y - p0.y + 0.15])
+	if absf(angle - TURN_DEG) > TURN_TOLERANCE_DEG:
+		_failures.append("%s: gira %.1f° con el mando a %.0f°" % [label, angle, TURN_DEG])
+	await _hold(10, turned, 0.0)
+	await _hold(30, Transform3D(Basis(), IDLE), 0.0)
+	root.queue_free()
+	await get_tree().physics_frame
+
+
+## [Skeleton3D] de un hueso con un [PhysicalBone3D] de [constant BOX] ya simulando, sobre la
+## mesa. Devuelve el esqueleto (hijo 0: el simulador; su hijo 0: el hueso físico).
+func _make_physical_bone() -> Skeleton3D:
+	var skel := Skeleton3D.new()
+	skel.name = "Ragdoll"
+	skel.add_bone("Root")
+	var sim := PhysicalBoneSimulator3D.new()
+	sim.name = "Simulator"
+	skel.add_child(sim)
+	var bone := PhysicalBone3D.new()
+	bone.name = "RootBone"
+	bone.bone_name = "Root"
+	bone.collision_layer = 3
+	bone.collision_mask = 3
+	bone.mass = 0.4
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = BOX
+	cs.shape = shape
+	bone.add_child(cs)
+	bone.add_child(Bench.box_mesh(BOX, Color(0.8, 0.5, 0.3)))
+	sim.add_child(bone)
+	add_child(skel)
+	skel.global_position = TABLE + Vector3(0, BOX.y * 0.5, 0)
+	await get_tree().physics_frame
+	sim.physical_bones_start_simulation()
+	return skel
+
+
 ## Caja rígida cogible de [constant BOX], apoyada por su base.
 func _make_box() -> RigidBody3D:
 	var body := RigidBody3D.new()
@@ -142,10 +217,9 @@ func _make_box() -> RigidBody3D:
 	return body
 
 
-## Lleva la mano por delante de [param obj] (palma hacia él) y aprieta el agarre. Devuelve la
-## pose del mando al cogerlo.
-func _grab(obj: Node3D) -> Transform3D:
-	var center := obj.global_position + Vector3(0, BOX.y * 0.5, 0)
+## Lleva la mano por delante de la caja de centro [param center] (palma hacia ella) y aprieta el
+## agarre. Devuelve la pose del mando al cogerla.
+func _grab(center: Vector3) -> Transform3D:
 	var pose := Transform3D(_palm_toward(Vector3.FORWARD, Vector3.UP),
 		center + Vector3(0, 0, BOX.z * 0.5 + 0.045))
 	# Se acerca despacio desde 15 cm (de golpe, la mano física empuja el objeto).

@@ -9,7 +9,7 @@ sin tener en cuenta los finales de línea. La fusión de `godotvr/main` (2026-11
 `605459a`) no toca ninguno de estos ficheros. P1 y P2 están aplicados en este repo desde el
 2026-11-28; P3 no se trae (lo sustituye P4). P4 y P5 son propios de este repo (2026-11-28) y abren
 opciones en `GXDKStaging`. P6 (2026-11-29) arregla las excepciones de colisión de un cuerpo
-liberado.
+liberado y P7 (2026-11-29) hace que un `PhysicalBone3D` cogido gire con la mano.
 
 ## P1 · `GXDKRaycastBody`: suelo CSG
 
@@ -143,6 +143,27 @@ liberado.
 - **Estado en este repo:** aplicado (2026-11-29).
 - **Upstream:** candidato a PR. Borrador listo, sin abrir:
   [borradores-pr-upstream.md](borradores-pr-upstream.md#p6--excepción-de-un-cuerpo-liberado).
+
+## P7 · `GXDKPickup`: giro de un `PhysicalBone3D`
+
+- **Ficheros:** `gxdk.gd`, en `apply_torque_to_target()`, y
+  `player/interaction_functions/gxdk_pickup.gd`, en `_handle_picked_up_dynamic()`.
+- **Cambio:** `apply_torque_to_target()` acepta un `PhysicsBody3D` (antes `RigidBody3D`): a un
+  `RigidBody3D` le sigue aplicando `apply_torque()`, a un `PhysicalBone3D` le aplica el impulso del
+  paso (`PhysicsServer3D.body_apply_torque_impulse(rid, par × delta)`), como ya hace
+  `apply_force_to_target()` con la fuerza, y con otros tipos hace `push_error`. En
+  `_handle_picked_up_dynamic()`, `if _picked_up is RigidBody3D:` pasa a incluir `PhysicalBone3D` y
+  se quita el `else` con el TODO.
+- **Motivo:** un `PhysicalBone3D` cogido (desde `605459a`) seguía la posición de la mano pero no
+  su giro: `PhysicalBone3D` no tiene `apply_torque()` y el código dejaba un TODO.
+- **Origen:** TODO de upstream; hecho en este repo el 2026-11-29. Backlog P2.
+- **Comprobado (sin casco):** `tests/test_pickup_bodies` coge un `PhysicalBone3D` simulando (un
+  hueso con su `PhysicalBoneSimulator3D`, sin articulación) y una caja rígida, los levanta y gira
+  el mando 60° sobre la vertical. Antes, el hueso giraba 0,1°; después, 60,0°, igual que la caja.
+  No se ha probado con un ragdoll con articulaciones ni en el casco.
+- **Estado en este repo:** aplicado (2026-11-29).
+- **Upstream:** candidato a PR. Borrador listo, sin abrir:
+  [borradores-pr-upstream.md](borradores-pr-upstream.md#p7--giro-de-un-physicalbone3d).
 
 ## Re-guardados sin cambio funcional
 

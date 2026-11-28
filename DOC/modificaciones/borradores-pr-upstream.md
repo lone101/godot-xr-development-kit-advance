@@ -13,6 +13,7 @@ el usuario. Al abrirlo, apunta su número en el parche y aquí.
 | [P4](#p4--logo-y-textos-de-la-pantalla-de-carga) | `feature/staging-loading-screen-settings` | Borrador (2026-11-28), sin abrir. |
 | [P5](#p5--carga-siempre-visible) | `feature/staging-always-show-loading-screen` | Borrador (2026-11-28), sin abrir. Va después de P4. |
 | [P6](#p6--excepción-de-un-cuerpo-liberado) | `fix/collision-exception-freed-body` | Borrador (2026-11-29), sin abrir. |
+| [P7](#p7--giro-de-un-physicalbone3d) | `feature/pickup-physical-bone-orientation` | Borrador (2026-11-29), sin abrir. Toca `gxdk.gd`, como P6, en otra función: se pueden enviar en cualquier orden. |
 
 ## Cómo enviarlo
 
@@ -494,4 +495,90 @@ index fb31cc9..5f1d2b1 100644
 +		if exception:
 +			exclude.push_back(exception.get_rid())
  
+```
+
+## P7 · Giro de un `PhysicalBone3D`
+
+- **Ficheros:** `gxdk.gd`, `player/interaction_functions/gxdk_pickup.gd`.
+- **Título:** `Apply orientation to a picked up PhysicalBone3D`
+- **gdlint:** no añade problemas (25 y 42, los mismos que antes).
+
+Cuerpo:
+
+```markdown
+Since `605459a`, `GXDKPickup` can pick up a `PhysicalBone3D` and `GXDK.apply_force_to_target()`
+moves it with impulses, but its orientation was left as a TODO in `_handle_picked_up_dynamic()`:
+a held bone followed the hand position but not its rotation.
+
+This PR:
+- widens `GXDK.apply_torque_to_target()` to `PhysicsBody3D`, like `apply_force_to_target()`.
+  A `RigidBody3D` still gets `apply_torque()`. `PhysicalBone3D` has no torque methods, so it gets
+  the impulse for the step through `PhysicsServer3D.body_apply_torque_impulse(rid, torque * delta)`,
+  the same way the linear force is applied as `apply_central_impulse(force * delta)`. Other types
+  `push_error`, as in `apply_force_to_target()`;
+- calls it for `PhysicalBone3D` in `_handle_picked_up_dynamic()` and removes the TODO branch.
+
+How to test: a `Skeleton3D` with one bone, a `PhysicalBoneSimulator3D` and a `PhysicalBone3D`
+with a box shape, simulating. Pick it up with a `GXDKCollisionHand`, lift it and turn the controller
+60 degrees around the vertical axis. Tested headless (Godot 4.7.2): before, the bone turned
+0.1 degrees; after, 60.0 degrees, the same as a `RigidBody3D` box in the same test. Not tested yet
+with a jointed ragdoll or on device.
+```
+
+Diff:
+
+```diff
+diff --git a/gxdk.gd b/gxdk.gd
+index 5a6871a..c62b207 100644
+--- a/gxdk.gd
++++ b/gxdk.gd
+@@ -207,7 +207,8 @@ static func apply_force_to_target(
+ 
+ ## Calculate and apply torque needed to orientate rigid body to target.
++## Works with RigidBody3D and PhysicalBone3D.
+ static func apply_torque_to_target(
+ 		delta : float,
+-		apply_to: RigidBody3D,
++		apply_to: PhysicsBody3D,
+ 		global_target_orientation : Basis,
+ 		proportion : float = 1.0,
+@@ -215,4 +216,8 @@ static func apply_torque_to_target(
+ 		parent_global_orientation : Basis = Basis()
+ 	):
++	if not apply_to is RigidBody3D and not apply_to is PhysicalBone3D:
++		push_error("apply_torque_to_target only works with RigidBody3D and PhysicalBone3D")
++		return
++
+ 	# Apply torque to rotate hand to tracked orientation:
+ 	var half_t2 = 0.5 * delta * delta
+@@ -233,5 +238,9 @@ static func apply_torque_to_target(
+ 
+ 	# Apply as our torque
+-	apply_to.apply_torque(proportion * torque)
++	if apply_to is RigidBody3D:
++		apply_to.apply_torque(proportion * torque)
++	elif apply_to is PhysicalBone3D:
++		# PhysicalBone3D has no torque functions, apply the impulse for this step instead.
++		PhysicsServer3D.body_apply_torque_impulse(apply_to.get_rid(), proportion * torque * delta)
+ #endregion
+ 
+diff --git a/player/interaction_functions/gxdk_pickup.gd b/player/interaction_functions/gxdk_pickup.gd
+index 7eef459..2d27ebc 100644
+--- a/player/interaction_functions/gxdk_pickup.gd
++++ b/player/interaction_functions/gxdk_pickup.gd
+@@ -884,5 +884,5 @@ func _handle_picked_up_dynamic(delta: float, controller_target: Transform3D, glo
+ 			global_target.basis = global_target.basis.orthonormalized().slerp(closest_offset.basis, closest_factor)
+ 
+-		if _picked_up is RigidBody3D:
++		if _picked_up is RigidBody3D or _picked_up is PhysicalBone3D:
+ 			# Apply angular motion to picked up object.
+ 			# We always do this on primary only!
+@@ -891,7 +891,4 @@ func _handle_picked_up_dynamic(delta: float, controller_target: Transform3D, glo
+ 				parent_angular_velocity, parent_global_basis
+ 			)
+-		else:
+-			# TODO implement something for this!
+-			pass
+ 
+ 	# If we're close to a snap zone, lerp!
 ```

@@ -96,7 +96,11 @@
   KIT-13 queda en `SHADOWS_ONLY` (no se ve y proyecta sombra); `cast_shadows` se puede cambiar en
   juego ([cuerpo completo](../extension-cuerpo/cuerpo-completo.md#cabeza-oculta-kit-13)).
   Pendiente de validar en el Quest con sombras (manchas).
-- [ ] Orientación de un `PhysicalBone3D` agarrado (TODO upstream en `gxdk_pickup.gd`).
+- [x] 2026-11-29 · Orientación de un `PhysicalBone3D` agarrado (TODO upstream en `gxdk_pickup.gd`):
+  parche [P7](../modificaciones/parches-al-nucleo.md#p7--gxdkpickup-giro-de-un-physicalbone3d),
+  `GXDK.apply_torque_to_target()` le aplica un impulso de giro. Probado con `test_pickup_bodies`
+  (60° con el mando a 60°; antes, 0,1°); PR en borrador, sin abrir. Falta verlo en el casco con un
+  ragdoll de verdad (con articulaciones).
 - [ ] `finger_poses` dentro del sistema de overrides (TODO upstream).
 - [ ] Convención de **capas de física** documentada y con constantes.
 - [x] 2026-11-29 · **Excepción de colisión nula** (fallo del núcleo, visto en el banco de pruebas el

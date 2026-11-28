@@ -16,7 +16,10 @@
   `605459a`): a un `RigidBody3D` le aplica una fuerza central y a un `PhysicalBone3D`, un impulso
   (fuerza × delta). Con otros tipos hace `push_error` y no hace nada.
 - `apply_torque_to_target(...)`: usa el **tensor de inercia completo** desde `41bef8c`; corrige
-  giros raros al coger objetos alargados y la rotación de la mano.
+  giros raros al coger objetos alargados y la rotación de la mano. Desde el parche
+  [P7](../modificaciones/parches-al-nucleo.md#p7--gxdkpickup-giro-de-un-physicalbone3d) (2026-11-29)
+  admite también `PhysicalBone3D`, al que aplica un impulso de giro (par × delta) porque no tiene
+  `apply_torque()`; con otros tipos hace `push_error` y no hace nada.
 - `apply_linear_force` / `apply_torque`: `@deprecated` (PID antiguo). No las uses.
 - `check_body_collision(cuerpo, transform)`: ¿chocaría si estuviera ahí? (destinos de teletransporte).
 - `angle_in_plane()`, `rotation_to_axis_angle()`: ayudas geométricas.
