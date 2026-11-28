@@ -71,4 +71,5 @@ El [banco de pruebas](../pruebas/banco-de-pruebas.md) (KIT-05, 2026-11-28) pasa 
 modos de `body/` con el maniquí de ejemplo, la colisión de manos, antebrazo y dedos, los dedos con
 mandos y el agarre por forma. Queda por ver en el Quest, con el maniquí: la palma sobre el mando, el
 hombro y el codo, los pasos del cuerpo completo, los dedos con mandos reales, cómo se ven los
-agarres y el brazo de `IK_ARMS` que se aplasta junto al hombro visto desde fuera.
+agarres y el muñón tapado del hombro en `IK_ARMS` visto desde fuera (el aplastamiento era el corte
+abierto del modelo, no el giro).

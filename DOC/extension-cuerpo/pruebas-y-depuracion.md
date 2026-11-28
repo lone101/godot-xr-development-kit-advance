@@ -19,6 +19,7 @@ python .claude/skills/gxdk-comprobar/comprobar.py --salida "<scratchpad>/comprob
 |---|---|
 | `poc/cuerpo_xr/prueba_cuerpo` | `tests/test_avatar_modes` |
 | `poc/cuerpo_xr/medir_mano.gd` | `tests/measure_hand.gd` |
+| (nuevas en el kit) | `tests/test_full_body` (cabeza oculta, sombra, sentado) y `tests/test_arm_shoulder` (brazo junto al hombro) |
 | `poc/colision_manos/prueba_colision_manos` | `tests/test_hand_wall` |
 | `poc/colision_manos/prueba_antebrazo` | `tests/test_forearm_wall` |
 | `poc/colision_manos/prueba_dedos_avatar` | `tests/test_finger_wall` |
@@ -72,3 +73,6 @@ validar en el casco.
 | Rodillas dobladas de pie | Escala o suelo mal. | `player_target_eye_height`, `player_eye_height`, `floor_mask`. |
 | «must be normalized» en el log | Dedos con brazo alargado. | Ya resuelto con `_rotate_bone_global`; si vuelve, revisa el alargado. |
 | En el casco no hay brazos | Falta `[editable path="Player"]` en la escena. | Añádelo. |
+| Brazo «aplastado» junto al hombro visto desde fuera | Corte abierto e irregular del modelo de brazos (no es el giro). | Cierra el corte en el modelo (`tests/models/tapar_brazos.py`); compruébalo con `test_arm_shoulder`. |
+| Cuerpo agachado con el jugador sentado | `posture = STANDING`. | `SEATED`, o `AUTO` con la altura de pie calibrada (KIT-14). |
+| Se ve la cabeza o queda un trozo de cuello delante | `hide_head` apagado, o pesos de cabeza y cuello bajos en ese modelo. | Activa `hide_head`/`hide_neck` o baja `head_cut_weight` (KIT-13). |

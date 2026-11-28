@@ -38,7 +38,7 @@ Al terminar guarda los marcos de antebrazo, palma y codo (`get_forearm_frame`, `
 | `elbow_direction` | (0,6, −1, −0,4) | x fuera, y arriba, z adelante (se refleja por lado). |
 | `shoulder_slide` | 0,05 m | Bájalo si el pecho se deforma. |
 | `arm_stretch` | 1,25 | Súbelo si el hombro se desplaza mucho. |
-| `twist_share` | 0,6 | 0 = todo el giro en la muñeca. |
+| `twist_share` | 0,6 | 0 = todo el giro en la muñeca. Solo gira el antebrazo: no cambia el brazo junto al hombro (un brazo «aplastado» ahí suele ser el corte abierto del modelo, ver [modelos](modelos-y-huesos.md#requisitos-del-modelo)). |
 | `lengthen` | 1,0 | Lo fija `GXDKPlayerAvatar` (DEC-143), antes de `configure()`. |
 | `trigger_curl`, `grip_curl`, `thumb_curl`, `rest_curl` | 55°, 75°, 30°, 13° | Solo para el cierre propio (sin mano de GXDK). |
 | `trigger_action`, `grip_action` | `trigger`, `grip` | |

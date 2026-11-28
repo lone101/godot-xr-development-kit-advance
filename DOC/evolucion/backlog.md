@@ -119,8 +119,13 @@
   de presa y pose. Primero una propuesta de diseño para que la apruebe el usuario; después, la
   implementación. Está relacionado con `finger_poses` en los overrides (arriba), con
   `GXDKShapeGrabPoint` y `fingers_touch` de `body/`, y con los dedos según el mando.
-- [ ] Brazo de `IK_ARMS` **aplastado junto al hombro** con un modelo en T (maniquí de ejemplo, visto
-  desde fuera): mirarlo en el casco y, si se nota, repartir el giro (`twist_share`).
+- [x] 2026-11-28 · Brazo de `IK_ARMS` **aplastado junto al hombro** con un modelo en T (maniquí de
+  ejemplo, visto desde fuera). Se reproduce, pero **no es el giro**: la sección del brazo junto al
+  hombro cambia menos de un 8 % y `twist_share` solo gira el antebrazo. Era el **corte abierto e
+  irregular** del modelo de brazos (4–11 cm del hombro), que de canto parecía una placa. El
+  maniquí lleva ahora el muñón tapado (`tests/models/tapar_brazos.py`) y `test_arm_shoulder` lo
+  mide; los modelos de brazos deben venir con el corte cerrado
+  ([modelos](../extension-cuerpo/modelos-y-huesos.md#requisitos-del-modelo)).
 - [x] 2026-11-28 · **Estudio: activar las físicas de los agarrables por zonas.** No se hace
   (KIT-09): con Jolt, los cuerpos dormidos casi no cuestan y cada activación mete un pico
   ([medidas](../pruebas/medidas-fisica-por-zonas.md), banco en `tests/bench/`). Salen de él las tres

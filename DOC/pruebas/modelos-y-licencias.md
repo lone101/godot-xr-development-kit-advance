@@ -19,9 +19,10 @@
 | Fichero | Contenido | Tamaño |
 |---|---|---|
 | `tests/models/gxdk_test_mannequin_body.glb` | Cuerpo entero, 15.494 triángulos, esqueleto Mixamo de 66 huesos (`mixamorig:*`, con dedos de 4 falanges y `headfront`), material gris liso, sin texturas ni UV. 1,70 m, frente a +Z, en T. | 594 KB |
-| `tests/models/gxdk_test_mannequin_arms.glb` | Solo brazos para `IK_ARMS`: las caras cuyos vértices pesan al menos un 85 % en brazo, antebrazo, mano o dedos (5.034 triángulos), mismo esqueleto. | 220 KB |
+| `tests/models/gxdk_test_mannequin_arms.glb` | Solo brazos para `IK_ARMS`: las caras cuyos vértices pesan al menos un 85 % en brazo, antebrazo, mano o dedos (5.034 triángulos), mismo esqueleto, con los agujeros del corte tapados (40 triángulos más). | 222 KB |
 | `tests/models/generar_maniqui.py` | Genera el modelo en Meshy (preview → refine → rigging). | |
 | `tests/models/preparar_maniqui.py` | Lo prepara en Blender 5.2 (quita la textura, recorta los brazos, exporta). | |
+| `tests/models/tapar_brazos.py` | Tapa los agujeros del corte del modelo de brazos editando el `.glb` (Python y numpy, sin Blender): duplica los vértices de cada borde abierto con su piel y la normal de la tapa, y los triangula. Sin tapa, el muñón abierto parecía un brazo aplastado visto desde fuera. | |
 
 `GXDKBoneProfile` lo detecta por la convención Mixamo (Godot cambia `:` por `_` al importar).
 Medidas (`tests/measure_hand.gd`): brazo 0,459 m, mano 0,191 m, palma 0,125 m, mano/brazo 0,416.
@@ -64,6 +65,12 @@ entorno:
 ```powershell
 python <repo>/tests/models/generar_maniqui.py todo
 & "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup --python <repo>/tests/models/preparar_maniqui.py
+```
+
+Después tapa el corte del hombro del modelo de brazos:
+
+```powershell
+python <repo>/tests/models/tapar_brazos.py gxdk_test_mannequin_arms.glb
 ```
 
 Copia los dos `.glb` a `tests/models/`, pasa `comprobar.py --pruebas` y actualiza esta página (ids,

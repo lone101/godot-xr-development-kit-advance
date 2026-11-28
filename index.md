@@ -30,6 +30,10 @@ original y se mantiene casi intacto para facilitar las fusiones con upstream.
 - Godot objetivo: 4.6+ (upstream); el proyecto consumidor usa 4.7.x con renderer Mobile.
 - Extensión de cuerpo en `body/` desde el 2026-11-28 (API en inglés, KIT-03 y KIT-04), probada sin
   casco con un maniquí de ejemplo en el banco de pruebas `tests/` (KIT-05); falta el casco.
+- Cuerpo completo (2026-11-28): la cabeza se oculta separando su malla, sin escalar el hueso, y
+  su sombra la conserva con `cast_shadows` (KIT-13); postura sentada o automática con la altura
+  calibrada (KIT-14). El brazo «aplastado» de `IK_ARMS` era el corte abierto del maniquí, ya
+  tapado. Falta el Quest (manchas con sombras).
 - Pantalla de carga configurable desde `GXDKStaging` (logo, textos, carga siempre visible):
   parches P4 y P5 del 2026-11-28, probados sin casco; PR a GodotVR en borrador.
 - Simulador de escritorio para jugar sin casco (`debug/gxdk_desktop_simulator.gd`, KIT-07): cabeza

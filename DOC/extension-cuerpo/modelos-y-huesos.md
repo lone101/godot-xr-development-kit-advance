@@ -8,7 +8,10 @@
 - Humanoide con `Skeleton3D`, en **metros**, de pie sobre su origen y con el frente a **+Z**. Si
   el frente es otro, se detecta por los pies (`foot` → `toes`); si falla, fija
   `GXDKPlayerAvatar.model_forward`.
-- Brazos solos: basta con brazo, antebrazo y mano (con o sin dedos).
+- Brazos solos: basta con brazo, antebrazo y mano (con o sin dedos). **Cierra el corte del
+  hombro** (tapa o muñón modelado): con el brazo bajado desde la T, un corte abierto e irregular
+  parece desde fuera una placa aplastada pegada al brazo. No es el giro ni la piel
+  (`test_arm_shoulder`); `tests/models/tapar_brazos.py` tapa un `.glb` ya exportado.
 - Cuerpo completo: también piernas y pies.
 - El esqueleto puede venir girado o escalado dentro del modelo: se compensa.
 
