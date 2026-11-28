@@ -6,6 +6,7 @@ Qué hemos cambiado o añadido respecto al GXDK original, de dónde viene cada p
 |---|---|---|
 | [procedencia-y-remotos.md](procedencia-y-remotos.md) | GodotVR, BastiaanOlij, este fork, la copia del juego; remotos de git y cómo sincronizar. | Vas a actualizar desde upstream. |
 | [parches-al-nucleo.md](parches-al-nucleo.md) | Cada cambio hecho **dentro** de GXDK, con su motivo y su estado. | Vas a tocar el núcleo o fusionar upstream. |
+| [borradores-pr-upstream.md](borradores-pr-upstream.md) | Los PR a GodotVR preparados y sin abrir: título, descripción, diff y cómo enviarlos. | Vas a enviar un parche upstream. |
 | [extensiones-del-proyecto.md](extensiones-del-proyecto.md) | Lo que el juego construyó encima de GXDK: el módulo de cuerpo y las clases propias (staging, locomoción, tiradores, modo sin casco). | Buscas qué se puede pasar al kit. |
 | [decisiones.md](decisiones.md) | Resumen de las decisiones de diseño del juego (DEC-n) que afectan al kit y las propias del fork (KIT-n). | Necesitas el porqué de algo. |
 

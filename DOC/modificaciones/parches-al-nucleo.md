@@ -12,14 +12,20 @@ sin tener en cuenta los finales de línea. La fusión de `godotvr/main` (2026-11
 
 - **Fichero:** `player/movement_providers/gxdk_raycast_body.gd`, en `_process_locomotion`.
 - **Cambio:** `var collision_object : CollisionObject3D = collision.collider` pasa a
-  `var collision_object = collision.collider` (sin tipo).
+  `var collision_object = collision.collider` (sin tipo), con un comentario en inglés de dos líneas
+  que explica por qué.
 - **Motivo:** un `CSGShape3D` con `use_collision` no hereda de `CollisionObject3D`. La asignación
   daba `SCRIPT ERROR` en el hilo de física y rompía el frame de OpenXR
   (`XR_ERROR_CALL_ORDER_INVALID`). Las comprobaciones `is StaticBody3D` / `is RigidBody3D` que vienen
   después siguen siendo seguras; un CSG se trata con fricción por defecto (1,0).
 - **Origen:** commit `cd5e0b47` del juego (2026-08-21).
-- **Estado en este repo:** **no aplicado**.
-- **Upstream:** buen candidato a PR (genérico y mínimo).
+- **Comprobado (sin casco):** en Godot 4.7.2 `--headless`, un rayo contra un `CSGBox3D` con
+  `use_collision` devuelve el CSG como `collider`; asignarlo a una variable `CollisionObject3D` da
+  `SCRIPT ERROR: Trying to assign value of type 'CSGBox3D'…` y sin tipo funciona. No se ha probado
+  el `GXDKRaycastBody` completo andando sobre CSG ni en el casco.
+- **Estado en este repo:** aplicado (2026-11-28).
+- **Upstream:** candidato a PR (genérico y mínimo). Borrador listo, sin abrir:
+  [borradores-pr-upstream.md](borradores-pr-upstream.md#p1--suelo-csg).
 
 ## P2 · `GXDKUI2Din3D`: material nulo
 
