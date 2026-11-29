@@ -1,0 +1,61 @@
+# Features — index
+
+Catalogue by capability: which node to use and its practical API. Checked against the code on
+2026-11-29.
+
+| File | Capability |
+|---|---|
+| [locomotion.md](locomotion.md) | Stick movement, two-stick walking (snap turn, jump, crouch), teleport and custom providers; comfort values and the comfort vignette. |
+| [grab-and-snap.md](grab-and-snap.md) | Grabbing objects, grab points, finger poses, snap points and zones. |
+| [grab-pose-tool.md](grab-pose-tool.md) | The "GXDK Grab Pose" editor dock: click where the palm rests, fingers closed on the object by themselves (`GXDKFingerPoseSolver`) and fine tuning; stored in the `GXDKGrabPoint`. |
+| [handles-and-joints.md](handles-and-joints.md) | Doors, drawers, levers and knobs grabbed and moved within their limits (`GXDKHandle`, `GXDKHandleJoint`), lever turn, toggle with the trigger, climbable when locked. |
+| [ui-and-pointer.md](ui-and-pointer.md) | Laser pointer, 2D UI in 3D, hold button. |
+| [staging-and-loading.md](staging-and-loading.md) | Start-up, scene switching, loading screen, fade. |
+| [debug-and-spectator.md](debug-and-spectator.md) | In-headset log, axes, vectors, bones, awake body counter, spectator cameras. |
+| [desktop-simulator.md](desktop-simulator.md) | Playing without a headset: head and controllers driven by keyboard and mouse (analog trigger and grip, proximity and capacitive touches), free camera and screenshots; controls and API. |
+
+## Quick decision map
+
+| I need… | Use |
+|---|---|
+| To start OpenXR and switch scenes | `GXDKStaging` (+ `GXDKStartXR`) |
+| A room-scale player with collision | `gxdk_character_body_3d.tscn`, or `gxdk_avatar_character_body_3d.tscn` with an avatar |
+| To see arms or a body instead of hands | Body extension: `GXDKPlayerAvatar` ([body](../body/index.md)) |
+| To measure the player's height and arms | `GXDKBodyCalibration` and `GXDKBodyMeasurements` ([calibration](../body/calibration.md)) |
+| To walk with one stick and turn with the other (snap, jump, crouch) | `GXDKWalkMovement` |
+| To walk and turn with a single stick | `GXDKDirectMovement` or a custom `GXDKMovementProvider` |
+| A comfort vignette while moving | `GXDKComfortVignette` under the `XRCamera3D` |
+| Teleport | `GXDKTeleport` |
+| To grab and throw | `GXDKPickup` on the hand (+ `GXDKGrabPoint` or `GXDKShapeGrabPoint`) |
+| To decide how the hand grabs an object (point and finger pose) | The "GXDK Grab Pose" editor dock on a `GXDKGrabPoint`; from code, `GXDKFingerPoseSolver` |
+| Knobs, doors, drawers or levers | `GXDKHandle` (the handle) + `GXDKHandleJoint` (hinge, slider or twist) |
+| A custom grab the object solves itself | `_xr_custom_pickup_handler` on the body (+ `GXDKAvatarCollisionHand.attach_palm_to`) |
+| To snap objects into a receiver | `GXDKSnapPoint` + `GXDKSnapZone` |
+| To press UI in the world | `GXDKPointer` + `GXDKUI2Din3D` |
+| To watch the game on the PC | `GXDKStabilizedCamera` or the spectator scene |
+| To play or test without a headset | `GXDKDesktopSimulator` (autoload); free camera `GXDKFreeCamera` |
+| To watch how many bodies are awake (performance) | `GXDKPhysicsMonitor` ([debugging](debug-and-spectator.md)) |
+
+## Public classes (`class_name`)
+
+`GXDK`, `GXDKBoneVisualiser`, `GXDKCollisionHand`, `GXDKComfortVignette`, `GXDKDesktopSimulator`,
+`GXDKDirectMovement`, `GXDKEffectFade`, `GXDKFingerPoses`, `GXDKFingerPoseSolver`,
+`GXDKFingerPosesModifier3D`, `GXDKFrameLimitedSubViewport`, `GXDKFreeCamera`, `GXDKGrabPoint`,
+`GXDKGrabSurface`, `GXDKHandAttachment`, `GXDKHandle`, `GXDKHandleJoint`, `GXDKHandModifier3D`,
+`GXDKHandPose`, `GXDKHoldButton`, `GXDKLinearPIDController`, `GXDKLoadingScreen`,
+`GXDKLocomotionHandler`, `GXDKLogger`, `GXDKMovementProvider`, `GXDKPhysicalMovementHandler`,
+`GXDKPhysicsLayers`, `GXDKPhysicsMonitor`, `GXDKPickup`, `GXDKPointer`, `GXDKRaycastBody`,
+`GXDKRigidBodyBehaviour`, `GXDKSnapPoint`, `GXDKSnapZone`, `GXDKStageBase`, `GXDKStaging`,
+`GXDKStartXR`, `GXDKStaticPlayerRig`, `GXDKStabilizedCamera`, `GXDKTeleport`, `GXDKUI2Din3D`,
+`GXDKWalkMovement`.
+
+From the body extension (`body/`, see [body](../body/index.md)):
+`GXDKArmsModifier3D`, `GXDKAvatarCollisionHand`, `GXDKBodyCalibration`, `GXDKBodyMeasurements`,
+`GXDKBoneProfile`, `GXDKControllerFingersModifier3D`, `GXDKForearmCollision`,
+`GXDKFullBodyModifier3D`, `GXDKHeadMeshSplitter`, `GXDKPlayerAvatar`, `GXDKShapeGrabPoint`,
+`GXDKTwoBoneIK`.
+
+**Without `class_name`** (instanced by path, not used as a type): `debug/gxdk_log.gd`,
+`debug/gxdk_axis.gd`, `debug/gxdk_vector.gd`, `spectator/gxdk_spectator_camera.gd`,
+`components/ui/gxdk_ui_2d_in_3d_area.gd`, `editor/grab_pose/gxdk_grab_pose_dock.gd` (editor only,
+created by `plugin.gd`).

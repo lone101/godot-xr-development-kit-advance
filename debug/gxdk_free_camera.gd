@@ -29,7 +29,7 @@ extends Camera3D
 
 ## Cámara de vuelo libre para mirar la escena sin casco.
 ##
-## La usa [GXDKDesktopSimulator] (tecla [kbd]F2[/kbd]) y el banco de pruebas para las capturas,
+## La usa [GXDKDesktopSimulator] (tecla [kbd]F2[/kbd]) y el banco de testing para las capturas,
 ## pero vale sola: se añade a la escena, se hace actual y se pilota con el teclado y el ratón o
 ## desde código con [method place] y [method look_from]. Viene de [code]CamaraLibre[/code] del
 ## juego [i]the game[/i].[br]

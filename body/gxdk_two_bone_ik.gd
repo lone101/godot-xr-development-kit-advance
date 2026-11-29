@@ -29,17 +29,17 @@ extends RefCounted
 
 ## GXDK Two Bone IK
 ##
-## IK analítica de dos huesos (brazo y antebrazo, o muslo y pierna) en espacio del esqueleto
+## Analytic two-bone IK (upper arm and forearm, or thigh and leg) in skeleton space
 ## (DEC-108).
 ##
-## No supone hacia qué eje local apuntan los huesos: gira cada uno para que su hijo (en la
-## posición de reposo) quede donde toca, así que vale para esqueletos de Blender, de Mixamo
-## o retargeteados en Godot. Se llama desde [code]_process_modification()[/code] de un
+## It does not assume which local axis the bones point along: it turns each one so its child (at
+## its rest position) lands where it should, so it works for skeletons from Blender, Mixamo or
+## retargeted in Godot. It is called from the [code]_process_modification()[/code] of a
 ## [SkeletonModifier3D].
 
 
 #region Public functions
-## Largos en reposo de [param root] a [param mid] y de [param mid] a [param tip].
+## Rest lengths from [param root] to [param mid] and from [param mid] to [param tip].
 static func lengths(skel: Skeleton3D, root: int, mid: int, tip: int) -> Vector2:
 	var r := skel.get_bone_global_rest(root).origin
 	var m := skel.get_bone_global_rest(mid).origin
@@ -47,13 +47,13 @@ static func lengths(skel: Skeleton3D, root: int, mid: int, tip: int) -> Vector2:
 	return Vector2(r.distance_to(m), m.distance_to(p))
 
 
-## Coloca [param root] y [param mid] para que [param tip] llegue a [param target]; la
-## articulación se dobla hacia [param pole]. Si el objetivo queda fuera de alcance: primero, si
-## [param drag_root], la raíz se desliza hacia él hasta [param max_slide] (hombro que acompaña al
-## brazo); después los dos huesos se estiran a lo largo hasta [param max_stretch] (1 = nada); lo
-## que falte, la punta se queda corta. Devuelve dónde queda la punta.
-## [param lengthen]: los dos huesos ya van alargados a lo largo en esa proporción (sin engordar);
-## [param length] debe venir multiplicado por ella.
+## Places [param root] and [param mid] so [param tip] reaches [param target]; the joint bends
+## towards [param pole]. If the target is out of reach: first, if [param drag_root], the root
+## slides towards it up to [param max_slide] (a shoulder that goes with the arm); then both bones
+## stretch lengthwise up to [param max_stretch] (1 = none); whatever is left, the tip stays
+## short. Returns where the tip ends up.
+## [param lengthen]: both bones are already lengthened in that proportion (without thickening);
+## [param length] must come multiplied by it.
 static func solve(skel: Skeleton3D, root: int, mid: int, tip: int, length: Vector2,
 		target: Vector3, pole: Vector3, drag_root: bool, max_slide := INF,
 		max_stretch := 1.0, lengthen := 1.0) -> Vector3:
@@ -91,9 +91,9 @@ static func solve(skel: Skeleton3D, root: int, mid: int, tip: int, length: Vecto
 	return target
 
 
-## Gira [param bone] (con rotación mínima) para que su hijo [param child] quede en [param to],
-## con el hueso en [param from]. Con [param stretch] != 1 el hueso se alarga solo en esa
-## dirección.
+## Turns [param bone] (with minimal rotation) so its child [param child] lands at [param to],
+## with the bone at [param from]. With [param stretch] != 1 the bone only lengthens in that
+## direction.
 static func aim_bone(skel: Skeleton3D, bone: int, child: int, from: Vector3, to: Vector3,
 		stretch := 1.0) -> void:
 	var g := skel.get_bone_global_pose(bone)

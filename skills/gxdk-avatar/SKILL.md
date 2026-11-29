@@ -1,52 +1,52 @@
 ---
 name: gxdk-avatar
-description: Poner brazos o cuerpo al jugador en un juego con GXDK Advance (carpeta body/ del kit) — GXDKPlayerAvatar con modos GXDK_HANDS, IK_ARMS y FULL_BODY, cuerpo completo de pie, sentado o automático, cabeza oculta y sombra, escala de los brazos, dedos con los mandos (GXDKControllerFingersModifier3D), agarre por forma (GXDKShapeGrabPoint), colisión del antebrazo y calibración de altura y brazos (GXDKBodyCalibration, GXDKBodyMeasurements). Úsala al montar el jugador con avatar, cambiar el modelo de brazos o de cuerpo, hacer la pantalla de calibración, o si codos, hombros, dedos, la cabeza o la escala del avatar se ven mal.
+description: Give the player arms or a body in a game with GXDK Advance (the kit's body/ folder) — GXDKPlayerAvatar with the GXDK_HANDS, IK_ARMS and FULL_BODY modes, full body standing, seated or automatic, hidden head and shadow, arm scale, controller fingers (GXDKControllerFingersModifier3D), shape grab (GXDKShapeGrabPoint), forearm collision and height and arm calibration (GXDKBodyCalibration, GXDKBodyMeasurements). Use it when setting up the player with an avatar, changing the arms or body model, making the calibration screen, or if the avatar's elbows, shoulders, fingers, head or scale look wrong.
 ---
 
-# Avatar y cuerpo del jugador (`body/`)
+# Player avatar and body (`body/`)
 
-Rutas desde la raíz del juego: el kit está en `addons/godot-xr-development-kit/` (abajo,
-`<kit>`). La extensión de cuerpo está en `<kit>/body/` y va con el plugin de GXDK, sin plugin
-propio. Empieza por `<kit>/DOC/extension-cuerpo/index.md`; de ahí, solo la página que toque.
+Paths from the game's root: the kit is in `addons/godot-xr-development-kit/` (below, `<kit>`). The
+body extension is in `<kit>/body/` and comes with the GXDK plugin, without a plugin of its own.
+Start with `<kit>/DOC/body/index.md`; from there, only the page you need.
 
-## Montaje en una stage
+## Set-up in a stage
 
-1. Instancia `res://addons/godot-xr-development-kit/body/gxdk_avatar_character_body_3d.tscn`
-   (una por stage, llamada `Player`) en lugar de `gxdk_character_body_3d.tscn`.
-2. En `Player/XROrigin3D/GXDKPlayerAvatar`, pon `mode` (`GXDK_HANDS`, `IK_ARMS` o `FULL_BODY`) y
-   `arms_scene` y/o `body_scene`. Si falta el modelo del modo pedido, vuelve a `GXDK_HANDS` y avisa.
-3. **Imprescindible:** si cambias propiedades dentro de la instancia, el `.tscn` de la stage debe
-   acabar en `[editable path="Player"]`. Sin esa línea el editor funciona, pero **la exportación
-   descarta los cambios** y en el casco no hay brazos.
-4. El código del juego que busca manos debe comprobar `is GXDKCollisionHand`: eso ya incluye
+1. Instance `res://addons/godot-xr-development-kit/body/gxdk_avatar_character_body_3d.tscn` (one
+   per stage, named `Player`) instead of `gxdk_character_body_3d.tscn`.
+2. In `Player/XROrigin3D/GXDKPlayerAvatar`, set `mode` (`GXDK_HANDS`, `IK_ARMS` or `FULL_BODY`) and
+   `arms_scene` and/or `body_scene`. If the model of the requested mode is missing, it falls back to
+   `GXDK_HANDS` and warns.
+3. **Essential:** if you change properties inside the instance, the stage's `.tscn` must end with
+   `[editable path="Player"]`. Without that line the editor works, but **exporting drops the
+   changes** and there are no arms on the headset.
+4. The game's code that looks for hands must check `is GXDKCollisionHand`: that already includes
    `GXDKAvatarCollisionHand`.
 
-Propiedades, escala y API: `<kit>/DOC/extension-cuerpo/cuerpo-jugador.md`. Requisitos de un modelo
-(humanoide en metros, frente a +Z, corte del hombro cerrado):
-`<kit>/DOC/extension-cuerpo/modelos-y-huesos.md`.
+Properties, scale and API: `<kit>/DOC/body/player-body.md`. Model requirements (humanoid in metres,
+facing +Z, shoulder cut closed): `<kit>/DOC/body/models-and-bones.md`.
 
-## Lo más pedido
+## Most asked
 
-| Quiero… | Cómo | Dónde leer |
+| I want… | How | Where to read |
 |---|---|---|
-| Cuerpo sentado | `posture = SEATED` si lo sabe el juego, o `AUTO` (ojos entre 0,55 y 0,85 de la altura de pie durante 1,5 s); señal `seated_changed` | `cuerpo-completo.md#sentado-kit-14` |
-| Que no se vea la cabeza propia | `hide_head` / `hide_neck` (por defecto activos); con `cast_shadows` la sombra conserva la cabeza | `cuerpo-completo.md#cabeza-oculta-kit-13` |
-| Brazos a la medida del jugador | `player_arm_length` o calibración; con modelos estilizados, `scale_by_arm_length = false` | `cuerpo-jugador.md` |
-| Medir altura y brazos | Nodo `GXDKBodyCalibration`: `start()`, señales `step_started`, `countdown`, `finished(measurements)`, `cancelled(reason)`; guarda el `GXDKBodyMeasurements` con `ResourceSaver` y aplícalo con `apply_to()` o `apply_targets` | `calibracion.md` |
-| Dedos que siguen al mando | Lo hace solo `GXDKControllerFingersModifier3D` con gatillo, agarre, toques y proximidad | `dedos-y-agarre.md` |
-| Que la mano encaje en la forma de un objeto | `GXDKShapeGrabPoint` (caja, cilindro o esfera) en vez de `GXDKGrabPoint` | `dedos-y-agarre.md` |
-| Que el antebrazo no atraviese mesas | `GXDKForearmCollision` (ya viene en la escena) | `colision-antebrazo.md` |
-| Un arma o herramienta sobre el brazo | `forearm_guide`, `hand_covered` | `piezas-sobre-el-brazo.md` |
+| A seated body | `posture = SEATED` if the game knows it, or `AUTO` (eyes between 0.55 and 0.85 of the standing height for 1.5 s); signal `seated_changed` | `full-body.md#seated-kit-14` |
+| Not to see my own head | `hide_head` / `hide_neck` (on by default); with `cast_shadows` the shadow keeps the head | `full-body.md#hidden-head-kit-13` |
+| Arms sized to the player | `player_arm_length` or calibration; with stylised models, `scale_by_arm_length = false` | `player-body.md` |
+| To measure height and arms | A `GXDKBodyCalibration` node: `start()`, signals `step_started`, `countdown`, `finished(measurements)`, `cancelled(reason)`; save the `GXDKBodyMeasurements` with `ResourceSaver` and apply it with `apply_to()` or `apply_targets` | `calibration.md` |
+| Fingers that follow the controller | `GXDKControllerFingersModifier3D` does it by itself with trigger, grip, touches and proximity | `fingers-and-grab.md` |
+| The hand to fit an object's shape | `GXDKShapeGrabPoint` (box, cylinder or sphere) instead of `GXDKGrabPoint` | `fingers-and-grab.md` |
+| The forearm not to go through tables | `GXDKForearmCollision` (already in the scene) | `forearm-collision.md` |
+| A weapon or tool on the arm | `forearm_guide`, `hand_covered` | `arm-attachments.md` |
 
-Todas las páginas de la tabla están en `<kit>/DOC/extension-cuerpo/`.
+All the pages in the table are in `<kit>/DOC/body/`.
 
-## Errores habituales
+## Usual mistakes
 
-- **En el casco no hay brazos y en el editor sí:** falta `[editable path="Player"]`.
-- **Brazo «aplastado» junto al hombro:** es el corte abierto del modelo, no la IK. Ciérralo.
-- **Manchas negras en un ojo con sombras:** el kit ya no escala el hueso de la cabeza (KIT-13); si
-  lo hace el juego, quítalo.
-- **Las poses de dedos de `GXDKFingerPoses` se hicieron para la mano de GXDK:** en el avatar pueden
-  quedar algo separadas o hundidas. Para el avatar, `GXDKShapeGrabPoint`.
-- Síntomas y causas: `<kit>/DOC/extension-cuerpo/pruebas-y-depuracion.md`. Lo que solo se ha
-  probado sin casco está en `<kit>/DOC/modificaciones/decisiones.md#pendiente-de-validar-en-el-casco`.
+- **No arms on the headset but there are in the editor:** `[editable path="Player"]` is missing.
+- **"Flattened" arm next to the shoulder:** it is the model's open cut, not the IK. Close it.
+- **Black blotches in one eye with shadows:** the kit no longer scales the head bone (KIT-13); if
+  the game does, remove it.
+- **`GXDKFingerPoses` poses were made for the GXDK hand:** on the avatar they may end slightly
+  apart or sunk. For the avatar, `GXDKShapeGrabPoint`.
+- Symptoms and causes: `<kit>/DOC/body/testing-and-debugging.md`. What has only been tested without
+  a headset is in `<kit>/DOC/changes/decisions.md#pending-validation-on-the-headset`.

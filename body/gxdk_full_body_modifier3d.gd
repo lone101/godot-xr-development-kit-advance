@@ -29,68 +29,68 @@ extends SkeletonModifier3D
 
 ## GXDK Full Body Modifier
 ##
-## Cuerpo completo de cualquier humanoide en primera persona (DEC-108).
+## Full body of any humanoid in first person (DEC-108).
 ##
-## Va como hijo del [Skeleton3D] del avatar, antes de [GXDKArmsModifier3D] (lo crea
-## [GXDKPlayerAvatar], que pone la raíz del modelo en el suelo bajo la cabeza y con la guiñada
-## del torso). Cada frame, en espacio del esqueleto:[br]
-## 1. Cabeza en la pose de la cámara (los ojos en [member eye_offset]), caderas bajo la cabeza
-##    (bajan si el jugador se agacha) y columna y cuello doblados para llegar a ella, con parte
-##    del giro de la cabeza repartido por el tronco.[br]
-## 2. Piernas con [GXDKTwoBoneIK] hacia pies plantados en el suelo (rayo hacia abajo). Un pie da
-##    un paso cuando el cuerpo se aleja de él o gira demasiado, y nunca los dos a la vez. Sin
-##    suelo debajo (vuelo, caída) las piernas cuelgan en reposo.[br]
-## 3. Sentado ([member seated], lo decide [GXDKPlayerAvatar]): caderas en el asiento con el
-##    tronco hacia la cabeza, muslos hacia delante y pies en el suelo delante de las rodillas.[br]
-## La cabeza no se toca: la oculta [GXDKPlayerAvatar] separando su malla
-## ([GXDKHeadMeshSplitter], KIT-13), no escalando el hueso.
+## It goes as a child of the avatar's [Skeleton3D], before [GXDKArmsModifier3D] (created by
+## [GXDKPlayerAvatar], which puts the model's root on the floor under the head with the torso's
+## yaw). Every frame, in skeleton space:[br]
+## 1. Head at the camera's pose (the eyes at [member eye_offset]), hips under the head (they go
+##    down if the player crouches) and spine and neck bent to reach it, with part of the head's
+##    turn spread along the torso.[br]
+## 2. Legs with [GXDKTwoBoneIK] towards feet planted on the floor (a ray downwards). A foot steps
+##    when the body moves away from it or turns too much, and never both at once. Without a floor
+##    underneath (flying, falling) the legs hang at rest.[br]
+## 3. Seated ([member seated], decided by [GXDKPlayerAvatar]): hips on the seat with the torso
+##    towards the head, thighs forwards and feet on the floor in front of the knees.[br]
+## The head is not touched: [GXDKPlayerAvatar] hides it by splitting its mesh
+## ([GXDKHeadMeshSplitter], KIT-13), not by scaling the bone.
 
 
 #region Export variables
-## Ojos respecto al hueso de la cabeza en reposo, en metros y en el marco del avatar
-## (x = izquierda, y = arriba, z = adelante).
+## Eyes relative to the head bone at rest, in metres and in the avatar's frame
+## (x = left, y = up, z = forwards).
 @export var eye_offset := Vector3(0.0, 0.08, 0.09)
-## Cuánto de la inclinación de la cabeza absorbe la columna en vez de mover las caderas (0..1).
+## How much of the head's lean the spine absorbs instead of moving the hips (0..1).
 @export_range(0.0, 1.0, 0.05) var tilt_share := 0.6
-## Parte del giro de la cabeza respecto al torso que se reparte por la columna.
+## Part of the head's turn relative to the torso spread along the spine.
 @export_range(0.0, 1.0, 0.05) var spine_twist := 0.4
 
 @export_group("Legs")
-## Capas del suelo sobre el que se plantan los pies.
+## Layers of the floor the feet are planted on.
 @export_flags_3d_physics var floor_mask := 1
-## Distancia (m) entre el pie y su sitio ideal a partir de la cual da un paso.
+## Distance (m) between the foot and its ideal place from which it steps.
 @export var step_threshold := 0.22
-## Giro del cuerpo respecto al pie a partir del cual da un paso.
+## Body turn relative to the foot from which it steps.
 @export_range(0.0, 90.0, 1.0, "radians_as_degrees") var foot_turn_threshold := deg_to_rad(35.0)
-## Duración de un paso (s).
+## Duration of a step (s).
 @export var step_duration := 0.22
-## Altura a la que se levanta el pie en un paso (m).
+## Height the foot is lifted in a step (m).
 @export var step_height := 0.07
-## Separación entre los pies al estar de pie (m), sea cual sea la del modelo en reposo.
+## Distance between the feet when standing (m), whatever the model's at rest.
 @export var stance_width := 0.22
-## Hacia dónde apunta la rodilla en el marco del avatar (x = fuera, y = arriba, z = adelante).
+## Where the knee points in the avatar's frame (x = out, y = up, z = forwards).
 @export var knee_direction := Vector3(0.12, 0.0, 1.0)
 
 @export_group("Seated")
-## Altura del asiento sobre el suelo (m). 0 = deducirla de la cabeza: las caderas quedan bajo los
-## ojos con el tronco erguido (la más alta desde que se sentó, para que inclinarse no las baje).
+## Seat height above the floor (m). 0 = deduce it from the head: the hips go under the eyes with
+## the torso upright (the highest since sitting down, so leaning does not lower them).
 @export var seat_height := 0.0
-## Cuánto pueden deslizarse las caderas por el asiento para que la cabeza llegue a la cámara (m).
+## How far the hips can slide on the seat for the head to reach the camera (m).
 @export var seat_slide := 0.12
-## Separación de las rodillas sentado (m).
+## Knee spacing when seated (m).
 @export var seated_knee_width := 0.24
-## Cuánto adelanta el pie a la rodilla sentado (m).
+## How far the foot is in front of the knee when seated (m).
 @export var seated_foot_forward := 0.06
 #endregion
 
 
 #region Public variables
-## Cámara XR (la asigna [GXDKPlayerAvatar]).
+## XR camera (assigned by [GXDKPlayerAvatar]).
 var camera: Node3D
-## Cuerpos que el rayo del suelo ignora (el jugador y sus manos).
+## Bodies the floor ray ignores (the player and its hands).
 var exclude: Array[RID] = []
-## Sentado: caderas en el asiento y piernas dobladas delante (lo pone [GXDKPlayerAvatar]). Al
-## cambiar se vuelve a medir el asiento y los pies se vuelven a plantar.
+## Seated: hips on the seat and legs bent in front (set by [GXDKPlayerAvatar]). When it changes
+## the seat is measured again and the feet are planted again.
 var seated := false:
 	set(value):
 		if value != seated:
@@ -107,21 +107,20 @@ var _bones := {}
 var _up := Vector3.UP
 var _forward := Vector3.BACK
 var _left := Vector3.RIGHT
-var _meter := 1.0                # metros -> unidades del esqueleto
-var _spine: Array[int] = []      # de las caderas (excluidas) a la cabeza (excluida)
+var _meter := 1.0                # metres -> skeleton units
+var _spine: Array[int] = []      # from the hips (excluded) to the head (excluded)
 var _legs := [false, false]
 var _leg_length: Array[Vector2] = [Vector2(), Vector2()]
 var _feet := [{}, {}]
 var _last_us := 0
-var _knee_height := 0.0          # rodillas en reposo sobre el suelo (unidades del esqueleto)
-var _seat_level := -INF          # caderas sentado sobre el suelo (unidades del esqueleto)
+var _knee_height := 0.0          # knees at rest above the floor (skeleton units)
+var _seat_level := -INF          # seated hips above the floor (skeleton units)
 #endregion
 
 
 #region Public functions
-## [param bones]: papel -> índice ([method GXDKBoneProfile.resolve]). [param forward] y
-## [param up]: del avatar, en el espacio del esqueleto. [param meter]: un metro en unidades del
-## esqueleto.
+## [param bones]: role -> index ([method GXDKBoneProfile.resolve]). [param forward] and
+## [param up]: the avatar's, in skeleton space. [param meter]: one metre in skeleton units.
 func configure(skel: Skeleton3D, bones: Dictionary, forward: Vector3, up: Vector3,
 		meter: float) -> void:
 	_bones = bones
@@ -130,7 +129,7 @@ func configure(skel: Skeleton3D, bones: Dictionary, forward: Vector3, up: Vector
 	_left = _up.cross(_forward).normalized()
 	_meter = meter
 	if not _bones.has("hips") or not _bones.has("head"):
-		push_warning("GXDKFullBodyModifier3D: el esqueleto no tiene caderas o cabeza")
+		push_warning("GXDKFullBodyModifier3D: the skeleton has no hips or head")
 		return
 	_spine.clear()
 	for p in ["spine", "chest", "upper_chest", "neck"]:
@@ -154,7 +153,7 @@ func configure(skel: Skeleton3D, bones: Dictionary, forward: Vector3, up: Vector
 	_ready_to_pose = true
 
 
-## Altura de los ojos del avatar en reposo sobre la raíz, en unidades del esqueleto.
+## The avatar's eye height at rest above the root, in skeleton units.
 func rest_eye_height(skel: Skeleton3D) -> float:
 	if not _bones.has("head"):
 		return 0.0
@@ -181,14 +180,14 @@ func _process_modification() -> void:
 	var inv := skel.global_transform.affine_inverse()
 	var cam := inv * camera.global_transform
 	var cam_b := cam.basis.orthonormalized()
-	# Giro que lleva el avatar en reposo (mirando a _forward) a mirar como la cámara (-Z).
+	# Turn that takes the avatar at rest (facing _forward) to face like the camera (-Z).
 	var turn := Basis(Quaternion(_forward, -cam_b.z)) if _forward.dot(-cam_b.z) > -0.999 \
 		else Basis(_up, PI)
 	turn = _align_up(turn, cam_b.y)
 	var eye_frame := eye_offset.x * _left + eye_offset.y * _up + eye_offset.z * _forward
 	var head_target := cam.origin - turn * (eye_frame * _meter)
 
-	# 1. Tronco: dos pasadas para que la cabeza acabe donde está la cámara.
+	# 1. Torso: two passes so the head ends where the camera is.
 	var hips_rest := skel.get_bone_global_rest(_bones["hips"])
 	var head_rest := skel.get_bone_global_rest(_bones["head"]).origin
 	var d_rest := head_rest - hips_rest.origin
@@ -204,14 +203,14 @@ func _process_modification() -> void:
 		for _pass in 2:
 			var head_now := _pose_torso(skel, hips, hips_rest.basis, head_target, relative_yaw)
 			var error := head_target - head_now
-			# Solo se corrige en horizontal y hacia abajo: con las piernas estiradas, no sube más.
+			# Only corrected horizontally and downwards: with straight legs, it goes no higher.
 			var ev := _up * minf(_up.dot(error), 0.0)
 			hips += error - _up * _up.dot(error) + ev
 	var head_pos := _pose_torso(skel, hips, hips_rest.basis, head_target, relative_yaw)
 	var head_b := turn * skel.get_bone_global_rest(_bones["head"]).basis.orthonormalized()
 	skel.set_bone_global_pose(_bones["head"], Transform3D(head_b, head_pos))
 
-	# 2. Piernas.
+	# 2. Legs.
 	for s in 2:
 		if not _legs[s]:
 			continue
@@ -221,9 +220,9 @@ func _process_modification() -> void:
 			_pose_leg(skel, s, hips, dt)
 
 
-## Caderas sentado: en el asiento, bajo la cabeza con el tronco erguido, y deslizándose hasta
-## [member seat_slide] para que la cabeza llegue a la cámara. Solo suben (medio de pie), nunca
-## bajan del asiento.
+## Seated hips: on the seat, under the head with the torso upright, and sliding up to
+## [member seat_slide] for the head to reach the camera. They only go up (half standing), never
+## below the seat.
 func _seated_hips(skel: Skeleton3D, hips_rest: Transform3D, d_rest: Vector3,
 		head_target: Vector3, relative_yaw: float) -> Vector3:
 	if seat_height > 0.0:
@@ -244,7 +243,7 @@ func _seated_hips(skel: Skeleton3D, hips_rest: Transform3D, d_rest: Vector3,
 	return hips
 
 
-## Pierna sentada: muslo hacia delante desde la cadera y pie en el suelo delante de la rodilla.
+## Seated leg: thigh forwards from the hip and foot on the floor in front of the knee.
 func _pose_seated_leg(skel: Skeleton3D, s: int) -> void:
 	var suffix := "_l" if s == 0 else "_r"
 	var upper_leg: int = _bones["upper_leg" + suffix]
@@ -253,14 +252,14 @@ func _pose_seated_leg(skel: Skeleton3D, s: int) -> void:
 	var outward := _left * (1.0 if s == 0 else -1.0)
 	var root := skel.get_bone_global_pose(upper_leg).origin
 	var hips := skel.get_bone_global_pose(_bones["hips"]).origin
-	# Rodilla delante de la cadera, a la altura de la cadera y con las rodillas separadas.
+	# Knee in front of the hip, at hip height and with the knees apart.
 	var knee := root + _forward * _leg_length[s].x
 	knee += outward * (0.5 * seated_knee_width * _meter - _left.dot(knee - hips) \
 		* (1.0 if s == 0 else -1.0))
 	var ankle_height := _up.dot(foot_rest.origin)
 	var target := knee + _forward * seated_foot_forward * _meter
 	target += _up * (ankle_height - _up.dot(target))
-	# El suelo real, si lo hay a menos de medio metro de la planta del modelo.
+	# The real floor, if there is one within half a metre of the model's sole.
 	var g_skel := skel.global_transform
 	var up_g := (g_skel.basis * _up).normalized()
 	var sc := g_skel.basis.get_scale().x
@@ -275,7 +274,7 @@ func _pose_seated_leg(skel: Skeleton3D, s: int) -> void:
 	_orient_foot(skel, foot, foot_rest, 0.0)
 
 
-## Pone caderas y columna; devuelve dónde queda el hueso de la cabeza.
+## Places hips and spine; returns where the head bone ends up.
 func _pose_torso(skel: Skeleton3D, hips: Vector3, hips_b: Basis, head_target: Vector3,
 		relative_yaw: float) -> Vector3:
 	skel.set_bone_global_pose(_bones["hips"], Transform3D(hips_b, hips))
@@ -301,15 +300,15 @@ func _pose_leg(skel: Skeleton3D, s: int, hips: Vector3, dt: float) -> void:
 	var foot_rest := skel.get_bone_global_rest(foot)
 	var hips_rest := skel.get_bone_global_rest(_bones["hips"]).origin
 	var length := _leg_length[s].x + _leg_length[s].y
-	# Sitio ideal del pie: bajo la cadera, a `stance_width` del otro y tan adelantado como en
-	# reposo.
+	# Ideal place of the foot: under the hip, `stance_width` from the other one and as far
+	# forward as at rest.
 	var rel := foot_rest.origin - hips_rest
 	var side := _left * (0.5 * stance_width * _meter * (1.0 if s == 0 else -1.0))
 	var ideal := hips + side + _forward * _forward.dot(rel) \
 		+ _up * (_up.dot(foot_rest.origin) - _up.dot(hips))
 	var g_skel := skel.global_transform
 	var up_g := (g_skel.basis * _up).normalized()
-	var sc := g_skel.basis.get_scale().x   # unidades del esqueleto -> metros del mundo
+	var sc := g_skel.basis.get_scale().x   # skeleton units -> world metres
 	var ankle_height := _up.dot(foot_rest.origin) * sc
 	var from_g := g_skel * (ideal + _up * (_up.dot(hips) - _up.dot(ideal)))
 	var to_g := from_g - up_g * (length * sc + ankle_height + 0.35)
@@ -319,7 +318,7 @@ func _pose_leg(skel: Skeleton3D, s: int, hips: Vector3, dt: float) -> void:
 	var pole := _left * (1.0 if s == 0 else -1.0) * knee_direction.x \
 		+ _up * knee_direction.y + _forward * knee_direction.z
 	if hit.is_empty():
-		# Sin suelo: la pierna cuelga en reposo respecto a la cadera.
+		# Without a floor: the leg hangs at rest relative to the hip.
 		state.planted = false
 		var hanging := hips + side + _up * _up.dot(rel) + _forward * 0.05 * _meter
 		GXDKTwoBoneIK.solve(skel, upper_leg, _bones["lower_leg" + suffix], foot, _leg_length[s],
@@ -334,14 +333,14 @@ func _pose_leg(skel: Skeleton3D, s: int, hips: Vector3, dt: float) -> void:
 		state.t = 1.0
 	var other: Dictionary = _feet[1 - s]
 	if state.t >= 1.0 and (other.t >= 1.0 or not other.planted):
-		# Quieto con el pie algo fuera de sitio: tras un momento, paso para recolocarlo.
+		# Still with the foot somewhat out of place: after a moment, a step to put it back.
 		var mismatch: float = (target_g - state.pos).slide(up_g).length()
 		state.wait = state.wait + dt if mismatch > step_threshold * 0.25 else 0.0
 		var far: bool = mismatch > step_threshold or state.wait > 0.6
 		var turned := absf(angle_difference(state.yaw, yaw_g)) > foot_turn_threshold
 		if far or turned:
 			state.from = state.pos
-			# Un poco más allá del sitio ideal, en la dirección del paso.
+			# A bit beyond the ideal place, in the step's direction.
 			state.to = target_g + (target_g - state.pos).slide(up_g) * 0.3
 			state.t = 0.0
 			state.wait = 0.0
@@ -375,7 +374,7 @@ func _global_yaw(g_skel: Transform3D) -> float:
 	return atan2(f.x, f.z)
 
 
-## Ángulo de la base [param b] alrededor de [param axis] (su componente de guiñada).
+## Angle of basis [param b] around [param axis] (its yaw component).
 func _yaw_around(b: Basis, axis: Vector3) -> float:
 	var f := b * _forward
 	f = f - axis * axis.dot(f)
@@ -384,7 +383,7 @@ func _yaw_around(b: Basis, axis: Vector3) -> float:
 	return _forward.signed_angle_to(f.normalized(), axis)
 
 
-## Completa el giro para que el "arriba" del avatar coincida con el de la cámara (alabeo).
+## Completes the turn so the avatar's "up" matches the camera's (roll).
 func _align_up(turn: Basis, camera_up: Vector3) -> Basis:
 	var f := (turn * _forward).normalized()
 	var current_up := turn * _up

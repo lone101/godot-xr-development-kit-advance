@@ -1,0 +1,214 @@
+# Headless test bench
+
+> **When to read:** you are going to check without a headset a change in `body/`, the GXDK hands,
+> `GXDKStaging`'s loading screen, locomotion, handles or the core, or add a new test.
+> **Sources:** `tests/` (KIT-05), `.claude/skills/gxdk-check/check.py`, and in the game
+> `poc/cuerpo_xr/` and `poc/colision_manos/` (as of 2026-11-28).
+
+## Where it is and how to run it
+
+- **`tests/`** at the repository root, with `.gdignore`: inside
+  `addons/godot-xr-development-kit/` Godot does not import it, so a game that uses the kit loads
+  neither the tests nor their models.
+- They run in the **host project** that `check.py` sets up: the kit in
+  `res://addons/godot-xr-development-kit/` and `tests/` copied to `res://tests/` (without
+  `.gdignore`). That is why the tests use `res://tests/...` paths and do not version `.uid` files
+  (the host is disposable and the scenes point to the scripts by path).
+- Each `tests/test_*.tscn` is a node with its script: it sets up what it needs, prints
+  measurements, ends with `OK <name>` or `FAIL <name>: <reasons>` and exits with code 0 or 1.
+
+```powershell
+python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check" --tests
+python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check" --tests finger
+```
+
+The first runs them all (about 10 minutes in total with the import); the second, only those
+containing `finger`. Each test's log stays in `<output>/<scene>.tscn.log`. To launch one by hand,
+with arguments or with screenshots (without `--headless`), on the host `check.py` leaves:
+
+```powershell
+& "C:/GODOT/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe" --xr-mode off --resolution 960x720 --path "<output>/host" res://tests/test_avatar_modes.tscn -- -1 "<screenshots folder>"
+```
+
+Without a headset there are two `ERROR: GXDK: Couldn't locate head tracker!` per player, from
+`GXDKPhysicalMovementHandler`, and one `ERROR: OpenXR: Failed to initialize` per `GXDKStartXR`
+(the staging): they come from the core and do not count as failures. A `SCRIPT ERROR` does.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `gxdk_test_bench.gd` | Utilities (`preload`, no `class_name`): player with the mannequin (`make_player(mode)`), fake controller trackers, boxes, light, desktop camera (`GXDKFreeCamera` without keyboard), screenshots (`GXDKDesktopSimulator.capture_viewport()`), reading bones after the modifiers (`read_bones`) and `finish()`. |
+| `test_avatar_modes` | The three `GXDKPlayerAvatar` modes in four head poses. |
+| `test_full_body` | `GXDKPlayerAvatar`'s full body: the head hidden by splitting its mesh and its shadow (KIT-13), and seated (KIT-14). |
+| `test_arm_shoulder` | `IK_ARMS` arm next to the shoulder with the mannequin in T pose: arm section in the pose against rest, closed stump and `twist_share`. |
+| `test_hand_wall` | Physical hand against a wall, in the three modes. |
+| `test_forearm_wall` | `GXDKForearmCollision`: the forearm brakes the hand on a low wall. |
+| `test_finger_wall` | Avatar fingers against a wall, with and without `avatar_shapes`. |
+| `test_controller_fingers` | `GXDKControllerFingersModifier3D` with the simulator: each finger's curve with trigger, grip, proximity and touches, without jumps, with the GXDK hands and with the avatar, with and without a controller model. |
+| `test_finger_grab` | `GXDKShapeGrabPoint` and finger contact when grabbing boxes, cylinders and a sphere. |
+| `test_pickup_bodies` | `GXDKPickup` with the GXDK hand: freeing an object that is still a collision exception (patch P6) and turning what is held, a rigid box and a `PhysicalBone3D` (patch P7), and the finger poses of the target overrides (patch P8). |
+| `test_staging_loading_screen` | `GXDKStaging`'s loading screen options (patches P4 and P5), with the GXDK staging. |
+| `test_collision_exception_timer` | `GXDK`'s collision exception timer removes every released pair in one tick (P12). |
+| `test_ui_custom_material` | `GXDKUI2Din3D` with its own material: no errors (P2) and no work every frame (P11). |
+| `test_physics_sleep` | Grabbables fall asleep (released, after a `GXDKSnapZone`, with the hand next to them), the `can_sleep` warning (P14) and `GXDKPhysicsMonitor`. |
+| `test_comfort_vignette` | `GXDKComfortVignette`: walking, stopping, walking for real, snap turn, smooth turn and teleport. |
+| `test_desktop_simulator` | `GXDKDesktopSimulator` with the GXDK player: mouse, trigger, grabbing with `G`, walking with `S` and free camera. |
+| `test_walk_movement` | `GXDKWalkMovement` with the GXDK player, moved with the simulator's keys: speeds, stopping, crouching, turns, jumping and wall. |
+| `test_handles` | `GXDKHandle` and `GXDKHandleJoint` with the simulator: door, drawer, lever and knob made of primitives, with the GXDK player and with the avatar; lever turn, trigger toggle and climbable locked drawer. |
+| `test_finger_pose_solver` | `GXDKFingerPoseSolver` and `GXDKGrabSurface` (grab pose tool): palm and fingers on box, sphere, cylinder, capsule and convex, with both hands; against the real modifier, mirroring and saving and loading the `GXDKGrabPoint`. |
+| `test_grab_pose_simulator` | Grabbing with the simulator a box with a `GXDKGrabPoint` made with the solver: the hand reaches the point and the fingers reproduce the pose. |
+| `editor/gxdk_test_grab_pose/` | Test plugin of the "GXDK Grab Pose" dock inside the headless editor: click in the viewport, undo, adjusting a finger, switching hands, mirroring, point list and saving and reloading ([editor tests](#editor-tests)). |
+| `test_body_calibration` | `GXDKBodyCalibration` with the simulator and the avatar: measurements with head and controllers at known positions, signals, applying to the avatar and to GXDK, saving the resource and failures. |
+| `gxdk_test_stage.tscn` / `.gd` | A minimal stage (`GXDKStageBase` with `XROrigin3D` and `XRCamera3D`) that records when it was instanced. It does not start with `test_`, so it is not run by itself. |
+| `measure_hand.gd` | A tool (`--script`): arm and hand length of a model, by bones and mesh; with a saved `GXDKBodyMeasurements` (`.tres`), also the arm scale it would give. |
+| `bench/` | Performance measurements, not tests (they do not start with `test_` and `--tests` does not run them): enabling physics by zones, with its launcher `measure_physics_zones.py` ([measurements](physics-zones-measurements.md), KIT-09). |
+| `models/` | The sample mannequin and the scripts that generate it ([models and licenses](models-and-licenses.md)). |
+
+### What each test checks
+
+| Test | Arguments (after `--`) | Fails if… |
+|---|---|---|
+| `test_avatar_modes` | `[mode 0\|1\|2\|-1] [folder]` | There is a model in `GXDK_HANDS` or it is missing in the others; the avatar's palm (`get_hand_frame`) is more than 5 cm from the physical hand's; in `FULL_BODY`, the model's head is more than 25 cm from the camera. |
+| `test_full_body` | `[folder]` | With `hide_head`: there are no head meshes, one is visible, they have fewer than 500 triangles or a head and neck triangle stays in the body; the head bone is scaled (< 0.5) or more than 25 cm from the camera. With `cast_shadows` the head is not `SHADOWS_ONLY` and visible, or the body casts no shadow; without them, the head is not off or the body casts a shadow. Seated (`AUTO`, 1.6 m standing, eyes at 1.18 m): it sits before `seated_detect_time` or has not sat after 2 s; hips outside 0.35–0.70 m, a thigh more than 35° from horizontal, a knee less than 25 cm in front of the hip or an ankle more than 20 cm above the floor; leaning 25 cm moves the seat more than 1 cm; back at 1.6 m it does not stand up (hips < 0.8 m). With a folder (and a window), screenshots from outside, from the eyes and looking down, crouched, seated and leaning. |
+| `test_arm_shoulder` | `[folder]` | The arms model has open edges (uncapped stump); with the controllers in front of the chest, the width or thickness of the arm between 10 % and 40 % of its length (skin computed on the pose) change more than 15 % against rest; changing `twist_share` moves that section more than 2 mm. With a folder (and a window), screenshots of each shoulder from outside and from behind. |
+| `test_hand_wall` | `[mode 0\|1\|2\|-1] [wall_layer]` | The origin of a physical hand passes more than 2 cm through the wall's face. |
+| `test_forearm_wall` | `[mode 1\|2\|-1]` | With forearms, the right hand does not stay at least 10 cm higher than without them. |
+| `test_finger_wall` | `[mode 1\|2] [box\|mesh\|mesh2]` | With `avatar_shapes`, a finger (tip included) goes more than 2 cm into the wall. |
+| `test_controller_fingers` | `[mode 0\|1\|2\|-1 = 0 and 1] [folder]`; `DOS_MANOS=1`, `MANO_DEL_MANDO=1` | In one of 22 states (trigger 0–1 in quarters, grip in quarters, `trigger_curl`, proximity and each thumb touch, alone and together) the closure of the thumb, index or middle deviates more than 0.02 from the expected curve, or ring and little do not follow the middle; the index tip does not get closer to the wrist at each trigger step or the middle's at each grip step; the thumb does not move 5 mm when touching, near is not between loose and touching, or the grip moves it more; on a sudden input change, index, thumb or middle jump (fewer than two intermediate values or they go down); with the controller model visible, closures or tips change more than 2 mm; with the avatar, its index or middle do not get 1 cm closer to the palm, or the thumb 3 mm. |
+| `test_finger_grab` | `[mode 1\|2] [con\|sin_contacto\|sin_gxdk] [folder]`; `MANO_DEL_MANDO=1` | The object is not grabbed, the palm goes more than 5 mm into it, or the object does not rise at least 15 cm when the hand rises 20. |
+| `test_pickup_bodies` | none | After grabbing a box, releasing it next to the hand and freeing it (with `queue_free()` and with `free()`), the player or the hand keep a null collision exception, or with `queue_free()` the engine reports a null body (it counts the errors with a `Logger`); the rigid box or the `PhysicalBone3D` (a bone with its `PhysicalBoneSimulator3D`) are not grabbed or, lifted and with the controller turned 60° about the vertical, turn less than 45° or more than 75°; with the hand's own poses, when grabbing a box with a `GXDKGrabPoint` with poses, re-adding its override without poses, with another higher-priority override with other poses, removing it or releasing, `get_current_finger_poses()` or the `GXDKFingerPosesModifier3D` do not give the expected poses, or the hand's own change. |
+| `test_staging_loading_screen` | none | By default the logo is not `icon.png` or the text is not "Hold trigger to continue", or reloading a cached stage shows the screen; the logo and text set (in game or before entering the tree) do not reach the screen or its `Label3D`; with `always_show_loading_screen` and 1.5 s minimum the reload does not show it, it lasts less than 1.5 s plus the fade (1 s), or the stage is not instanced with it in view. It presses "continue" by itself when the staging asks for it. |
+| `test_collision_exception_timer` | none | After releasing the exceptions of three pairs of separate bodies, without delay, one tick of `GXDK._on_collision_check_timer()` leaves a pair or an exception. |
+| `test_ui_custom_material` | none | With `custom_material`, 30 frames after changing `display_subrect` and the viewport size (with a transparent background), `_set_shader_parameters()` or `_update_material()` are called at all, or the screen does not use that material; without it, the new size is not applied exactly once. |
+| `test_physics_sleep` | none | The box with a `GXDKGrabPoint` does not fall asleep within 360 frames after being released, after leaving a `GXDKSnapZone` or with the hand still 2 cm away; `GXDKGrabPoint` or `GXDKRigidBodyBehaviour` warn with `can_sleep` on or do not warn with it off; `GXDKPhysicsMonitor` does not count 3 bodies (1 awake that can't sleep, 1 sleeping, 1 frozen) or its performance monitor does not give 1 awake. |
+| `test_comfort_vignette` | `[folder]` | Still, it is not at 0 or hidden; with the `XROrigin3D` at 2.5 m/s it does not reach `max_intensity` or is not visible; when stopping it does not go back to 0; with the head at 2.5 m/s inside the origin it turns on; a 30° turn in one frame does not give `snap_flash` (±0.05) or does not fade; at 120°/s it does not reach the maximum; a 5 m jump turns it on. With a folder (and a window), a screenshot at the maximum. |
+| `test_desktop_simulator` | `[folder]` | It does not activate by itself without XR; the `XRCamera3D` is not current or not at `head_height`; the cursor at the centre does not take the right hand to (0, 0, −0.5); the left click does not give the trigger or does not release it; the box is not grabbed with `G`, does not rise 15 cm when the hand rises 25 or is not released with `G`; `S` does not walk back 30 cm in one second; `F2` does not go to the free camera or back. Keys and mouse through `Input.parse_input_event()`. |
+| `test_walk_movement` | `[folder]` | With `W`, `S`, `D` (and `W` crouched) in half a second the distance deviates more than 15 % from the configured speed, drifts more than 5 cm or keeps going more than 10 cm after release; the down arrow does not crouch or stand up; the held right arrow does not give a single −30° step or the left one does not undo it; the held up arrow jumps more than once, rises outside 0.6–1.0 m or does not come back to the floor; in three seconds towards the wall it does not get within 0.6 m of it, or the body or the camera go through; the smooth turn deviates more than 10° from 90° in one second. |
+| `test_finger_pose_solver` | `[folder]` | The ray does not hit the object; on box, sphere, cylinder or capsule a vertex of the hand's skin goes more than 0.5 mm in or fewer than 4 fingers touch; on the convex (physics queries) a finger already goes through when open; the GXDK hand with `GXDKFingerPosesModifier3D` puts a tip more than 1 mm from the solver; the right hand on the mirrored point deviates more than 0.5 mm from the left hand's mirror; the `GXDKGrabPoint` saved in a scene does not load with the same transform and poses. With a folder (and a window), screenshots. |
+| `test_grab_pose_simulator` | none | It is not grabbed with `G`; the hand does not apply the point's poses; the tips, in the frame of the hand's metacarpal, are more than 2 mm from the solver's; the metacarpal is more than 1 cm from the point; after release it keeps those poses. |
+| `test_body_calibration` | none | With the head at 1.62 m and the hands where they give 0.58 and 0.60 m arms and a 1.55 m span, a measurement deviates more than 5 mm; the signals come in another order; the avatar does not receive the arm (its scale does not change) or the height; `GXDKPhysicalMovementHandler` does not receive the height; the saved `.tres` is not read back the same; with the arms down, crouched, moving or with `cancel()` it does not give `BAD_POSE`, `NOT_STANDING`, `MOVED` or `CANCELLED`, or a failure changes the measurements. |
+| `test_handles` | `[mode -1\|0\|1] [folder]` | With the GXDK player (0) and with the avatar in `IK_ARMS` (1): a handle is not grabbed; the palm is more than 2 cm from its place when grabbing it or while the door and drawer move; pulling a locked drawer by 20 cm, the drawer moves or the player moves more than 1 cm, or the drawer jumps when unlocked with the hand on the handle; the door, pushed to 105°, does not stop at 90°, does not report the limit or does not stay open when released; the door's lever does not turn 40° while held or back on release; the trigger with the hand next to the handle does not close and then reopen the door, or arriving with the trigger pressed counts; the drawer does not stop at 0.35 m, does not report it or lets go too early, or does not let go by itself (and report it) when the hand moves 40 cm further; the lever does not reach 45° or does not return to 0° in a second; the knob deviates more than 10° from the wrist's 150°; the player moves more than 3 cm over the whole test; with `climb_when_locked`, pulling the locked drawer does not move the player at least 10 cm, or moves the drawer. At the end, as a control, it reports how much GXDK moves the player when pulling a plain `StaticBody3D`. With a folder (and a window), screenshots of the door and drawer with the hand on the handle. |
+
+By default (`check.py --tests`) each one runs without arguments: modes `-1` where accepted,
+`IK_ARMS` in the finger ones.
+
+## Editor tests
+
+Each `tests/editor/<name>/` folder is a **test plugin** (`plugin.cfg` + `plugin.gd`).
+`check.py --tests` copies it to the host's `res://addons/<name>/`, enables it and opens the
+headless editor (`--headless --editor`). The plugin sets up its scene, uses the editor tools,
+prints `OK <name>` or `FAIL <name>: …` and closes the editor. Then `check.py` leaves the host as
+it was. The log stays in `<output>/editor_<name>.log`. The `ERROR: Parameter "t" is null` of
+`texture_2d_get` when saving comes from the scene thumbnail without a window and does not count.
+
+To see it with a window (for example for a screenshot), copy the folder by hand to
+`<output>/host/addons/`, add it to `editor_plugins/enabled` of its `project.godot` and open
+`--editor` without `--headless`. `gxdk_test_grab_pose` also takes the dock screenshot with
+`GXDK_CAPTURE` ([grab pose tool](../features/grab-pose-tool.md#tests)).
+
+## Differences with the game's tests
+
+- **Models:** the Meshy mannequin instead of the models of the game's characters.
+- **`test_finger_grab`:** six generic objects with the sizes and grab shapes of the game's (jar,
+  lemon, bottle, mug, notebook, plush toy), without their models. It does not bring the sample
+  capsule (`CapsulaMuestras` belongs to the game; generic handles are tested in `test_handles`).
+- **`OK`/`FAIL` criteria:** the game's only printed measurements. The thresholds come from the
+  measurements with the mannequin on 2026-11-28.
+- **Camera:** the game's used the `ModoSinCasco` autoload if present. Here `desktop_camera()` is a
+  `GXDKFreeCamera` from the [desktop simulator](../features/desktop-simulator.md) without keyboard,
+  current and placed with `look_from()`, because without an XR session nobody makes the
+  `XRCamera3D` current. The tests that move controllers keep their fake trackers
+  (`add_controller_tracker`) to set each pose by hand; the whole simulator is tested in
+  `test_desktop_simulator`.
+- **Reading bones:** outside the modifiers' pass the skeleton gives the pose without IK; the tests
+  read the bones in `skeleton_updated` (`read_bones()`).
+- **Not brought:** `prueba_agarre_hub` (uses the hub and its objects), `prueba_manos_stage` (a game
+  stage), `auditar_agarres`, `inventario_capas` and `comprobar_exportado` (they walk the game's
+  scenes and stages). They can be redone when the kit has a demo stage.
+
+## Results (Godot 4.7.2, without a headset)
+
+All `OK` as of 2026-11-29 (27 scenes plus the editor test). Measurements with the mannequin:
+
+- **Modes:** the avatar's palm 1–1.3 cm from the physical one in `IK_ARMS` and 1–2 mm in
+  `FULL_BODY`; head 12.5 cm from the camera in the four poses (crouched included).
+- **Wall:** the physical hand stays 5–12 cm from the face in the three modes.
+- **Forearm:** with forearms the right hand stays at y = 1.03 (`IK_ARMS`) and 0.99
+  (`FULL_BODY`), on the low wall; without them it goes down to 0.75.
+- **Fingers against the wall:** without `avatar_shapes` the fingers stay 1–7 cm in front of the
+  wall (the physical hand already brakes them); with them, between 6 mm in front and 1 mm inside.
+- **Controller fingers:** index from 7.3 to 4.5 cm from the palm with the trigger; middle from 6.9
+  to 2.9 cm with the grip (`IK_ARMS`). The same with `MANO_DEL_MANDO=1` in `FULL_BODY`.
+- **Grab:** the 12 grabs (6 objects, from the front and from above) are taken and follow the hand
+  in both modes. The palm stays 1–1.5 cm from the face, except the book from above (4 mm inside,
+  within the threshold) and from the front (on the face). 15 of 15 phalanges touch, except with the
+  book.
+- **Loading screen** (`test_staging_loading_screen`): by default the cached reload does not show
+  the screen; with `always_show_loading_screen` and 1.5 s it shows once, stays in view 2.49 s
+  (1.5 + 1 s of fade-out) and the stage is instanced at 1.01 s, when the fade-in ends. Logo and
+  text reach the screen in both cases. About 12 s.
+- **Desktop simulator** (`test_desktop_simulator`): active on entering the tree, camera at 1.70 m,
+  hand at (0, 0, −0.5) with the cursor at the centre, a box grabbed with `G` rising 0.247 m of
+  0.25, 2.45 m backwards with `S` in one second. Without the head tracker error.
+- **Walking** (`test_walk_movement`): 1.21 m forwards in half a second (of 1.25), 0.97 backwards
+  and sideways (of 1.0), 0.60 crouched (of 0.625), 2 mm drift; one −30° step with the arrow held,
+  90.0° of smooth turn in one second, a 0.78 m jump and, against the wall, the body 0.30 m from the
+  face and the camera 0.20 m.
+- **Handles** (`test_handles`): with both hands, door at 90.0° (the hand at 105°), drawer at
+  0.350 m and released by itself when the hand moves away, lever at 45.0° and back to 0.0° in one
+  second, knob at 150.0°; palm within 1 mm of its place; the locked drawer neither moves nor moves
+  the player (0.000 m) and the player moves 1-1.3 cm over the whole test. The door's lever turns
+  while held and the trigger closes and reopens the door; the climbable locked drawer moves the
+  player. The control with a plain `StaticBody3D` moves the player 0.2-0.4 m. About 25 s.
+- **Grabbing bodies** (`test_pickup_bodies`): with `queue_free()`, no null exception or engine
+  warning; with `free()`, no null exception and two engine warnings for one frame. Without P6, a
+  `get_rid` `SCRIPT ERROR` every frame. With the controller turned 60°, the box and the
+  `PhysicalBone3D` turn 60.0° and rise the hand's 15 cm; without P7, the bone turns 0.1°. Finger
+  poses: the point's while held (also after re-adding its override without poses), the
+  higher-priority override's while it is there and the hand's own on release. About 20 s.
+- **Physics sleep** (`test_physics_sleep`, Godot Physics in the host): the box falls asleep in
+  16-49 frames in every case.
+
+## Findings
+
+- **Simulator when freeing a player** (fixed on 2026-11-28, seen with `test_handles`):
+  `GXDKDesktopSimulator._refresh_origin()` filtered its origins with a lambda with a typed
+  parameter and assigned the untyped result to an `Array[XROrigin3D]`. Freeing the current
+  `XROrigin3D` gave a `SCRIPT ERROR` every frame and the simulated hands stayed referred to the
+  freed origin.
+- **Core bug** (fixed on 2026-11-29 with patch
+  [P6](../changes/core-patches.md#p6--gxdk-collision-exception-of-a-freed-body)): if an object that
+  was still a collision exception of the player was freed (GXDK removes it from the released
+  object when it stops touching the hand, after a delay), `get_collision_exceptions()` returned a
+  null and `GXDKPhysicalMovementHandler` and `GXDKRaycastBody` failed with `get_rid` every frame.
+  `test_pickup_bodies` reproduces it. The grab test still waits for GXDK to remove the exception
+  before freeing each object (`_free_object()`), although it is no longer needed.
+- **Collision exception timer** (fixed on 2026-11-29 with patch P12): it skipped the pair after
+  each erased one; `test_collision_exception_timer` fails without the fix.
+- **Flattened arm next to the shoulder** in `IK_ARMS` with the mannequin, seen from outside (solved
+  on 2026-11-28): it was not the twist. With the skin computed on the pose, the arm section between
+  10 % and 40 % of its length measures 6.0 × 4.5 cm against 6.2 × 4.8 cm at rest (under 8 %), and
+  `twist_share` only turns the forearm. It was the open, ragged cut of the arms model, between 4 and
+  11 cm from the shoulder, which edge-on looked like a plate. `tests/models/cap_arms.py` caps it
+  and `test_arm_shoulder` checks it.
+- **Big hands:** the mannequin has a hand 0.416 times the arm (`measure_hand.gd`), against
+  `hand_ratio = 0.30`; in `IK_ARMS` the hands come out at scale 0.79.
+
+## Pending validation on the headset
+
+From the loading screen: the hitch when instancing a big stage with the screen in view (in the
+game, DEC-193, it looked better than in black) and that custom logo and text read well.
+
+The rest, the same as in the game: palm alignment with the controller, how the shoulder and the
+elbow feel, the full body's steps, how grabs and fingers look with real controllers, and the capped
+shoulder stump from above. See [decisions](../changes/decisions.md#pending-validation-on-the-headset).
+
+## Adding a test
+
+1. `tests/test_<thing>.gd` with `extends Node3D` and
+   `const Bench := preload("res://tests/gxdk_test_bench.gd")`, and `tests/test_<thing>.tscn` with a
+   single node and the script (by path, without `uid`).
+2. Always end with `Bench.finish(get_tree(), "<thing>", _failures)`.
+3. MIT header (`python misc/workflow_scripts/copyright_headers.py tests/test_<thing>.gd`), clean
+   gdlint and a row in the tables above.

@@ -1,0 +1,66 @@
+# Skills for games (`skills/`)
+
+> **When to read:** you are going to import the kit's Claude Code skills into a game, or create or
+> maintain a skill in `skills/` after changing an API.
+> **Sources:** `skills/README.md`, `skills/*/SKILL.md`, `.claude/skills/gxdk-docs/check_docs.py`;
+> KIT-18. Reviewed on 2026-11-29.
+
+## What they are and how they differ
+
+| Folder | For whom | What for |
+|---|---|---|
+| `skills/` | Claude Code sessions in a **game** that uses the kit | **Using** the kit: setting up the player, grabbables, avatar, locomotion, testing without a headset, migrating. |
+| `.claude/skills/` | Sessions in **this repository** | **Changing** the kit: patches, components, upstream, checking, documenting ([CLAUDE.md](../../CLAUDE.md)). |
+
+`skills/` goes inside the addon, so in a game it ends up in
+`addons/godot-xr-development-kit/skills/`. It has a `.gdignore`, so Godot does not import it and
+it does not show in the editor's file system.
+
+## The skills
+
+| Skill | Covers |
+|---|---|
+| `gxdk-player` | `GXDKStaging`, `GXDKStageBase`, `load_scene`, loading screen (P4 and P5), player, input actions, Jolt and `GXDKPhysicsLayers`. |
+| `gxdk-grab` | `GXDKPickup`, `GXDKGrabPoint`, the "GXDK Grab Pose" dock, `GXDKFingerPoseSolver`, `GXDKHandle` and `GXDKHandleJoint`, sleeping bodies (KIT-09). |
+| `gxdk-avatar` | `body/`: `GXDKPlayerAvatar`, seated, hidden head, scale, controller fingers, `GXDKShapeGrabPoint` and calibration. |
+| `gxdk-locomotion` | `GXDKWalkMovement`, `GXDKDirectMovement`, `GXDKTeleport`, `GXDKComfortVignette` and custom providers. |
+| `gxdk-no-headset` | `GXDKDesktopSimulator` and how to build the game's test bench. |
+| `gxdk-migrate` | From the original GXDK (patches P1-P15) and from `gxdk_cuerpo_xr` (rename table). |
+
+Each one is short: steps, the API that is really used and the usual mistakes. For the details it
+points to `DOC/`. Paths go **from the game's root** (`addons/godot-xr-development-kit/DOC/...`,
+abbreviated `<kit>/...`) and not as relative links. That way they work the same copied or linked,
+because Claude resolves a relative link from where it reads the file (`.claude/skills/<name>/`),
+not from the addon.
+
+The skills were renamed to English on 2026-11-29 (KIT-21): `gxdk-agarre` → `gxdk-grab`,
+`gxdk-jugador` → `gxdk-player`, `gxdk-locomocion` → `gxdk-locomotion`, `gxdk-migrar` →
+`gxdk-migrate`, `gxdk-sin-casco` → `gxdk-no-headset`. A game that linked the old folders has to
+recreate its junctions.
+
+## Importing them into a game
+
+Claude Code only loads the project's `.claude/skills/<name>/SKILL.md` (or `~/.claude/skills/`).
+Inside `addons/` it does not see them. Both ways, with the PowerShell commands, are in
+[skills/README.md](../../skills/README.md#importing-them-into-a-game):
+
+- **A junction** per skill from `.claude/skills/<name>` to
+  `addons/godot-xr-development-kit/skills/<name>` (`New-Item -ItemType Junction`). They update with
+  the kit. No administrator rights needed. They have to be recreated after cloning the game or
+  updating the submodule, and it is best to ignore them in the game's `.gitignore`.
+- **A copy** (`Copy-Item`). They stay fixed until the next copy.
+
+Checked on 2026-11-29: with a copy of the kit in `addons/` of a temporary project and the six
+skills linked by junction in its `.claude/skills/`, they are read through the link with their
+frontmatter, and `check.py` imports the kit with `skills/` without errors. Seeing a Claude Code
+session in a real game list them is the only thing left.
+
+## Maintaining them
+
+- If you change an API, a default value or a `DOC/` page that a `skills/` skill quotes, update the
+  skill in the same commit.
+- `check_docs.py` checks that each `skills/*/SKILL.md` has a `name` (equal to its folder) and a
+  `description`, and that the kit paths it quotes exist, with their anchors.
+- A new skill: folder `skills/gxdk-<task>/SKILL.md`, frontmatter with `name` and a `description`
+  with clear triggers (what it does and when to use it), and a row in `skills/README.md` and in the
+  table above.

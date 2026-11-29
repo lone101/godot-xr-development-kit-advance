@@ -1,72 +1,74 @@
 # GXDK Advance
 
-Fork de [Godot XR Development Kit](https://github.com/GodotVR/godot-xr-development-kit) para usarlo
-de forma intensiva en producción (Meta Quest 3, Godot 4.7, renderer Mobile y Jolt). Está al día con
-GodotVR `605459a`. La documentación del fork empieza en [index.md](index.md) → [DOC/](DOC/index.md),
-y el texto original de GXDK sigue intacto [más abajo](#godot-xr-development-kit-gxdk).
+Fork of [Godot XR Development Kit](https://github.com/GodotVR/godot-xr-development-kit) for
+intensive use in production (Meta Quest 3, Godot 4.7, Mobile renderer and Jolt). It is up to date
+with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) →
+[DOC/](DOC/index.md), and GXDK's original text stays intact [below](#godot-xr-development-kit-gxdk).
 
-## Cambios respecto al original
+## Changes against the original
 
-**Parches al núcleo** (detalle y borradores de PR a GodotVR en
-[parches-al-nucleo.md](DOC/modificaciones/parches-al-nucleo.md)):
+**Core patches** (details in [core-patches.md](DOC/changes/core-patches.md)):
 
-| Parche | Qué cambia |
+| Patch | What changes |
 |---|---|
-| P1 | `GXDKRaycastBody` admite suelos CSG. |
-| P2 | `GXDKUI2Din3D` no falla con un material nulo. |
-| P4 | `GXDKStaging`: logo, splash, textos e icono de la pantalla de carga configurables. |
-| P5 | `GXDKStaging`: opción de pantalla de carga siempre visible, con tiempo mínimo. |
-| P6 | `GXDK` quita la excepción de colisión de un cuerpo liberado (antes daba un nulo en cada frame). |
-| P7 | `GXDKPickup`: un `PhysicalBone3D` cogido gira con la mano. |
-| P8 | `GXDKCollisionHand`: las poses de dedos entran en el sistema de overrides. |
-| P9 | `plugin.gd` registra el panel «GXDK Grab Pose» del editor. |
-| P10 | El CI ejecuta gdlint de verdad y solo falla con avisos nuevos respecto a GodotVR. |
-| P11 | `GXDKUI2Din3D` no recalcula nada en cada frame con un `custom_material`. |
-| P12 | `GXDK`: el temporizador de excepciones de colisión ya no se salta pares al borrar. |
-| P13 | `plugin.gd` avisa en el editor si el proyecto no usa Jolt. |
-| P14 | `GXDKGrabPoint` y `GXDKRigidBodyBehaviour` avisan si su `RigidBody3D` no se puede dormir. |
+| P1 | `GXDKRaycastBody` accepts CSG floors. |
+| P2 | `GXDKUI2Din3D` no longer fails with a null material. |
+| P4 | `GXDKStaging`: configurable loading screen logo, splash, texts and icon. |
+| P5 | `GXDKStaging`: option to always show the loading screen, with a minimum time. |
+| P6 | `GXDK` removes the collision exception of a freed body (it used to leave a null every frame). |
+| P7 | `GXDKPickup`: a grabbed `PhysicalBone3D` turns with the hand. |
+| P8 | `GXDKCollisionHand`: finger poses join the target override system. |
+| P9 | `plugin.gd` registers the editor's "GXDK Grab Pose" dock. |
+| P10 | CI really runs gdlint and only fails with warnings that are new against GodotVR. |
+| P11 | `GXDKUI2Din3D` recomputes nothing every frame with a `custom_material`. |
+| P12 | `GXDK`: the collision exception timer no longer skips pairs when erasing. |
+| P13 | `plugin.gd` warns in the editor if the project does not use Jolt. |
+| P14 | `GXDKGrabPoint` and `GXDKRigidBodyBehaviour` warn if their `RigidBody3D` can't sleep. |
+| P15 | `GXDKPickup` honours what `_xr_custom_pickup_handler` returns, also with a locomotion handler. |
 
-**Componentes nuevos** (API en inglés con prefijo `GXDK`, documentación en español):
+**New components** (English API with the `GXDK` prefix):
 
-| Dónde | Qué |
+| Where | What |
 |---|---|
-| `body/` | Cuerpo del jugador: brazos con IK de dos huesos, cuerpo completo (de pie, sentado o automático), dedos con los mandos (pulgar a medias por proximidad, índice con el gatillo, el resto con el agarre), agarre por forma, colisión del antebrazo, cabeza oculta sin escalar el hueso y sombra con cabeza, y calibración de altura y brazos (`GXDKBodyCalibration`). Viene de *the game*, generalizado ([extensión de cuerpo](DOC/extension-cuerpo/index.md)). |
-| `components/handles/` | Asas, pomos y tiradores para puertas, cajones y palancas (`GXDKHandle`, `GXDKHandleJoint`). |
-| `player/movement_providers/` | Locomoción a pie (`GXDKWalkMovement`). |
-| `effects/vignette/` | Viñeta de confort al moverse o girar con locomoción artificial, sin conectarla a nada (`GXDKComfortVignette`). |
-| `debug/` | Simulador de escritorio para jugar sin casco: cámara libre, mandos simulados, gatillos analógicos, toques capacitivos y capturas (`GXDKDesktopSimulator`, `GXDKFreeCamera`). Contador de cuerpos despiertos en los monitores del depurador, también en el Quest (`GXDKPhysicsMonitor`). |
-| `editor/grab_pose/`, `hands/poses/` | Herramienta de agarre en el editor: con un clic se apoya la palma en el objeto, los dedos se cierran solos hasta tocarlo (`GXDKFingerPoseSolver`, `GXDKGrabSurface`) y se ajustan a mano. Se guarda en el `GXDKGrabPoint` ([herramienta de agarre](DOC/caracteristicas/herramienta-de-agarre.md)). |
-| `misc/` | Convención de capas de física con constantes (`GXDKPhysicsLayers`). |
-| `tests/` | Banco de pruebas sin casco (`comprobar.py --pruebas`) con un maniquí de ejemplo generado con Meshy, y medidas de rendimiento en `tests/bench/`. Godot no lo importa (`.gdignore`). |
+| `body/` | Player body: two-bone IK arms, full body (standing, seated or automatic), fingers driven by the controllers (thumb half closed by proximity, index by the trigger, the rest by the grip), shape grab, forearm collision, the head hidden without scaling the bone and a shadow with a head, and height and arm calibration (`GXDKBodyCalibration`). It comes from *the game*, made generic ([body extension](DOC/body/index.md)). |
+| `components/handles/` | Handles, knobs and pulls for doors, drawers and levers (`GXDKHandle`, `GXDKHandleJoint`), with a lever that turns, a trigger toggle and an optional handhold when locked. |
+| `player/movement_providers/` | Walking (`GXDKWalkMovement`). |
+| `effects/vignette/` | Comfort vignette while moving or turning with artificial locomotion, without wiring (`GXDKComfortVignette`). |
+| `debug/` | Desktop simulator to play without a headset: free camera, simulated controllers, analog triggers, capacitive touches and screenshots (`GXDKDesktopSimulator`, `GXDKFreeCamera`). Awake body counter in the debugger's monitors, also on the Quest (`GXDKPhysicsMonitor`). |
+| `editor/grab_pose/`, `hands/poses/` | Grab pose tool in the editor: one click rests the palm on the object, the fingers close by themselves until they touch it (`GXDKFingerPoseSolver`, `GXDKGrabSurface`) and are tuned by hand. Stored in the `GXDKGrabPoint` ([grab pose tool](DOC/features/grab-pose-tool.md)). |
+| `misc/` | Physics layer convention with constants (`GXDKPhysicsLayers`). |
+| `tests/` | Headless test bench (`check.py --tests`) with a sample mannequin generated with Meshy, and performance measurements in `tests/bench/`. Godot does not import it (`.gdignore`). |
 
-**Versiones:** la primera release es `1.0.0-dev3-advance.1`, con el addon en un zip
+**Releases:** `1.0.0-dev3-advance.N` pre-releases with the addon in a zip
 ([releases](https://github.com/lone101/godot-xr-development-kit-advance/releases),
-[versiones](DOC/modificaciones/versiones.md)). Los arreglos P1, P2 y P6 están propuestos a GodotVR
-en [#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136); no se envía nada más al original
-(KIT-20): los fallos y las mejoras van en los
-[issues del fork](https://github.com/lone101/godot-xr-development-kit-advance/issues).
+[notes](DOC/changes/releases.md)). The P1, P2 and P6 fixes are proposed to GodotVR in
+[#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136); nothing else is sent to the
+original (KIT-20): bugs and improvements go to the
+[fork's issues](https://github.com/lone101/godot-xr-development-kit-advance/issues).
 
-**Decisiones** del fork, numeradas `KIT-n`, en [decisiones.md](DOC/modificaciones/decisiones.md).
-Entre ellas está KIT-09: activar las físicas por zonas *no* ahorra con Jolt, así que no se hace.
-Lo que solo se ha probado sin casco queda pendiente de validar en el Quest
-([lista](DOC/modificaciones/decisiones.md#pendiente-de-validar-en-el-casco)).
+**Decisions** of the fork, numbered `KIT-n`, in [decisions.md](DOC/changes/decisions.md). Among them,
+KIT-09: enabling physics by zones does *not* save time with Jolt, so it is not done. Whatever has
+only been tested without a headset is pending validation on the Quest
+([list](DOC/changes/decisions.md#pending-validation-on-the-headset)).
 
-**Para modificar el kit con IA:** [CLAUDE.md](CLAUDE.md) y las skills de `.claude/skills/`.
+**To change the kit with AI:** [CLAUDE.md](CLAUDE.md) and the skills in `.claude/skills/`.
 
-**Para usar el kit desde un juego con Claude Code:** skills `gxdk-*` en [skills/](skills/README.md)
-(jugador y staging, agarre y asas, avatar, locomoción, sin casco y migración; KIT-18). Viajan con
-el addon (`addons/godot-xr-development-kit/skills/`, que Godot no importa), pero Claude Code **no
-las carga desde `addons/`**: hay que ponerlas en `.claude/skills/` del juego. Desde la raíz del
-juego, en PowerShell, enlázalas con una junction por skill (se actualizan con el kit):
+**To use the kit from a game with Claude Code:** `gxdk-*` skills in [skills/](skills/README.md)
+(player and staging, grab and handles, avatar, locomotion, no headset and migration; KIT-18). They
+travel with the addon (`addons/godot-xr-development-kit/skills/`, which Godot does not import), but
+Claude Code **does not load them from `addons/`**: they have to be in the game's `.claude/skills/`.
+From the game's root, in PowerShell, link them with one junction per skill (they update with the
+kit):
 
 ```powershell
 New-Item -ItemType Directory -Force .claude/skills | Out-Null
 Get-ChildItem addons/godot-xr-development-kit/skills -Directory | ForEach-Object { New-Item -ItemType Junction -Path ".claude/skills/$($_.Name)" -Target $_.FullName -Force | Out-Null }
 ```
 
-o cópialas (`Copy-Item addons/godot-xr-development-kit/skills/gxdk-* .claude/skills/ -Recurse -Force`).
-Con el kit como submódulo, o tras clonar el juego, vuelve a crear las junctions: git no las
-guarda como enlaces (mejor ponerlas en el `.gitignore` del juego).
+or copy them (`Copy-Item addons/godot-xr-development-kit/skills/gxdk-* .claude/skills/ -Recurse -Force`).
+With the kit as a submodule, or after cloning the game, create the junctions again: git does not
+store them as links (better to add them to the game's `.gitignore`). The skills were renamed to
+English in `1.0.0-dev3-advance.2`: recreate the junctions if you linked the old Spanish names.
 
 ---
 

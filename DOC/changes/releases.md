@@ -1,0 +1,49 @@
+# The fork's releases
+
+> **When to read:** you are going to publish a release of GXDK Advance or want to know what each
+> one brings.
+> **Sources:** git tags, [GitHub releases](https://github.com/lone101/godot-xr-development-kit-advance/releases),
+> KIT-19 in [decisions.md](decisions.md).
+
+## Naming
+
+`<upstream version>-advance.<n>` (KIT-19): the last GodotVR tag the fork is based on and its own
+counter, which goes back to 1 when upstream's changes. Example: `1.0.0-dev3-advance.1`. It is a
+pre-release while upstream's is. `plugin.cfg` is not touched (it belongs to the core and still says
+`1.0.0`).
+
+## Published
+
+| Tag | Date | Upstream base | What it brings |
+|---|---|---|---|
+| `1.0.0-dev3-advance.1` | 2026-11-29 | GodotVR `605459a` (after `1.0.0-dev3`) | First release: patches P1, P2 and P4–P9, `body/`, handles, walking, desktop simulator, physics layers, the editor's grab pose tool, the `tests/` bench and skills for games (KIT-01 to KIT-18). Not validated on the headset. Documentation in Spanish. |
+| `1.0.0-dev3-advance.2` | 2026-11-29 | GodotVR `605459a` | Fork issues #1-#10: grab pose dock in English; patches P10 (real gdlint in CI), P11, P12, P13 (Jolt warning), P14 (`can_sleep` warning) and P15 (custom pickup handler result); `GXDKPhysicsMonitor`, `GXDKComfortVignette`; lever turn, press and climbing when locked on handles. Everything in English, with English file and skill names (KIT-20, KIT-21). Not validated on the headset. |
+
+## How to publish one
+
+1. `main` clean and up to date with `origin/main`; `check.py --tests` and `check_docs.py` without
+   failures (skills `gxdk-check` and `gxdk-docs`).
+2. Add the row above and mention the version in the "GXDK Advance" section of `README.md`. Commit
+   and push.
+3. An annotated tag on that commit, pushed:
+
+   ```powershell
+   git tag -a <tag> -m "GXDK Advance <tag>"
+   git push origin <tag>
+   ```
+
+4. The addon's zip, already with Godot's path (without `.claude/`, `.github/` or `CLAUDE.md`, which
+   are for maintaining the kit):
+
+   ```powershell
+   git archive --format=zip --prefix=addons/godot-xr-development-kit/ -o "$env:TEMP\gxdk-advance-<tag>.zip" <tag> -- . ':!.claude' ':!.github' ':!CLAUDE.md' ':!.pre-commit-config.yaml'
+   ```
+
+5. The release, with English notes (changes against upstream and what is pending validation):
+
+   ```powershell
+   gh release create <tag> "$env:TEMP\gxdk-advance-<tag>.zip" --repo lone101/godot-xr-development-kit-advance --prerelease --title "GXDK Advance <tag>" --notes-file <notes.md>
+   ```
+
+Careful: `gh` without `--repo` resolves to BastiaanOlij (the fork's parent on GitHub), not this
+repository.

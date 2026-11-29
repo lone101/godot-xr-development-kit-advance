@@ -29,30 +29,30 @@ extends RefCounted
 
 ## GXDK Head Mesh Splitter
 ##
-## Separa la cabeza de un avatar en mallas aparte para ocultarla en primera persona (KIT-13).
+## Splits an avatar's head into separate meshes to hide it in first person (KIT-13).
 ##
-## Ocultar la cabeza escalando su hueso a casi cero dejaba la malla de cabeza y pelo aplastada en
-## un punto pegado a la cámara, y en el Quest daba manchas negras en un ojo con sombras (DEC-213
-## del juego). Esto reparte los triángulos de cada malla con piel entre el cuerpo y la cabeza
-## según el peso de los huesos ocultos ([method head_bones]) y deja la cabeza en un
-## [MeshInstance3D] hermano, con la misma piel y el mismo esqueleto: se mueve entera, sin escalar
-## nada, y se puede apagar o dejar solo para sombras
+## Hiding the head by scaling its bone to almost zero left the head and hair mesh squashed at a
+## point stuck to the camera, and on the Quest it gave black blotches in one eye with shadows
+## (the game's DEC-213). This splits the triangles of each skinned mesh between the body and the
+## head by the weight of the hidden bones ([method head_bones]) and leaves the head in a sibling
+## [MeshInstance3D], with the same skin and skeleton: it moves whole, without scaling anything,
+## and can be turned off or left only for shadows
 ## ([constant GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY]).[br]
-## Las mallas que son todo cabeza (pelo, ojos, dientes) y lo que cuelga de un [BoneAttachment3D]
-## de un hueso oculto (gafas, gorros) se devuelven tal cual, sin partir. El reparto se hace una
-## vez por malla y se guarda: reconstruir el avatar no lo repite.
+## Meshes that are all head (hair, eyes, teeth) and whatever hangs from a [BoneAttachment3D] of a
+## hidden bone (glasses, hats) are returned as they are, without splitting. The split is done
+## once per mesh and cached: rebuilding the avatar does not repeat it.
 
 
 #region Private variables
-# "malla:piel:huesos:umbral" -> [malla del cuerpo o null, malla de la cabeza o null,
-# superficies de origen del cuerpo, superficies de origen de la cabeza]
+# "mesh:skin:bones:threshold" -> [body mesh or null, head mesh or null,
+# source surfaces of the body, source surfaces of the head]
 static var _cache := {}
 #endregion
 
 
 #region Public functions
-## Huesos que se ocultan (índice -> true): la cabeza, todo lo que cuelga de ella (ojos,
-## mandíbula, pelo) y, con [param include_neck], el cuello. [param bones]: papel -> índice
+## Bones that are hidden (index -> true): the head, everything hanging from it (eyes, jaw, hair)
+## and, with [param include_neck], the neck. [param bones]: role -> index
 ## ([method GXDKBoneProfile.resolve]).
 static func head_bones(skel: Skeleton3D, bones: Dictionary, include_neck: bool) -> Dictionary:
 	var out := {}
@@ -71,11 +71,11 @@ static func head_bones(skel: Skeleton3D, bones: Dictionary, include_neck: bool) 
 	return out
 
 
-## Separa la cabeza de las mallas de [param model] que van con [param skel]. Un triángulo es de la
-## cabeza si sus vértices pesan de media al menos [param threshold] en los huesos de
-## [param hidden] ([method head_bones]). Cada malla partida conserva el cuerpo y gana un
-## [MeshInstance3D] hermano (mismo nombre + [code]Head[/code]) con la cabeza. Devuelve las
-## geometrías de la cabeza: las nuevas y las que eran todo cabeza.
+## Splits the head off the meshes of [param model] that go with [param skel]. A triangle belongs
+## to the head if its vertices weigh on average at least [param threshold] on the bones of
+## [param hidden] ([method head_bones]). Each split mesh keeps the body and gains a sibling
+## [MeshInstance3D] (same name + [code]Head[/code]) with the head. Returns the head geometries:
+## the new ones and those that were all head.
 static func split(model: Node, skel: Skeleton3D, hidden: Dictionary,
 		threshold := 0.5) -> Array[GeometryInstance3D]:
 	var out: Array[GeometryInstance3D] = []
@@ -101,7 +101,7 @@ static func split(model: Node, skel: Skeleton3D, hidden: Dictionary,
 
 
 #region Private functions
-## True si [param g] cuelga de un [BoneAttachment3D] de un hueso oculto.
+## True if [param g] hangs from a [BoneAttachment3D] of a hidden bone.
 static func _attached_to_hidden(g: Node, model: Node, hidden: Dictionary) -> bool:
 	var n := g
 	while n != null and n != model:
@@ -111,8 +111,8 @@ static func _attached_to_hidden(g: Node, model: Node, hidden: Dictionary) -> boo
 	return false
 
 
-## Crea el hermano con la cabeza y deja el cuerpo en [param mi]. [param parts]: lo de
-## [method _parts].
+## Creates the sibling with the head and leaves the body in [param mi]. [param parts]: what
+## [method _parts] returns.
 static func _detach_head(mi: MeshInstance3D, parts: Array) -> MeshInstance3D:
 	var overrides := []
 	for s in mi.get_surface_override_material_count():
@@ -127,7 +127,7 @@ static func _detach_head(mi: MeshInstance3D, parts: Array) -> MeshInstance3D:
 	head.material_overlay = mi.material_overlay
 	head.cast_shadow = mi.cast_shadow
 	mi.add_sibling(head)
-	# Hermanos: la ruta relativa al esqueleto es la misma.
+	# Siblings: the path relative to the skeleton is the same.
 	head.skeleton = mi.skeleton
 	mi.mesh = parts[0]
 	for k in 2:
@@ -139,8 +139,8 @@ static func _detach_head(mi: MeshInstance3D, parts: Array) -> MeshInstance3D:
 	return head
 
 
-## [malla del cuerpo, malla de la cabeza, superficies de origen de cada una]; null donde no hay
-## triángulos.
+## [body mesh, head mesh, source surfaces of each]; null where there are no
+## triangles.
 static func _parts(mesh: ArrayMesh, skin: Skin, skel: Skeleton3D, hidden: Dictionary,
 		threshold: float) -> Array:
 	var names := PackedStringArray()
@@ -151,7 +151,7 @@ static func _parts(mesh: ArrayMesh, skin: Skin, skel: Skeleton3D, hidden: Dictio
 		skin.get_instance_id() if skin else 0, ",".join(names), threshold]
 	if _cache.has(key):
 		return _cache[key]
-	# Índice de los huesos de la malla (binds de la piel) -> hueso del esqueleto.
+	# Index of the mesh's bones (skin binds) -> skeleton bone.
 	var bone_of := PackedInt32Array()
 	if skin != null:
 		for i in skin.get_bind_count():
@@ -172,7 +172,7 @@ static func _parts(mesh: ArrayMesh, skin: Skin, skel: Skeleton3D, hidden: Dictio
 			var a := arrays.duplicate()
 			a[Mesh.ARRAY_INDEX] = tris[k]
 			_add_surface(meshes[k], mesh, s, a)
-			# Los Packed*Array se copian al leerlos de un Array: hay que volver a guardarlos.
+			# Packed*Arrays are copied when read from an Array: they have to be stored again.
 			var list: PackedInt32Array = sources[k]
 			list.append(s)
 			sources[k] = list
@@ -184,8 +184,8 @@ static func _parts(mesh: ArrayMesh, skin: Skin, skel: Skeleton3D, hidden: Dictio
 	return result
 
 
-## Índices de los triángulos de la superficie [param s]: [cuerpo, cabeza]. Lo que no son
-## triángulos con huesos va entero al cuerpo.
+## Triangle indices of surface [param s]: [body, head]. Whatever is not triangles with bones
+## goes whole to the body.
 static func _split_surface(mesh: ArrayMesh, s: int, arrays: Array, bone_of: PackedInt32Array,
 		hidden: Dictionary, threshold: float) -> Array:
 	var vs: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -226,8 +226,8 @@ static func _split_surface(mesh: ArrayMesh, s: int, arrays: Array, bone_of: Pack
 	return [body, head]
 
 
-## Añade a [param target] la superficie [param s] de [param source] con [param arrays], con sus
-## formas, su material y los formatos que no se deducen de los arrays.
+## Adds to [param target] surface [param s] of [param source] with [param arrays], with its blend
+## shapes, its material and the formats that can't be deduced from the arrays.
 static func _add_surface(target: ArrayMesh, source: ArrayMesh, s: int, arrays: Array) -> void:
 	var custom := 0xFFF << Mesh.ARRAY_FORMAT_CUSTOM_BASE
 	var flags := source.surface_get_format(s) & (custom | Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)

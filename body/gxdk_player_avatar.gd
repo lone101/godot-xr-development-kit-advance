@@ -30,40 +30,41 @@ extends Node3D
 
 ## GXDK Player Avatar
 ##
-## Cómo se ve el jugador en el rig XR de GXDK: solo manos, brazos con IK o cuerpo completo
+## How the player looks in the GXDK XR rig: hands only, IK arms or a full body
 ## (DEC-108).
 ##
-## Va como hijo del [XROrigin3D] del rig de GXDK (ya viene en
-## [code]body/gxdk_avatar_character_body_3d.tscn[/code]). Vale para cualquier humanoide: los
-## huesos se detectan con [GXDKBoneProfile] y el frente del modelo, por los pies.[br]
-## - [code]GXDK_HANDS[/code]: no hay modelo; se ven las manos de GXDK como siempre.[br]
-## - [code]IK_ARMS[/code]: [member arms_scene] en un torso virtual bajo la cámara (hombros a
-##   [member shoulder_drop] de los ojos, girando con la cabeza) y [GXDKArmsModifier3D].[br]
-## - [code]FULL_BODY[/code]: [member body_scene] de pie en el suelo del jugador, escalado a su
-##   altura de ojos; [GXDKFullBodyModifier3D] (tronco, cabeza y piernas) y después
+## It goes as a child of the GXDK rig's [XROrigin3D] (it already comes in
+## [code]body/gxdk_avatar_character_body_3d.tscn[/code]). It works for any humanoid: the bones are
+## detected with [GXDKBoneProfile] and the model's forward from the feet.[br]
+## - [code]GXDK_HANDS[/code]: no model; the GXDK hands are seen as always.[br]
+## - [code]IK_ARMS[/code]: [member arms_scene] on a virtual torso under the camera (shoulders
+##   [member shoulder_drop] below the eyes, turning with the head) and [GXDKArmsModifier3D].[br]
+## - [code]FULL_BODY[/code]: [member body_scene] standing on the player's floor, scaled to their
+##   eye height; [GXDKFullBodyModifier3D] (torso, head and legs) and then
 ##   [GXDKArmsModifier3D].[br]
-## Fuera de [code]GXDK_HANDS[/code] las manos de GXDK se ocultan pero mantienen colisión, agarre y
-## puntero ([member GXDKAvatarCollisionHand.external_representation]). Se puede cambiar de modo
-## en juego con [member mode]. En el editor ([code]@tool[/code]) solo enseña el modelo en reposo;
-## el modelo no tiene owner, así que no se guarda en la escena.
+## Outside [code]GXDK_HANDS[/code] the GXDK hands are hidden but keep collision, grabbing and
+## pointer ([member GXDKAvatarCollisionHand.external_representation]). The mode can be changed
+## in game with [member mode]. In the editor ([code]@tool[/code]) it only shows the model at rest;
+## the model has no owner, so it is not saved in the scene.
 
 
 #region Signals
-## Emitido al aplicar un modo (el que de verdad queda: sin modelo, [code]GXDK_HANDS[/code]).
+## Emitted when a mode is applied (the one that really applies: without a model,
+## [code]GXDK_HANDS[/code]).
 signal mode_changed(mode: Mode)
-## Los brazos del avatar ya están colocados en este frame (tras el IK): es el momento de leer
-## [method get_forearm_frame] para montar algo encima.
+## The avatar's arms are already placed this frame (after the IK): the moment to read
+## [method get_forearm_frame] to mount something on them.
 signal forearms_placed
-## El cuerpo completo se ha sentado ([param seated] true) o levantado ([member posture]).
+## The full body sat down ([param seated] true) or stood up ([member posture]).
 signal seated_changed(seated: bool)
 #endregion
 
 
 #region Enums
-## Cómo se ve el jugador.
+## How the player looks.
 enum Mode { GXDK_HANDS, IK_ARMS, FULL_BODY }
-## Postura del cuerpo completo: de pie (se agacha si baja la cabeza), sentado, o según la altura
-## de la cabeza respecto a la de pie.
+## Full body posture: standing (crouches if the head goes down), seated, or from the head's
+## height relative to the standing one.
 enum Posture { STANDING, SEATED, AUTO }
 #endregion
 
@@ -76,36 +77,36 @@ const GXDK_HAND_SCENES := [
 
 
 #region Export variables
-## Cómo se ve el jugador (ver la descripción de la clase).
+## How the player looks (see the class description).
 @export var mode := Mode.GXDK_HANDS:
 	set(value):
 		mode = value
 		_request_rebuild()
-## Modelo solo de brazos (con su esqueleto humanoide) para [code]IK_ARMS[/code].
+## Arms-only model (with its humanoid skeleton) for [code]IK_ARMS[/code].
 @export var arms_scene: PackedScene:
 	set(value):
 		arms_scene = value
 		_request_rebuild()
-## Modelo de cuerpo entero (humanoide con piernas) para [code]FULL_BODY[/code].
+## Full body model (humanoid with legs) for [code]FULL_BODY[/code].
 @export var body_scene: PackedScene:
 	set(value):
 		body_scene = value
 		_request_rebuild()
-## Opcional: fija a mano qué hueso hace cada papel. Sin perfil se detectan solos.
+## Optional: sets by hand which bone plays each role. Without a profile they are detected.
 @export var bone_profile: GXDKBoneProfile
-## Cámara XR del jugador.
+## The player's XR camera.
 @export var camera_path: NodePath = ^"../XRCamera3D"
-## Mano izquierda de GXDK.
+## GXDK left hand.
 @export var left_hand_path: NodePath = ^"../LeftCollisionHand"
-## Mano derecha de GXDK.
+## GXDK right hand.
 @export var right_hand_path: NodePath = ^"../RightCollisionHand"
-## Frente del modelo en su propio espacio. (0, 0, 0) = detectarlo por los pies (o +Z).
+## The model's forward in its own space. (0, 0, 0) = detect it from the feet (or +Z).
 @export var model_forward := Vector3.ZERO
-## Si el cuerpo o los brazos del avatar proyectan sombra (se puede cambiar en juego). La cabeza
-## oculta de [member hide_head] también la proyecta: su malla aparte pasa a
-## [constant GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY] (KIT-13). Apagado por
-## defecto por el coste del pase de sombras en el Quest. Lo que el modelo trae sin sombra sigue
-## sin ella.
+## Whether the avatar's body or arms cast a shadow (can be changed in game). The head hidden by
+## [member hide_head] casts it too: its separate mesh becomes
+## [constant GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY] (KIT-13). Off by default
+## because of the cost of the shadow pass on the Quest. Whatever the model brings without a
+## shadow stays without one.
 @export var cast_shadows := false:
 	set(value):
 		cast_shadows = value
@@ -113,86 +114,86 @@ const GXDK_HAND_SCENES := [
 			_apply_shadows()
 
 @export_group("Arms")
-## Distancia vertical de los ojos a los hombros (m).
+## Vertical distance from the eyes to the shoulders (m).
 @export var shoulder_drop := 0.27
-## Cuánto quedan los hombros por detrás de los ojos (m).
+## How far behind the eyes the shoulders are (m).
 @export var shoulder_back := 0.07
-## Escala del modelo de brazos (brazos de un avatar más bajo o estilizado que el jugador).
+## Scale of the arms model (arms of an avatar shorter or more stylised than the player).
 @export_range(0.5, 2.0, 0.01) var arms_scale := 1.0:
 	set(value):
 		arms_scale = value
 		_request_rebuild()
-## Largo real del brazo del jugador, del hombro a la muñeca (m), medido con una calibración. Con
-## > 0 sustituye a [member arms_scale]: el modelo se escala para que su brazo mida lo mismo y no
-## haga falta estirarlo al extender el brazo del todo. 0 = usar [member arms_scale].
+## The player's real arm length, from the shoulder to the wrist (m), measured with a calibration.
+## With > 0 it replaces [member arms_scale]: the model is scaled so its arm measures the same and
+## does not need stretching when the arm is fully extended. 0 = use [member arms_scale].
 @export_range(0.0, 1.0, 0.005, "suffix:m") var player_arm_length := 0.0:
 	set(value):
 		player_arm_length = value
 		_request_rebuild()
-## Si [member player_arm_length] escala el modelo de brazos. Apagado, los brazos usan solo
-## [member arms_scale], como el cuerpo completo: para modelos estilizados de brazo corto y mano
-## grande, que no llegan al brazo real sin manos gigantes ni brazos estirados y finos (DEC-213).
+## Whether [member player_arm_length] scales the arms model. Off, the arms only use
+## [member arms_scale], like the full body: for stylised models with short arms and big hands,
+## which can't reach the real arm without giant hands or thin stretched arms (DEC-213).
 @export var scale_by_arm_length := true:
 	set(value):
 		scale_by_arm_length = value
 		_request_rebuild()
-## Largo de la mano del jugador, de la muñeca a la punta del dedo corazón (m). 0 = estimarlo del
-## brazo con [member hand_ratio].
+## Length of the player's hand, from the wrist to the middle finger's tip (m). 0 = estimate it
+## from the arm with [member hand_ratio].
 @export_range(0.0, 0.3, 0.005, "suffix:m") var player_hand_length := 0.0:
 	set(value):
 		player_hand_length = value
 		_request_rebuild()
-## Mano / brazo (muñeca→punta del corazón entre hombro→muñeca) del jugador cuando no hay
-## [member player_hand_length]; en un adulto ronda 0,30 (menos deja la mano más fina). Con
-## escalas de brazo grandes, el modelo se escala para que la mano mida eso y el brazo y el
-## antebrazo se alargan a lo largo hasta el largo pedido, sin engordar (DEC-143). 0 = escalar el
-## modelo entero (manos incluidas).
+## Hand / arm (wrist→middle tip over shoulder→wrist) of the player when there is no
+## [member player_hand_length]; in an adult it is around 0.30 (less leaves the hand thinner).
+## With big arm scales, the model is scaled so the hand measures that and the upper arm and the
+## forearm are lengthened up to the requested length, without thickening (DEC-143). 0 = scale
+## the whole model (hands included).
 @export_range(0.0, 0.5, 0.01) var hand_ratio := 0.30:
 	set(value):
 		hand_ratio = value
 		_request_rebuild()
-## Cuánto pueden alargarse como mucho el brazo y el antebrazo para dejar la mano a escala.
+## How much the upper arm and the forearm can be lengthened at most to keep the hand to scale.
 @export_range(1.0, 2.0, 0.01) var max_arm_lengthen := 1.6:
 	set(value):
 		max_arm_lengthen = value
 		_request_rebuild()
-## Rapidez con que el torso virtual sigue la guiñada de la cabeza (1/s).
+## How fast the virtual torso follows the head's yaw (1/s).
 @export var yaw_follow_speed := 6.0
 
 @export_group("Full body")
-## Escala el avatar para que sus ojos queden a la altura de los del jugador.
+## Scales the avatar so its eyes are at the player's eye height.
 @export var match_eye_height := true
-## Altura de los ojos del jugador (m). 0 = la que fuerce GXDK o la máxima medida en juego.
+## The player's eye height (m). 0 = the one GXDK forces or the highest measured in game.
 @export var player_eye_height := 0.0
-## Giro de la cabeza respecto al torso a partir del cual el torso la sigue.
+## Head turn relative to the torso from which the torso follows it.
 @export_range(0.0, 90.0, 1.0, "radians_as_degrees") var torso_turn_threshold := deg_to_rad(40.0)
-## Rapidez con que el torso se recentra hacia la cabeza dentro del umbral (1/s).
+## How fast the torso recentres towards the head within the threshold (1/s).
 @export var torso_recenter_speed := 0.6
-## Oculta la cabeza del avatar para que no tape la vista: sus triángulos pasan a una malla
-## aparte que no se dibuja ([GXDKHeadMeshSplitter], KIT-13). El hueso no se escala.
+## Hides the avatar's head so it does not block the view: its triangles go to a separate mesh
+## that is not drawn ([GXDKHeadMeshSplitter], KIT-13). The bone is not scaled.
 @export var hide_head := true
-## Oculta también el cuello (corte al ras de los hombros, como DEC-213): desde los ojos se veía
-## por dentro al mirar abajo.
+## Also hides the neck (cut flush with the shoulders, like DEC-213): from the eyes it could be
+## seen from inside when looking down.
 @export var hide_neck := true
-## Peso medio en los huesos de cabeza (y cuello) a partir del cual un triángulo se oculta (0..1).
-## Menos se lleva más piel del cuello y los hombros.
+## Average weight on the head (and neck) bones from which a triangle is hidden (0..1).
+## Less takes more skin of the neck and shoulders.
 @export_range(0.05, 1.0, 0.05) var head_cut_weight := 0.5
-## Capas del suelo sobre el que se apoya el cuerpo.
+## Layers of the floor the body stands on.
 @export_flags_3d_physics var floor_mask := 1
-## De pie, sentado o automático. En [code]AUTO[/code] se sienta cuando los ojos se quedan
-## [member seated_detect_time] entre [member seated_min_ratio] y [member seated_eye_ratio] de la
-## altura de pie ([member player_eye_height], la de GXDK o la máxima medida), y se levanta al
-## pasar de ahí. Asiento y piernas: grupo «Seated» de [GXDKFullBodyModifier3D].
+## Standing, seated or automatic. In [code]AUTO[/code] it sits down when the eyes stay for
+## [member seated_detect_time] between [member seated_min_ratio] and [member seated_eye_ratio] of
+## the standing height ([member player_eye_height], GXDK's or the highest measured), and stands
+## up when leaving that band. Seat and legs: "Seated" group of [GXDKFullBodyModifier3D].
 @export var posture := Posture.STANDING
-## AUTO: por debajo de esta fracción de la altura de ojos de pie, sentado.
+## AUTO: below this fraction of the standing eye height, seated.
 @export_range(0.5, 1.0, 0.01) var seated_eye_ratio := 0.85
-## AUTO: por debajo de esta fracción, agachado (no sentado).
+## AUTO: below this fraction, crouched (not seated).
 @export_range(0.2, 0.9, 0.01) var seated_min_ratio := 0.55
-## AUTO: tiempo con la cabeza a altura de sentado antes de sentarse (s); evita sentarse al
-## agacharse un momento.
+## AUTO: time with the head at seated height before sitting down (s); avoids sitting when
+## crouching for a moment.
 @export var seated_detect_time := 1.5
-## Sentado, el asiento queda fijo hasta que la cabeza se aleja de él más que esto en horizontal
-## (m): inclinarse no mueve la silla.
+## Seated, the seat stays fixed until the head moves further than this from it horizontally
+## (m): leaning does not move the chair.
 @export var seat_recenter_distance := 0.45
 #endregion
 
@@ -204,63 +205,63 @@ var _model: Node3D
 var _skeleton: Skeleton3D
 var _body_mod: GXDKFullBodyModifier3D
 var _head_meshes: Array[GeometryInstance3D] = []
-var _shadow_settings := {}        # geometría -> cast_shadow que traía el modelo
+var _shadow_settings := {}        # geometry -> the model's original cast_shadow
 var _arms_mod: GXDKArmsModifier3D
 var _active_mode := Mode.GXDK_HANDS
-var _model_angle := 0.0           # guiñada del frente del modelo en su espacio
+var _model_angle := 0.0           # yaw of the model's forward in its space
 var _model_shoulders := Vector3(0.0, 1.18, 0.0)
-var _model_eyes := 1.45           # altura de ojos del modelo en reposo (m, espacio del modelo)
+var _model_eyes := 1.45           # model's eye height at rest (m, model space)
 var _yaw := 0.0
 var _yaw_started := false
 var _auto_height := 0.0
 var _scale := 1.0
-var _arms_scale := 1.0            # arms_scale o la que sale de player_arm_length
-var _hands_scale := 1.0           # escala del modelo de brazos (la de las manos)
-var _lengthen := 1.0              # _arms_scale / _hands_scale: alargado de brazo y antebrazo
+var _arms_scale := 1.0            # arms_scale or the one from player_arm_length
+var _hands_scale := 1.0           # scale of the arms model (the hands')
+var _lengthen := 1.0              # _arms_scale / _hands_scale: upper arm and forearm lengthening
 var _scale_started := false
 var _seated := false
 var _seated_time := 0.0
 var _seat_anchor := Vector3()
 var _seat_anchored := false
 var _rebuild_pending := false
-# Mano -> [show_hand_mesh, enable_ghost_hand] (manos que no son GXDKAvatarCollisionHand).
+# Hand -> [show_hand_mesh, enable_ghost_hand] (hands that are not GXDKAvatarCollisionHand).
 var _previous_meshes := {}
-var _bones := {}                  # papeles del modelo actual (GXDKBoneProfile)
-var _meter := 1.0                 # un metro del modelo en espacio del esqueleto
-# Por lado: PackedVector2Array (t de la muñeca 0 al codo 1, radio en m del modelo); vacío = sin
-# medir.
+var _bones := {}                  # roles of the current model (GXDKBoneProfile)
+var _meter := 1.0                 # one model metre in skeleton space
+# Per side: PackedVector2Array (t from the wrist 0 to the elbow 1, radius in model m); empty =
+# not measured.
 var _forearm_radii: Array = []
 #endregion
 
 
 #region Public functions
-## Modelo activo (null en [code]GXDK_HANDS[/code]).
+## Active model (null in [code]GXDK_HANDS[/code]).
 func get_model() -> Node3D:
 	return _model
 
 
-## Esqueleto del modelo activo (null en [code]GXDK_HANDS[/code]).
+## Skeleton of the active model (null in [code]GXDK_HANDS[/code]).
 func get_skeleton() -> Skeleton3D:
 	return _skeleton
 
 
-## Gesto breve de la mano del avatar ([param side]: 0 izquierda, 1 derecha):
-## [code]&"recoil"[/code] (retroceso con la palma abierta; [param strength] 0..1) o
-## [code]&"press"[/code] (palma abierta apoyada). Sin brazos no hace nada.
+## Short gesture of the avatar's hand ([param side]: 0 left, 1 right):
+## [code]&"recoil"[/code] (recoil with the open palm; [param strength] 0..1) or
+## [code]&"press"[/code] (open palm pressed). Without arms it does nothing.
 func gesture(side: int, type: StringName, strength := 0.0) -> void:
 	if _arms_mod != null and is_instance_valid(_arms_mod):
 		_arms_mod.gesture(side, type, strength)
 
 
-## Escala del largo de los brazos en [code]IK_ARMS[/code] (la calibrada si hay
+## Scale of the arms' length in [code]IK_ARMS[/code] (the calibrated one if there is
 ## [member player_arm_length]).
 func get_arms_scale() -> float:
 	return _arms_scale
 
 
-## Marco del antebrazo [param side] (0 izquierda, 1 derecha) en el mundo, o null sin brazos:
-## origen en la muñeca, -Z del codo hacia la muñeca y +Y hacia el dorso de la mano, siguiendo el
-## giro del antebrazo. Sirve para montar piezas sobre el brazal (DEC-144).
+## Forearm frame [param side] (0 left, 1 right) in the world, or null without arms: origin at the
+## wrist, -Z from the elbow towards the wrist and +Y towards the back of the hand, following the
+## forearm's twist. Used to mount pieces on the bracer (DEC-144).
 func get_forearm_frame(side: int) -> Variant:
 	if _arms_mod == null or not is_instance_valid(_arms_mod) or _skeleton == null:
 		return null
@@ -271,10 +272,10 @@ func get_forearm_frame(side: int) -> Variant:
 	return Transform3D(g.basis.orthonormalized(), g.origin)
 
 
-## Marco de la palma del avatar [param side] (0 izquierda, 1 derecha) en el mundo, o null sin
-## brazos: origen en el centro de la palma, Y hacia los dedos y X hacia el índice, como
-## [method GXDKAvatarCollisionHand.get_palm_frame], pero con los gestos del avatar (el
-## retroceso). Sirve para montar piezas que envuelven la mano (DEC-208).
+## Frame of the avatar's palm [param side] (0 left, 1 right) in the world, or null without arms:
+## origin at the palm's centre, Y towards the fingers and X towards the index, like
+## [method GXDKAvatarCollisionHand.get_palm_frame], but with the avatar's gestures (the recoil).
+## Used to mount pieces that wrap the hand (DEC-208).
 func get_hand_frame(side: int) -> Variant:
 	if _arms_mod == null or not is_instance_valid(_arms_mod) or _skeleton == null:
 		return null
@@ -285,8 +286,8 @@ func get_hand_frame(side: int) -> Variant:
 	return Transform3D(g.basis.orthonormalized(), g.origin)
 
 
-## Codo [param side] (0 izquierda, 1 derecha) en el mundo, del último IK, o null sin brazos. Con
-## [method get_forearm_frame] da el segmento codo→muñeca (lo usa [GXDKForearmCollision]).
+## Elbow [param side] (0 left, 1 right) in the world, from the last IK, or null without arms.
+## With [method get_forearm_frame] it gives the elbow→wrist segment ([GXDKForearmCollision]).
 func get_elbow(side: int) -> Variant:
 	if _arms_mod == null or not is_instance_valid(_arms_mod) or _skeleton == null:
 		return null
@@ -296,12 +297,12 @@ func get_elbow(side: int) -> Variant:
 	return _skeleton.global_transform * (c as Vector3)
 
 
-## Grosor del antebrazo [param side] (0 izquierda, 1 derecha) del avatar, en m del mundo: radio
-## alrededor del eje codo→muñeca que no supera la fracción [param percentile] de los vértices del
-## antebrazo entre la muñeca y [param up_to] (0 la muñeca, 1 el codo). Se mide una vez en la pose
-## de reposo, con los vértices cuyo hueso de más peso es el antebrazo (o un hueso suyo que no sea
-## la mano); el alargado de DEC-143 no cambia el radio. 0 sin brazos o sin malla con huesos.
-## Sirve para que una pieza que envuelve el antebrazo lo tape entero (DEC-208).
+## Thickness of the avatar's forearm [param side] (0 left, 1 right), in world m: the radius
+## around the elbow→wrist axis that does not exceed the fraction [param percentile] of the
+## forearm's vertices between the wrist and [param up_to] (0 the wrist, 1 the elbow). Measured
+## once in the rest pose, with the vertices whose heaviest bone is the forearm (or one of its
+## bones that is not the hand); DEC-143's lengthening does not change the radius. 0 without arms
+## or without a skinned mesh. Used so a piece that wraps the forearm covers it all (DEC-208).
 func get_forearm_radius(side: int, up_to := 1.0, percentile := 0.9) -> float:
 	if _skeleton == null or not is_instance_valid(_skeleton) or side < 0 or side > 1:
 		return 0.0
@@ -317,8 +318,8 @@ func get_forearm_radius(side: int, up_to := 1.0, percentile := 0.9) -> float:
 	return radii[clampi(int(radii.size() * percentile), 0, radii.size() - 1)] * get_model_scale()
 
 
-## Escala con que se ve el modelo en el mundo (en [code]IK_ARMS[/code] la de las manos; en
-## [code]FULL_BODY[/code] la que lo ajusta a la altura del jugador).
+## Scale the model is seen with in the world (in [code]IK_ARMS[/code] the hands'; in
+## [code]FULL_BODY[/code] the one that fits it to the player's height).
 func get_model_scale() -> float:
 	if _active_mode == Mode.IK_ARMS:
 		return _hands_scale
@@ -327,19 +328,19 @@ func get_model_scale() -> float:
 	return 1.0
 
 
-## Geometrías de la cabeza oculta en [code]FULL_BODY[/code] con [member hide_head] (vacío si no
-## hay): ni la cámara XR ni otra cámara las dibuja.
+## Geometries of the hidden head in [code]FULL_BODY[/code] with [member hide_head] (empty if
+## none): neither the XR camera nor any other camera draws them.
 func get_head_meshes() -> Array[GeometryInstance3D]:
 	return _head_meshes.duplicate()
 
 
-## True si el cuerpo completo está sentado ([member posture]).
+## True if the full body is seated ([member posture]).
 func is_seated() -> bool:
 	return _seated and _active_mode == Mode.FULL_BODY
 
 
-## Escala del modelo de brazos en [code]IK_ARMS[/code] (la de las manos); el resto hasta
-## [method get_arms_scale] es alargado de brazo y antebrazo.
+## Scale of the arms model in [code]IK_ARMS[/code] (the hands'); the rest up to
+## [method get_arms_scale] is upper arm and forearm lengthening.
 func get_hands_scale() -> float:
 	return _hands_scale
 #endregion
@@ -359,7 +360,7 @@ func _request_rebuild() -> void:
 	if not is_inside_tree() or _rebuild_pending:
 		return
 	_rebuild_pending = true
-	# Diferido: las manos de GXDK crean su esqueleto en su _ready.
+	# Deferred: the GXDK hands create their skeleton in their _ready.
 	_rebuild.call_deferred()
 
 
@@ -387,15 +388,15 @@ func _rebuild() -> void:
 	var scene: PackedScene = arms_scene if mode == Mode.IK_ARMS \
 		else (body_scene if mode == Mode.FULL_BODY else null)
 	if mode != Mode.GXDK_HANDS and not scene:
-		push_warning("GXDKPlayerAvatar: falta el modelo para %s; se usan las manos de GXDK"
+		push_warning("GXDKPlayerAvatar: missing the model for %s; using the GXDK hands"
 			% Mode.keys()[mode])
 		_active_mode = Mode.GXDK_HANDS
 	if not Engine.is_editor_hint():
 		for h in _hands:
 			_use_gxdk_hand(h, _active_mode == Mode.GXDK_HANDS)
 	else:
-		# En el editor se ve lo mismo que en juego: con brazos o cuerpo no salen las manos de
-		# GXDK (sin cambiar propiedades que se guardarían en la escena).
+		# The editor shows the same as the game: with arms or body the GXDK hands do not show
+		# (without changing properties that would be saved in the scene).
 		for h in _hands:
 			if h != null and h.has_method("preview_external"):
 				h.preview_external(_active_mode != Mode.GXDK_HANDS)
@@ -407,12 +408,12 @@ func _rebuild() -> void:
 	add_child(_model)
 	_skeleton = _find_skeleton(_model)
 	if not _skeleton:
-		push_error("GXDKPlayerAvatar: el modelo no tiene Skeleton3D")
+		push_error("GXDKPlayerAvatar: the model has no Skeleton3D")
 		_apply_shadows()
 		return
 	var bones := bone_profile.resolve(_skeleton) if bone_profile \
 		else GXDKBoneProfile.detect(_skeleton)
-	# Del espacio del esqueleto al del modelo (el esqueleto puede venir girado o escalado).
+	# From skeleton space to model space (the skeleton may come rotated or scaled).
 	var rel := _relative(_model, _skeleton)
 	var meter := 1.0 / maxf(rel.basis.get_scale().x, 1e-6)
 	_bones = bones
@@ -479,8 +480,8 @@ func _rebuild() -> void:
 	_arms_mod.name = "GXDKArmsModifier3D"
 	_arms_mod.hands = _hands
 	_arms_mod.lengthen = _lengthen if _active_mode == Mode.IK_ARMS else 1.0
-	# Los desplazamientos del IK van en metros del mundo: con los brazos escalados, un metro del
-	# mundo es menos espacio del esqueleto.
+	# The IK offsets are in world metres: with scaled arms, a world metre is less skeleton
+	# space.
 	var arms_meter := meter / _hands_scale if _active_mode == Mode.IK_ARMS else meter
 	_arms_mod.configure(_skeleton, bones, references, forward_s, up_s, arms_meter)
 	_skeleton.add_child(_arms_mod)
@@ -504,11 +505,11 @@ func _place(delta: float) -> void:
 		var base := (torso * Basis(Vector3.UP, PI - _model_angle)).scaled(Vector3.ONE * _hands_scale)
 		var shoulders := _camera.global_position \
 			+ torso * Vector3(0.0, -shoulder_drop, shoulder_back)
-		# Se mueve el modelo y no este nodo para no ensuciar la escena en el editor.
+		# The model is moved, not this node, so as not to dirty the scene in the editor.
 		_model.global_transform = Transform3D(base, shoulders - base * _model_shoulders)
 		return
 
-	# Cuerpo completo: en el marco del jugador (CharacterBody3D), de pie en su suelo.
+	# Full body: in the player's frame (CharacterBody3D), standing on its floor.
 	var frame := _player_frame()
 	var cam := frame.affine_inverse() * _camera.global_transform
 	head_yaw = _yaw_of(cam.basis, Vector3.UP)
@@ -520,7 +521,7 @@ func _place(delta: float) -> void:
 		if absf(dif) > torso_turn_threshold:
 			_yaw += dif - signf(dif) * torso_turn_threshold
 		_yaw = lerp_angle(_yaw, head_yaw, 1.0 - exp(-torso_recenter_speed * delta))
-	# Suelo real bajo la cámara (el cuerpo de GXDK puede flotar o hundirse unos cm).
+	# Real floor under the camera (the GXDK body may float or sink a few cm).
 	var floor_y := _floor_below(frame, cam.origin)
 	if not Engine.is_editor_hint():
 		if cam.origin.y - floor_y > 0.5 and not _seated:
@@ -538,8 +539,8 @@ func _place(delta: float) -> void:
 	var pos := Vector3(cam.origin.x, floor_y, cam.origin.z) \
 		- torso * Vector3(0.0, 0.0, -0.1 * _scale)
 	if _seated:
-		# El asiento no se mueve al inclinarse: solo si la cabeza se va lejos. Se guarda en el
-		# espacio del XROrigin3D, porque GXDK mueve el cuerpo del jugador bajo la cabeza.
+		# The seat does not move when leaning: only if the head goes far. It is stored in the
+		# XROrigin3D's space, because GXDK moves the player's body under the head.
 		var to_origin := _origin_frame().affine_inverse() * frame
 		var here := to_origin * pos
 		if not _seat_anchored or Vector2(here.x - _seat_anchor.x, here.z - _seat_anchor.z) \
@@ -551,14 +552,14 @@ func _place(delta: float) -> void:
 	_model.global_transform = frame * Transform3D(base, pos)
 
 
-## Marco del padre (el XROrigin3D) en el mundo.
+## The parent's frame (the XROrigin3D) in the world.
 func _origin_frame() -> Transform3D:
 	var p := get_parent() as Node3D
 	return p.global_transform.orthonormalized() if p else Transform3D()
 
 
-## Altura de ojos del jugador de pie (m): [member player_eye_height], la que fuerza GXDK o la
-## máxima medida de pie (0 si no se sabe).
+## The player's standing eye height (m): [member player_eye_height], the one GXDK forces or the
+## highest measured standing (0 if unknown).
 func _standing_eye_height() -> float:
 	if player_eye_height > 0.0:
 		return player_eye_height
@@ -566,7 +567,8 @@ func _standing_eye_height() -> float:
 	return h if h > 0.0 else _auto_height
 
 
-## Decide si el cuerpo va sentado ([member posture]) con los ojos a [param eye] m del suelo.
+## Decides whether the body is seated ([member posture]) with the eyes [param eye] m above the
+## floor.
 func _update_posture(eye: float, delta: float) -> void:
 	var want := false
 	if posture == Posture.SEATED:
@@ -575,7 +577,7 @@ func _update_posture(eye: float, delta: float) -> void:
 		var standing := _standing_eye_height()
 		var r := eye / standing if standing > 0.0 else 1.0
 		if _seated:
-			# Con margen, para no levantarse y sentarse en el borde.
+			# With a margin, so as not to stand up and sit down at the edge.
 			want = r < seated_eye_ratio + 0.05 and r > seated_min_ratio - 0.05
 		else:
 			var low := r < seated_eye_ratio and r > seated_min_ratio
@@ -591,17 +593,17 @@ func _update_posture(eye: float, delta: float) -> void:
 	seated_changed.emit(want)
 
 
-## Separa la cabeza (y el cuello) del modelo en mallas aparte y las apaga (KIT-13).
+## Splits the model's head (and neck) into separate meshes and turns them off (KIT-13).
 func _hide_head(bones: Dictionary) -> void:
 	var hidden := GXDKHeadMeshSplitter.head_bones(_skeleton, bones, hide_neck)
 	_head_meshes = GXDKHeadMeshSplitter.split(_model, _skeleton, hidden, head_cut_weight)
 	if _head_meshes.is_empty():
-		push_warning("GXDKPlayerAvatar: no hay malla de cabeza que ocultar en %s"
+		push_warning("GXDKPlayerAvatar: no head mesh to hide in %s"
 			% body_scene.resource_path)
 
 
-## Sombras del modelo según [member cast_shadows]. La cabeza oculta no se dibuja nunca: sin
-## sombras se apaga y con sombras queda solo para el pase de sombras (KIT-13).
+## The model's shadows according to [member cast_shadows]. The hidden head is never drawn:
+## without shadows it is turned off and with shadows it stays only for the shadow pass (KIT-13).
 func _apply_shadows() -> void:
 	for n in _model.find_children("*", "GeometryInstance3D", true, false):
 		var g := n as GeometryInstance3D
@@ -618,8 +620,8 @@ func _apply_shadows() -> void:
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-## Largo medio hombro→muñeca de los dos brazos del modelo, en espacio del esqueleto (0 si no
-## tiene brazos).
+## Average shoulder→wrist length of the model's two arms, in skeleton space (0 if it has no
+## arms).
 func _model_arm_length(bones: Dictionary) -> float:
 	var total := 0.0
 	var n := 0
@@ -633,8 +635,8 @@ func _model_arm_length(bones: Dictionary) -> float:
 	return total / n if n > 0 else 0.0
 
 
-## (t, radio) de cada vértice del antebrazo [param suffix] en reposo: t de la muñeca (0) al codo
-## (1) y radio en m del modelo.
+## (t, radius) of each forearm vertex [param suffix] at rest: t from the wrist (0) to the elbow
+## (1) and radius in model m.
 func _measure_forearm(suffix: String) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	if not _bones.has("lower_arm" + suffix) or not _bones.has("hand" + suffix):
@@ -647,7 +649,7 @@ func _measure_forearm(suffix: String) -> PackedVector2Array:
 	if length < 1e-6:
 		return points
 	axis /= length
-	# Huesos del antebrazo: él y los que cuelgan de él sin pasar por la mano (giro del antebrazo).
+	# Forearm bones: it and those hanging from it without going through the hand (forearm twist).
 	var of_forearm := {}
 	for b in _skeleton.get_bone_count():
 		var p := b
@@ -697,9 +699,9 @@ func _measure_forearm(suffix: String) -> PackedVector2Array:
 	return points
 
 
-## Reparte [code]_arms_scale[/code] entre la escala del modelo (que fija el tamaño de las manos) y
-## un alargado a lo largo del brazo y el antebrazo, para que unas manos grandes en el modelo, o un
-## brazo calibrado largo, no dejen manos gigantes (DEC-143).
+## Splits [code]_arms_scale[/code] between the model's scale (which sets the hands' size) and a
+## lengthening along the upper arm and forearm, so big hands in the model, or a long calibrated
+## arm, do not leave giant hands (DEC-143).
 func _split_scale(bones: Dictionary, meter: float) -> void:
 	if hand_ratio <= 0.0 and player_hand_length <= 0.0:
 		return
@@ -715,8 +717,8 @@ func _split_scale(bones: Dictionary, meter: float) -> void:
 	_lengthen = _arms_scale / _hands_scale
 
 
-## Largo medio muñeca→punta del dedo corazón (la última falange se toma igual que la del medio),
-## en espacio del esqueleto (0 si faltan los huesos).
+## Average wrist→middle fingertip length (the last phalanx is taken like the middle one), in
+## skeleton space (0 if bones are missing).
 func _model_hand_length(bones: Dictionary) -> float:
 	var total := 0.0
 	var n := 0
@@ -731,18 +733,18 @@ func _model_hand_length(bones: Dictionary) -> float:
 	return total / n if n > 0 else 0.0
 
 
-## Guiñada de una base (hacia dónde mira -Z) alrededor de [param up], como ángulo de
+## Yaw of a basis (where -Z faces) around [param up], as an angle of
 ## [code]Basis(UP, a)[/code].
 func _yaw_of(b: Basis, up: Vector3) -> float:
 	var f := -b.z
 	f -= up * up.dot(f)
 	if f.length_squared() < 1e-6:
-		f = b.y if b.y.dot(up) < 0.0 else -b.y   # mirando arriba o abajo: vale la coronilla
+		f = b.y if b.y.dot(up) < 0.0 else -b.y   # facing up or down: the crown is used
 		f -= up * up.dot(f)
 	return atan2(-f.x, -f.z)
 
 
-## Altura de ojos que fuerza [GXDKPhysicalMovementHandler] (0 si deja la altura física).
+## Eye height [GXDKPhysicalMovementHandler] forces (0 if it leaves the physical height).
 func _gxdk_eye_height() -> float:
 	var origin := get_parent()
 	if not origin:
@@ -753,7 +755,7 @@ func _gxdk_eye_height() -> float:
 	return 0.0
 
 
-## Altura del suelo bajo [param cam_local] en el marco del jugador (0 si no hay suelo cerca).
+## Floor height under [param cam_local] in the player's frame (0 if there is no floor nearby).
 func _floor_below(frame: Transform3D, cam_local: Vector3) -> float:
 	if Engine.is_editor_hint() or not is_inside_tree():
 		return 0.0

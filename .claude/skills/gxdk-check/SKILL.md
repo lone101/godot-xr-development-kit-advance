@@ -1,0 +1,76 @@
+---
+name: gxdk-check
+description: Check a change in GXDK Advance before calling the task done or committing — MIT headers, LF line endings, gdlint against upstream, and actually loading the kit in Godot 4 inside a temporary host project (parse errors, broken resources, missing .uid files), plus the headless test bench. Use it after touching any .gd, .tscn, .tres or resource of the kit, when creating new scripts (to generate their .uid), after merging upstream, or when the "Static checks" CI fails.
+---
+
+# Checking the kit
+
+This repository **is not a Godot project**: it is the content of
+`addons/godot-xr-development-kit/`. Loading it needs a host project, and the script sets one up in
+a temporary folder, without touching the repository or the game.
+
+## Running it
+
+```powershell
+python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check"
+```
+
+| Option | What for |
+|---|---|
+| `--output DIR` | Work folder (deleted at the start). Use the scratchpad, never the repository. |
+| `--copy-uid` | Copies to the repository the `.uid` files Godot generates for **new** scripts and resources. |
+| `--no-godot` | Only headers, LF and gdlint (seconds instead of ~1 min). |
+| `--tests [PATTERN]` | Also runs the headless [test bench](../../../DOC/testing/test-bench.md) (`tests/test_*.tscn`, or those containing `PATTERN`). About 10 min with all of them. |
+| `--godot PATH` | Godot's console executable. By default it looks at `GODOT` and `C:/GODOT/Godot_v4*/*_console.exe` (4.7.2 today). |
+
+What it does, in order:
+1. **Headers:** runs `misc/workflow_scripts/copyright_headers.py` on a copy and reports the `.gd`
+   files whose header would change. They are fixed by running that same script on the
+   repository's file.
+2. **LF:** `.gitattributes` requires LF in `.gd`, `.tscn`, `.tres`, `.uid`… A CRLF breaks GDScript
+   (`reload failed (43)`).
+3. **gdlint** on what changed against `origin/main`, like CI: with
+   `misc/workflow_scripts/gdlint_changed.py`, which only fails if a file has more warnings than in
+   `godotvr/main` (inherited ones do not count, P10). If it is not installed:
+   `python -m pip install --user "gdtoolkit==4.*"` (ask before installing).
+4. **Godot:** copies the kit to `<output>/host/addons/godot-xr-development-kit/` with the plugin
+   enabled and OpenXR off. It runs `--import` **twice**, because the first gives false UID errors
+   while the cache fills. Then `load_all.gd` loads every `.gd`, `.tscn`, `.tres`, `.material` and
+   `.gdshader` (skipping folders with `.gdignore`). The full log stays in
+   `<output>/godot_import.log`.
+5. **Tests** (with `--tests`): copies `tests/` to the host's `res://tests/` (without its
+   `.gdignore`, KIT-05) and runs each scene with `--headless --xr-mode off`. A test fails if it does
+   not exit with 0, does not print `OK <name>` or there is a `SCRIPT ERROR`; each one's log stays in
+   `<output>/<scene>.tscn.log`. The `ERROR: GXDK: Couldn't locate head tracker!` lines are normal
+   without a headset. Then each `tests/editor/<name>/` (a test plugin) is enabled in the host and
+   the editor is opened headless; the plugin prints `OK` or `FAIL` and closes it (log in
+   `<output>/editor_<name>.log`, see [editor tests](../../../DOC/testing/test-bench.md#editor-tests)).
+
+Output `== Result: all OK` → code 0. Any `FAIL` → code 1.
+
+## Reading the failures
+
+- `SCRIPT ERROR: Parse Error` and `invalid script <path>`: a syntax or type error. Fix it and run
+  it again.
+- `MISSING UID: x.gd.uid`: the script is new. Run again with `--copy-uid` and version the `.uid`
+  next to the script. **Never invent a UID by hand.**
+- `invalid UID … using text path instead`: a reference with a UID that no longer exists. Fix the
+  `ext_resource`'s `uid=` with the one in its `.uid` or `.import`.
+- `res://addons/godot-xr-tools2/...` or another old path: a leftover of XR Tools 2. Repair it in
+  the resource.
+
+## What it does not cover
+
+- **Behaviour.** Loading everything does not prove it works. For that, `--tests` (what the test
+  bench covers), a test scene in the host (see
+  [gxdk-new-component](../gxdk-new-component/SKILL.md#testing-it)) or the game.
+- **The game.** Testing the fork inside *the game* means replacing its
+  `addons/godot-xr-development-kit/`, and the game has a rule not to edit it (DEC-02/203). Do it
+  only if the user asks, on a branch or worktree of the game, and never on its `main`.
+- **VR.** What can only be seen with the headset stays pending: say so in the summary and in the
+  documentation.
+
+## When done
+
+Say which steps passed and which could not run (for example, gdlint not installed). Do not say
+"checked" if only `--no-godot` passed.

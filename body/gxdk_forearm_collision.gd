@@ -29,45 +29,45 @@ extends ShapeCast3D
 
 ## GXDK Forearm Collision
 ##
-## Colisión del antebrazo del avatar ([code]IK_ARMS[/code] o [code]FULL_BODY[/code]) con el
-## mundo (DEC-149).
+## Collision of the avatar's forearm ([code]IK_ARMS[/code] or [code]FULL_BODY[/code]) with the
+## world (DEC-149).
 ##
-## La mano de GXDK solo choca con la palma y los dedos: el antebrazo del avatar, que sale del IK,
-## atravesaba mesas y paredes. Este nodo es una cápsula (su [code]shape[/code]) que gira sobre el
-## codo del IK hacia la muñeca que pondría el mando. Cada paso de física la gira a pasos desde la
-## última dirección libre y consulta el espacio físico; se para en el primer choque y resbala una
-## vez a lo largo de la superficie. Lo que la muñeca se queda atrás ([method get_offset]) lo suma
-## [GXDKAvatarCollisionHand] a su objetivo, y el IK del avatar sigue a esa mano: el antebrazo
-## visible va del codo a una muñeca que no ha cruzado nada.
+## The GXDK hand only collides with the palm and the fingers: the avatar's forearm, which comes
+## from the IK, went through tables and walls. This node is a capsule (its [code]shape[/code])
+## that turns on the IK's elbow towards the wrist the controller would set. Every physics step it
+## turns it in steps from the last free direction and queries the physics space; it stops at the
+## first hit and slides once along the surface. What the wrist is held back
+## ([method get_offset]) is added by [GXDKAvatarCollisionHand] to its target, and the avatar's IK
+## follows that hand: the visible forearm goes from the elbow to a wrist that has crossed nothing.
 ##
-## No es un cuerpo: no empuja nada y ningún [Area3D], rayo ni proyectil lo ve. Le paran los
-## cuerpos estáticos y los rígidos congelados de [code]collision_mask[/code]; los rígidos sueltos
-## (que empuja la mano) y los [CharacterBody3D] no. Usa [ShapeCast3D] solo por su forma, su
-## máscara y su gizmo en el editor ([code]enabled[/code] va apagado). Sin brazos del avatar
-## ([code]GXDK_HANDS[/code]) no actúa.
+## It is not a body: it pushes nothing and no [Area3D], ray or projectile sees it. Static bodies
+## and frozen rigid bodies of [code]collision_mask[/code] stop it; loose rigid bodies (which the
+## hand pushes) and [CharacterBody3D]s do not. It uses [ShapeCast3D] only for its shape, its mask
+## and its editor gizmo ([code]enabled[/code] is off). Without the avatar's arms
+## ([code]GXDK_HANDS[/code]) it does nothing.
 
 
 #region Export variables
-## Lado del brazo: 0 izquierdo, 1 derecho.
+## Side of the arm: 0 left, 1 right.
 @export_enum("Left", "Right") var side := 0
-## Mano de este brazo ([GXDKAvatarCollisionHand]).
+## Hand of this arm ([GXDKAvatarCollisionHand]).
 @export var hand_path: NodePath
-## [GXDKPlayerAvatar] que da el codo y la muñeca del avatar.
+## [GXDKPlayerAvatar] that gives the avatar's elbow and wrist.
 @export var avatar_path: NodePath = ^"../GXDKPlayerAvatar"
-## Parte del antebrazo, desde la muñeca, que choca (1 = hasta el codo). Dejar el codo fuera evita
-## que rozar una pared con el codo aparte la mano.
+## Part of the forearm, from the wrist, that collides (1 = up to the elbow). Leaving the elbow
+## out keeps the elbow grazing a wall from pushing the hand away.
 @export_range(0.2, 1.0, 0.05) var coverage := 0.85
-## Hueco entre la muñeca y el final de la cápsula, que es zona de la mano (m).
+## Gap between the wrist and the end of the capsule, which is the hand's zone (m).
 @export_range(0.0, 0.1, 0.005, "suffix:m") var wrist_margin := 0.02
-## Parte del antebrazo junto a la muñeca cuyos choques son de la mano: ahí no frena (la mano de
-## GXDK ya choca); si no, una mano metida en una pared arrastraría el brazo por ella.
+## Part of the forearm next to the wrist whose hits belong to the hand: it does not brake there
+## (the GXDK hand already collides); otherwise a hand inside a wall would drag the arm along it.
 @export_range(0.0, 0.5, 0.05) var hand_zone := 0.2
-## Recorrido de la muñeca entre dos comprobaciones al girar (m): menos, más fino y más caro.
+## Wrist travel between two checks when turning (m): less, finer and more expensive.
 @export_range(0.005, 0.1, 0.005, "suffix:m") var sweep_step := 0.025
-## Si la muñeca se queda más atrás que esto, el antebrazo deja de frenarla (m): para
-## teletransportes o un brazo perdido al otro lado de algo.
+## If the wrist is held back more than this, the forearm stops braking it (m): for teleports or
+## an arm lost on the other side of something.
 @export_range(0.1, 2.0, 0.01, "suffix:m") var jump_distance := 0.6
-## Desvío por debajo del cual no se mueve la mano (m), para que no tiemble.
+## Offset below which the hand does not move (m), so it does not jitter.
 @export_range(0.0, 0.02, 0.001, "suffix:m") var dead_zone := 0.003
 #endregion
 
@@ -78,22 +78,22 @@ var _avatar: GXDKPlayerAvatar
 var _capsule: CapsuleShape3D
 var _query := PhysicsShapeQueryParameters3D.new()
 var _space: PhysicsDirectSpaceState3D
-var _elbow_origin := Vector3()      # codo del último IK en el espacio de XROrigin3D
-var _wrist_hand := Vector3()        # muñeca del último IK en el espacio de la mano
-var _length := 0.0                  # codo→muñeca del avatar en el último IK (m del mundo)
-var _reach := 0.0                   # codo→muñeca con la mano en el mando, en este paso (m)
-var _center := 0.0                  # del codo al centro de la cápsula (m)
+var _elbow_origin := Vector3()      # elbow of the last IK in XROrigin3D's space
+var _wrist_hand := Vector3()        # wrist of the last IK in the hand's space
+var _length := 0.0                  # the avatar's elbow→wrist in the last IK (world m)
+var _reach := 0.0                   # elbow→wrist with the hand on the controller, this step (m)
+var _center := 0.0                  # from the elbow to the capsule's centre (m)
 var _has_arm := false
 var _active := false
-var _dir_origin := Vector3()        # dirección libre codo→muñeca, en el espacio de XROrigin3D
+var _dir_origin := Vector3()        # free elbow→wrist direction, in XROrigin3D's space
 var _offset_origin := Vector3()
-var _hit_dir := Vector3()           # primera dirección que chocó en el último barrido
+var _hit_dir := Vector3()           # first direction that hit in the last sweep
 #endregion
 
 
 #region Public functions
-## Cuánto se ha quedado la muñeca del antebrazo atrás de donde quería ir, en el mundo (cero si
-## no choca o no actúa).
+## How far the forearm's wrist was held back from where it wanted to go, in the world (zero if
+## it does not collide or does not act).
 func get_offset() -> Vector3:
 	var origin := get_parent() as Node3D
 	if not _active or origin == null:
@@ -108,12 +108,12 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	top_level = true
-	process_physics_priority = -95   # antes que la mano de GXDK (-90), que lee el desvío
+	process_physics_priority = -95   # before the GXDK hand (-90), which reads the offset
 	_capsule = shape as CapsuleShape3D
 	_hand = get_node_or_null(hand_path) as GXDKAvatarCollisionHand
 	_avatar = get_node_or_null(avatar_path) as GXDKPlayerAvatar
 	if _capsule == null or _hand == null or _avatar == null:
-		push_error("GXDKForearmCollision: falta la CapsuleShape3D, la mano o el GXDKPlayerAvatar")
+		push_error("GXDKForearmCollision: missing the CapsuleShape3D, the hand or the GXDKPlayerAvatar")
 		return
 	_hand.forearm = self
 	_avatar.forearms_placed.connect(_on_forearms_placed)
@@ -124,7 +124,7 @@ func _ready() -> void:
 	_exclude.call_deferred()
 
 
-# Fuera de la consulta: el propio jugador y todos los cuerpos del XROrigin3D (las manos).
+# Out of the query: the player itself and every body of the XROrigin3D (the hands).
 func _exclude() -> void:
 	var rids: Array[RID] = []
 	var player := _hand.get_collision_parent()
@@ -157,8 +157,8 @@ func _physics_process(_delta: float) -> void:
 	if not _has_arm or origin == null or _length < 0.05:
 		_deactivate()
 		return
-	# Hacia dónde iría el antebrazo con la mano en el mando (o en el agarre, si lo hay), desde
-	# el codo del último IK.
+	# Where the forearm would go with the hand on the controller (or on the grab, if there is
+	# one), from the elbow of the last IK.
 	var hand_t := _hand.global_transform
 	if not _hand.has_external_target():
 		hand_t = _hand.get_raw_tracked_transform()
@@ -171,13 +171,13 @@ func _physics_process(_delta: float) -> void:
 	if axis.length_squared() < 1e-6:
 		_deactivate()
 		return
-	# El antebrazo se comprueba con la mano donde está el mando: si el mando queda más lejos que
-	# el antebrazo del avatar, el IK lo estira hasta ahí. El desvío gira esa muñeca alrededor del
-	# codo, así la mano va justo a la punta de la cápsula libre.
+	# The forearm is checked with the hand where the controller is: if the controller is further
+	# than the avatar's forearm, the IK stretches it up to there. The offset turns that wrist
+	# around the elbow, so the hand goes right to the tip of the free capsule.
 	_reach = axis.length()
 	var target := axis / _reach
 
-	# Cápsula a lo largo del antebrazo, en el tramo `coverage` más cercano a la muñeca.
+	# Capsule along the forearm, in the `coverage` stretch closest to the wrist.
 	var from := _reach * (1.0 - coverage)
 	var to := _reach - wrist_margin
 	var height := maxf(to - from, 2.0 * _capsule.radius + 0.001)
@@ -201,11 +201,11 @@ func _physics_process(_delta: float) -> void:
 	global_transform = Transform3D(_basis_with_y(dir), elbow + dir * _center)
 
 
-# Dirección libre más cercana a `target` partiendo de la libre anterior `previous`.
+# Free direction closest to `target` starting from the previous free one `previous`.
 func _solve(elbow: Vector3, previous: Vector3, target: Vector3) -> Vector3:
-	# Si ya estaba metido en algo (el codo baja unos mm al bajar la mano, o se ha movido el
-	# obstáculo), primero se despega; si no puede, no frena: quedarse atascado es peor que
-	# atravesar un momento.
+	# If it was already inside something (the elbow drops a few mm when lowering the hand, or the
+	# obstacle moved), it pulls out first; if it can't, it does not brake: getting stuck is worse
+	# than going through for a moment.
 	if _hits(elbow, previous):
 		var out: Variant = _unstick(elbow, previous)
 		if out == null:
@@ -216,10 +216,10 @@ func _solve(elbow: Vector3, previous: Vector3, target: Vector3) -> Vector3:
 		_query.transform = _pose(elbow, _hit_dir)
 		var info := _space.get_rest_info(_query)
 		if not info.is_empty():
-			# Choque junto a la muñeca: es de la mano, que ya choca por su cuenta.
+			# A hit next to the wrist: it belongs to the hand, which already collides on its own.
 			if (info.point - elbow).dot(_hit_dir) > _reach * (1.0 - hand_zone):
 				return target
-			# Un resbalón: lo que quedaba por recorrer, sin la parte que se mete en la superficie.
+			# A slide: what was left to travel, without the part that goes into the surface.
 			var n: Vector3 = info.normal
 			var missing := (target - clear_dir) * _reach
 			var into := missing.dot(n)
@@ -230,8 +230,8 @@ func _solve(elbow: Vector3, previous: Vector3, target: Vector3) -> Vector3:
 	return clear_dir
 
 
-# Gira de `from` a `to` a pasos de `sweep_step` en la muñeca; devuelve la última dirección sin
-# choque (afinada a medias) y deja la primera que choca en `_hit_dir`.
+# Turns from `from` to `to` in `sweep_step` steps at the wrist; returns the last direction
+# without a hit (half refined) and leaves the first one that hits in `_hit_dir`.
 func _sweep(elbow: Vector3, from: Vector3, to: Vector3) -> Vector3:
 	_hit_dir = Vector3.ZERO
 	var angle := from.angle_to(to)
@@ -255,8 +255,8 @@ func _sweep(elbow: Vector3, from: Vector3, to: Vector3) -> Vector3:
 	return to
 
 
-# Gira la palanca sobre el codo, apartándola según la normal del choque, hasta que no choque
-# (null si sigue dentro tras unos intentos).
+# Turns the lever on the elbow, moving it along the hit's normal, until it does not collide
+# (null if it is still inside after a few attempts).
 func _unstick(elbow: Vector3, dir: Vector3) -> Variant:
 	for i in 6:
 		_query.transform = _pose(elbow, dir)
@@ -264,7 +264,7 @@ func _unstick(elbow: Vector3, dir: Vector3) -> Variant:
 		if info.is_empty():
 			return dir
 		var n: Vector3 = info.normal
-		# Cuánto mover la punta para que el punto de choque salga 1 cm (palanca).
+		# How far to move the tip for the hit point to get 1 cm out (a lever).
 		var lever := clampf((info.point - elbow).dot(dir) / _reach, 0.2, 1.0)
 		dir = (dir * _reach + n * (0.01 / lever)).normalized()
 		if not _hits(elbow, dir):
@@ -280,7 +280,7 @@ func _hits(elbow: Vector3, dir: Vector3) -> bool:
 	return false
 
 
-# Lo que el antebrazo no atraviesa: todo menos los rígidos sueltos y los personajes.
+# What the forearm does not go through: everything except loose rigid bodies and characters.
 static func _blocks(c: Object) -> bool:
 	if c is RigidBody3D:
 		return (c as RigidBody3D).freeze

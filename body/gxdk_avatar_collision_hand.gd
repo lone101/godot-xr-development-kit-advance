@@ -30,53 +30,52 @@ extends GXDKCollisionHand
 
 ## GXDK Avatar Collision Hand
 ##
-## [GXDKCollisionHand] que puede ceder su aspecto a un avatar (brazos o cuerpo completo,
+## [GXDKCollisionHand] that can give up its look to an avatar (arms or full body,
 ## DEC-108).
 ##
-## Hereda la mano de GXDK sin tocar el núcleo: la física, la colisión, el agarre
-## ([GXDKPickup]), el puntero y las señales de botones siguen siendo las de GXDK. Añade:[br]
-## - [member external_representation]: oculta la malla de mano y la mano fantasma de GXDK porque
-##   las dibuja otro modelo ([GXDKPlayerAvatar]). Al desactivarla vuelven los valores previos.[br]
-## - [method get_palm_frame]: dónde cae la palma de la mano de GXDK en el espacio de esta mano,
-##   para que la mano del avatar se ponga en el mismo sitio que las colisiones.[br]
-## - [method get_live_palm_frame]: el mismo marco sacado de las articulaciones del seguimiento
-##   de manos, si hay datos.[br]
-## - [method get_finger_curl]: gatillo y agarre (0..1) para cerrar los dedos del avatar.[br]
-## - [member forearm]: si lo tiene ([GXDKForearmCollision]), el objetivo de la mano se desplaza
-##   lo que el antebrazo se haya quedado atrás al chocar, así el brazo del avatar no atraviesa
-##   nada.[br]
-## - [method set_avatar_shapes]: mientras manda el avatar, las falanges de GXDK (las de su mano
-##   genérica) se apagan y la mano choca con la palma y los dedos del avatar, que pone
-##   [GXDKArmsModifier3D] cada frame; así los dedos que se ven no entran en las paredes. La
-##   palma de GXDK se queda: cae donde la del avatar y, como apenas cambia, mantiene la colisión
-##   continua (sin ella, una mano a más de ~10 m/s atraviesa las mallas de una cara).[br]
-## - [method get_hand_skeleton]: el esqueleto de la mano de GXDK (oculto pero vivo), del que el
-##   avatar copia los dedos: seguimiento de manos, gatillo y agarre, y las poses de dedos de los
-##   [GXDKGrabPoint] (DEC-204).[br]
-## - [method attach_palm_to] / [method detach_palm]: deja la palma sobre un asa, pomo o tirador
-##   mientras se agarra (target override de GXDK), para agarres propios que no pasan por
-##   [GXDKPickup]. Quien mueve la pieza debe leer el mando con
-##   [method get_tracked_transform], no la mano.[br]
-## - [member hand_covered]: una pieza envuelve la mano (un guante, una carcasa, DEC-208). Se
-##   oculta la malla de GXDK y el avatar encoge su mano dentro ([GXDKArmsModifier3D]); la
-##   colisión y el agarre no cambian. [method is_holding] dice si la mano sujeta algo o está
-##   encajada.[br]
-## - [member forearm_guide]: una pieza rígida que lleva la mano y el antebrazo (un arma o una
-##   herramienta montada en el brazo) da dónde va la muñeca y hacia dónde el antebrazo;
-##   [GXDKArmsModifier3D] los pone ahí en vez de resolver el codo libre.[br]
-## - [member forearm_thickness]: la pieza que envuelve el antebrazo pide estrecharlo para que no
-##   asome.
+## It inherits the GXDK hand without touching the core: physics, collision, grabbing
+## ([GXDKPickup]), pointer and button signals are still GXDK's. It adds:[br]
+## - [member external_representation]: hides GXDK's hand mesh and ghost hand because another
+##   model draws them ([GXDKPlayerAvatar]). Turning it off restores the previous values.[br]
+## - [method get_palm_frame]: where the GXDK hand's palm falls in this hand's space, so the
+##   avatar's hand is placed where the collisions are.[br]
+## - [method get_live_palm_frame]: the same frame taken from the hand tracking joints, if there
+##   is data.[br]
+## - [method get_finger_curl]: trigger and grip (0..1) to close the avatar's fingers.[br]
+## - [member forearm]: if it has one ([GXDKForearmCollision]), the hand's target moves by what
+##   the forearm was held back when colliding, so the avatar's arm goes through nothing.[br]
+## - [method set_avatar_shapes]: while the avatar rules, the GXDK phalanges (those of its generic
+##   hand) are turned off and the hand collides with the avatar's palm and fingers, which
+##   [GXDKArmsModifier3D] sets every frame; so the visible fingers do not go into walls. The
+##   GXDK palm stays: it falls where the avatar's does and, as it barely changes, keeps
+##   continuous collision (without it, a hand at more than ~10 m/s goes through single-sided
+##   meshes).[br]
+## - [method get_hand_skeleton]: the GXDK hand's skeleton (hidden but alive), from which the
+##   avatar copies the fingers: hand tracking, trigger and grip, and the finger poses of
+##   [GXDKGrabPoint]s (DEC-204).[br]
+## - [method attach_palm_to] / [method detach_palm]: leaves the palm on a handle, knob or pull
+##   while it is held (a GXDK target override), for custom grabs that do not go through
+##   [GXDKPickup]. Whoever moves the piece must read the controller with
+##   [method get_tracked_transform], not the hand.[br]
+## - [member hand_covered]: a piece wraps the hand (a glove, a casing, DEC-208). The GXDK mesh is
+##   hidden and the avatar shrinks its hand inside ([GXDKArmsModifier3D]); collision and grabbing
+##   do not change. [method is_holding] says whether the hand holds something or is attached.[br]
+## - [member forearm_guide]: a rigid piece that carries the hand and the forearm (a weapon or a
+##   tool mounted on the arm) gives where the wrist goes and where the forearm points;
+##   [GXDKArmsModifier3D] puts them there instead of solving the elbow freely.[br]
+## - [member forearm_thickness]: the piece that wraps the forearm asks to narrow it so it does
+##   not poke out.
 
 
 #region Signals
-## Emitido al pasar de la mano de GXDK a la del avatar o al revés.
+## Emitted when switching from the GXDK hand to the avatar's or back.
 signal representation_changed(external: bool)
 #endregion
 
 
 #region Export variables
-## Si es true, otro modelo dibuja esta mano: se ocultan la malla y la mano fantasma de GXDK
-## (la colisión y el agarre no cambian).
+## If true, another model draws this hand: GXDK's mesh and ghost hand are hidden (collision and
+## grabbing do not change).
 @export var external_representation := false:
 	set(value):
 		if value == external_representation:
@@ -85,21 +84,21 @@ signal representation_changed(external: bool)
 		_apply_representation()
 		representation_changed.emit(value)
 
-## Al coger algo por su superficie (sin [GXDKGrabPoint]), centro de la palma a esta distancia de
-## la superficie (m): GXDK la deja unos milímetros dentro y la palma y los dedos se veían metidos
-## en el objeto (DEC-204). Negativo = como lo deja GXDK.
+## When grabbing something by its surface (without a [GXDKGrabPoint]), the palm's centre at this
+## distance from the surface (m): GXDK leaves it a few millimetres inside and the palm and
+## fingers looked sunk into the object (DEC-204). Negative = as GXDK leaves it.
 @export var palm_clearance := 0.015
 
-## Con mandos, los dedos de la mano de GXDK los pone [GXDKControllerFingersModifier3D] (toque
-## del gatillo y del pulgar, y todos los dedos rodeando lo cogido) en vez de solo el gatillo y el
-## agarre.
+## With controllers, the GXDK hand's fingers are set by [GXDKControllerFingersModifier3D]
+## (trigger and thumb touch, and every finger wrapping what is held) instead of just the trigger
+## and the grip.
 @export var controller_fingers := true
 #endregion
 
 
 #region Public variables
-## Si es true, una pieza envuelve esta mano: se oculta su malla (la de GXDK o, con avatar, el
-## avatar la encoge dentro de la pieza). La colisión y el agarre no cambian.
+## If true, a piece wraps this hand: its mesh is hidden (GXDK's or, with an avatar, the avatar
+## shrinks it inside the piece). Collision and grabbing do not change.
 var hand_covered := false:
 	set(value):
 		if value == hand_covered:
@@ -107,35 +106,35 @@ var hand_covered := false:
 		hand_covered = value
 		_apply_mesh()
 
-## Guía del antebrazo del avatar mientras una pieza rígida lo lleva: devuelve un
-## [Transform3D] en el mundo (origen en la muñeca, +Z hacia el codo a lo largo del antebrazo) o
-## null para dejarlo libre. [code]Callable()[/code] = sin guía.
+## The avatar's forearm guide while a rigid piece carries it: returns a [Transform3D] in the
+## world (origin at the wrist, +Z towards the elbow along the forearm) or null to leave it free.
+## [code]Callable()[/code] = no guide.
 var forearm_guide := Callable()
 
-## Grosor del antebrazo del avatar respecto al suyo (1 = sin tocar) mientras una pieza lo
-## envuelve (una manga): [GXDKArmsModifier3D] lo estrecha alrededor de su eje para que la piel
-## no atraviese la pieza. Lo pone la pieza; no cambia el largo ni la colisión.
+## Thickness of the avatar's forearm relative to its own (1 = untouched) while a piece wraps it
+## (a sleeve): [GXDKArmsModifier3D] narrows it around its axis so the skin does not go through
+## the piece. The piece sets it; it changes neither the length nor the collision.
 var forearm_thickness := 1.0
 
-## Antebrazo con colisión de esta mano; se asigna solo ([GXDKForearmCollision]).
+## Forearm with collision of this hand; assigned by itself ([GXDKForearmCollision]).
 var forearm: GXDKForearmCollision
 #endregion
 
 
 #region Private variables
-# Valores de GXDK guardados mientras manda el avatar.
+# GXDK values saved while the avatar rules.
 var _previous_mesh := true
 var _mesh_hidden := false
 var _previous_ghost := true
 var _frame_cache := Transform3D()
 var _frame_of: Skeleton3D
-# Formas del avatar: [0] la palma (caja), el resto las falanges (cápsulas).
+# Avatar shapes: [0] the palm (box), the rest the phalanges (capsules).
 var _avatar_shapes: Array[CollisionShape3D] = []
 #endregion
 
 
 #region Public functions
-## Modificador de dedos con mandos del esqueleto de la mano de GXDK (null si no hay).
+## Controller fingers modifier of the GXDK hand's skeleton (null if there is none).
 func get_controller_fingers_modifier() -> GXDKControllerFingersModifier3D:
 	if _ghost_skeleton == null:
 		return null
@@ -143,12 +142,12 @@ func get_controller_fingers_modifier() -> GXDKControllerFingersModifier3D:
 		as GXDKControllerFingersModifier3D
 
 
-## true si el [XRHandTracker] de esta mano trae la mano que el Meta Quest saca del mando
-## (hand_tracking_controller_data_source): una pose fija alrededor del mando que no se entera
-## del toque de los botones, con la palma en otro sitio y girada respecto a la del modo con
-## mandos de GXDK. Esa mano se ignora y se usan los mandos, como en el PC: así el snap
-## ([GXDKShapeGrabPoint], [method get_palm_pose_on]), la mano del avatar y los dedos con mandos
-## ([GXDKControllerFingersModifier3D]) cuentan con la misma palma.
+## true if this hand's [XRHandTracker] brings the hand the Meta Quest derives from the
+## controller (hand_tracking_controller_data_source): a fixed pose around the controller that
+## does not notice button touches, with the palm elsewhere and turned relative to GXDK's
+## controller mode. That hand is ignored and the controllers are used, as on the PC: so the snap
+## ([GXDKShapeGrabPoint], [method get_palm_pose_on]), the avatar's hand and the controller
+## fingers ([GXDKControllerFingersModifier3D]) count on the same palm.
 func is_controller_hand() -> bool:
 	return _hand_tracker != null and _hand_tracker.has_tracking_data \
 		and _hand_tracker.hand_tracking_source == XRHandTracker.HAND_TRACKING_SOURCE_CONTROLLER
@@ -171,8 +170,8 @@ func get_pose() -> XRPose:
 	return super()
 
 
-## Pose del mando con el desvío del antebrazo: si el antebrazo ha chocado, la mano se queda
-## donde el antebrazo la deja llegar. GXDK la usa como objetivo en cada paso de física.
+## Controller pose with the forearm offset: if the forearm collided, the hand stays where the
+## forearm lets it reach. GXDK uses it as the target every physics step.
 func get_tracked_transform(as_global: bool = true) -> Transform3D:
 	var t := _followed_transform(as_global)
 	if forearm == null or t == Transform3D() or _target_override != null:
@@ -188,25 +187,25 @@ func get_tracked_transform(as_global: bool = true) -> Transform3D:
 	return t
 
 
-## Pose del mando sin el desvío del antebrazo (la que sigue el antebrazo).
+## Controller pose without the forearm offset (the one the forearm follows).
 func get_raw_tracked_transform(as_global: bool = true) -> Transform3D:
 	return _followed_transform(as_global)
 
 
-## true mientras otra cosa (un agarre de GXDK) coloca la mano en lugar del mando.
+## true while something else (a GXDK grab) places the hand instead of the controller.
 func has_external_target() -> bool:
 	return _target_override != null
 
 
-## true si la mano sujeta algo ([GXDKPickup]) o está encajada en un asa
+## true if the hand holds something ([GXDKPickup]) or is attached to a handle
 ## ([method attach_palm_to]).
 func is_holding() -> bool:
 	return (_pickup != null and _pickup.has_picked_up()) or _target_override != null
 
 
-## Marco anatómico de la palma de la mano de GXDK en el espacio de esta mano (origen en el
-## centro de la palma, Y hacia los dedos, X hacia el índice). Incluye el desplazamiento de palma
-## del modo sin seguimiento de manos de [GXDKHandModifier3D].
+## Anatomical frame of the GXDK hand's palm in this hand's space (origin at the palm's centre, Y
+## towards the fingers, X towards the index). It includes the palm offset of
+## [GXDKHandModifier3D]'s mode without hand tracking.
 func get_palm_frame() -> Transform3D:
 	if _hand_skeleton and _frame_of != _hand_skeleton:
 		_frame_of = _hand_skeleton
@@ -214,11 +213,11 @@ func get_palm_frame() -> Transform3D:
 	return _frame_cache
 
 
-## Marco anatómico de la palma sacado de las articulaciones del [XRHandTracker], en el espacio
-## de esta mano; null si no hay datos de seguimiento. Con seguimiento la mano de GXDK sigue la
-## pose del tracker de mano y no la de la palma del mando, y sus ejes no coinciden con los del
-## reposo (en el Meta Quest, 90° de giro en la muñeca, al revés en cada lado): por eso el avatar
-## debe usar este marco cuando exista.
+## Anatomical frame of the palm taken from the [XRHandTracker] joints, in this hand's space;
+## null without tracking data. With tracking the GXDK hand follows the hand tracker's pose and
+## not the controller's palm, and its axes do not match the rest ones (on the Meta Quest, 90° of
+## wrist turn, opposite on each side): that is why the avatar must use this frame when it
+## exists.
 func get_live_palm_frame() -> Variant:
 	var tracker := get_hand_tracker()
 	var origin := get_parent() as Node3D
@@ -237,18 +236,18 @@ func get_live_palm_frame() -> Variant:
 	return GXDKAvatarCollisionHand.palm_frame(p[0], p[1], p[2], p[3])
 
 
-## Esqueleto de la mano de GXDK: lleva la pose de los dedos que calcula GXDK (seguimiento de
-## manos o gatillo y agarre, más las poses de dedos del objeto agarrado). Está oculto mientras
-## dibuja el avatar, pero se sigue actualizando. Null hasta que GXDK crea la mano.
+## Skeleton of the GXDK hand: it carries the finger pose GXDK computes (hand tracking or trigger
+## and grip, plus the grabbed object's finger poses). It is hidden while the avatar draws, but
+## it keeps updating. Null until GXDK creates the hand.
 func get_hand_skeleton() -> Skeleton3D:
 	return _hand_skeleton
 
 
-## Coloca la palma sobre un asa o un pomo hasta [code]detach_palm(anchor)[/code]: la mano sigue
-## a [param anchor] (que puede moverse con la pieza). En global: [param center] del asa,
-## [param normal] hacia donde sale de su superficie (la palma mira al revés), [param axis] de la
-## barra (el índice corre por él; cero en un pomo: se queda el giro que traía la mano) y
-## [param clearance] del centro del asa al centro de la palma.
+## Puts the palm on a handle or knob until [code]detach_palm(anchor)[/code]: the hand follows
+## [param anchor] (which may move with the piece). Global: the handle's [param center],
+## [param normal] out of its surface (the palm faces the other way), the bar's [param axis] (the
+## index runs along it; zero on a knob: the hand keeps the turn it had) and [param clearance]
+## from the handle's centre to the palm's centre.
 func attach_palm_to(anchor: Node3D, center: Vector3, normal: Vector3, axis := Vector3.ZERO,
 		clearance := 0.03, priority := 1) -> void:
 	var palm := get_palm_pose_on(center, normal, axis, clearance)
@@ -257,16 +256,16 @@ func attach_palm_to(anchor: Node3D, center: Vector3, normal: Vector3, axis := Ve
 	add_target_override(anchor, priority, anchor.global_transform.affine_inverse() * palm)
 
 
-## Deja de encajar la mano en [param anchor]: vuelve a seguir al mando.
+## Stops fitting the hand to [param anchor]: it follows the controller again.
 func detach_palm(anchor: Node3D) -> void:
 	remove_target_override(anchor)
 
 
-## Encaja la mano que agarra con [param pickup] en el [GXDKGrabPoint] que ha cogido, con la
-## palma hacia la cara de [param body] más cercana al punto (ver [method nearest_face_normal]).
-## Para los cuerpos con agarre propio ([code]_xr_custom_pickup_handler[/code]) cuyo punto no
-## lleva un giro por mano: GXDK pondría las dos manos con el mismo giro y una quedaría con el
-## dorso hacia la pieza.
+## Fits the hand grabbing with [param pickup] to the [GXDKGrabPoint] it took, with the palm
+## towards the face of [param body] closest to the point (see [method nearest_face_normal]).
+## For bodies with their own grab ([code]_xr_custom_pickup_handler[/code]) whose point has no
+## per-hand turn: GXDK would put both hands with the same turn and one would end with its back
+## towards the piece.
 static func attach_pickup_palm(pickup: GXDKPickup, body: CollisionObject3D,
 		clearance := 0.0) -> void:
 	var avatar_hand := pickup.get_xr_collision_hand() as GXDKAvatarCollisionHand
@@ -278,8 +277,8 @@ static func attach_pickup_palm(pickup: GXDKPickup, body: CollisionObject3D,
 		avatar_hand.attach_palm_to(body, point.global_position, n, Vector3.ZERO, clearance)
 
 
-## Normal (global) de la cara de las formas de colisión de [param body] (sus cajas envolventes)
-## que queda más cerca de [param point]; cero si no tiene formas.
+## Normal (global) of the face of [param body]'s collision shapes (their bounding boxes) closest
+## to [param point]; zero if it has no shapes.
 static func nearest_face_normal(body: CollisionObject3D, point: Vector3) -> Vector3:
 	var box := AABB()
 	var found := false
@@ -314,15 +313,15 @@ static func nearest_face_normal(body: CollisionObject3D, point: Vector3) -> Vect
 	return (body.global_basis * n).normalized()
 
 
-## Pose global de esta mano (no del marco de palma) con la palma sobre un asa; ver
-## [method attach_palm_to]. [code]Transform3D()[/code] si aún no hay mano de GXDK.
+## Global pose of this hand (not of the palm frame) with the palm on a handle; see
+## [method attach_palm_to]. [code]Transform3D()[/code] if there is no GXDK hand yet.
 func get_palm_pose_on(center: Vector3, normal: Vector3, axis := Vector3.ZERO,
 		clearance := 0.03) -> Transform3D:
 	var frame := get_palm_frame()
 	if frame.basis == Basis() or normal.length_squared() < 1e-8:
 		return Transform3D()
 	var n := normal.normalized()
-	# El índice, por la barra o como venía la mano, en el plano de la superficie.
+	# The index, along the bar or as the hand came, in the surface's plane.
 	var current := (global_transform * frame).basis.x
 	var x := axis if axis != Vector3.ZERO else current
 	x -= n * x.dot(n)
@@ -331,21 +330,21 @@ func get_palm_pose_on(center: Vector3, normal: Vector3, axis := Vector3.ZERO,
 	x = x.normalized()
 	if x.dot(current) < 0.0:
 		x = -x
-	# Marco de palma: la palma de la derecha mira a X × Y, la de la izquierda al revés.
+	# Palm frame: the right palm faces X × Y, the left one the other way.
 	var z := -n if hand == 1 else n
 	var palm := Transform3D(Basis(x, z.cross(x), z), center + n * clearance)
 	return palm * frame.affine_inverse()
 
 
-## Gatillo (x) y agarre (y) del mando, de 0 a 1.
+## Trigger (x) and grip (y) of the controller, from 0 to 1.
 func get_finger_curl() -> Vector2:
 	var g: Variant = get_input(trigger_action)
 	var r: Variant = get_input(grip_action)
 	return Vector2(g if g is float else 0.0, r if r is float else 0.0)
 
 
-## Marco de palma de una escena de mano humanoide de GXDK ([code]LeftHandHumanoid.gltf[/code]...)
-## colocada en el origen. Sirve para manos que no son [GXDKAvatarCollisionHand].
+## Palm frame of a GXDK humanoid hand scene ([code]LeftHandHumanoid.gltf[/code]...) placed at the
+## origin. For hands that are not [GXDKAvatarCollisionHand].
 static func palm_frame_from_scene(scene: PackedScene, side: int) -> Transform3D:
 	var root := scene.instantiate() as Node3D
 	var skel := _find_skeleton(root)
@@ -354,8 +353,8 @@ static func palm_frame_from_scene(scene: PackedScene, side: int) -> Transform3D:
 	return frame
 
 
-## Marco de palma de un esqueleto de mano de GXDK, expresado en el espacio de
-## [param relative_to] (un ancestro del esqueleto). No hace falta que estén en el árbol.
+## Palm frame of a GXDK hand skeleton, expressed in the space of [param relative_to] (an ancestor
+## of the skeleton). They do not need to be in the tree.
 static func palm_frame_from_skeleton(skel: Skeleton3D, relative_to: Node,
 		side: int) -> Transform3D:
 	var prefix := "Left" if side == 0 else "Right"
@@ -365,7 +364,7 @@ static func palm_frame_from_skeleton(skel: Skeleton3D, relative_to: Node,
 		if n is Node3D:
 			to_root = (n as Node3D).transform * to_root
 		n = n.get_parent()
-	# Mismo desplazamiento de palma que GXDKHandModifier3D._update_on_fallback.
+	# Same palm offset as GXDKHandModifier3D._update_on_fallback.
 	var palm_offset := Vector3(-0.015 if side == 0 else 0.015, 0.0, 0.04)
 	var pos := func(bone_name: String) -> Vector3:
 		var i := skel.find_bone(prefix + bone_name)
@@ -376,8 +375,8 @@ static func palm_frame_from_skeleton(skel: Skeleton3D, relative_to: Node,
 		pos.call("LittleProximal"))
 
 
-## Marco anatómico común a cualquier mano: origen en el centro de la palma, Y hacia los dedos,
-## X hacia el lado del índice. Sirve para casar dos esqueletos de mano distintos.
+## Anatomical frame common to any hand: origin at the palm's centre, Y towards the fingers, X
+## towards the index side. Used to match two different hand skeletons.
 static func palm_frame(wrist: Vector3, middle: Vector3, index: Vector3,
 		little: Vector3) -> Transform3D:
 	var y := (middle - wrist).normalized()
@@ -387,18 +386,17 @@ static func palm_frame(wrist: Vector3, middle: Vector3, index: Vector3,
 	return Transform3D(Basis(x, y, z), (wrist + middle) * 0.5)
 
 
-## Solo en el editor: oculta la malla de mano de GXDK cuando otro modelo (brazos o cuerpo)
-## dibuja la mano, sin tocar [code]show_hand_mesh[/code] ni [member external_representation],
-## para que la escena no guarde nada distinto. En juego manda
-## [member external_representation].
+## Editor only: hides the GXDK hand mesh when another model (arms or body) draws the hand,
+## without touching [code]show_hand_mesh[/code] or [member external_representation], so the scene
+## saves nothing different. In game [member external_representation] rules.
 func preview_external(hide_mesh: bool) -> void:
 	if _hand_mesh != null:
 		_hand_mesh.visible = show_hand_mesh and not hide_mesh
 
 
-## Palma y falanges del avatar como formas de colisión de esta mano, en su espacio:
-## [param palm] es la caja (centro y ejes) de tamaño [param palm_size]; [param phalanges], una
-## lista de [code][a: Vector3, b: Vector3, radio: float][/code]. Solo con
+## The avatar's palm and phalanges as this hand's collision shapes, in its space: [param palm] is
+## the box (centre and axes) of size [param palm_size]; [param phalanges], a list of
+## [code][a: Vector3, b: Vector3, radius: float][/code]. Only with
 ## [member external_representation].
 func set_avatar_shapes(palm: Transform3D, palm_size: Vector3, phalanges: Array) -> void:
 	if not external_representation or Engine.is_editor_hint():
@@ -412,8 +410,8 @@ func set_avatar_shapes(palm: Transform3D, palm_size: Vector3, phalanges: Array) 
 		cs.debug_color = debug_color
 		add_child(cs, false, Node.INTERNAL_MODE_BACK)
 		_avatar_shapes.append(cs)
-	# `disabled` y el tamaño solo se tocan si cambian: cada cambio rehace la forma del cuerpo
-	# en el servidor de física y, si pasa cada frame, la mano rápida atraviesa las mallas.
+	# `disabled` and the size are only touched if they change: each change rebuilds the body's
+	# shape in the physics server and, if it happens every frame, a fast hand goes through meshes.
 	for i in _avatar_shapes.size():
 		var off := i > phalanges.size()
 		if _avatar_shapes[i].disabled != off:
@@ -434,7 +432,7 @@ func set_avatar_shapes(palm: Transform3D, palm_size: Vector3, phalanges: Array) 
 				_avatar_shapes[i + 1].disabled = true
 			continue
 		var capsule := _avatar_shapes[i + 1].shape as CapsuleShape3D
-		# Solo se cambia el recurso si varía de verdad (cambiarlo reconstruye la forma).
+		# The resource is only changed if it really varies (changing it rebuilds the shape).
 		if absf(capsule.radius - r) > 5e-4:
 			capsule.radius = r
 		if absf(capsule.height - (length + 2.0 * r)) > 1e-3:
@@ -444,7 +442,7 @@ func set_avatar_shapes(palm: Transform3D, palm_size: Vector3, phalanges: Array) 
 		_avatar_shapes[i + 1].transform = Transform3D(Basis(x, y, x.cross(y)), (a + b) * 0.5)
 
 
-## Quita las formas del avatar y vuelven las falanges de GXDK.
+## Removes the avatar shapes and the GXDK phalanges come back.
 func clear_avatar_shapes() -> void:
 	for cs in _avatar_shapes:
 		cs.queue_free()
@@ -463,9 +461,9 @@ func _ready() -> void:
 		_add_controller_fingers()
 
 
-# Con mandos, los dedos de la mano de GXDK los coloca GXDKControllerFingersModifier3D
-# (DEC-206), detrás de los modificadores de GXDK en su esqueleto fantasma (el que se copia a la
-# mano y al avatar).
+# With controllers, the GXDK hand's fingers are placed by GXDKControllerFingersModifier3D
+# (DEC-206), after GXDK's modifiers on its ghost skeleton (the one copied to the hand and the
+# avatar).
 func _add_controller_fingers() -> void:
 	if not controller_fingers or _ghost_skeleton == null \
 			or get_controller_fingers_modifier() != null:
@@ -476,9 +474,9 @@ func _add_controller_fingers() -> void:
 	_ghost_skeleton.add_child(mod)
 
 
-# Agarre por la superficie: GXDK pone la palma en el punto de contacto de su detección, unos
-# milímetros dentro del objeto. Se separa a lo largo de la palma hasta `palm_clearance` de la
-# superficie (rayo solo contra el objeto). Los cuerpos con agarre propio colocan la mano ellos.
+# Surface grab: GXDK puts the palm at the contact point of its detection, a few millimetres
+# inside the object. It is moved along the palm up to `palm_clearance` from the surface (a ray
+# only against the object). Bodies with their own grab place the hand themselves.
 func _on_picked_up(by: GXDKPickup, what: PhysicsBody3D) -> void:
 	if palm_clearance < 0.0 or by.get_picked_up_grab_point() != null \
 			or _target_override != what or what.has_method("_xr_custom_pickup_handler"):
@@ -505,8 +503,8 @@ func _on_picked_up(by: GXDKPickup, what: PhysicsBody3D) -> void:
 		excluded.append(r.rid)
 
 
-# La de GXDK, salvo con la mano del mando: entonces la del mando con el desvío de GXDK
-# (fallback_offset_*), como si no hubiera XRHandTracker.
+# GXDK's, except with the controller hand: then the controller's with GXDK's offset
+# (fallback_offset_*), as if there were no XRHandTracker.
 func _followed_transform(as_global: bool) -> Transform3D:
 	if is_controller_hand() and _controller_tracker:
 		var parent := get_parent() as Node3D
@@ -520,8 +518,8 @@ func _followed_transform(as_global: bool) -> Transform3D:
 	return super.get_tracked_transform(as_global)
 
 
-# Falanges de GXDK (la palma no se apaga). GXDK las crea al actualizar su esqueleto: se
-# repasan todas cada vez.
+# GXDK phalanges (the palm is not turned off). GXDK creates them when updating its skeleton:
+# they are all checked every time.
 func _set_gxdk_shapes_enabled(enabled: bool) -> void:
 	var shapes: Array[CollisionShape3D] = []
 	shapes.append_array(_digit_collision_shapes.values())
@@ -536,8 +534,8 @@ func _apply_representation() -> void:
 		clear_avatar_shapes()
 
 
-# La malla y la mano fantasma de GXDK se ocultan si las dibuja otro modelo o si la mano está
-# cubierta; al dejar de estarlo vuelven los valores previos.
+# GXDK's mesh and ghost hand are hidden if another model draws them or the hand is covered;
+# when it stops being so the previous values come back.
 func _apply_mesh() -> void:
 	var hide_mesh := external_representation or hand_covered
 	if hide_mesh == _mesh_hidden:

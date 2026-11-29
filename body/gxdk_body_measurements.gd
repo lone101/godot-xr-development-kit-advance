@@ -30,44 +30,44 @@ extends Resource
 
 ## GXDK Body Measurements
 ##
-## Medidas del cuerpo del jugador que deja [GXDKBodyCalibration]: altura de los ojos de pie, largo
-## del brazo (hombro→muñeca) y envergadura (muñeca a muñeca con los brazos en cruz).[br]
-## Es un recurso normal: el juego lo guarda donde quiera, con
-## [code]ResourceSaver.save(medidas, "user://cuerpo.tres")[/code] o, si ya tiene un
-## [ConfigFile], con [method to_dictionary] y [method from_dictionary].[br]
-## No depende del avatar: [method apply_to] pasa las medidas a un [GXDKPlayerAvatar] o a un
-## [GXDKPhysicalMovementHandler] si se le da uno, y el juego puede leer las propiedades y usarlas
-## como quiera. 0 en una medida = sin medir.
+## Measurements of the player's body left by [GXDKBodyCalibration]: standing eye height, arm
+## length (shoulder→wrist) and arm span (wrist to wrist with the arms in a cross).[br]
+## It is a normal resource: the game saves it wherever it wants, with
+## [code]ResourceSaver.save(measurements, "user://body.tres")[/code] or, if it already has a
+## [ConfigFile], with [method to_dictionary] and [method from_dictionary].[br]
+## It does not depend on the avatar: [method apply_to] passes the measurements to a
+## [GXDKPlayerAvatar] or a [GXDKPhysicalMovementHandler] if given one, and the game can read the
+## properties and use them as it likes. 0 in a measurement = not measured.
 
 
 #region Export variables
-## Altura de los ojos de pie, sobre el suelo real (m). 0 = sin calibrar.
+## Standing eye height, above the real floor (m). 0 = not calibrated.
 @export_range(0.0, 2.5, 0.005, "suffix:m") var eye_height := 0.0
-## Largo medio del brazo, del hombro a la muñeca (m). Es el que usa
-## [member GXDKPlayerAvatar.player_arm_length]. 0 = sin calibrar.
+## Average arm length, from the shoulder to the wrist (m). It is the one
+## [member GXDKPlayerAvatar.player_arm_length] uses. 0 = not calibrated.
 @export_range(0.0, 1.0, 0.005, "suffix:m") var arm_length := 0.0
-## Largo del brazo izquierdo, del hombro a la muñeca (m).
+## Left arm length, from the shoulder to the wrist (m).
 @export_range(0.0, 1.0, 0.005, "suffix:m") var left_arm_length := 0.0
-## Largo del brazo derecho, del hombro a la muñeca (m).
+## Right arm length, from the shoulder to the wrist (m).
 @export_range(0.0, 1.0, 0.005, "suffix:m") var right_arm_length := 0.0
-## Envergadura de muñeca a muñeca con los brazos en cruz (m). La de punta a punta de los dedos es
-## esta más dos largos de mano. 0 = no se midió.
+## Wrist-to-wrist arm span with the arms in a cross (m). The fingertip to fingertip one is this
+## plus two hand lengths. 0 = not measured.
 @export_range(0.0, 2.5, 0.005, "suffix:m") var arm_span := 0.0
-## Ancho de hombros que sale de la envergadura y del brazo (m): [code]arm_span − 2 ×
-## arm_length[/code]. 0 = no se midió la envergadura.
+## Shoulder width that comes from the span and the arm (m): [code]arm_span − 2 ×
+## arm_length[/code]. 0 = the span was not measured.
 @export_range(0.0, 1.0, 0.005, "suffix:m") var shoulder_width := 0.0
-## Cuándo se midió (segundos Unix). 0 = nunca.
+## When it was measured (Unix seconds). 0 = never.
 @export var calibrated_at := 0
 #endregion
 
 
 #region Public functions
-## Si tiene altura de ojos y largo de brazo.
+## Whether it has eye height and arm length.
 func is_calibrated() -> bool:
 	return eye_height > 0.0 and arm_length > 0.0
 
 
-## Vuelve a «sin calibrar».
+## Back to "not calibrated".
 func clear() -> void:
 	eye_height = 0.0
 	arm_length = 0.0
@@ -79,12 +79,12 @@ func clear() -> void:
 	emit_changed()
 
 
-## Copia las medidas de [param other].
+## Copies the measurements of [param other].
 func copy_from(other: GXDKBodyMeasurements) -> void:
 	from_dictionary(other.to_dictionary())
 
 
-## Las medidas en un diccionario (para un [ConfigFile] o JSON).
+## The measurements in a dictionary (for a [ConfigFile] or JSON).
 func to_dictionary() -> Dictionary:
 	return {
 		"eye_height": eye_height,
@@ -97,7 +97,7 @@ func to_dictionary() -> Dictionary:
 	}
 
 
-## Lee las medidas de un diccionario de [method to_dictionary]; las claves que falten quedan a 0.
+## Reads the measurements from a [method to_dictionary] dictionary; missing keys stay at 0.
 func from_dictionary(data: Dictionary) -> void:
 	eye_height = float(data.get("eye_height", 0.0))
 	arm_length = float(data.get("arm_length", 0.0))
@@ -109,13 +109,13 @@ func from_dictionary(data: Dictionary) -> void:
 	emit_changed()
 
 
-## Pasa las medidas a [param target] si sabe usarlas y devuelve si lo hizo:[br]
-## - [GXDKPlayerAvatar]: [member GXDKPlayerAvatar.player_arm_length] y
+## Passes the measurements to [param target] if it can use them and returns whether it did:[br]
+## - [GXDKPlayerAvatar]: [member GXDKPlayerAvatar.player_arm_length] and
 ##   [member GXDKPlayerAvatar.player_eye_height];[br]
 ## - [GXDKPhysicalMovementHandler]: [member GXDKPhysicalMovementHandler.player_target_eye_height]
-##   (solo tiene sentido jugando de pie: sentado, el juego deja ahí 0).[br]
-## Sin calibrar, deja 0 en las propiedades del avatar (usa sus valores por defecto) y no toca el
-## [GXDKPhysicalMovementHandler].
+##   (it only makes sense playing standing: seated, the game leaves 0 there).[br]
+## Without calibration, it leaves 0 in the avatar's properties (it uses its defaults) and does not
+## touch the [GXDKPhysicalMovementHandler].
 func apply_to(target: Object) -> bool:
 	if target is GXDKPlayerAvatar:
 		var avatar := target as GXDKPlayerAvatar

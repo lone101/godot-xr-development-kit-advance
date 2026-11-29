@@ -30,51 +30,50 @@ extends GXDKGrabPoint
 
 ## GXDK Shape Grab Point
 ##
-## [GXDKGrabPoint] que encaja la mano en la forma del objeto (snap, DEC-206).
+## [GXDKGrabPoint] that fits the hand to the object's shape (snap, DEC-206).
 ##
-## Un [GXDKGrabPoint] de GXDK pone la palma siempre en su transform: un solo giro, sea cual sea
-## la mano y por donde llegue. Este calcula, al acercarse cada mano, dónde y cómo se apoya la
-## palma sobre una forma sencilla centrada en el nodo (caja, cilindro sobre su Y o esfera): en la
-## cara más cercana a la palma, separada [member clearance], con los dedos rodeando lo estrecho
-## (el índice a lo largo de lo largo) y el giro de la mano que venía. Al coger, GXDK lleva la mano
-## ahí (target override) y el objeto queda pegado a la mano en esa pose; los dedos lo rodean
-## ([GXDKControllerFingersModifier3D]) y se paran al tocarlo
+## A GXDK [GXDKGrabPoint] always puts the palm at its transform: a single turn, whatever the hand
+## and wherever it comes from. This one computes, as each hand comes near, where and how the palm
+## rests on a simple shape centred on the node (box, cylinder on its Y or sphere): on the face
+## closest to the palm, [member clearance] away, with the fingers wrapping the narrow side (the
+## index along the long side) and the turn the hand came with. When grabbing, GXDK takes the hand
+## there (target override) and the object stays stuck to the hand in that pose; the fingers wrap
+## it ([GXDKControllerFingersModifier3D]) and stop when touching it
 ## ([member GXDKArmsModifier3D.fingers_touch]).
 ##
-## Vale para las dos manos ([code]left_hand[/code] / [code]right_hand[/code]) y se ve y se ajusta
-## en el editor (el gizmo de la forma lo da la [CollisionShape3D] del cuerpo, que debe
-## coincidir). Necesita que la mano sea [GXDKAvatarCollisionHand]; si no, se comporta como un
-## [GXDKGrabPoint] normal.
+## It works for both hands ([code]left_hand[/code] / [code]right_hand[/code]) and is seen and
+## tuned in the editor (the body's [CollisionShape3D], which must match, gives the shape's gizmo).
+## It needs the hand to be a [GXDKAvatarCollisionHand]; otherwise it behaves like a plain
+## [GXDKGrabPoint].
 
 
 #region Enums
-## Forma sobre la que se apoya la palma.
+## Shape the palm rests on.
 enum GrabShape { BOX, CYLINDER, SPHERE }
 #endregion
 
 
 #region Export variables
-## Forma sobre la que se apoya la palma, centrada en este nodo.
+## Shape the palm rests on, centred on this node.
 @export var grab_shape: GrabShape = GrabShape.BOX
-## Tamaño total: caja = ancho, alto y fondo; cilindro = diámetro (x) y alto (y); esfera =
-## diámetro (x).
+## Total size: box = width, height and depth; cylinder = diameter (x) and height (y); sphere =
+## diameter (x).
 @export var size := Vector3(0.1, 0.1, 0.1)
-## Caras por las que se puede coger. En el cilindro, ±Y son las tapas y cualquiera de X o Z el
-## costado.
+## Faces it can be grabbed by. On the cylinder, ±Y are the caps and any of X or Z the side.
 @export_flags("+X", "-X", "+Y", "-Y", "+Z", "-Z") var faces := 63
-## Del centro de la palma a la superficie (m).
+## From the palm's centre to the surface (m).
 @export var clearance := 0.015
-## La palma no se acerca más que esto a los bordes de la cara (m).
+## The palm does not get closer than this to the face's edges (m).
 @export var edge_margin := 0.03
-## Cuánto pueden hundirse los dedos más allá de la forma (m): en los objetos blandos (peluches,
-## toallas) la caja de colisión es más grande que lo que se ve y los dedos se quedaban en el aire.
+## How far the fingers can sink beyond the shape (m): on soft objects (plush toys, towels) the
+## collision box is bigger than what is seen and the fingers stayed in the air.
 @export var finger_sink := 0.0
 #endregion
 
 
 #region Public functions
-## Pose (global) en la que [GXDKPickup] pone su nodo para que la palma de la mano que está en
-## [param hand_position] quede sobre la forma.
+## Pose (global) where [GXDKPickup] puts its node so the palm of the hand at
+## [param hand_position] rests on the shape.
 func get_hand_transform(hand_position: Vector3) -> Transform3D:
 	if Engine.is_editor_hint():
 		return global_transform
@@ -95,20 +94,19 @@ func get_hand_transform(hand_position: Vector3) -> Transform3D:
 		b * (support[1] as Vector3), b * (support[2] as Vector3), clearance)
 	if h == Transform3D():
 		return global_transform
-	# GXDKPickup guarda la mano respecto a su propio nodo: de la mano a donde va el pickup.
+	# GXDKPickup stores the hand relative to its own node: from the hand to where the pickup goes.
 	var target := hand.get_tracked_transform()
 	return h * target.affine_inverse() * pickup.global_transform
 
 
-## Apoyo de la palma en el espacio de este nodo para una palma en [param palm] que mira hacia
-## [param facing]: [centro en la superficie, normal hacia fuera, eje del índice (cero = el de la
-## mano)], o vacío si ninguna cara vale.
+## Palm rest in this node's space for a palm at [param palm] facing [param facing]: [centre on
+## the surface, outward normal, index axis (zero = the hand's)], or empty if no face is valid.
 func get_support(palm: Vector3, facing: Vector3) -> Array:
 	var best := []
 	var score := INF
 	for c in _candidates(palm):
 		var n: Vector3 = c[1]
-		# Lo que cuenta es lo lejos que queda la palma; a igualdad, la cara a la que ya mira.
+		# What counts is how far the palm ends up; when equal, the face it already faces.
 		var d := palm.distance_to((c[0] as Vector3) + n * clearance) + 0.04 * (1.0 + facing.dot(n))
 		if d < score:
 			score = d
@@ -147,8 +145,8 @@ func _candidates(q: Vector3) -> Array:
 							center[o] = clampf(q[o], -maxf(e[o] - edge_margin, 0.0),
 								maxf(e[o] - edge_margin, 0.0))
 					center[a] = s * e[a]
-					# El índice a lo largo de lo más largo de la cara: los dedos rodean lo
-					# estrecho.
+					# The index along the face's longest side: the fingers wrap the narrow
+					# side.
 					var b := (a + 1) % 3
 					var c := (a + 2) % 3
 					var axis := Vector3.ZERO
@@ -158,7 +156,7 @@ func _candidates(q: Vector3) -> Array:
 	return r
 
 
-# GXDKPickup pasa su propia posición: es el pickup de la mano que pregunta.
+# GXDKPickup passes its own position: it is the pickup of the hand that asks.
 static func _pickup_at(pos: Vector3) -> GXDKPickup:
 	for p: GXDKPickup in GXDKPickup._pickup_handlers:
 		if is_instance_valid(p) and p.is_inside_tree() and p.global_position.is_equal_approx(pos):

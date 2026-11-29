@@ -31,7 +31,7 @@ extends Node3D
 ## a mano (como la GPU) sobre la pose tras los modificadores, la sección del brazo entre el 10 % y
 ## el 40 % de su largo: si el giro o la piel lo aplastaran, su anchura y su grosor cambiarían
 ## respecto al reposo. Comprueba también que el modelo de brazos no tiene bordes abiertos (el
-## corte del hombro va tapado, [code]tests/models/tapar_brazos.py[/code]) y que
+## corte del hombro va tapado, [code]tests/models/cap_arms.py[/code]) y que
 ## [member GXDKArmsModifier3D.twist_share] no mueve el brazo (solo gira el antebrazo).[br]
 ## Uso: [code]res://tests/test_arm_shoulder.tscn -- [carpeta][/code] (con carpeta y sin
 ## [code]--headless[/code] guarda capturas de cada hombro).

@@ -1,0 +1,57 @@
+---
+name: gxdk-no-headset
+description: Test a game made with GXDK Advance without a VR headset — the GXDKDesktopSimulator desktop simulator (autoload; head and controllers with keyboard and mouse, analog trigger and grip, touches and proximity, free camera, screenshots), launching Godot without OpenXR, and setting up the game's own test bench that runs headless and prints OK or FAIL. Use it to play or debug on the PC without the Quest, automate a grab, locomotion or UI test, take screenshots, or when "Couldn't locate head tracker" or the headset-not-connected warning shows up.
+---
+
+# Testing without a headset
+
+Paths from the game's root: the kit is in `addons/godot-xr-development-kit/` (below, `<kit>`).
+Read `<kit>/DOC/features/desktop-simulator.md` (full controls and API). What can only be seen on
+the headset (comfort, hitches, shadows) has to be checked on the Quest: say so in the result.
+
+## Desktop simulator
+
+1. **Autoload** (recommended): path
+   `res://addons/godot-xr-development-kit/debug/gxdk_desktop_simulator.gd`, name
+   `GXDKDesktopSimulator`. That way it is created before the player and survives scene changes.
+2. `activation = AUTO` (default): it only activates if no XR interface is initialised, so it does
+   not get in the way on the Quest. On the command line, `--gxdk-desktop` forces it and
+   `--gxdk-no-desktop` turns it off.
+3. Launch Godot with `--xr-mode off` (or turn off `xr/openxr/enabled`) so OpenXR does not warn that
+   there is no headset.
+4. Basic controls: the mouse moves the active hand, right button + mouse to look, left click =
+   trigger, `G` = locked grip, `Tab` switches hands, `W A S D` and arrows = sticks, `C` crouch,
+   `F2` free camera and `F12` screenshot. `F1` shows the help on screen.
+
+## The game's test bench
+
+The kit has its own in `<kit>/tests/`, but it is not imported in the game (`.gdignore`). Use it as
+a model (`<kit>/DOC/testing/test-bench.md`) and make the game's in its own folder:
+
+1. One scene per test (`test_<thing>.tscn`) with a script that sets up the minimum: light, floor,
+   the game's player and `GXDKDesktopSimulator.new()` added **before** the player.
+2. Move the hands with the simulator's API:
+   `set_hand_global_transform(GXDKDesktopSimulator.RIGHT, pose)`, `set_grip_locked(hand, true)`,
+   `set_hand_input(hand, &"trigger", 1.0)`, `look_at_point(p)`, `capture_screenshot(path)`. You can
+   also send keys with `Input.parse_input_event()`. Wait for physics frames
+   (`await get_tree().physics_frame`) between steps: bring the hand closer slowly instead of
+   teleporting it into an object.
+3. Check the result (for example, `GXDKPickup.picked_up_by(body)`), print `OK <name>` or
+   `FAIL <name>: <reason>` and end with `get_tree().quit(0)` or `quit(1)`.
+4. Run it headless:
+   ```powershell
+   & "<path>\Godot_v4.7.2-stable_win64_console.exe" --headless --xr-mode off --path . res://tests/test_<thing>.tscn
+   ```
+   For screenshots, without `--headless`. A test fails if it exits with a code other than 0, does
+   not print `OK` or its log has a `SCRIPT ERROR`.
+
+## Usual mistakes
+
+- **"GXDK: Couldn't locate head tracker!"** without a headset: normal if the simulator is created
+  after the player. As an autoload it does not happen.
+- **With `ALWAYS` and the headset on**, headset and simulator fight. Use it only for debugging.
+- **A desktop UI of the game that consumes the event** has priority: the simulator reads in
+  `_unhandled_input()`.
+- **The physical hand stays outside the object in a grab test:** the controller went into the
+  object, or the hand hits something else (the table's edge). When grabbing, GXDK keeps that
+  difference.

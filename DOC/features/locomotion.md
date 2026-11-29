@@ -1,0 +1,182 @@
+# Locomotion
+
+> **When to read:** you add or tune the player's movement.
+> **Sources:** `player/components/gxdk_locomotion_handler.gd`, `player/movement_providers/`,
+> `player/teleport_function/gxdk_teleport.gd`, `effects/vignette/`, `tests/test_walk_movement.gd`,
+> `tests/test_comfort_vignette.gd`; decision
+> [KIT-08](../changes/decisions.md#the-forks-own-decisions-kit-n). Architecture:
+> [player-rig.md](../architecture/player-rig.md).
+
+## `GXDKDirectMovement` (`GXDKMovementProvider`)
+
+| Property | Default | Note |
+|---|---|---|
+| `movement_action` | `"primary"` | Change it if your action map uses another name (the game used `"move"`). |
+| `forward_movement_speed` | 5.0 m/s | |
+| `strafe_movement_speed` | 0.0 | No sideways movement unless you set it. |
+| `movement_acceleration` | 15.0 | |
+| `rotation_speed` | 90°/s | Only with `rotation_step_angle = 0`. |
+| `rotation_step_angle` | 0 | 0 = smooth turning; > 0 = snap turns of that angle. |
+
+## Custom provider
+
+```gdscript
+class_name MyMovement
+extends GXDKMovementProvider
+
+func _process_locomotion(delta: float) -> void:   # no super(); it is not virtual yet
+	var body := _character_body
+	# Only adjust body.velocity (X/Z). Gravity and move_and_slide() are done by
+	# GXDKLocomotionHandler.
+	if _locomotion_handler.is_on_floor():
+		pass
+```
+
+- It is enabled and disabled with `enabled`.
+- `_get_configuration_warnings()` warns if the `CharacterBody3D` ancestor or the handler is
+  missing.
+- A complete example: [`GXDKWalkMovement`](#gxdkwalkmovement-gxdkmovementprovider), below.
+
+## `GXDKWalkMovement` (`GXDKMovementProvider`)
+
+`player/movement_providers/gxdk_walk_movement.gd`
+([KIT-08](../changes/decisions.md#the-forks-own-decisions-kit-n)). Two-stick walking, for scenes
+on the ground. It comes from the game's `LocomocionPie` (2026-11-28). It goes **as a child of the
+player's `CharacterBody3D`**, next to the `GXDKLocomotionHandler`. It does not need to hang from a
+hand: it reads the controllers from the `XRServer` hand trackers (`left_hand`, `right_hand`), so
+it works without `XRController3D` nodes and with the [desktop simulator](desktop-simulator.md)
+(`W A S D` the left stick, arrows the right one).
+
+| Stick | What it does |
+|---|---|
+| Walk stick (`move_hand`, left) | Forwards, backwards and sideways, only with the feet on the ground. Releasing it stops dead; in the air it keeps the velocity. |
+| Turn stick (`turn_hand`, right), X axis | Snap turn (one step per push: release below `release_threshold` for the next) or smooth turn, around the body's axis, which in GXDK is under the neck. |
+| Turn stick, Y axis | Up jumps (`jump_enabled`), down toggles crouching (`crouch_enabled`). Each once per push. Crouching only lowers the speed: the camera height comes from the headset. |
+
+### Properties
+
+| Group | Property | Default | Note |
+|---|---|---|---|
+| | `enabled` | true | From `GXDKMovementProvider`. |
+| Input | `move_action` / `turn_action` | `"primary"` | `Vector2` action of the action map (in the game, `"move"`). They can be the same because they belong to different hands. |
+| | `move_hand` / `turn_hand` | `LEFT` / `RIGHT` | `Hand` enum. Swap them for left-handed players. |
+| | `move_dead_zone` | 0.15 | Radial; above it, the speed is spread from 0 to 1. |
+| | `press_threshold` / `release_threshold` | 0.6 / 0.3 | Thresholds of the turn stick (the game's). |
+| Movement | `forward_speed` | 2.5 m/s | |
+| | `backward_speed` | 2.0 m/s | |
+| | `strafe_speed` | 2.0 m/s | |
+| | `acceleration` | 0 | 0 = instant start and stop. |
+| | `move_direction` | `BODY` | `BODY` (the body, which in GXDK turns with the head: where you look) or `CONTROLLER` (where the walk controller points, `aim` pose, horizontally). |
+| Turning | `turn_mode` | `SNAP` | `SNAP`, `SMOOTH` or `NONE`. |
+| | `snap_turn_angle` | 30° | Only with `SNAP`. |
+| | `smooth_turn_speed` | 90°/s | Only with `SMOOTH`, with the stick fully pushed. |
+| Jump and crouch | `jump_enabled` | false | |
+| | `jump_velocity` | 4 m/s | About a 0.8 m jump with Earth gravity (0.78 m measured with the prefab). |
+| | `crouch_enabled` | false | Turning it off stands the player up. |
+| | `crouch_speed_factor` | 0.5 | |
+
+Public variables: `crouched` (can be set from the game; emits `crouch_changed`) and
+`speed_multiplier` (1 = normal; to slow the player with an effect, a zone or a cutscene, like the
+game's `freno`). Signals: `snap_turned(angle)` (radians, positive to the left), `jumped`,
+`crouch_changed(is_crouched)`. Method `get_desired_velocity()`: the horizontal velocity the stick
+asks for, in world space, without applying it. Configuration warnings if both sticks are the same
+or `release_threshold` is not lower than `press_threshold`.
+
+**Jumping and `GXDKRaycastBody`.** The PID with which `GXDKRaycastBody` holds the body to the floor
+rests it a few centimetres below and brakes the rise while the body is still in that band (the
+handler still reports "on floor"): with the impulse alone, 4 m/s rose 0.27 m. `GXDKWalkMovement`
+keeps the jump velocity without braking (ballistic, subtracting gravity) until the handler stops
+reporting floor or there is a ceiling. For that it must go **after** `GXDKRaycastBody` among the
+body's children; in the prefab, any added node already is.
+
+### Defaults and comfort
+
+- **Speed:** 2.5 m/s forwards and 2 backwards and sideways, a bit above a brisk walk (1.4 m/s) and
+  below the game's 3. Backwards and sideways cause more sickness, so they are slower.
+- **No acceleration:** what makes VR sickening is accelerating (the inner ear does not feel it),
+  so it starts and stops dead. With `acceleration` > 0 it is smoother, at the cost of comfort.
+- **30° snap turn,** like the game: it is the most comfortable for most people, which is why the
+  game made it the default and added smooth turning as a menu option (the game's DEC-03). One
+  step per push, as in the game, so holding the stick does not chain turns.
+- **Jump and crouch off:** jumping with the stick makes many people sick and crouching changes
+  the meaning of the stick. They are enabled per game, as in the original.
+- **Vignette:** separately, with [`GXDKComfortVignette`](#comfort-vignette-gxdkcomfortvignette) on
+  the camera. `LocomocionPie` did not have one: the game's is in its headset shader (the game's
+  DEC-104 and DEC-116).
+
+### Differences with the game's `LocomocionPie`
+
+| In the game | In the kit |
+|---|---|
+| Fixed `"move"` action (`ACCION_MOVER`), left walks and right turns. | `move_action`/`turn_action` and `move_hand`/`turn_hand`, `"primary"` by default (upstream action map). |
+| `velocidad_avance` 3, `velocidad_lateral` 2.5; backwards like forwards. | `forward_speed` 2.5, `backward_speed` 2, `strafe_speed` 2. |
+| No dead zone when walking. | `move_dead_zone` 0.15. |
+| `giro_suave` (bool) + `angulo_giro_grados` / `velocidad_giro_suave_grados` in degrees. | `turn_mode` (`SNAP`/`SMOOTH`/`NONE`), `snap_turn_angle` and `smooth_turn_speed` in radians. |
+| Jump and crouch always on. | `jump_enabled` and `crouch_enabled`, off. |
+| `freno` (lowered by `TrajeEspacial.inmovilizar()`, DEC-226). | `speed_multiplier`. |
+| Stops if `PausaCombate.menu_abierto()`; `ConfigManager.aplicar_locomocion()` sets `giro_suave`; `TrajeEspacial.set_modo()` sets `enabled`. | Nothing game-specific: the game sets `enabled` and `turn_mode`. |
+| Forwards is always the body's. | `move_direction` allows the controller's. |
+| No signals. | `snap_turned`, `jumped`, `crouch_changed`. |
+
+**For the game to switch to the kit's:** replace `LocomocionPie` with `GXDKWalkMovement` in the
+walking scenes (hub, chapters 4, 5, 10 and 11), with `move_action = "move"`,
+`turn_action = "move"`, `forward_speed = 3`, `backward_speed = 3`, `strafe_speed = 2.5`,
+`move_dead_zone = 0`, `jump_enabled = true` and `crouch_enabled = true`; in
+`ConfigManager.aplicar_locomocion()` look for `"GXDKWalkMovement"` and set `turn_mode` instead of
+`giro_suave`; in `TrajeEspacial`, `freno` becomes `speed_multiplier` and `agachado` becomes
+`crouched`; and the `PausaCombate` check is done by setting `enabled = false` when the menu opens.
+
+### Checked
+
+`tests/test_walk_movement.tscn` (2026-11-28, Godot 4.7.2, without a headset, with the simulator and
+the `gxdk_character_body_3d.tscn` prefab): with the simulator keys, in half a second it walks
+1.21 m forwards (1.25 expected), 0.97 backwards and 0.97 sideways (1.0 expected), with no drift
+(2 mm) and stops within a couple of frames on release; crouched, 0.60 m (0.625). The held right
+arrow gives a single −30° step and the left one undoes it; smooth turning turns 90.0° in one
+second. The jump rises 0.78 m only once with the arrow held and comes back to the floor. Walking
+three seconds against a wall, the body stays 0.30 m from its face and the camera 0.20 m: they do
+not go through. **Pending validation on the headset:** the comfort of the speeds and the turn,
+jumping with the GXDK body and how stopping dead feels.
+
+## Comfort vignette: `GXDKComfortVignette`
+
+`effects/vignette/` (new fork class, issue
+[#8](https://github.com/lone101/godot-xr-development-kit-advance/issues/8)). It darkens the edge of
+the view while the player moves or turns **with artificial locomotion**. It goes **as a child of
+the `XRCamera3D`** and is wired to nothing: every physics frame it measures how much the
+`XROrigin3D` moves and turns (what `GXDKWalkMovement`, `GXDKDirectMovement` or a custom provider
+move), applied to the point of view. Walking for real around the room does not turn it on.
+
+| Property | Default | Use |
+|---|---|---|
+| `enabled` | `true` | Off, it stays at 0 (for a comfort option in the menu). |
+| `max_intensity` | 0.8 | How far it closes. |
+| `radius`, `softness` | 0.55, 0.3 | Clear opening at intensity 1 (1 = edge of the view) and gradient width. |
+| `color`, `layers` | black, layer 2 | Like `GXDKEffectFade`: the spectator does not see it. |
+| `speed_start`, `speed_full` | 0.3 and 2.5 m/s | Speed ramp: nothing below, maximum from there on. |
+| `turn_start`, `turn_full` | 20 and 120 °/s | Smooth turn ramp. |
+| `snap_angle`, `snap_flash` | 10°, 0.6 | A bigger turn in a single frame (snap turn) gives a flash that fades by itself. |
+| `teleport_distance` | 1 m | A bigger jump in one frame is a teleport and does not count. |
+| `attack`, `release` | 6 and 2 per second | How fast it rises when starting and falls when stopping. |
+| `origin_path` | empty | The `XROrigin3D`; empty, the first one among the parents. |
+
+Methods and signal: `add_impulse(amount)` (a flash from the game, for example when pushed),
+`get_last_motion()` (measured speed and turn) and `intensity_changed(intensity)`. It draws a quad
+in clip space, like the GXDK fade, that covers each eye; it is only visible with intensity above
+0, so at rest it costs nothing. Tested with `tests/test_comfort_vignette` (walking, stopping,
+walking for real, snap turn, smooth turn and teleport, with an optional screenshot). Pending on the
+Quest: whether the defaults are comfortable.
+
+## `GXDKTeleport` (`GXDKHandAttachment`)
+
+- Input: `teleport_action` = `"primary_click"`, `teleport_action_mode` Toggle/Hold,
+  `rotate_action` = `"primary.x"` (sub-axis of a `Vector2` action), `max_rotation_speed`.
+- Target: `can_color`, `can_not_color`, `no_target_color`, `max_target_angle` (15°).
+- Physics: `collision_mask`, `raycast_angle` (30°), `raycast_max_distance` (4 m), `fade_duration`.
+- Signals `teleport_started`, `teleport_cancelled`, `teleport_done`; statics
+  `register_on_teleport(callable)` / `unregister_on_teleport(callable)`.
+
+## `GXDKLocomotionHandler`
+
+Callbacks to avoid polling every frame: `register_on_floor_callback()` (landing, taking off) and
+`register_floor_friction_callback()` (surface change). Useful for footsteps or stealth.

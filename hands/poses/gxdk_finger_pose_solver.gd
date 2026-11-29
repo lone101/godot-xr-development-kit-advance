@@ -40,7 +40,7 @@ extends RefCounted
 ##   superficie (a [member contact_margin]); la falange que toca se para y las siguientes siguen
 ##   cerrando. Devuelve un [GXDKFingerPoses] con los cinco dedos activos, que aplica tal cual
 ##   [GXDKFingerPosesModifier3D] (misma cuenta de giros).[br]
-## Las pruebas usan la piel de la malla de la mano (vértices con sus pesos), así que «tocar» es que
+## Las testing usan la piel de la malla de la mano (vértices con sus pesos), así que «tocar» es que
 ## la malla visible llega a la superficie, no una cápsula aproximada.
 
 

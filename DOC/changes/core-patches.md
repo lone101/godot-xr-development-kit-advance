@@ -1,0 +1,343 @@
+# Core patches
+
+> **When to read:** before touching any GXDK file or merging upstream.
+> **Rule:** every change inside the core is recorded here, with its reason and its state. Nothing
+> more is sent upstream (KIT-20); each patch has its issue in the fork.
+
+Comparison made on 2026-11-28 between the game's copy and `git archive 605459a` of GodotVR,
+ignoring line endings. The merge of `godotvr/main` (2026-11-28, up to `605459a`) touches none of
+these files. P1 and P2 are applied in this repository since 2026-11-28; P3 is not brought (P4
+replaces it). P4 and P5 are this repository's own (2026-11-28) and open options in `GXDKStaging`.
+P6 (2026-11-29) fixes the collision exceptions of a freed body, P7 makes a grabbed
+`PhysicalBone3D` turn with the hand and P8 takes the finger poses into the hand's override system.
+P9 registers the grab pose dock in the editor and P10 makes CI really run gdlint. P11 and P12
+remove repeated work in `GXDKUI2Din3D` and in `GXDK`'s exception timer. P13 and P14 warn in the
+editor if the project does not use Jolt or a grabbable can't sleep. P15 lets a custom pickup handler
+hand the grab back to GXDK.
+
+## P1 · `GXDKRaycastBody`: CSG floor
+
+- **File:** `player/movement_providers/gxdk_raycast_body.gd`, in `_process_locomotion`.
+- **Change:** `var collision_object : CollisionObject3D = collision.collider` becomes
+  `var collision_object = collision.collider` (untyped), with a two-line English comment that
+  explains why.
+- **Reason:** a `CSGShape3D` with `use_collision` does not inherit from `CollisionObject3D`. The
+  assignment gave a `SCRIPT ERROR` on the physics thread and broke the OpenXR frame
+  (`XR_ERROR_CALL_ORDER_INVALID`). The `is StaticBody3D` / `is RigidBody3D` checks that follow are
+  still safe; a CSG gets the default friction (1.0).
+- **Origin:** the game's commit `cd5e0b47` (2026-08-21).
+- **Checked (without a headset):** in Godot 4.7.2 `--headless`, a ray against a `CSGBox3D` with
+  `use_collision` returns the CSG as `collider`; assigning it to a `CollisionObject3D` variable
+  gives `SCRIPT ERROR: Trying to assign value of type 'CSGBox3D'…` and untyped it works. The full
+  `GXDKRaycastBody` walking on CSG has not been tested, nor on the headset. gdlint adds no problems
+  to the ones the file already has from upstream.
+- **State in this repository:** applied (2026-11-28).
+- **Upstream:** PR open, [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136)
+  (2026-11-29), together with P2 and P6: [draft](upstream-pr-drafts.md#p1--csg-floor).
+
+## P2 · `GXDKUI2Din3D`: null material
+
+- **File:** `components/ui/gxdk_ui_2d_in_3d.gd`, in `_set_shader_parameters()`.
+- **Change:** `if display_viewport:` becomes `if display_viewport and _material != null:`, and the
+  `else` becomes `elif _material != null:`.
+- **Reason:** with `custom_material` the node never creates its internal `ShaderMaterial`
+  (`_material` stays `null`), but `_set_shader_parameters()` is still called from the
+  `display_subrect` and `display_viewport` setters and from `_process()`. Since `_viewport_size` is
+  not updated, `_process()` repeats it every frame: `SCRIPT ERROR: Cannot call method
+  'set_shader_parameter' on a null value` in a loop, which froze the game's start-up.
+- **Origin:** the game's commit `45654838` (2026-08-30), with a `GXDKUI2Din3D` with
+  `custom_material` in `scenes/hub/entorno_casa.tscn`.
+- **Checked (without a headset):** in Godot 4.7.2 `--headless`, a `GXDKUI2Din3D` with a
+  `SubViewport` and `custom_material`: before, the error when changing `display_subrect` and in
+  every `_process()`; after, none. Without `custom_material`, the parameters (`albedo_texture`,
+  `uv_scale`) are still set and the texture becomes `null` when the viewport is removed. Not tested
+  on the headset. gdlint adds no problems.
+- **State in this repository:** applied (2026-11-28).
+- **Upstream:** PR open, [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136)
+  (2026-11-29), together with P1 and P6: [draft](upstream-pr-drafts.md#p2--null-material-in-the-ui).
+
+## P3 · Loading screen: the game's logo
+
+- **File:** `staging/loading_screen/gxdk_loading_screen.tscn`.
+- **Change:** texture `2_y53v2` goes from the kit's `icon.png` to `res://assets/logo/logoV3_256.png`.
+- **Reason:** the game's brand.
+- **Problem:** it is game data inside the core. **It must not come into this repository.**
+- **State:** replaced by [P4](#p4--gxdkstaging-loading-logo-and-texts): the game sets
+  `loading_screen_logo` on the `gxdk_staging.tscn` instance in its `main.tscn` and leaves the kit's
+  scene untouched.
+
+## P4 · `GXDKStaging`: loading logo and texts
+
+- **File:** `staging/gxdk_staging.gd`: new exports, `_ready()` and a new `_update_loading_screen()`.
+- **Change:** `Loading Screen` inspector group with `loading_screen_logo`, `loading_screen_splash`,
+  `loading_screen_continue_text` and `loading_screen_button_icon`. Each one, if set, is passed to
+  the matching `$LoadingScreen` property (`spinning_logo`, `splash_screen`,
+  `press_to_continue_text`, `button_icon`) in `_ready()` (also in the editor, as a preview) and when
+  changed. Empty (default), they touch nothing.
+- **Reason:** the loading screen is an instance inside `gxdk_staging.tscn`. To change its logo you
+  had to edit the kit's scene (the game's P3) or enable "Editable Children" on the instance, which
+  saves any touch of the inner nodes in the game's scene.
+- **Origin:** this repository's commit `b4c258d` (2026-11-28). Backlog P2, replaces P3.
+- **Checked (without a headset):** `tests/test_staging_loading_screen` (options set before entering
+  the tree and in game; by default the kit's icon and "Hold trigger to continue" stay). Not tested
+  on the headset.
+- **Limit:** an empty value means "the scene's", so the logo can't be removed from here. For that,
+  "Editable Children" on the instance or a transparent texture.
+- **State in this repository:** applied (2026-11-28).
+- **Upstream:** not sent (KIT-20). Draft, as reference:
+  [upstream-pr-drafts.md](upstream-pr-drafts.md#p4--loading-screen-logo-and-texts).
+
+## P5 · `GXDKStaging`: always-shown loading screen
+
+- **File:** `staging/gxdk_staging.gd`: new exports and `load_scene()`.
+- **Change:** `always_show_loading_screen` (`false`) adds one more condition to the `if` that
+  decides whether the loading screen is shown and, with the scene already loaded, instances it with
+  the screen in view (before the fade to black) instead of after. `minimum_loading_screen_time`
+  (`0.0` s) keeps the screen, once shown, at least that long counted from before its fade-in. With
+  the defaults `load_scene()` does the same as before.
+- **Reason:** GXDK only shows the screen if the scene has not finished loading when the fade to
+  black ends. With cached scenes (going back to a stage, retrying) the `instantiate()`, which can
+  take seconds, happens with a black, stuttering view. The game solved it with `StagingJuego`,
+  which **copies** the whole `load_scene()` (DEC-193) and has to be reviewed on every upstream
+  change.
+- **Origin:** this repository's commit `26acd20` (2026-11-28), from the game's
+  `scripts/ui/staging_juego.gd`. Differences with it: the timers stay like the core's (they do not
+  stop with `get_tree().paused`) and, without the option, the instancing still happens after the
+  fade.
+- **Checked (without a headset):** `tests/test_staging_loading_screen`: by default reloading a
+  cached stage does not show the screen; with the option and a 1.5 s minimum it shows it, it lasts
+  the minimum plus the fade and the stage is instanced with it in view. Not tested on the headset
+  (hitches when instancing with the screen in view and how the minimum time feels).
+- **State in this repository:** applied (2026-11-28).
+- **Upstream:** not sent (KIT-20). Draft, as reference (it went after P4):
+  [upstream-pr-drafts.md](upstream-pr-drafts.md#p5--always-shown-loading-screen).
+
+## P6 · `GXDK`: collision exception of a freed body
+
+- **Files:** `gxdk.gd` (collision exception manager),
+  `player/components/gxdk_physical_movement_handler.gd` (`_physics_process()`) and
+  `player/movement_providers/gxdk_raycast_body.gd` (`_process_locomotion()`).
+- **Change:** `CollisionExceptionPair` stores the RIDs of its two bodies (`rid_a`, `rid_b`) and the
+  manager connects to each one's `tree_exiting`. If the body leaves the tree to be freed
+  (`queue_free()`), it removes its exceptions with the other body right then; otherwise (`free()` or
+  just leaving the tree) it checks with a deferred call and, if it no longer exists, removes the
+  remaining body's exception **by RID**. The timer does the same with invalid pairs, which it used
+  to just erase from its list. Also, the three loops over `get_collision_exceptions()`
+  (`check_body_collision()`, the head fade and the floor ray) skip nulls.
+- **Reason:** if an object that is still a collision exception of the player is freed (GXDK removes
+  it from the released object when it stops touching the hand, after a 1 s delay), the physics
+  server keeps its RID in the `CharacterBody3D`'s list. `get_collision_exceptions()` returns a null
+  and, on every call, `ERROR: Parameter "body" is null` (`body_get_object_instance_id`, with Jolt
+  and with Godot Physics). `GXDKPhysicalMovementHandler` and `GXDKRaycastBody` failed every frame
+  with `SCRIPT ERROR: Cannot call method 'get_rid' on a null value`, forever: the timer erased the
+  pair without removing the exception.
+- **Origin:** seen in the test bench (`test_finger_grab`, 2026-11-28); fixed on 2026-11-29.
+- **Checked (without a headset):** `tests/test_pickup_bodies` grabs a box with the GXDK hand,
+  releases it next to the hand and frees it. Without the patch, a `SCRIPT ERROR` every frame; with
+  it, no null exception and no engine warning with `queue_free()`. With a direct `free()` there are
+  two engine warnings for one frame (until the deferred call) and no `SCRIPT ERROR`. Not tested on
+  the headset.
+- **State in this repository:** applied (2026-11-29).
+- **Upstream:** PR open, [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136)
+  (2026-11-29), together with P1 and P2:
+  [draft](upstream-pr-drafts.md#p6--collision-exception-of-a-freed-body).
+
+## P7 · `GXDKPickup`: turning a `PhysicalBone3D`
+
+- **Files:** `gxdk.gd`, in `apply_torque_to_target()`, and
+  `player/interaction_functions/gxdk_pickup.gd`, in `_handle_picked_up_dynamic()`.
+- **Change:** `apply_torque_to_target()` accepts a `PhysicsBody3D` (it was `RigidBody3D`): it still
+  applies `apply_torque()` to a `RigidBody3D`, it applies the step's impulse to a `PhysicalBone3D`
+  (`PhysicsServer3D.body_apply_torque_impulse(rid, torque × delta)`), as
+  `apply_force_to_target()` already does with the force, and with other types it calls
+  `push_error`. In `_handle_picked_up_dynamic()`, `if _picked_up is RigidBody3D:` now includes
+  `PhysicalBone3D` and the `else` with the TODO is removed.
+- **Reason:** a grabbed `PhysicalBone3D` (since `605459a`) followed the hand's position but not its
+  rotation: `PhysicalBone3D` has no `apply_torque()` and the code left a TODO.
+- **Origin:** an upstream TODO; done in this repository on 2026-11-29.
+- **Checked (without a headset):** `tests/test_pickup_bodies` grabs a simulating `PhysicalBone3D`
+  (a bone with its `PhysicalBoneSimulator3D`, without a joint) and a rigid box, lifts them and
+  turns the controller 60° about the vertical. Before, the bone turned 0.1°; after, 60.0°, like the
+  box. Not tested with a ragdoll with joints or on the headset.
+- **State in this repository:** applied (2026-11-29).
+- **Upstream:** not sent (KIT-20). Draft, as reference:
+  [upstream-pr-drafts.md](upstream-pr-drafts.md#p7--turning-a-physicalbone3d).
+
+## P8 · `GXDKCollisionHand`: finger poses in the overrides
+
+- **Files:** `hands/gxdk_collision_hand.gd` (class `TargetOverride`, `add_target_override()`,
+  `_update_target()`, the `finger_poses` and `open_finger_poses` setters, new functions
+  `get_current_finger_poses()`, `get_current_open_finger_poses()`, `_get_finger_poses_override()`
+  and `_update_finger_poses()`) and `player/interaction_functions/gxdk_pickup.gd`
+  (`pickup_object()` and `drop_held_object()`).
+- **Change:** `TargetOverride` carries optional `finger_poses` and `open_finger_poses`, and
+  `add_target_override(target, priority, offset, p_finger_poses = null, p_open_finger_poses = null)`
+  receives them. The hand applies to its `GXDKFingerPosesModifier3D` the poses of the
+  highest-priority override that has them or, if none, its own `finger_poses` and
+  `open_finger_poses`. If the override of a `target` is added again without poses, the ones it had
+  are kept (so the offset can be moved without losing them, as `GXDKHandle` and
+  `GXDKAvatarCollisionHand` do). `GXDKPickup` passes the `GXDKGrabPoint`'s poses in the override,
+  instead of writing them on the hand, and no longer sets them to `null` on release. With the
+  defaults, the previous API works the same.
+- **Reason:** an upstream TODO in `pickup_object()`. Grabbing overwrote the hand's own
+  `finger_poses` (a game's were lost on release) and another override (a handle, a grab tool) could
+  not set poses without fighting the grab.
+- **Compatibility:** whoever read `hand.finger_poses` to know the held object's poses must use
+  `get_current_finger_poses()`; in this repository, `GXDKControllerFingersModifier3D` (KIT-12) and
+  `GXDKArmsModifier3D` already do. The game's `gxdk_cuerpo_xr` module reads `finger_poses` in its
+  copy of GXDK, without this patch; migrating to `body/` solves it.
+- **Fit with KIT-12 and the grab pose tool:** `GXDKControllerFingersModifier3D` leaves the fingers
+  to GXDK when the hand carries poses, whether they come from the grabbed point, another override
+  or the hand itself (before, it only looked at the `GXDKGrabPoint`). The grab pose tool gives the
+  poses through a `GXDKGrabPoint`, and the controller modifier steps aside by itself.
+- **Origin:** an upstream TODO; done in this repository on 2026-11-29.
+- **Checked (without a headset):** `tests/test_pickup_bodies` (the hand's own poses, grabbing a box
+  with a `GXDKGrabPoint` with poses, updating its override without poses, another higher-priority
+  override with other poses, removing it and releasing: at each step, the expected poses in
+  `get_current_finger_poses()` and in the modifier, and the hand's own unchanged). The whole bench
+  passes (`test_controller_fingers`, `test_finger_grab`, `test_handles`…). Not tested on the
+  headset.
+- **State in this repository:** applied (2026-11-29).
+- **Upstream:** not sent (KIT-20). Draft, as reference:
+  [upstream-pr-drafts.md](upstream-pr-drafts.md#p8--finger-poses-in-the-target-overrides).
+
+## P9 · `plugin.gd`: the editor's grab pose tool
+
+- **File:** `plugin.gd`: constant `GRAB_POSE_DOCK`, variable `grab_pose_dock`, in `_enter_tree()`
+  and `_exit_tree()`, and new functions `_handles()` and `_forward_3d_gui_input()`.
+- **Change:** the plugin creates the "GXDK Grab Pose" dock (`editor/grab_pose/gxdk_grab_pose_dock.gd`,
+  new), removes it on exit and passes it `_handles()` (bodies and `GXDKGrabPoint`s) and
+  `_forward_3d_gui_input()`. The dock only takes the viewport click while "Pick point" is active.
+  Before, `plugin.gd` only registered the snap zone gizmo.
+- **Reason:** the dock needs the click in the 3D viewport to mark the grab point, and only a
+  registered `EditorPlugin` gets it. A `plugin.cfg` of its own does not work: Godot 4.7.2 does not
+  list a `plugin.cfg` inside a folder that already has one (KIT-03). An `EditorPlugin` can't
+  register another one ([KIT-17](decisions.md#the-forks-own-decisions-kit-n)).
+- **Compatibility:** nothing changes at runtime for any project. In the editor one more tab
+  appears next to the Inspector, which can be moved or closed.
+- **Origin:** backlog P2 (grab tool), done in this repository on 2026-11-29.
+- **Checked (without a headset):** `tests/editor/gxdk_test_grab_pose` inside the headless editor
+  (click, undo, switching hands, mirroring, saving and reloading) and once with a window, for the
+  screenshot. Testing it by hand with the mouse is pending
+  ([grab pose tool](../features/grab-pose-tool.md#tests)).
+- **State in this repository:** applied (2026-11-29).
+- **Upstream:** not sent (KIT-20). It was proposed in issue
+  [GodotVR#137](https://github.com/GodotVR/godot-xr-development-kit/issues/137), closed on
+  2026-11-29; it continues in the fork
+  ([#1](https://github.com/lone101/godot-xr-development-kit-advance/issues/1), dock in English).
+  [Draft](upstream-pr-drafts.md#p9--grab-pose-editor), as reference.
+
+## P10 · CI: real gdlint, only with new warnings
+
+- **File:** `.github/workflows/static_checks.yml`, in the "Lint Godot XR Development Kit" step, and
+  the new script `misc/workflow_scripts/gdlint_changed.py`.
+- **Change:** upstream's loop (`if [ -f $file]; then`, without a space before `]`) never ran
+  gdlint. Now the step fetches GodotVR's `main` (`git fetch --depth=1`) and calls
+  `gdlint_changed.py --base FETCH_HEAD` with the changed `.gd` files. A file fails if it has **more**
+  warnings than in GodotVR, or any if it is new, or if it can't be parsed and in GodotVR it could.
+- **Reason:** the inherited code has about 90 style warnings and two files gdlint can't parse
+  (`gxdk_raycast_body.gd`, `gxdk_physical_movement_handler.gd`, because of multi-line strings).
+  Cleaning them would dirty every upstream merge. `check.py` uses the same script with
+  `godotvr/main`, or `origin/main` if the remote is missing.
+- **Origin:** fork issue [#2](https://github.com/lone101/godot-xr-development-kit-advance/issues/2),
+  2026-11-29.
+- **State in this repository:** applied (2026-11-29). The fork's Actions have never run: GitHub
+  keeps a fork's workflows off until the owner enables them in the Actions tab.
+- **Upstream:** not sent (KIT-20).
+
+## P11 · `GXDKUI2Din3D`: nothing every frame with its own material
+
+- **File:** `components/ui/gxdk_ui_2d_in_3d.gd`, in `_process()`.
+- **Change:** `if display_viewport:` becomes `if display_viewport and not custom_material:`, with
+  an English comment.
+- **Reason:** with `custom_material`, `_material` is null and `_viewport_size` is never updated.
+  That is why `_process()` called `_set_shader_parameters()` every frame; since P2 the call did
+  nothing, but it repeated. With a transparent-background viewport it also called
+  `_update_material()` every frame. With its own material there is nothing to sync.
+- **Origin:** a note of P2's draft; fork issue
+  [#3](https://github.com/lone101/godot-xr-development-kit-advance/issues/3), 2026-11-29.
+- **Checked (without a headset):** `tests/test_ui_custom_material`. With its own material, 30
+  frames after changing the subrect and the size: 0 calls. Without it, the new size is applied
+  exactly once.
+- **State in this repository:** applied (2026-11-29).
+- **Upstream:** not sent (KIT-20).
+
+## P12 · `GXDK`: the exception timer loops over a copy
+
+- **File:** `gxdk.gd`, in `_on_collision_check_timer()`.
+- **Change:** `var pairs = _collision_exception_pairs` becomes
+  `_collision_exception_pairs.duplicate()`, as its comment already said ("We loop a copy").
+- **Reason:** the loop erased pairs from the same array it was looping over, so it skipped the pair
+  after each erased one until the next tick (0.1 s). It gave no errors, it only delayed the cleanup.
+  The bug comes from upstream.
+- **Origin:** seen while doing P6; fork issue
+  [#4](https://github.com/lone101/godot-xr-development-kit-advance/issues/4), 2026-11-29.
+- **Checked (without a headset):** `tests/test_collision_exception_timer` (three released pairs, a
+  single tick: before, one was left; now, none) and `test_pickup_bodies` still passes.
+- **State in this repository:** applied (2026-11-29).
+- **Upstream:** not sent (KIT-20).
+
+## P13 · `plugin.gd`: warning if the project does not use Jolt
+
+- **File:** `plugin.gd`: constant `PHYSICS_MONITOR` and a few lines at the end of `_enter_tree()`.
+- **Change:** when the plugin loads in the editor, if `physics/3d/physics_engine` is not
+  `"Jolt Physics"`, a `push_warning()` says how to set it. The text and the check belong to
+  `GXDKPhysicsMonitor.get_engine_warning()` / `is_jolt()` (`debug/`, a new class), which also warns
+  when the game starts if it is in the scene.
+- **Reason:** with `DEFAULT`, Godot 4.7.2 uses Godot Physics: an awake body costs three times as
+  much and box stacks never fall asleep (KIT-09). The whole kit has been measured with Jolt.
+- **Origin:** backlog P2 (recommend or set Jolt); fork issue
+  [#5](https://github.com/lone101/godot-xr-development-kit-advance/issues/5), 2026-11-29.
+- **Checked (without a headset):** the editor of `check.py`'s host project, which does not set
+  Jolt, shows the warning once when importing.
+- **State in this repository:** applied (2026-11-29).
+- **Upstream:** not sent (KIT-20).
+
+## P14 · `GXDKGrabPoint` and `GXDKRigidBodyBehaviour`: warning with `can_sleep` off
+
+- **Files:** `components/decorators/gxdk_grab_point.gd` and
+  `components/decorators/gxdk_rigid_body_behaviour.gd`, in `_get_configuration_warnings()`.
+- **Change:** one more warning if the parent is a `RigidBody3D` with `can_sleep = false` and not
+  frozen: it never sleeps and costs physics time every frame.
+- **Reason:** KIT-09 relies on grabbables falling asleep; no kit file touched `can_sleep`. The
+  warning only shows in the editor (yellow triangle in the scene tree).
+- **Origin:** backlog P2; fork issue
+  [#6](https://github.com/lone101/godot-xr-development-kit-advance/issues/6), 2026-11-29.
+- **Checked (without a headset):** `tests/test_physics_sleep` (no warning with `can_sleep` on, a
+  warning with it off) and that the box with a `GXDKGrabPoint` falls asleep after being released,
+  after leaving a `GXDKSnapZone` and with the hand still next to it.
+- **State in this repository:** applied (2026-11-29).
+- **Upstream:** not sent (KIT-20).
+
+## P15 · `GXDKPickup`: honours the custom handler's result
+
+- **File:** `player/interaction_functions/gxdk_pickup.gd`: new variable `_custom_handled`, set in
+  `pickup_object()`, `_physics_process()` and checked in `_process_locomotion()`.
+- **Change:** `_physics_process()` stores what `_xr_custom_pickup_handler()` returns, and
+  `_process_locomotion()` only skips the static body logic when the last call returned `true`
+  (instead of skipping it for any body that has the method). On pickup it starts at `true`, so the
+  first frame never climbs.
+- **Reason:** with a `GXDKLocomotionHandler`, a custom handler could never hand the grab back to
+  GXDK: whatever it returned, the static logic (moving the player, climbing) was skipped. Needed by
+  `GXDKHandle.climb_when_locked` (a locked door or an articulated rung used as a grip).
+- **Origin:** backlog P2 ("handles that make you climb when wanted"); fork issue
+  [#10](https://github.com/lone101/godot-xr-development-kit-advance/issues/10), 2026-11-29.
+- **Checked (without a headset):** `tests/test_handles`: a locked drawer with `climb_when_locked`
+  moves the player when pulling and does not move itself; the rest of the handles still never move
+  the player.
+- **State in this repository:** applied (2026-11-29).
+- **Upstream:** not sent (KIT-20).
+
+## Re-saved without functional change
+
+Godot 4.7 re-saved `hands/gxdk_hand_palm.shape`, `hands/gxdk_hand_digit.shape`,
+`shaders/highlight_by_vertex.material` (binary) and `hands/gltf/ghost_material.tres` (removes
+`load_steps`). They are noise: they must not be brought to this repository. If the kit moves to
+4.7, they will be regenerated by themselves.
+
+## Changes in the project, not in the core
+
+- **Action map** (the game's `openxr_action_map.tres`): adds `grip` (float), `primary_click`
+  (bool) and `primary` (Vector2) with the same bindings as the old `grab`/`teleport`/`move`
+  (DEC-63), and `trigger_touch`/`thumb_touch` only in the Touch profile (DEC-206).
+- **`.gxdk-source-commit`**: the game's file with the upstream SHA of its copy.

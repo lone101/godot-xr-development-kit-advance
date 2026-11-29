@@ -1,0 +1,111 @@
+# Full body: `GXDKFullBodyModifier3D`
+
+> **When to read:** you touch `FULL_BODY` (head, torso, legs, steps).
+> **Sources:** `body/gxdk_full_body_modifier3d.gd`, `body/gxdk_head_mesh_splitter.gd` and
+> `GXDKPlayerAvatar._hide_head()`; KIT-13.
+
+`GXDKPlayerAvatar` creates it in `FULL_BODY`, before `GXDKArmsModifier3D`. `GXDKPlayerAvatar` puts
+the model's root on the real floor under the head (ray with `floor_mask`), with the torso's yaw
+and scaled to the eye height. Reach it with
+`avatar.get_skeleton().get_node("GXDKFullBodyModifier3D")`.
+
+## Every frame
+
+1. **Torso:** the head goes to the camera (the eyes, `eye_offset`, relative to the head bone); the
+   hips, below it (they go down when crouching); spine and neck bend to reach. `tilt_share` (0.6)
+   is the part of the lean the spine absorbs and `spine_twist` (0.4), the part of the head's turn
+   spread along it.
+2. **Legs:** `GXDKTwoBoneIK` towards planted feet (ray to the floor). A foot steps if it gets
+   further than `step_threshold` (22 cm), turns more than `foot_turn_threshold` (35°) or stays
+   still in a bad place. Both never step at once (`step_duration` 0.22 s, `step_height` 7 cm,
+   `stance_width` 22 cm, `knee_direction`). Without a floor (flying, falling) they hang at rest.
+3. **Seated** (`seated`, set by `GXDKPlayerAvatar` from `posture`): hips on the seat and legs bent
+   in front ([seated](#seated-kit-14)).
+
+The modifier does not touch the head's scale: `GXDKPlayerAvatar` hides it when mounting the model.
+
+## Seated (KIT-14)
+
+Without a posture, lowering the head made the standing body lower its hips and bend its knees:
+with the player on a chair it came out crouched. `GXDKPlayerAvatar.posture` decides:
+
+| `posture` | What it does |
+|---|---|
+| `STANDING` (0, default) | As before: standing, crouches when the head goes down. |
+| `SEATED` (1) | Always seated: the game knows it ("play seated" menu). |
+| `AUTO` (2) | Sits down when the eyes stay for `seated_detect_time` (1.5 s) between `seated_min_ratio` (0.55) and `seated_eye_ratio` (0.85) of the standing height, and stands up when leaving that band (with a 0.05 margin). |
+
+- **Standing height** for `AUTO`: `player_eye_height` (the calibrated one, set by
+  `GXDKBodyMeasurements.apply_to()`, [calibration](calibration.md)), otherwise the one forced by
+  `GXDKPhysicalMovementHandler.player_target_eye_height`, otherwise the highest measured standing.
+  If GXDK lifts the player to that height when recentring seated, the camera ends up standing and
+  so does the body.
+- **Crouching for a moment** does not sit (it takes the time); crouching fully (below 0.55) does
+  not either. A kneeling person for more than 1.5 s comes out seated: it can't be told apart with
+  the head alone.
+- **Seat:** the hips go to the height of the upright torso under the head (the highest since
+  sitting down, so leaning does not lower them), between 0.7 and 1.6 times the knee height at
+  rest; or to `seat_height` (m) if it is > 0. They slide up to `seat_slide` (12 cm) so the head
+  reaches the camera and only go up (half standing), never below the seat. The spine does the
+  rest: leaning bends the torso.
+- **Fixed chair:** the avatar keeps the seat in the `XROrigin3D`'s space (GXDK moves the player's
+  body under the head) and only moves it if the head goes further than `seat_recenter_distance`
+  (45 cm).
+- **Legs:** thigh forwards from the hip, knees `seated_knee_width` (24 cm) apart and foot on the
+  floor (ray) `seated_foot_forward` (6 cm) in front of the knee. When standing up, the feet are
+  planted again.
+- Signal `seated_changed(seated)` and `is_seated()` on the avatar.
+
+Tested without a headset in `tests/test_full_body` with the mannequin and 1.6 m standing: with the
+eyes at 1.18 m, `STANDING` gives thighs at 30° (crouched) and `AUTO` sits down after 1.5 s with
+hips at 0.56 m, thighs 7° from horizontal, knees 35 cm in front and ankles on the floor; leaning
+25 cm forwards the seat does not move; standing again it gets up. **Pending on the Quest:** the
+proportions with real people and chairs, and whether 0.85 and 1.5 s tell sitting from crouching
+well.
+
+## Hidden head (KIT-13)
+
+With `GXDKPlayerAvatar.hide_head` (default), when mounting `FULL_BODY`, `GXDKHeadMeshSplitter`
+splits each skinned mesh of the model:
+
+1. Hidden bones: the head and everything hanging from it (eyes, jaw, hair) and, with `hide_neck`
+   (default), the neck: a cut flush with the shoulders, like DEC-213's trimmed model.
+2. A triangle belongs to the head if its three vertices weigh on average at least
+   `head_cut_weight` (0.5) on those bones. Lowering it takes more neck skin.
+3. The head goes to a sibling `MeshInstance3D` (`<mesh>Head`) with the same skin and skeleton, and
+   the body keeps the rest. Meshes that are all head (hair, eyes) and whatever hangs from a
+   `BoneAttachment3D` of a hidden bone (glasses, hats) are hidden whole, without splitting.
+4. Without shadows (`cast_shadows = false`, default) the head geometries are turned off
+   (`visible = false`). With shadows they stay **shadow-only**
+   (`SHADOW_CASTING_SETTING_SHADOWS_ONLY`): no camera draws them, but the avatar's shadow has a
+   head. `get_head_meshes()` returns them.
+
+The head bone follows the camera without scaling, so no squashed mesh is left next to the eyes.
+The split is done once per mesh and cached: 30 ms on the PC with the 11,000-vertex mannequin
+(about 100 ms estimated on the Quest, when mounting the avatar). Off, the head is not drawn. If
+the model has no mesh weighted on the head, it warns and hides nothing.
+
+Tested without a headset in `tests/test_full_body`: a separate 4,197-triangle head, none in the
+body, the bone at scale 1 and 13 cm from the camera; with `cast_shadows`, the head in
+`SHADOWS_ONLY` and the body with a shadow, and the shadow on the floor with a head (screenshots
+with the Mobile renderer). **Pending on the Quest:** that the black blotches in one eye with
+shadows go away, now with the head in the shadow pass right over the camera.
+
+## Known problems
+
+- **Squashed head (solved, KIT-13):** scaling the head to 0.001 left the head and hair mesh at a
+  point stuck to the camera; on the Quest it gave black blotches in one eye with shadows. The game
+  solved it with a model without head or neck (DEC-213); the kit no longer scales the bone, it
+  splits the mesh. A trimmed model like the game's still works: there is no head to split and it
+  only warns.
+- **Mirrors:** the hidden head is not seen in a mirror or the spectator camera either (the neck
+  hole is visible from above). If a game needs it, the same split mesh can go to a render layer
+  the `XRCamera3D` does not see (a variant discarded for now in KIT-13).
+- **Seated mode (solved, KIT-14):** with `posture = STANDING` the body still comes out crouched on
+  a chair; use `SEATED` or `AUTO` ([seated](#seated-kit-14)).
+- **Shadow without a head (solved, KIT-13):** with `cast_shadows` the split head casts a shadow
+  without being seen (`SHADOWS_ONLY`). `cast_shadows` is still off by default because of the cost
+  of the shadow pass on the Quest; it can be changed in game.
+- Knees bent while standing: wrong scale or floor. Check
+  `GXDKPhysicalMovementHandler.player_target_eye_height`, `player_eye_height` and `floor_mask`.
+- Feet wide apart: `stance_width`.

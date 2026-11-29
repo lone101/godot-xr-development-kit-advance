@@ -1,0 +1,262 @@
+# Backlog
+
+> **When to read:** when planning or starting a task. Update it when closing each one.
+> State: `[ ]` pending · `[~]` in progress · `[x]` done · `[?]` to be decided. Open items have
+> their issue in the [fork](https://github.com/lone101/godot-xr-development-kit-advance/issues).
+
+## P0 · Fork base
+
+- [x] 2026-11-28 · **Merge `godotvr/main`** (4 commits: snap group filters, capture callbacks,
+  physical bones). No conflicts; fork base at GodotVR `605459a`
+  ([origin](../changes/origin-and-remotes.md#history)).
+- [x] 2026-11-28 · **Apply P1 and P2** ([patches](../changes/core-patches.md)): CSG floor and
+  `null` in the UI. Reproduced and checked without a headset; testing them on the headset is
+  pending.
+- [x] 2026-11-29 · **Send the P1 and P2 PRs to GodotVR**: opened
+  [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136) with P1, P2 and P6.
+  Nothing else is sent to the original (KIT-20).
+- [?] **Plugin identity:** `plugin.cfg` (name, description, author, version) and install path
+  (`addons/godot-xr-development-kit` or its own). It has to be decided before the game switches to
+  the fork.
+- [?] **How the game consumes it:** a git submodule in `addons/` (recommended by upstream) or a
+  synced copy. With a submodule `.gxdk-source-commit` goes away and the weekly review changes.
+
+## P1 · Bring the body extension
+
+- [x] 2026-11-28 · **Move `gxdk_cuerpo_xr` to this repository** as its own module, without
+  depending on the game: the sibling folder `body/`
+  ([KIT-03](../changes/decisions.md#the-forks-own-decisions-kit-n)). Godot 4.7.2 does not detect a
+  `plugin.cfg` inside the kit's folder, so it goes without one, with the GXDK plugin.
+- [x] 2026-11-28 · **API language:** English with the `GXDK` prefix, without aliases
+  ([KIT-04](../changes/decisions.md#the-forks-own-decisions-kit-n)). Renames in
+  [game migration](../body/game-migration.md).
+- [x] 2026-11-28 · Bring `poses/*.tres` and `jugador_xr.tscn` (`body/poses/gxdk_fingers_*.tres` and
+  `body/gxdk_avatar_character_body_3d.tscn`, with new UIDs and kit paths).
+- [ ] **Migrate the game** to `body/`
+  ([steps](../body/game-migration.md#steps-for-the-game-to-use-the-kit)). It depends on how it
+  consumes the kit (P0).
+- [x] 2026-11-28 · **Test bench** in `tests/` (KIT-05) from `poc/cuerpo_xr` and
+  `poc/colision_manos`, with `OK`/`FAIL` and `measure_hand.gd`, with a mannequin generated with
+  Meshy (20 credits). Run with `check.py --tests`; all `OK` without a headset
+  ([test bench](../testing/test-bench.md)). Seeing them on the headset is pending.
+
+## P2 · Improvements found
+
+- [x] 2026-11-28 · **Configurable loading screen logo and texts** from outside (replaces P3): patch
+  P4, `GXDKStaging`'s `Loading Screen` group (`loading_screen_logo`, `_splash`, `_continue_text`,
+  `_button_icon`) ([KIT-06](../changes/decisions.md#the-forks-own-decisions-kit-n)). Tested
+  without a headset (`test_staging_loading_screen`); the headset is pending.
+- [x] 2026-11-28 · **Always-shown loading screen** as a `GXDKStaging` option (what `StagingJuego`
+  does): patch P5, `always_show_loading_screen` and `minimum_loading_screen_time`. Tested without a
+  headset; the headset and the game replacing `StagingJuego` with the option are pending.
+- [x] 2026-11-29 · ~~Send the P4 and P5 PRs to GodotVR~~: discarded, nothing else is sent to the
+  original (KIT-20).
+- [x] 2026-11-28 · **Desktop simulator** from `ModoSinCasco`: `GXDKDesktopSimulator` and
+  `GXDKFreeCamera` in `debug/` ([KIT-07](../changes/decisions.md#the-forks-own-decisions-kit-n)),
+  with head and controllers simulated as trackers, a free camera and screenshots
+  ([controls](../features/desktop-simulator.md)). Tested with `test_desktop_simulator` and with
+  the staging; using it by hand for a while to tune controls and sensitivity, and the game
+  replacing `ModoSinCasco` with it, are pending.
+- [x] 2026-11-28 · Generic **walking** from `LocomocionPie`: `GXDKWalkMovement` in
+  `player/movement_providers/` ([KIT-08](../changes/decisions.md#the-forks-own-decisions-kit-n)),
+  with walking, snap or smooth turn, optional jump and crouch and comfort values
+  ([locomotion](../features/locomotion.md#gxdkwalkmovement-gxdkmovementprovider)). Tested with
+  `test_walk_movement` and the simulator; the headset and the game replacing `LocomocionPie` are
+  pending.
+- [x] 2026-11-29 · Generic **comfort vignette**
+  ([#8](https://github.com/lone101/godot-xr-development-kit-advance/issues/8)):
+  `GXDKComfortVignette` in `effects/vignette/`, child of the `XRCamera3D`. It measures the
+  `XROrigin3D`'s movement, so it works with any provider without wiring
+  ([locomotion](../features/locomotion.md#comfort-vignette-gxdkcomfortvignette)). The headset is
+  pending.
+- [x] 2026-11-28 · **Handle, knob or pull component** from `TiradorAgarrable` + `encajar_en`:
+  `GXDKHandle` and `GXDKHandleJoint` in `components/handles/`
+  ([KIT-10](../changes/decisions.md#the-forks-own-decisions-kit-n)), with hinge, slider and wrist
+  twist, limits, spring return, lock and release by distance; the hand fits with the avatar and
+  with the GXDK hands, and the handle never makes the player climb
+  ([handles and joints](../features/handles-and-joints.md)). Tested with `test_handles` and the
+  simulator; the headset and the game replacing `TiradorAgarrable`, `PuertaTirador` and
+  `CajonTirador` are pending.
+- [x] 2026-11-29 · **Handles: what the game had and the kit did not**
+  ([#9](https://github.com/lone101/godot-xr-development-kit-advance/issues/9)): the lever that turns
+  when grabbed (`turn_node`, from `giro_manilla_grados` of `PuertaTirador`) and toggling open/closed
+  with the trigger with the hand next to the handle (`press_action`, from `PulsacionMano`). Tested
+  in `test_handles`.
+- [x] 2026-11-29 · **Handles that make you climb when wanted**
+  ([#10](https://github.com/lone101/godot-xr-development-kit-advance/issues/10)): patch P15 makes
+  `GXDKPickup` honour the custom handler's result, and `GXDKHandle.climb_when_locked` turns a locked
+  piece into a handhold. Tested in `test_handles`.
+- [x] 2026-11-28 · Reusable **arm and height calibration**: `GXDKBodyCalibration` and
+  `GXDKBodyMeasurements` in `body/` (KIT-11, [calibration](../body/calibration.md)). Each game
+  provides the UI. Pending validation on the Quest: the estimated shoulder and the tolerance.
+- [x] 2026-11-28 · **Hide the head** in full body without scaling the bone (blotches on the Quest,
+  DEC-213): `GXDKHeadMeshSplitter` splits head and neck into a separate mesh that is not drawn
+  (KIT-13, [full body](../body/full-body.md#hidden-head-kit-13)). Pending validation on the Quest:
+  that the blotches go away.
+- [x] 2026-11-28 · Full body **in seated mode** (it came out crouched): `GXDKPlayerAvatar.posture`
+  (`STANDING`, `SEATED` or `AUTO` with the calibrated height) and seated hips and legs in
+  `GXDKFullBodyModifier3D` (KIT-14, [seated](../body/full-body.md#seated-kit-14)). Pending
+  validation on the Quest with real chairs.
+- [x] 2026-11-28 · **Avatar shadow** with a head: with `cast_shadows`, KIT-13's split head stays
+  `SHADOWS_ONLY` (not seen, casts a shadow); `cast_shadows` can be changed in game
+  ([full body](../body/full-body.md#hidden-head-kit-13)). Pending validation on the Quest with
+  shadows (blotches).
+- [x] 2026-11-29 · Orientation of a grabbed `PhysicalBone3D` (an upstream TODO in
+  `gxdk_pickup.gd`): patch [P7](../changes/core-patches.md#p7--gxdkpickup-turning-a-physicalbone3d),
+  `GXDK.apply_torque_to_target()` applies a torque impulse to it. Tested with `test_pickup_bodies`
+  (60° with the controller at 60°; before, 0.1°). Seeing it on the headset with a real ragdoll
+  (with joints) is pending.
+- [x] 2026-11-29 · `finger_poses` in the override system (an upstream TODO): patch
+  [P8](../changes/core-patches.md#p8--gxdkcollisionhand-finger-poses-in-the-overrides).
+  `add_target_override()` accepts optional finger poses, the highest-priority override that has
+  them wins and the hand no longer loses its own on release. `GXDKControllerFingersModifier3D`
+  (KIT-12) and `GXDKArmsModifier3D` look at `get_current_finger_poses()`. Tested with
+  `test_pickup_bodies`.
+- [x] 2026-11-29 · Documented **physics layer** convention with constants (KIT-15):
+  `GXDKPhysicsLayers` in `misc/` (1 world, 2 pickables, 19 handles, 20 UI, 21-23 zones and inactive
+  from KIT-09, 32 reserved by `GXDK`), used by `GXDKHandle`, the tests and the KIT-09 study
+  ([physics layers](../architecture/physics-and-utilities.md#physics-layers)).
+- [x] 2026-11-29 · **Null collision exception** (a core bug, seen in the test bench on 2026-11-28):
+  if an object that was still a collision exception of the player was freed,
+  `GXDKPhysicalMovementHandler` and `GXDKRaycastBody` called `get_rid()` on a null every frame.
+  Patch [P6](../changes/core-patches.md#p6--gxdk-collision-exception-of-a-freed-body): GXDK
+  removes the exception when the body is freed (by RID) and the loops skip nulls. Tested with
+  `test_pickup_bodies`; PR to GodotVR open, #136.
+- [x] 2026-11-29 · **Collision exception timer** skipped a pair
+  ([#4](https://github.com/lone101/godot-xr-development-kit-advance/issues/4)): patch P12, tested
+  with `test_collision_exception_timer`.
+- [x] 2026-11-29 · **`GXDKUI2Din3D` recomputed every frame** with a custom material
+  ([#3](https://github.com/lone101/godot-xr-development-kit-advance/issues/3)): patch P11, tested
+  with `test_ui_custom_material`.
+- [x] 2026-11-28 · **Fingers driven by the controller, with and without the controller model in the
+  hand** (asked by the user on 2026-11-28). `GXDKControllerFingersModifier3D` gives one closure per
+  finger (KIT-12): the thumb half closed with the stick, button or thumb rest touches (a quarter
+  with proximity), the index proportional to the trigger and the other three to the grip, smoothed.
+  The same with the controller model visible or hidden, with the GXDK hand and with the avatar. The
+  desktop simulator gives proximity, touches and analog trigger and grip;
+  `test_controller_fingers` measures the curves ([fingers and grab](../body/fingers-and-grab.md)).
+  Pending validation on the Quest: that proximity and `trigger_curl` arrive, and the weights and
+  speeds.
+- [x] 2026-11-29 · **Claude Code skills for the games that use the kit** (asked by the user). Six
+  `gxdk-*` skills in `skills/` (with `.gdignore`, they travel with the addon): player and staging,
+  grab and handles, avatar, locomotion, no headset and migration. They are imported into the
+  game's `.claude/skills/` with a junction or a copy; `check_docs.py` checks their paths (KIT-18,
+  [skills for games](game-skills.md)). Seeing them listed in a Claude Code session inside a real
+  game is pending.
+- [x] 2026-11-29 · **Finger position solver for grabbing and an editor tool to decide how each
+  object is grabbed** (asked by the user on 2026-11-28, with this design: move and rotate the
+  object, mark a point, the hand places itself and then the hand and each finger are tuned by hand).
+  The "GXDK Grab Pose" dock in the object's scene, on its `GXDKGrabPoint`s (KIT-17, patch P9), in
+  English since #1. `GXDKFingerPoseSolver` closes the fingers with the mesh's skin until they touch
+  the collision shapes, and it is stored in the point's transform and `finger_poses`, which P8
+  carries to the hand when grabbing ([grab pose tool](../features/grab-pose-tool.md)). Tested
+  without a headset: `test_finger_pose_solver`, `test_grab_pose_simulator` and the dock inside the
+  editor (`tests/editor/`). Testing the dock by hand with the mouse and the pose on the Quest are
+  pending. Separate pending items: solving for the `body/` avatar and fingers not colliding with
+  each other.
+- [x] 2026-11-28 · `IK_ARMS` arm **flattened next to the shoulder** with a model in T pose (sample
+  mannequin, seen from outside). It reproduces, but **it is not the twist**: the arm's section next
+  to the shoulder changes less than 8 % and `twist_share` only turns the forearm. It was the **open,
+  ragged cut** of the arms model (4–11 cm from the shoulder), which edge-on looked like a plate. The
+  mannequin now has the stump capped (`tests/models/cap_arms.py`) and `test_arm_shoulder` measures
+  it; arm models must come with the cut closed
+  ([models](../body/models-and-bones.md#model-requirements)).
+- [x] 2026-11-28 · **Study: enabling the physics of grabbables by zones.** Not done (KIT-09): with
+  Jolt, sleeping bodies cost almost nothing and each activation adds a spike
+  ([measurements](../testing/physics-zones-measurements.md), bench in `tests/bench/`). The next
+  three tasks and the measurement on the Quest (P3) came out of it.
+- [x] 2026-11-29 · **Recommend or set Jolt**
+  ([#5](https://github.com/lone101/godot-xr-development-kit-advance/issues/5)): the plugin warns in
+  the editor if the project does not use Jolt (patch P13) and the `gxdk-player` skill says how to
+  set it. It is not set automatically: it is a setting of the game's project.
+- [x] 2026-11-29 · **Check that GXDK grabbables can sleep**
+  ([#6](https://github.com/lone101/godot-xr-development-kit-advance/issues/6)):
+  `tests/test_physics_sleep` (a box with a `GXDKGrabPoint` falls asleep after being released,
+  after leaving a `GXDKSnapZone` and with the hand still next to it; with Godot Physics, in 16-49
+  frames) and a configuration warning with `can_sleep` off (patch P14).
+- [x] 2026-11-29 · **Count awake bodies in the debugger**
+  ([#7](https://github.com/lone101/godot-xr-development-kit-advance/issues/7)):
+  `GXDKPhysicsMonitor` in `debug/`, with its own monitors in the debugger's *Monitors* tab
+  ([debugging](../features/debug-and-spectator.md)).
+
+## P3 · Quality and maintenance
+
+- [~] Own CI: upstream's checks (`static_checks.yml`, headers, UIDs) and, later, headless tests.
+  There is a local version: `.claude/skills/gxdk-check/check.py` (headers, LF, gdlint and loading
+  in Godot). The fork's Actions have never run: they have to be enabled in the Actions tab.
+- [x] 2026-11-29 · **gdlint red because of inherited code**
+  ([#2](https://github.com/lone101/godot-xr-development-kit-advance/issues/2)): CI now runs gdlint
+  (patch [P10](../changes/core-patches.md#p10--ci-real-gdlint-only-with-new-warnings)) and, like
+  `check.py`, only fails with warnings that are **new** against GodotVR
+  (`misc/workflow_scripts/gdlint_changed.py`). The inherited warnings stay as upstream's.
+- [x] 2026-11-29 · **Everything in English** (KIT-21): documentation, comments, test output, file
+  and skill names, commits, issues and releases.
+- [ ] Run `check.py --tests` (the [test bench](../testing/test-bench.md)) in the own CI: it needs
+  Godot 4.7 on the runner and about 10 minutes.
+- [ ] Periodic review of GodotVR adapted to the fork (the game's, DEC-203, is weekly).
+- [ ] Validate on the Quest what has only been tested without a headset
+  ([decisions](../changes/decisions.md#pending-validation-on-the-headset)).
+- [ ] **Measure physics on the Quest** with Godot's profiler or OVR Metrics: rest with many
+  grabbables, the cost of awake bodies and the spike when activating many at once. KIT-09's ×3-4
+  scale from the PC to the Quest is an estimate taken from Geekbench
+  ([measurements](../testing/physics-zones-measurements.md#scale-to-the-quest-3)).
+- [x] 2026-11-29 · License note: the kit's MIT and the mannequin's origin, prompt and license in
+  [models and licenses](../testing/models-and-licenses.md). The Meshy account is paid: the
+  mannequin belongs to the author and is under MIT.
+
+## P4 · Interaction and locomotion features
+
+Proposed on 2026-11-29 to cover what XR projects usually need and the kit does not have yet. Each
+one has its issue in the fork, with the proposal and what "done" means.
+
+**High priority**
+
+- [ ] **Held-object action** ([#18](https://github.com/lone101/godot-xr-development-kit-advance/issues/18)):
+  the trigger reaches what the hand holds (`held_action`, `_xr_held_action(pickup, pressed)`).
+- [ ] **`GXDKCues`** ([#19](https://github.com/lone101/godot-xr-development-kit-advance/issues/19)):
+  haptics, sound and highlight on grab, snap and handle events, set up in the inspector.
+- [ ] **Fingertip touch** ([#20](https://github.com/lone101/godot-xr-development-kit-advance/issues/20)):
+  `GXDKPressButton` and touching a `GXDKUI2Din3D` with the index tip.
+- [ ] **Long reach** ([#21](https://github.com/lone101/godot-xr-development-kit-advance/issues/21)):
+  bring an object to the hand with a ray, or hold it at range.
+- [ ] **Hand focus** ([#22](https://github.com/lone101/godot-xr-development-kit-advance/issues/22)):
+  grab, pointer and teleport don't act at once on the same hand.
+- [ ] **Virtual keyboard and number pad** ([#23](https://github.com/lone101/godot-xr-development-kit-advance/issues/23))
+  for UI in 3D.
+
+**Medium priority**
+
+- [ ] **Tracked hands** ([#24](https://github.com/lone101/godot-xr-development-kit-advance/issues/24)):
+  pinch to grab or press, aim ray and pose signals.
+- [ ] **`GXDKWristPanel`** ([#25](https://github.com/lone101/godot-xr-development-kit-advance/issues/25)):
+  a panel on the wrist that shows when the palm faces the head.
+- [ ] **Snap zone improvements** ([#26](https://github.com/lone101/godot-xr-development-kit-advance/issues/26)):
+  preview, initial object and recapture delay.
+- [ ] **Grab constraints and throw tuning** ([#27](https://github.com/lone101/godot-xr-development-kit-advance/issues/27)).
+- [ ] **Teleport targets** ([#28](https://github.com/lone101/godot-xr-development-kit-advance/issues/28)):
+  `GXDKTeleportSpot` and no-go areas.
+- [ ] **Mantle** ([#29](https://github.com/lone101/godot-xr-development-kit-advance/issues/29)):
+  climb up over a ledge.
+- [ ] **One movement at a time** ([#30](https://github.com/lone101/godot-xr-development-kit-advance/issues/30)):
+  movement providers that yield to each other.
+- [ ] **Hand inspector** ([#31](https://github.com/lone101/godot-xr-development-kit-advance/issues/31)):
+  what each hand points at, holds and snaps, in the debugger and the headset.
+- [ ] **Simulated hand tracking** in the desktop simulator ([#32](https://github.com/lone101/godot-xr-development-kit-advance/issues/32)).
+- [ ] **Showroom scene** with every component wired ([#33](https://github.com/lone101/godot-xr-development-kit-advance/issues/33)).
+
+**Low priority**
+
+- [ ] **Move by pulling the world** with the hands ([#34](https://github.com/lone101/godot-xr-development-kit-advance/issues/34)).
+- [ ] **Gravity in any direction** ([#35](https://github.com/lone101/godot-xr-development-kit-advance/issues/35)):
+  the handler already follows it; the providers, teleport and vignette still use world Y.
+- [ ] **Look to select** (dwell) and throw help ([#36](https://github.com/lone101/godot-xr-development-kit-advance/issues/36)).
+- [ ] **Mixed reality** from the staging ([#37](https://github.com/lone101/godot-xr-development-kit-advance/issues/37)):
+  passthrough, room planes and spatial anchors.
+
+## Done
+
+- [x] 2026-11-28 · Fork created, cloned and with remotes `origin`, `upstream` and `godotvr`.
+- [x] 2026-11-28 · First documentation in `DOC/` (architecture, features, body extension, changes,
+  roadmap).
+- [x] 2026-11-28 · Skills to change the kit in `.claude/skills/` (KIT-02): core change, new
+  component, port from the game, sync upstream, check and document.

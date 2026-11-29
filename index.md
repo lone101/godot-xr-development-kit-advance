@@ -1,58 +1,56 @@
-# Godot XR Development Kit Advance — índice del repositorio
+# Godot XR Development Kit Advance — repository index
 
-Fork personal de **Godot XR Development Kit (GXDK)** para evolucionarlo hacia un uso intensivo,
-con las necesidades que van saliendo de los proyectos que lo usan (el primero,
-*the game*, Meta Quest 3).
+Personal fork of **Godot XR Development Kit (GXDK)**, evolved for intensive use with the needs
+that come up in the projects that use it (the first one, *the game*, Meta Quest 3).
 
-Toda la documentación propia está en [DOC/](DOC/index.md). El `README.md` es el del proyecto
-original y se mantiene casi intacto para facilitar las fusiones con upstream.
+All the fork's own documentation is in [DOC/](DOC/index.md). `README.md` is the original
+project's, with a "GXDK Advance" section on top (KIT-16), kept almost intact to ease upstream
+merges.
 
-## ¿Qué contexto necesitas? (pregunta obligada para la IA)
+## What context do you need? (mandatory question for the AI)
 
-> Carga **solo** la carpeta que corresponda a la tarea; cada `index.md` dice qué fichero leer.
-> No leas toda la documentación de golpe.
+> Load **only** the folder that matches the task; each `index.md` says which file to read.
+> Do not read the whole documentation at once.
 
-| Si la tarea es… | Empieza por |
+| If the task is… | Start with |
 |---|---|
-| Entender cómo está montado GXDK (staging, rig, manos, física) | [DOC/arquitectura](DOC/arquitectura/index.md) |
-| Saber qué nodo o clase usar para una capacidad | [DOC/caracteristicas](DOC/caracteristicas/index.md) |
-| Brazos con IK, cuerpo completo, dedos del avatar, colisión del antebrazo | [DOC/extension-cuerpo](DOC/extension-cuerpo/index.md) |
-| Probar sin casco, el banco de pruebas `tests/`, modelos de ejemplo y licencias | [DOC/pruebas](DOC/pruebas/index.md) |
-| Qué se ha cambiado respecto al GXDK original y por qué | [DOC/modificaciones](DOC/modificaciones/index.md) |
-| Qué queremos evolucionar, el backlog, cómo documentar | [DOC/evolucion](DOC/evolucion/index.md) |
-| **Modificar** el kit (parche, componente nuevo, portar del juego, sincronizar, comprobar) | Las skills de [CLAUDE.md](CLAUDE.md#skills-del-proyecto-claudeskills), en `.claude/skills/` |
-| **Usar** el kit desde un juego con Claude Code (skills `gxdk-*` para importar en el juego) | [skills/README.md](skills/README.md) y [skills para los juegos](DOC/evolucion/skills-para-juegos.md) |
+| Understanding how GXDK is built (staging, rig, hands, physics) | [DOC/architecture](DOC/architecture/index.md) |
+| Knowing which node or class to use for a capability | [DOC/features](DOC/features/index.md) |
+| IK arms, full body, avatar fingers, forearm collision | [DOC/body](DOC/body/index.md) |
+| Testing without a headset, the `tests/` bench, sample models and licenses | [DOC/testing](DOC/testing/index.md) |
+| What changed against the original GXDK and why; releases | [DOC/changes](DOC/changes/index.md) |
+| What we want to evolve, the backlog, how to document | [DOC/roadmap](DOC/roadmap/index.md) |
+| **Changing** the kit (patch, new component, port from the game, sync, check) | The skills in [CLAUDE.md](CLAUDE.md#project-skills-claudeskills), in `.claude/skills/` |
+| **Using** the kit from a game with Claude Code (`gxdk-*` skills to import in the game) | [skills/README.md](skills/README.md) and [skills for games](DOC/roadmap/game-skills.md) |
 
-## Estado rápido
+## Quick status
 
-- Base del fork: `GodotVR/godot-xr-development-kit@605459a` (el canónico), al día con su `main`
-  desde el 2026-11-28. Partió de `BastiaanOlij/godot-xr-development-kit@751d0d4` (ver
-  [procedencia](DOC/modificaciones/procedencia-y-remotos.md)).
-- Godot objetivo: 4.6+ (upstream); el proyecto consumidor usa 4.7.x con renderer Mobile.
-- Extensión de cuerpo en `body/` desde el 2026-11-28 (API en inglés, KIT-03 y KIT-04), probada sin
-  casco con un maniquí de ejemplo en el banco de pruebas `tests/` (KIT-05); falta el casco.
-- Cuerpo completo (2026-11-28): la cabeza se oculta separando su malla, sin escalar el hueso, y
-  su sombra la conserva con `cast_shadows` (KIT-13); postura sentada o automática con la altura
-  calibrada (KIT-14). El brazo «aplastado» de `IK_ARMS` era el corte abierto del maniquí, ya
-  tapado. Falta el Quest (manchas con sombras).
-- Pantalla de carga configurable desde `GXDKStaging` (logo, textos, carga siempre visible):
-  parches P4 y P5 del 2026-11-28, probados sin casco (no se envían a GodotVR, KIT-20).
-- Simulador de escritorio para jugar sin casco (`debug/gxdk_desktop_simulator.gd`, KIT-07): cabeza
-  y mandos simulados con teclado y ratón, cámara libre y capturas.
-- Locomoción a pie con dos sticks (`GXDKWalkMovement`, KIT-08): andar, giro a pasos, salto y
-  agache opcionales; probada sin casco con el simulador.
-- Asas, pomos y tiradores (`GXDKHandle` + `GXDKHandleJoint`, KIT-10): puertas, cajones, palancas y
-  pomos que se mueven con la mano dentro de sus límites, sin hacer trepar al jugador; probados sin
-  casco con el simulador.
-- Físicas por zonas para los agarrables: estudiado y descartado con Jolt (KIT-09); lo que se pide
-  es que los agarrables se duerman ([medidas](DOC/pruebas/medidas-fisica-por-zonas.md)).
-- Núcleo (2026-11-29): parches P6 (excepción de colisión de un cuerpo liberado), P7 (giro de un
-  `PhysicalBone3D` cogido) y P8 (poses de dedos en los overrides de la mano), probados sin casco;
-  P6 está en el PR GodotVR#136; P7 y P8 no se envían (KIT-20). Capas de física con constantes en `GXDKPhysicsLayers` (KIT-15).
-- Herramienta de agarre en el editor (2026-11-29, KIT-17, parche P9): panel «GXDK Grab Pose» que
-  apoya la palma con un clic y cierra los dedos solos sobre el objeto (`GXDKFingerPoseSolver`), y
-  lo guarda en el `GXDKGrabPoint`. Probada sin casco y en el editor sin ventana; falta probarla a
-  mano con el ratón y la pose en el Quest.
-- Skills para los juegos (2026-11-29, KIT-18): seis skills `gxdk-*` en `skills/`, que se
-  importan en `.claude/skills/` del juego con una junction o una copia.
-- Última revisión de esta documentación: 2026-11-29.
+- Fork base: `GodotVR/godot-xr-development-kit@605459a` (the canonical repository), up to date
+  with its `main` since 2026-11-28. It started from `BastiaanOlij/godot-xr-development-kit@751d0d4`
+  (see [origin](DOC/changes/origin-and-remotes.md)).
+- Target Godot: 4.6+ (upstream); the consumer project uses 4.7.x with the Mobile renderer.
+- Releases: `1.0.0-dev3-advance.N` pre-releases on GitHub ([releases](DOC/changes/releases.md)).
+- Body extension in `body/` since 2026-11-28 (English API, KIT-03 and KIT-04), tested without a
+  headset with a sample mannequin in the `tests/` bench (KIT-05); the headset is still pending.
+- Full body (2026-11-28): the head is hidden by splitting its mesh, without scaling the bone,
+  and keeps its shadow with `cast_shadows` (KIT-13); seated or automatic posture from the
+  calibrated height (KIT-14). Pending on the Quest: shadow artefacts.
+- Loading screen configurable from `GXDKStaging` (logo, texts, always shown): patches P4 and P5.
+- Desktop simulator to play without a headset (`debug/gxdk_desktop_simulator.gd`, KIT-07): head
+  and controllers driven by keyboard and mouse, free camera and screenshots.
+- Two-stick walking (`GXDKWalkMovement`, KIT-08) and a comfort vignette that needs no wiring
+  (`GXDKComfortVignette`).
+- Handles, knobs and pulls (`GXDKHandle` + `GXDKHandleJoint`, KIT-10): doors, drawers, levers and
+  knobs moved by the hand within their limits, never making the player climb unless
+  `climb_when_locked` (P15); lever turn and toggle with the trigger.
+- Physics by zones for grabbables: studied and discarded with Jolt (KIT-09); grabbables must be
+  able to sleep. The editor warns when the project is not on Jolt (P13) or a grabbable can't
+  sleep (P14), and `GXDKPhysicsMonitor` counts awake bodies in the debugger.
+- Core patches P1-P15 ([list](DOC/changes/core-patches.md)); P1, P2 and P6 are in the PR
+  GodotVR#136, nothing else is sent upstream (KIT-20).
+- Grab pose tool in the editor (KIT-17, patch P9): "GXDK Grab Pose" dock that places the palm with
+  one click and closes the fingers on the object (`GXDKFingerPoseSolver`), stored in the
+  `GXDKGrabPoint`. Tested headless; pending: by hand with the mouse and the pose on the Quest.
+- Skills for games (KIT-18): six `gxdk-*` skills in `skills/`, imported into the game's
+  `.claude/skills/` with a junction or a copy.
+- Last review of this documentation: 2026-11-29.

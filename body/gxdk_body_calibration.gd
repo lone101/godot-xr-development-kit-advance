@@ -29,55 +29,56 @@ extends Node
 
 ## GXDK Body Calibration
 ##
-## Mide al jugador con el casco y los mandos y deja el resultado en un [GXDKBodyMeasurements]
-## (de DEC-132 del juego). Solo mide: las instrucciones, la cuenta atrás en pantalla y dónde se
-## guarda el resultado los pone cada juego, escuchando las señales.[br]
-## Pasos, en orden:[br]
-## 1. [code]ARMS_FORWARD[/code]: de pie y recto, los dos brazos estirados al frente a la altura de
-##    los hombros. Da la altura de los ojos y el largo de cada brazo (hombro→muñeca).[br]
-## 2. [code]ARMS_OUT[/code] (si [member measure_span]): los brazos en cruz, a los lados a la
-##    altura de los hombros. Da la envergadura de muñeca a muñeca.[br]
-## Cada paso emite [signal step_started], cuenta [member countdown_time] segundos
-## ([signal countdown]) para que el jugador se coloque y promedia [member sample_time] segundos de
-## muestras ([signal sample_taken]). Si una muestra no vale o el jugador se mueve, emite
-## [signal cancelled] con el motivo; si todo va bien, [signal finished].[br]
-## Lee los trackers del [XRServer] ([code]head[/code], [code]left_hand[/code],
-## [code]right_hand[/code]) en el espacio de seguimiento, con el suelo real en y = 0: el ajuste de
-## altura de [GXDKPhysicalMovementHandler] no cambia la medida. Funciona igual con
-## [GXDKDesktopSimulator].[br]
-## El hombro no se ve: se estima desde los ojos con [member shoulder_drop],
-## [member shoulder_back] y [member shoulder_half_width], los mismos valores que usa
-## [GXDKPlayerAvatar] para colocar los brazos.
+## Measures the player with the headset and the controllers and leaves the result in a
+## [GXDKBodyMeasurements] (from the game's DEC-132). It only measures: each game provides the
+## instructions, the on-screen countdown and where the result is saved, listening to the
+## signals.[br]
+## Steps, in order:[br]
+## 1. [code]ARMS_FORWARD[/code]: standing straight, both arms stretched forwards at shoulder
+##    height. Gives the eye height and the length of each arm (shoulder→wrist).[br]
+## 2. [code]ARMS_OUT[/code] (if [member measure_span]): arms in a cross, to the sides at shoulder
+##    height. Gives the wrist-to-wrist arm span.[br]
+## Each step emits [signal step_started], counts [member countdown_time] seconds
+## ([signal countdown]) for the player to get into position and averages [member sample_time]
+## seconds of samples ([signal sample_taken]). If a sample is not valid or the player moves, it
+## emits [signal cancelled] with the reason; if all goes well, [signal finished].[br]
+## It reads the [XRServer] trackers ([code]head[/code], [code]left_hand[/code],
+## [code]right_hand[/code]) in tracking space, with the real floor at y = 0: the height
+## adjustment of [GXDKPhysicalMovementHandler] does not change the measurement. It works the same
+## with [GXDKDesktopSimulator].[br]
+## The shoulder cannot be seen: it is estimated from the eyes with [member shoulder_drop],
+## [member shoulder_back] and [member shoulder_half_width], the same values [GXDKPlayerAvatar]
+## uses to place the arms.
 
 
 #region Signals
-## Empieza una calibración.
+## A calibration starts.
 signal started
-## Empieza el paso [param step]: es el momento de enseñar sus instrucciones.
+## Step [param step] starts: the moment to show its instructions.
 signal step_started(step: Step)
-## Faltan [param seconds_left] segundos para medir el paso [param step] (una vez por segundo).
+## [param seconds_left] seconds left to measure step [param step] (once per second).
 signal countdown(step: Step, seconds_left: int)
-## Una muestra buena del paso [param step] (las claves de [method evaluate]).
+## A good sample of step [param step] (the keys of [method evaluate]).
 signal sample_taken(step: Step, sample: Dictionary)
-## Calibración terminada: [param measurements] ya tiene las medidas nuevas.
+## Calibration finished: [param measurements] already has the new measurements.
 signal finished(measurements: GXDKBodyMeasurements)
-## Calibración cancelada por [param reason]; [member measurements] no cambia.
+## Calibration cancelled because of [param reason]; [member measurements] does not change.
 signal cancelled(reason: Failure)
 #endregion
 
 
 #region Enums
-## Pasos de la calibración.
+## Calibration steps.
 enum Step { ARMS_FORWARD, ARMS_OUT }
-## Por qué se cancela una calibración o no vale una muestra.
+## Why a calibration is cancelled or a sample is not valid.
 enum Failure {
-	NONE,            ## Sin fallo.
-	NO_HEADSET,      ## No hay tracker de cabeza con datos.
-	NO_CONTROLLERS,  ## Falta algún mando.
-	NOT_STANDING,    ## Ojos fuera de [member eye_height_range]: sentado, agachado o tumbado.
-	BAD_POSE,        ## Los brazos no están donde pide el paso o el largo no es creíble.
-	MOVED,           ## Las muestras varían más de [member max_spread].
-	CANCELLED,       ## Lo canceló el juego con [method cancel].
+	NONE,            ## No failure.
+	NO_HEADSET,      ## No head tracker with data.
+	NO_CONTROLLERS,  ## A controller is missing.
+	NOT_STANDING,    ## Eyes outside [member eye_height_range]: seated, crouched or lying down.
+	BAD_POSE,        ## The arms are not where the step asks or the length is not credible.
+	MOVED,           ## The samples vary more than [member max_spread].
+	CANCELLED,       ## The game cancelled it with [method cancel].
 }
 #endregion
 
@@ -89,48 +90,49 @@ const HAND_TRACKERS: Array[StringName] = [&"left_hand", &"right_hand"]
 
 
 #region Export variables
-## Dónde se dejan las medidas. Si está vacío, se crea uno al terminar.
+## Where the measurements are left. If empty, one is created at the end.
 @export var measurements: GXDKBodyMeasurements
-## Si mide también la envergadura (paso [code]ARMS_OUT[/code]).
+## Whether it also measures the arm span (step [code]ARMS_OUT[/code]).
 @export var measure_span := true
-## Segundos para colocarse antes de medir cada paso.
+## Seconds to get into position before measuring each step.
 @export_range(0.0, 10.0, 0.1, "suffix:s") var countdown_time := 3.0
-## Segundos de muestras que se promedian en cada paso.
+## Seconds of samples averaged in each step.
 @export_range(0.1, 5.0, 0.1, "suffix:s") var sample_time := 1.0
-## Lo más que pueden variar las muestras de un paso (largo de brazo o envergadura, m).
+## How much a step's samples may vary at most (arm length or span, m).
 @export_range(0.0, 0.3, 0.005, "suffix:m") var max_spread := 0.05
-## Nodos a los que pasar las medidas al terminar y, con [member apply_on_ready], al empezar
-## ([method GXDKBodyMeasurements.apply_to]): un [GXDKPlayerAvatar] o un
+## Nodes the measurements are passed to at the end and, with [member apply_on_ready], at the
+## start ([method GXDKBodyMeasurements.apply_to]): a [GXDKPlayerAvatar] or a
 ## [GXDKPhysicalMovementHandler].
 @export var apply_targets: Array[NodePath] = []
-## Si pasa a [member apply_targets] las medidas ya calibradas al entrar en el árbol.
+## Whether it passes the already calibrated measurements to [member apply_targets] on entering
+## the tree.
 @export var apply_on_ready := true
 
 @export_group("Body model")
-## Distancia vertical de los ojos a los hombros (m).
+## Vertical distance from the eyes to the shoulders (m).
 @export var shoulder_drop := 0.27
-## Cuánto quedan los hombros por detrás de los ojos (m).
+## How far behind the eyes the shoulders are (m).
 @export var shoulder_back := 0.07
-## Del centro de los hombros a cada hombro (m).
+## From the centre of the shoulders to each shoulder (m).
 @export var shoulder_half_width := 0.18
-## De la pose del mando (la palma) a la muñeca, a lo largo del brazo (m).
+## From the controller pose (the palm) to the wrist, along the arm (m).
 @export var palm_to_wrist := 0.07
-## Poses del tracker de cada mando que se prueban, en orden: la primera con datos manda.
+## Tracker poses of each controller that are tried, in order: the first one with data rules.
 @export var hand_poses: Array[StringName] = [&"palm_pose", &"palm", &"grip", &"grip_pose",
 	&"default"]
 
 @export_group("Limits")
-## Altura de ojos de pie aceptada (m).
+## Accepted standing eye height (m).
 @export var eye_height_range := Vector2(1.0, 2.1)
-## Largo de brazo aceptado (m).
+## Accepted arm length (m).
 @export var arm_length_range := Vector2(0.35, 0.9)
-## Lo más que pueden diferir los dos brazos (m).
+## How much the two arms may differ at most (m).
 @export var max_arm_difference := 0.12
-## Envergadura de muñeca a muñeca aceptada (m).
+## Accepted wrist-to-wrist arm span (m).
 @export var span_range := Vector2(0.8, 2.2)
-## Lo más que puede quedar cada mano por encima o por debajo de su hombro (m).
+## How far above or below its shoulder each hand may be at most (m).
 @export var max_height_offset := 0.3
-## Lo menos que tiene que alejarse cada mano de su hombro en la dirección del paso (m).
+## How far each hand has to be at least from its shoulder in the step's direction (m).
 @export var min_reach := 0.3
 #endregion
 
@@ -147,7 +149,7 @@ var _result := {}
 
 
 #region Public functions
-## Empieza (o vuelve a empezar) la calibración.
+## Starts (or restarts) the calibration.
 func start() -> void:
 	_steps = [Step.ARMS_FORWARD]
 	if measure_span:
@@ -160,23 +162,23 @@ func start() -> void:
 	_begin_step()
 
 
-## Cancela la calibración en curso ([signal cancelled] con [code]CANCELLED[/code]).
+## Cancels the calibration in progress ([signal cancelled] with [code]CANCELLED[/code]).
 func cancel() -> void:
 	if _running:
 		_fail(Failure.CANCELLED)
 
 
-## Si hay una calibración en curso.
+## Whether a calibration is in progress.
 func is_running() -> bool:
 	return _running
 
 
-## Paso en curso (el último si no hay calibración en curso).
+## Step in progress (the last one if no calibration is in progress).
 func get_step() -> Step:
 	return _steps[_step_index] if _step_index < _steps.size() else Step.ARMS_FORWARD
 
 
-## Pasa [member measurements] a cada nodo de [member apply_targets] que sepa usarlas.
+## Passes [member measurements] to every node of [member apply_targets] that can use them.
 func apply() -> void:
 	if not measurements:
 		return
@@ -186,7 +188,7 @@ func apply() -> void:
 			measurements.apply_to(node)
 
 
-## Una muestra del paso [param step] con los trackers de ahora ([method evaluate]).
+## A sample of step [param step] with the current trackers ([method evaluate]).
 func measure(step: Step) -> Dictionary:
 	var head: Variant = _tracker_pose(HEAD_TRACKER, [&"default"])
 	if head == null:
@@ -200,16 +202,16 @@ func measure(step: Step) -> Dictionary:
 	return evaluate(step, head, hands[0], hands[1])
 
 
-## Mide el paso [param step] con la cabeza [param head] y los mandos [param left] y
-## [param right], en el espacio de seguimiento (suelo en y = 0). Devuelve
-## [code]{"failure": Failure}[/code] si la pose no vale; si no, [code]eye_height[/code] y, en
-## [code]ARMS_FORWARD[/code], [code]left_arm_length[/code], [code]right_arm_length[/code] y
-## [code]arm_length[/code] o, en [code]ARMS_OUT[/code], [code]arm_span[/code].
+## Measures step [param step] with the head [param head] and the controllers [param left] and
+## [param right], in tracking space (floor at y = 0). Returns
+## [code]{"failure": Failure}[/code] if the pose is not valid; otherwise [code]eye_height[/code]
+## and, in [code]ARMS_FORWARD[/code], [code]left_arm_length[/code], [code]right_arm_length[/code]
+## and [code]arm_length[/code] or, in [code]ARMS_OUT[/code], [code]arm_span[/code].
 func evaluate(step: Step, head: Transform3D, left: Transform3D, right: Transform3D) -> Dictionary:
 	var eyes := head.origin
 	if eyes.y < eye_height_range.x or eyes.y > eye_height_range.y:
 		return {"failure": Failure.NOT_STANDING}
-	# Torso con la guiñada de la cabeza.
+	# Torso with the head's yaw.
 	var forward := -head.basis.z
 	forward.y = 0.0
 	if forward.length_squared() < 1e-4:
@@ -282,12 +284,12 @@ func _finish_step() -> void:
 		hi = maxf(hi, sample[key])
 		for k: String in sample:
 			sums[k] = float(sums.get(k, 0.0)) + float(sample[k])
-	# Si se ha movido mucho mientras se medía, no vale.
+	# If it moved a lot while measuring, it is not valid.
 	if hi - lo > max_spread:
 		_fail(Failure.MOVED)
 		return
 	for k: String in sums:
-		# La altura de ojos sale del primer paso (de pie y recto).
+		# The eye height comes from the first step (standing straight).
 		if k == "eye_height" and _result.has(k):
 			continue
 		_result[k] = float(sums[k]) / _samples.size()
@@ -319,7 +321,7 @@ func _fail(reason: Failure) -> void:
 	cancelled.emit(reason)
 
 
-# Envergadura de muñeca a muñeca; vacío si no es creíble.
+# Wrist-to-wrist arm span; empty if not credible.
 func _arms_out(hands: Array[Vector3]) -> Dictionary:
 	var span := hands[0].distance_to(hands[1]) - 2.0 * palm_to_wrist
 	if span < span_range.x or span > span_range.y:
@@ -327,7 +329,7 @@ func _arms_out(hands: Array[Vector3]) -> Dictionary:
 	return {"arm_span": span}
 
 
-# Largo de cada brazo y el medio; vacío si no es creíble.
+# Length of each arm and the average; empty if not credible.
 func _arms_forward(lengths: Array[float]) -> Dictionary:
 	var arm := (lengths[0] + lengths[1]) * 0.5
 	if arm < arm_length_range.x or arm > arm_length_range.y \

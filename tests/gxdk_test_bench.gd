@@ -26,12 +26,12 @@
 
 extends RefCounted
 
-## Utilidades del banco de pruebas sin casco del kit (KIT-05).
+## Utilidades del banco de testing sin casco del kit (KIT-05).
 ##
-## Las pruebas viven en [code]tests/[/code] (con [code].gdignore[/code], fuera del addon) y se
+## Las testing viven en [code]tests/[/code] (con [code].gdignore[/code], fuera del addon) y se
 ## ejecutan en un proyecto anfitrión donde el kit está en
-## [code]res://addons/godot-xr-development-kit/[/code] y las pruebas en [code]res://tests/[/code]
-## ([code]comprobar.py --pruebas[/code]). Cada prueba imprime [code]OK[/code] o
+## [code]res://addons/godot-xr-development-kit/[/code] y las testing en [code]res://tests/[/code]
+## ([code]check.py --pruebas[/code]). Cada prueba imprime [code]OK[/code] o
 ## [code]FALLO <motivo>[/code] y sale con código 0 o 1.[br]
 ## Sin casco no hay tracking: los mandos se simulan con [XRControllerTracker] falsos y la cámara
 ## del jugador se coloca a mano. Para las capturas, [method desktop_camera] da una
@@ -195,5 +195,5 @@ static func finish(tree: SceneTree, test_name: String, failures: Array[String]) 
 		print("OK %s" % test_name)
 		tree.quit(0)
 	else:
-		print("FALLO %s: %s" % [test_name, "; ".join(failures)])
+		print("FAIL %s: %s" % [test_name, "; ".join(failures)])
 		tree.quit(1)

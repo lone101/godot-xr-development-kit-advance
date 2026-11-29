@@ -40,7 +40,7 @@ extends Node3D
 ## freeze cinemático, [code]C1[/code] process_mode desactivado, [code]C2[/code] forma desactivada,
 ## [code]C3[/code] fuera del árbol, [code]C4[/code] capa y máscara a 0, [code]D[/code]
 ## StaticBody3D cambiado por RigidBody3D.
-## Uso (lo lanza [code]tests/bench/medir_fisica_zonas.py[/code]):
+## Uso (lo lanza [code]tests/bench/measure_physics_zones.py[/code]):
 ## [code]--headless --fixed-fps 90 res://tests/bench/bench_physics_zones.tscn -- variant=A n=200
 ## zones=10 layout=loose seed=1 rest_frames=300 cycles=5 out=res.jsonl[/code]
 

@@ -1,0 +1,63 @@
+---
+name: gxdk-player
+description: Set up the start-up and the XR player of a game with GXDK Advance (addons/godot-xr-development-kit) — main.tscn with GXDKStaging, stages with GXDKStageBase, switching scenes with load_scene, a configurable loading screen (logo, splash, text, always shown, minimum time), the gxdk_character_body_3d.tscn player, input actions, Jolt and the GXDKPhysicsLayers physics layers. Use it when creating or reorganising XR scenes, touching the loading screen or level switching, configuring project.godot for XR or layers, or if the player does not appear, does not collide or grabs nothing because of the layers.
+---
+
+# XR player and staging with GXDK Advance
+
+Paths from the game's root: the kit is in `addons/godot-xr-development-kit/` (below, `<kit>`).
+First read `<kit>/DOC/features/staging-and-loading.md` and, if you are going to touch the player,
+`<kit>/DOC/architecture/player-rig.md`. Do not edit files in `<kit>/`: whatever changes per game
+goes on the instance (inspector properties) or in a game subclass.
+
+## Set-up
+
+1. **`main.tscn`** instances `res://addons/godot-xr-development-kit/staging/gxdk_staging.tscn` and
+   sets the first stage in `main_scene`. Make it the project's main scene.
+2. **Each level (stage)** is a scene whose root extends `GXDKStageBase`
+   (`<kit>/staging/base_stages/gxdk_stage_base.gd`). Hooks you can override:
+   `scene_loaded(user_data)`, `scene_visible(user_data)`, `scene_pre_exiting(user_data)`,
+   `scene_exiting(user_data)` and `pose_recentered()`. Always call `super()`.
+3. **Switching levels:** from the stage, `load_scene("res://...", user_data)` (or the
+   `request_load_scene` signal). Do not use `get_tree().change_scene_to_file()`: you skip the
+   loading screen and the fade.
+4. **Player:** one instance per stage of
+   `res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn` (GXDK hands), or of
+   `res://addons/godot-xr-development-kit/body/gxdk_avatar_character_body_3d.tscn` if you want arms
+   or a body (skill `gxdk-avatar`).
+
+## Loading screen (`GXDKStaging` properties, on the `main.tscn` instance)
+
+**Loading Screen** inspector group, without "Editable Children" (the fork's patches P4 and P5):
+`loading_screen_logo`, `loading_screen_splash`, `loading_screen_continue_text`,
+`loading_screen_button_icon`, `always_show_loading_screen` (also with the scene cached) and
+`minimum_loading_screen_time` (seconds). Empty or default = like the original GXDK. To always show
+it for at least 1.5 s: `always_show_loading_screen = true` and `minimum_loading_screen_time = 1.5`.
+`prompt_for_continue` asks to hold the trigger.
+
+## project.godot
+
+- **Physics engine:** set `physics/3d/physics_engine = "Jolt Physics"`. If you do not, Godot 4.7
+  uses Godot Physics. The whole kit has been measured with Jolt
+  (`<kit>/DOC/architecture/physics-and-utilities.md#jolt`), and the plugin warns in the editor if
+  you do not use it.
+- **Input actions:** the kit uses `grip`, `trigger`, `primary` (stick), `primary_click` and the
+  `palm_pose`/`grip` poses by default. If your action map uses other names, add these actions or
+  change each node's properties. Controller fingers also read, if present, `trigger_touch`,
+  `primary_touch`, `ax_touch`, `by_touch`, `thumbrest_touch`, `trigger_proximity`,
+  `thumb_proximity` and `trigger_curl`.
+- **Physics layers:** use the `GXDKPhysicsLayers` constants (`<kit>/misc/gxdk_physics_layers.gd`)
+  instead of numbers: `WORLD` (1), `PICKABLE` (2), `PROJECT_SOLID` (3-8, they collide with the
+  player), `HANDLE` (19), `UI_POINTER` (20), `ZONE` (21), `PLAYER_PROBE` (22), `INACTIVE` (23); 32
+  belongs to GXDK and is not touched. Masks: `PLAYER_BODY_MASK` (1-8) and `PICKUP_MASK` (2 and 19).
+  The names for `layer_names/3d_physics/layer_n` are in `GXDKPhysicsLayers.LAYER_NAMES`. Details in
+  `<kit>/DOC/architecture/physics-and-utilities.md#physics-layers`.
+
+## Usual mistakes
+
+- **`GXDKPickup` grabs nothing:** its default `collision_mask` is 1. Give it
+  `GXDKPhysicsLayers.PICKUP_MASK` and leave the grabbables on layer 2 (and the handles on 19).
+- **The player bumps into the handles in a doorway:** handles go on 19, outside 1-8.
+- **Without a headset "Couldn't locate head tracker!" shows up:** it is normal. To play without a
+  headset, skill `gxdk-no-headset`.
+- **`GXDKStaticPlayerRig` is deprecated** (recentring problems): use the `CharacterBody3D`.

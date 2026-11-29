@@ -1,32 +1,33 @@
-# Instrucciones para agentes de IA
+# Instructions for AI agents
 
-- Idioma: español de España («tú»). Documentación y mensajes de commit en español.
-- Punto de entrada: [index.md](index.md). Elige **un área** y lee solo su `index.md`; desde ahí,
-  solo los ficheros que la tarea necesite.
-- La documentación propia vive en `DOC/` (con `.gdignore`, Godot no la importa). Del `README.md`
-  solo es del fork la sección «GXDK Advance» de arriba, hasta la línea `---` (KIT-16). Mantenla al
-  día con cada cambio visible y no toques el texto original de debajo: así las fusiones con
-  upstream solo chocan, como mucho, en la cabecera.
-- Antes de cambiar código del núcleo de GXDK, lee
-  [DOC/modificaciones/parches-al-nucleo.md](DOC/modificaciones/parches-al-nucleo.md) y apunta
-  cada parche nuevo allí.
-- Al terminar una tarea, actualiza el documento afectado y su `index.md`. Las convenciones están
-  en [DOC/evolucion/guia-documentacion.md](DOC/evolucion/guia-documentacion.md).
+- Language: **everything written to the repository is in English** (KIT-21): documentation, code
+  comments, commit messages, issues, PRs and release notes. Talk to the user in their own language.
+- Entry point: [index.md](index.md). Pick **one area** and read only its `index.md`; from there,
+  only the files the task needs.
+- The fork's own documentation lives in `DOC/` (with `.gdignore`, Godot does not import it). In
+  `README.md`, only the "GXDK Advance" section at the top, down to the `---` line, belongs to the
+  fork (KIT-16). Keep it up to date with every visible change and do not touch the original text
+  below it, so that merges with upstream clash at most in the header.
+- Before changing GXDK core code, read
+  [DOC/changes/core-patches.md](DOC/changes/core-patches.md) and record every new patch there.
+- Work is tracked in the fork's GitHub issues (`gh ... --repo lone101/godot-xr-development-kit-advance`;
+  without `--repo`, `gh` resolves to BastiaanOlij's repository). Nothing is sent to GodotVR
+  (KIT-20).
+- When a task is done, update the affected document and its `index.md`. The conventions are in
+  [DOC/roadmap/documentation-guide.md](DOC/roadmap/documentation-guide.md).
+- `skills/` (with `.gdignore`) holds skills for the **games** that use the kit, not for changing
+  it (KIT-18). If you change an API, a default value or a `DOC/` page they quote, update them in
+  the same commit ([skills for games](DOC/roadmap/game-skills.md)).
 
-- `skills/` (con `.gdignore`) son skills para los **juegos** que usan el kit, no para modificarlo
-  (KIT-18). Si cambias una API, un valor por defecto o una página de `DOC/` que citan, ponlas al
-  día en el mismo commit ([skills para los juegos](DOC/evolucion/skills-para-juegos.md)).
+## Project skills (`.claude/skills/`)
 
-## Skills del proyecto (`.claude/skills/`)
+Before changing the kit, load the matching skill; each one links the documentation it needs.
 
-Antes de modificar el kit, carga la skill que corresponda; cada una enlaza la documentación que
-necesita.
-
-| Skill | Para |
+| Skill | For |
 |---|---|
-| [gxdk-cambiar-nucleo](.claude/skills/gxdk-cambiar-nucleo/SKILL.md) | Tocar un fichero que viene de upstream: parche o extensión, convenciones, registro del parche y su issue en el fork (nada a GodotVR, KIT-20). |
-| [gxdk-nuevo-componente](.claude/skills/gxdk-nuevo-componente/SKILL.md) | Crear una clase, escena o recurso nuevo, con su `.uid`, y probarlo sin casco. |
-| [gxdk-portar-del-juego](.claude/skills/gxdk-portar-del-juego/SKILL.md) | Traer al kit una pieza de *the game* (`gxdk_cuerpo_xr`, staging, locomoción…). |
-| [gxdk-sincronizar-upstream](.claude/skills/gxdk-sincronizar-upstream/SKILL.md) | Fusionar `godotvr/main` y poner al día parches y documentación. |
-| [gxdk-comprobar](.claude/skills/gxdk-comprobar/SKILL.md) | Validar antes de hacer commit: cabeceras, LF, gdlint, carga en Godot y banco de pruebas sin casco (`comprobar.py --pruebas`). |
-| [gxdk-documentar](.claude/skills/gxdk-documentar/SKILL.md) | Actualizar `DOC/`, registrar decisiones `KIT-n` y comprobar enlaces (`comprobar_doc.py`). |
+| [gxdk-core-change](.claude/skills/gxdk-core-change/SKILL.md) | Touching a file that comes from upstream: patch or extension, conventions, patch record and its issue in the fork (nothing to GodotVR, KIT-20). |
+| [gxdk-new-component](.claude/skills/gxdk-new-component/SKILL.md) | Creating a new class, scene or resource, with its `.uid`, and testing it without a headset. |
+| [gxdk-port-from-game](.claude/skills/gxdk-port-from-game/SKILL.md) | Bringing a piece of *the game* into the kit (`gxdk_cuerpo_xr`, staging, locomotion…). |
+| [gxdk-sync-upstream](.claude/skills/gxdk-sync-upstream/SKILL.md) | Merging `godotvr/main` and updating patches and documentation. |
+| [gxdk-check](.claude/skills/gxdk-check/SKILL.md) | Validating before a commit: headers, LF, gdlint, loading in Godot and the headless test bench (`check.py --tests`). |
+| [gxdk-docs](.claude/skills/gxdk-docs/SKILL.md) | Updating `DOC/`, recording `KIT-n` decisions and checking links (`check_docs.py`). |

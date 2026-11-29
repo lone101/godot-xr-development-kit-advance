@@ -30,26 +30,26 @@ extends Resource
 
 ## GXDK Bone Profile
 ##
-## Qué hueso del esqueleto hace cada papel del cuerpo (DEC-108).
+## Which skeleton bone plays each role of the body (DEC-108).
 ##
-## Lo usan [GXDKArmsModifier3D] y [GXDKFullBodyModifier3D] para trabajar con cualquier
-## humanoide. Sin perfil (o con [member bone_names] vacío) los huesos se detectan solos: se
-## prueban las convenciones conocidas (humanoide de Godot, VRM / J_Bip_* y Mixamo con cualquier
-## prefijo "algo:") y gana la que más huesos encuentra. [member bone_names] sobrescribe papeles
-## sueltos: clave = papel (ver [constant CENTER_ROLES] y [constant SIDE_ROLES]; los de lado llevan
-## "_l" o "_r", p. ej. "hand_l"), valor = nombre del hueso.
+## [GXDKArmsModifier3D] and [GXDKFullBodyModifier3D] use it to work with any humanoid. Without a
+## profile (or with empty [member bone_names]) the bones are detected: the known conventions are
+## tried (Godot humanoid, VRM / J_Bip_* and Mixamo with any "something:" prefix) and the one that
+## finds most bones wins. [member bone_names] overrides single roles: key = role (see
+## [constant CENTER_ROLES] and [constant SIDE_ROLES]; side ones carry "_l" or "_r", e.g.
+## "hand_l"), value = bone name.
 
 
 #region Constants
-## Papeles del tronco.
+## Torso roles.
 const CENTER_ROLES := ["hips", "spine", "chest", "upper_chest", "neck", "head"]
-## Papeles de cada lado, con sufijo "_l" o "_r".
+## Roles of each side, with an "_l" or "_r" suffix.
 const SIDE_ROLES := ["shoulder", "upper_arm", "lower_arm", "hand", "upper_leg", "lower_leg",
 	"foot", "toes"]
-## Los dedos son cadenas de 3 huesos (base, medio, punta): "index_l1", "index_l2", "index_l3"...
+## Fingers are chains of 3 bones (base, middle, tip): "index_l1", "index_l2", "index_l3"...
 const FINGERS := ["thumb", "index", "middle", "ring", "little"]
 
-## {L} = lado en la convención ("Left"/"Right", "L"/"R").
+## {L} = side in the convention ("Left"/"Right", "L"/"R").
 const CONVENTIONS := {
 	"godot": {
 		"sides": ["Left", "Right"],
@@ -96,19 +96,19 @@ const CONVENTIONS := {
 
 
 #region Export variables
-## Sobrescrituras papel -> nombre de hueso (ver la descripción de la clase).
+## Overrides role -> bone name (see the class description).
 @export var bone_names: Dictionary[String, String] = {}
 #endregion
 
 
 #region Public functions
-## Devuelve papel -> índice de hueso (solo los encontrados). Papeles de lado con "_l"/"_r";
-## dedos con "_l1".."_l3" / "_r1".."_r3".
+## Returns role -> bone index (only the ones found). Side roles with "_l"/"_r"; fingers with
+## "_l1".."_l3" / "_r1".."_r3".
 func resolve(skel: Skeleton3D) -> Dictionary:
 	return GXDKBoneProfile.detect(skel, bone_names)
 
 
-## Como [method resolve], sin perfil: solo las convenciones conocidas y [param overrides].
+## Like [method resolve], without a profile: only the known conventions and [param overrides].
 static func detect(skel: Skeleton3D, overrides: Dictionary = {}) -> Dictionary:
 	var best := {}
 	for convention: String in CONVENTIONS:
@@ -122,7 +122,7 @@ static func detect(skel: Skeleton3D, overrides: Dictionary = {}) -> Dictionary:
 	return best
 
 
-## [method Skeleton3D.find_bone] que además acepta prefijos tipo "mixamorig:" o "Armature_".
+## [method Skeleton3D.find_bone] that also accepts prefixes like "mixamorig:" or "Armature_".
 static func find_bone(skel: Skeleton3D, bone_name: String) -> int:
 	var i := skel.find_bone(bone_name)
 	if i >= 0:

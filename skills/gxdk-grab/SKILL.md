@@ -1,0 +1,70 @@
+---
+name: gxdk-grab
+description: Make objects that are grabbed with the hands in a game with GXDK Advance — GXDKPickup on the hand, grabbable bodies (RigidBody3D, StaticBody3D), GXDKGrabPoint grab points with GXDKFingerPoses finger poses, the "GXDK Grab Pose" editor dock that places the hand and closes the fingers by itself, GXDKShapeGrabPoint for the avatar, snap (GXDKSnapZone) and handles, doors, drawers, levers and knobs (GXDKHandle + GXDKHandleJoint, with lever turn, trigger toggle and climbing when locked). Use it when creating or fixing something grabbable or a handle, when the hand grabs an object in a bad posture or with the fingers going through it, when an object is not grabbed, or to optimise the physics of many objects.
+---
+
+# Grabbables and handles with GXDK Advance
+
+Paths from the game's root: the kit is in `addons/godot-xr-development-kit/` (below, `<kit>`).
+Read `<kit>/DOC/features/grab-and-snap.md` and, depending on the case,
+`<kit>/DOC/features/grab-pose-tool.md` or `<kit>/DOC/features/handles-and-joints.md`.
+
+## An object you grab
+
+1. **The hand:** a `GXDKPickup` child of each `GXDKCollisionHand` of the player
+   (`LeftCollisionHand`, `RightCollisionHand`), with
+   `collision_mask = GXDKPhysicsLayers.PICKUP_MASK`. Other options: `grab_action` (`"grip"`),
+   `grab_toggle`, `detection_radius` (0.3 m).
+2. **The object:** a `RigidBody3D` on layer 2 (`GXDKPhysicsLayers.PICKABLE`) with its
+   `CollisionShape3D`. A `RigidBody3D` with `freeze` or a `StaticBody3D` are grabbed "as static":
+   the object does not move, the player does (climbing). A `GXDKRigidBodyBehaviour` child tunes
+   `pivot_on_primary` and `grab_as_static_body`.
+3. **Where the hand goes** (optional): one or more `GXDKGrabPoint` children of the body.
+   `GXDKPickup` uses the closest to the hand whose `left_hand`/`right_hand` allows it. Without a
+   point, the hand goes on the surface it touches.
+4. Signals: `GXDKPickup.picked_up(by, what)` and `dropped(by, what)`. The object receives
+   `picked_up(pickup)` and `dropped(pickup)` if it has those methods.
+
+## Deciding how it is grabbed: the "GXDK Grab Pose" dock
+
+In the editor, open the object's scene and the **GXDK Grab Pose** tab (next to the Inspector).
+Then: select the object, pick the hand, press **Pick point** and click the object in the viewport.
+The palm rests there and the fingers close until they touch the collision shapes. Fine-tune with
+the gizmo, the buttons and the sliders, and save the scene: it is stored in the `GXDKGrabPoint`
+(transform + `finger_poses`), which works in game without the tool. One point per hand is needed
+(**Mirror** creates the other hand's). Step by step and limits:
+`<kit>/DOC/features/grab-pose-tool.md`. From code there is `GXDKFingerPoseSolver`
+(`create(hand)`, `place_on_surface()`, `solve()`) with `GXDKGrabSurface.from_body(body)`.
+
+## Handles, doors, drawers, levers and knobs
+
+`GXDKHandle` (`StaticBody3D`, layer 19) on the piece that is grabbed and `GXDKHandleJoint` on the
+axis of the piece that moves, with `motion` = `HINGE`, `SLIDER` or `TWIST`, `axis`,
+`min_value`/`max_value`, `value`, `locked`, `return_value` and `return_speed`. It moves without
+physics and never drags or throws the player. Signals: `value_changed`, `limit_reached`,
+`grabbed`, `released`. A `GXDKGrabPoint` child of the handle rules where the hand goes. Extras on
+`GXDKHandle`: `turn_node`/`turn_degrees` (the lever turns while held), `press_action` (for example
+`"trigger"`: the hand next to the handle toggles it open or closed) and `climb_when_locked` (a
+locked piece becomes a handhold to climb).
+
+## Performance (KIT-09)
+
+**Do not enable or freeze physics by zones.** With Jolt, a sleeping body costs almost nothing and
+activating a zone gives spikes of several milliseconds on the Quest. What you need is grabbables
+that **fall asleep**: well placed, without `can_sleep = false` and not moved from a script every
+frame. `GXDKGrabPoint` and `GXDKRigidBodyBehaviour` warn in the editor if the body has `can_sleep`
+off. To watch it on the headset, add a `GXDKPhysicsMonitor` and look at the GXDK group of the
+debugger's *Monitors* tab. Measurements: `<kit>/DOC/testing/physics-zones-measurements.md`.
+
+## Usual mistakes
+
+- **It is not grabbed:** the `GXDKPickup`'s mask does not include the object's layer, or the
+  object has no collision shape.
+- **One hand grabs in a bad posture:** the `GXDKGrabPoint` works for both hands, but the pose is
+  for one. Make one point per hand.
+- **The fingers go through the object or do not touch it:** solve again in the dock. If the
+  visible mesh is smaller than the collision, use a negative **Finger gap**.
+- **The object ends up offset when grabbed:** the controller was inside the object and the
+  physical hand stayed outside. GXDK keeps that difference when grabbing (by design).
+- **With the `body/` avatar:** for the hand to fit the shape, `GXDKShapeGrabPoint` is better
+  (skill `gxdk-avatar`).

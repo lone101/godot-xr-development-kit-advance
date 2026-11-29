@@ -29,52 +29,52 @@ extends SkeletonModifier3D
 
 ## GXDK Arms Modifier
 ##
-## Brazos de cualquier humanoide siguiendo las manos XR de GXDK (DEC-101, DEC-108).
+## Arms of any humanoid following GXDK's XR hands (DEC-101, DEC-108).
 ##
-## Va como hijo del [Skeleton3D] del avatar (lo crea [GXDKPlayerAvatar]). Cada frame, por
-## lado:[br]
-## 1. Pone el hueso de la mano en la pose de su [GXDKCollisionHand], con la palma alineada con
-##    la de la mano de GXDK, así que colisiones, agarre y puntero de GXDK siguen valiendo.[br]
-## 2. Resuelve el codo con [GXDKTwoBoneIK]; si el mando queda más lejos de lo que alcanza el
-##    brazo del avatar, el hombro se desliza hacia él. El antebrazo gira sobre su eje con parte
-##    del giro de la mano (como el radio sobre el cúbito), así la muñeca no se retuerce.[br]
-## 3. Copia los dedos de la mano de GXDK ([member copy_gxdk_fingers], DEC-204): cada falange del
-##    avatar apunta hacia donde apunta la de GXDK respecto a su palma, así hereda el seguimiento
-##    de manos, el gatillo y el agarre y las poses de dedos de los [GXDKGrabPoint], con cualquier
-##    esqueleto. Sin seguimiento de manos añade la curva de reposo (más hacia el meñique) y la
-##    quita al cerrar. Sin mano de GXDK, los cierra él con el gatillo (índice) y el agarre
-##    (corazón, anular, meñique y algo de pulgar). Con [member fingers_touch], cada dedo se
-##    cierra solo hasta tocar lo que tiene delante (el objeto agarrado, un asa, una pared).[br]
-## 4. Gestos breves pedidos con [method gesture]: [code]&"recoil"[/code] (la palma se abre de
-##    golpe y retrocede hacia el hombro, como un retroceso) y [code]&"press"[/code] (la palma se
-##    abre y se adelanta un poco, como al apoyarla en una superficie).[br]
-## 5. Pasa a la mano ([method GXDKAvatarCollisionHand.set_avatar_shapes]) la palma y las
-##    falanges del avatar tal como han quedado, para que la mano física choque con la mano que se
-##    ve.[br]
-## 6. Si la mano está cubierta ([member GXDKAvatarCollisionHand.hand_covered]: una pieza la
-##    envuelve), encoge el hueso de la mano a [member covered_hand_scale] para que los dedos no
-##    asomen de la pieza.[br]
-## 7. Si la mano trae guía de antebrazo ([member GXDKAvatarCollisionHand.forearm_guide]: una
-##    pieza rígida que lleva mano y antebrazo), en vez del paso 2 pone la muñeca en la guía y el
-##    antebrazo a lo largo de su eje; el brazo llega al codo deslizando el hombro y estirándose o
-##    encogiéndose a lo largo ([member guided_stretch]).[br]
-## 8. Si una pieza envuelve el antebrazo ([member GXDKAvatarCollisionHand.forearm_thickness]
-##    < 1: una manga), lo estrecha alrededor de su eje para que la piel no la atraviese.[br]
-## Los huesos salen de [GXDKBoneProfile], así que vale para VRM, Mixamo o el humanoide de Godot.
-## Basta con brazo, antebrazo y mano: si faltan dedos (una manopla), se suplen los nudillos. En
-## cuerpo completo va detrás de [GXDKFullBodyModifier3D], que ya ha colocado los hombros.
+## It goes as a child of the avatar's [Skeleton3D] ([GXDKPlayerAvatar] creates it). Every frame,
+## per side:[br]
+## 1. Puts the hand bone at the pose of its [GXDKCollisionHand], with the palm aligned with the
+##    GXDK hand's, so GXDK's collisions, grabbing and pointer still work.[br]
+## 2. Solves the elbow with [GXDKTwoBoneIK]; if the controller is further than the avatar's arm
+##    reaches, the shoulder slides towards it. The forearm turns about its axis with part of the
+##    hand's twist (like the radius over the ulna), so the wrist does not twist.[br]
+## 3. Copies the fingers of the GXDK hand ([member copy_gxdk_fingers], DEC-204): each phalanx of
+##    the avatar points where the GXDK one points relative to its palm, so it inherits hand
+##    tracking, trigger and grip and the finger poses of [GXDKGrabPoint]s, with any skeleton.
+##    Without hand tracking it adds the rest curl (more towards the little finger) and removes it
+##    when closing. Without a GXDK hand, it closes them itself with the trigger (index) and the
+##    grip (middle, ring, little and some thumb). With [member fingers_touch], each finger only
+##    closes until it touches what is in front of it (the grabbed object, a handle, a wall).[br]
+## 4. Short gestures requested with [method gesture]: [code]&"recoil"[/code] (the palm suddenly
+##    opens and moves back towards the shoulder, like a recoil) and [code]&"press"[/code] (the
+##    palm opens and moves forward a little, as when resting it on a surface).[br]
+## 5. Gives the hand ([method GXDKAvatarCollisionHand.set_avatar_shapes]) the avatar's palm and
+##    phalanges as they ended up, so the physical hand collides with the hand that is seen.[br]
+## 6. If the hand is covered ([member GXDKAvatarCollisionHand.hand_covered]: a piece wraps it),
+##    shrinks the hand bone to [member covered_hand_scale] so the fingers do not poke out of the
+##    piece.[br]
+## 7. If the hand brings a forearm guide ([member GXDKAvatarCollisionHand.forearm_guide]: a rigid
+##    piece that carries hand and forearm), instead of step 2 it puts the wrist on the guide and
+##    the forearm along its axis; the arm reaches the elbow by sliding the shoulder and stretching
+##    or shrinking lengthwise ([member guided_stretch]).[br]
+## 8. If a piece wraps the forearm ([member GXDKAvatarCollisionHand.forearm_thickness] < 1: a
+##    sleeve), narrows it around its axis so the skin does not go through it.[br]
+## The bones come from [GXDKBoneProfile], so it works for VRM, Mixamo or Godot's humanoid.
+## Upper arm, forearm and hand are enough: if fingers are missing (a mitten), the knuckles are
+## filled in. In full body it goes after [GXDKFullBodyModifier3D], which already placed the
+## shoulders.
 
 
 #region Constants
 const TRIGGER_FINGERS := ["index"]
 const GRIP_FINGERS := ["middle", "ring", "little"]
-## Curva de reposo de cada dedo respecto a [member rest_curl] (en cascada hacia el meñique).
+## Rest curl of each finger relative to [member rest_curl] (cascading towards the little finger).
 const REST_CASCADE := {"thumb": 0.6, "index": 0.8, "middle": 1.0, "ring": 1.25, "little": 1.5}
-## Peso de la curva de reposo por falange (1 base, 2 media, 3 punta).
+## Weight of the rest curl per phalanx (1 base, 2 middle, 3 tip).
 const REST_PHALANX := [0.0, 0.8, 1.0, 0.7]
 const TRACKERS := ["left_hand", "right_hand"]
-## Huesos de cada dedo en la mano de GXDK (sin "Left"/"Right"), en el orden de
-## [constant GXDKBoneProfile.FINGERS], de la base a la punta.
+## Bones of each finger of the GXDK hand (without "Left"/"Right"), in the order of
+## [constant GXDKBoneProfile.FINGERS], from the base to the tip.
 const GXDK_FINGERS := [
 	["ThumbMetacarpal", "ThumbProximal", "ThumbDistal", "ThumbTip"],
 	["IndexProximal", "IndexIntermediate", "IndexDistal", "IndexTip"],
@@ -86,30 +86,30 @@ const GXDK_FINGERS := [
 
 
 #region Export variables
-## Acción del gatillo (si la mano no da [method GXDKAvatarCollisionHand.get_finger_curl]).
+## Trigger action (if the hand does not give [method GXDKAvatarCollisionHand.get_finger_curl]).
 @export var trigger_action := "trigger"
-## Acción del agarre (si la mano no da [method GXDKAvatarCollisionHand.get_finger_curl]).
+## Grip action (if the hand does not give [method GXDKAvatarCollisionHand.get_finger_curl]).
 @export var grip_action := "grip"
-## Curva del índice con el gatillo apretado (sin mano de GXDK que copiar).
+## Index curl with the trigger pressed (without a GXDK hand to copy).
 @export_range(0.0, 90.0, 1.0, "radians_as_degrees") var trigger_curl := deg_to_rad(55.0)
-## Curva del corazón, el anular y el meñique con el agarre apretado.
+## Middle, ring and little curl with the grip pressed.
 @export_range(0.0, 90.0, 1.0, "radians_as_degrees") var grip_curl := deg_to_rad(75.0)
-## Curva del pulgar con el agarre apretado.
+## Thumb curl with the grip pressed.
 @export_range(0.0, 90.0, 1.0, "radians_as_degrees") var thumb_curl := deg_to_rad(30.0)
-## Curva de cada falange con la mano suelta (sin gatillo ni agarre): mano relajada.
+## Curl of each phalanx with the hand loose (no trigger or grip): a relaxed hand.
 @export_range(0.0, 45.0, 1.0, "radians_as_degrees") var rest_curl := deg_to_rad(13.0)
-## Parte del giro de la mano (respecto al antebrazo, sobre su eje) que se lleva el antebrazo.
-## 0 = todo en la muñeca; 0.6 se parece a un brazo real.
+## Part of the hand's twist (relative to the forearm, about its axis) the forearm takes.
+## 0 = all in the wrist; 0.6 looks like a real arm.
 @export_range(0.0, 1.0, 0.05) var twist_share := 0.6
-## Hacia dónde apunta el codo en el marco del avatar: x = hacia fuera, y = arriba, z = adelante
-## (se refleja por lado).
+## Where the elbow points in the avatar's frame: x = outwards, y = up, z = forwards (mirrored per
+## side).
 @export var elbow_direction := Vector3(0.6, -1.0, -0.4)
-## Cuánto puede deslizarse el hombro hacia un mando fuera de alcance (m).
+## How far the shoulder can slide towards an out-of-reach controller (m).
 @export var shoulder_slide := 0.05
-## Cuánto puede estirarse el brazo a lo largo si aun así no llega (1 = nada).
+## How much the arm can stretch lengthwise if it still does not reach (1 = none).
 @export_range(1.0, 1.5, 0.01) var arm_stretch := 1.25
-## Si es true, la mano física choca con la palma y los dedos del avatar en vez de con los de la
-## mano genérica de GXDK (paso 5).
+## If true, the physical hand collides with the avatar's palm and fingers instead of the generic
+## GXDK hand's (step 5).
 @export var avatar_shapes := true:
 	set(value):
 		avatar_shapes = value
@@ -117,91 +117,91 @@ const GXDK_FINGERS := [
 			for m in hands:
 				if m and m.has_method("clear_avatar_shapes"):
 					m.clear_avatar_shapes()
-## Radio de las falanges con colisión respecto a la separación entre nudillos.
+## Phalanx collision radius relative to the knuckle spacing.
 @export_range(0.2, 0.8, 0.05) var finger_thickness := 0.45
-## Radio mínimo de las falanges (m): con formas más finas, una mano rápida atraviesa las mallas
-## de una cara ([ConcavePolygonShape3D]) de los interiores.
+## Minimum phalanx radius (m): with thinner shapes, a fast hand goes through the single-sided
+## meshes ([ConcavePolygonShape3D]) of interiors.
 @export var min_finger_radius := 0.006
-## Grosor mínimo de la palma (m), por lo mismo que [member min_finger_radius].
+## Minimum palm thickness (m), for the same reason as [member min_finger_radius].
 @export var min_palm_thickness := 0.025
-## Largo de la punta (más allá del último hueso de cada dedo) respecto a la falange anterior.
+## Tip length (beyond the last bone of each finger) relative to the previous phalanx.
 @export_range(0.3, 1.2, 0.05) var tip_length := 0.75
-## Si es true, los dedos del avatar copian los de la mano de GXDK (paso 3); si es false, o la
-## mano no es [GXDKAvatarCollisionHand], se cierran con el gatillo y el agarre.
+## If true, the avatar's fingers copy the GXDK hand's (step 3); if false, or the hand is not a
+## [GXDKAvatarCollisionHand], they close with the trigger and the grip.
 @export var copy_gxdk_fingers := true
-## Si es true, cada dedo se cierra solo hasta tocar lo que tiene delante (rayos por las
-## falanges, por el lado de la palma, contra lo que choca la mano).
+## If true, each finger only closes until it touches what is in front of it (rays along the
+## phalanges, on the palm side, against what the hand collides with).
 @export var fingers_touch := true
-## Pasos de la búsqueda del punto de contacto de cada dedo (más = más fino y más rayos).
+## Steps of the search for each finger's contact point (more = finer and more rays).
 @export_range(1, 8) var contact_steps := 6
-## Cuánto se desplazan los rayos del contacto hacia la palma, respecto al radio del dedo. Con 1
-## el dedo para justo al tocar con su piel, pero un nudillo a menos de un radio de la superficie
-## dejaría el rayo dentro del objeto.
+## How far the contact rays are moved towards the palm, relative to the finger's radius. With 1
+## the finger stops right when its skin touches, but a knuckle closer than a radius to the
+## surface would leave the ray inside the object.
 @export_range(0.0, 1.0, 0.05) var contact_offset := 0.6
-## Cada cuántos frames se busca de nuevo el contacto (entre medias, cada dedo se cierra lo mismo
-## que la última vez). 1 = cada frame; el coste son hasta ~40 rayos por dedo que toca.
+## Every how many frames the contact is searched again (in between, each finger closes the same
+## as last time). 1 = every frame; the cost is up to ~40 rays per touching finger.
 @export_range(1, 6) var contact_refresh := 3
-## Escala del hueso de la mano (y con él los dedos) mientras la mano está cubierta (paso 6).
+## Scale of the hand bone (and with it the fingers) while the hand is covered (step 6).
 @export_range(0.05, 1.0, 0.05) var covered_hand_scale := 0.1
-## Con guía de antebrazo (paso 7), cuánto puede encogerse (x) o estirarse (y) el brazo a lo
-## largo para llegar al codo, después de deslizar el hombro.
+## With a forearm guide (step 7), how much the arm can shrink (x) or stretch (y) lengthwise to
+## reach the elbow, after sliding the shoulder.
 @export var guided_stretch := Vector2(0.6, 1.4)
-## Retroceso del gesto [code]&"recoil"[/code] (m) con fuerza 0 y con fuerza 1.
+## Recoil of the [code]&"recoil"[/code] gesture (m) with strength 0 and with strength 1.
 @export var recoil := Vector2(0.035, 0.09)
-## Cuánto se adelanta la mano en el gesto [code]&"press"[/code] (m).
+## How far the hand moves forward in the [code]&"press"[/code] gesture (m).
 @export var press_advance := 0.03
 #endregion
 
 
 #region Public variables
-## Manos a seguir (0 izquierda, 1 derecha): [GXDKCollisionHand] o [GXDKAvatarCollisionHand].
+## Hands to follow (0 left, 1 right): [GXDKCollisionHand] or [GXDKAvatarCollisionHand].
 var hands: Array[Node3D] = [null, null]
-## Brazo y antebrazo alargados a lo largo, siempre, sin engordarlos ni agrandar la mano: así un
-## avatar con las manos a escala llega al largo del brazo del jugador (DEC-143). Se fija antes de
-## [method configure].
+## Upper arm and forearm stretched lengthwise, always, without thickening them or enlarging the
+## hand: that way an avatar with hands to scale reaches the player's arm length (DEC-143). Set
+## before [method configure].
 var lengthen := 1.0
-## Microsegundos que tardó el último apoyo de los dedos de cada mano (para medir su coste).
+## Microseconds the last finger contact of each hand took (to measure its cost).
 var contact_cost_us: Array[int] = [0, 0]
 #endregion
 
 
 #region Private variables
 var _configured := false
-var _bones := {}                               # papel -> índice de hueso
+var _bones := {}                               # role -> bone index
 var _length: Array[Vector2] = [Vector2(), Vector2()]
 var _hand_offset: Array[Transform3D] = [Transform3D(), Transform3D()]
-# Hueso de la mano en su marco de palma.
+# Hand bone in its palm frame.
 var _hand_in_frame: Array[Transform3D] = [Transform3D(), Transform3D()]
-# Eje de cierre de los dedos, en el espacio del hueso de la mano.
+# Closing axis of the fingers, in the space of the hand bone.
 var _curl_axis: Array[Vector3] = [Vector3.RIGHT, Vector3.RIGHT]
-var _palm_refs := [[], []]       # por lado: corazón, índice y meñique (hueso o punto en la mano)
-# Por lado: [[índice de hueso, 0 gatillo | 1 agarre | 2 pulgar, reposo (rad)]].
+var _palm_refs := [[], []]       # per side: middle, index and little (bone or point in the hand)
+# Per side: [[bone index, 0 trigger | 1 grip | 2 thumb, rest (rad)]].
 var _fingers := [[], []]
-var _chains := [[], []]          # por lado: huesos de cada dedo, de la base a la punta
-var _chain_finger := [[], []]    # por lado y cadena: índice del dedo en GXDKBoneProfile.FINGERS
-var _tip_local := [[], []]       # por lado y cadena: de la última falange a la punta, en su espacio
-var _palmar_local := [[], []]    # por lado y cadena: hacia la palma, en el espacio de cada falange
-# Mano de GXDK de la que se copian los dedos: esqueleto e índices de sus huesos por lado.
+var _chains := [[], []]          # per side: bones of each finger, from the base to the tip
+var _chain_finger := [[], []]    # per side and chain: finger index in GXDKBoneProfile.FINGERS
+var _tip_local := [[], []]       # per side and chain: from the last phalanx to the tip, its space
+var _palmar_local := [[], []]    # per side and chain: towards the palm, in each phalanx's space
+# GXDK hand the fingers are copied from: skeleton and indices of its bones per side.
 var _gxdk_skel: Array[Skeleton3D] = [null, null]
-var _gxdk_idx := [[], []]        # [mano, corazón, índice, meñique, cadenas de GXDK_FINGERS...]
+var _gxdk_idx := [[], []]        # [hand, middle, index, little, GXDK_FINGERS chains...]
 var _ray := _new_ray()
-var _finger_closure := [[], []]  # por lado y cadena: fracción del último contacto
+var _finger_closure := [[], []]  # per side and chain: fraction of the last contact
 var _contact_frames: Array[int] = [0, 0]
-var _sides := [false, false]     # qué lados tienen brazo completo
+var _sides := [false, false]     # which sides have a full arm
 var _up := Vector3.UP
 var _forward := Vector3.BACK
 var _left := Vector3.RIGHT
 var _meter := 1.0
-# Marco del antebrazo de cada lado (DEC-144): dorso en el espacio del hueso del antebrazo y
-# último marco calculado en el espacio del esqueleto (origen en la muñeca, -Z hacia la mano,
-# +Y hacia el dorso).
+# Forearm frame of each side (DEC-144): back of the hand in the forearm bone's space and the last
+# frame computed in skeleton space (origin at the wrist, -Z towards the hand, +Y towards the
+# back of the hand).
 var _forearm_back: Array[Vector3] = [Vector3.UP, Vector3.UP]
 var _forearm_frame: Array[Transform3D] = [Transform3D(), Transform3D()]
 var _forearm_frame_valid: Array[bool] = [false, false]
-var _elbow: Array[Vector3] = [Vector3(), Vector3()]   # codo en el espacio del esqueleto
-# Palma del avatar, en el espacio del esqueleto.
+var _elbow: Array[Vector3] = [Vector3(), Vector3()]   # elbow in skeleton space
+# The avatar's palm, in skeleton space.
 var _hand_frame: Array[Transform3D] = [Transform3D(), Transform3D()]
-# Gesto en curso por lado: tipo, tiempo transcurrido, duración y fuerza (0..1).
+# Gesture in progress per side: type, elapsed time, duration and strength (0..1).
 var _gesture_type: Array[StringName] = [&"", &""]
 var _gesture_t: Array[float] = [0.0, 0.0]
 var _gesture_duration: Array[float] = [0.0, 0.0]
@@ -210,8 +210,8 @@ var _gesture_strength: Array[float] = [0.0, 0.0]
 
 
 #region Public functions
-## Gesto breve de una mano ([param side]: 0 izquierda, 1 derecha): [code]&"recoil"[/code] o
-## [code]&"press"[/code]. [param strength] (0..1) da la fuerza del retroceso.
+## Short gesture of a hand ([param side]: 0 left, 1 right): [code]&"recoil"[/code] or
+## [code]&"press"[/code]. [param strength] (0..1) gives the recoil's strength.
 func gesture(side: int, type: StringName, strength := 0.0) -> void:
 	if side < 0 or side > 1:
 		return
@@ -221,10 +221,9 @@ func gesture(side: int, type: StringName, strength := 0.0) -> void:
 	_gesture_duration[side] = (0.22 + 0.25 * strength) if type == &"recoil" else 0.6
 
 
-## [param bones]: papel -> índice ([method GXDKBoneProfile.resolve]). [param references]: marco
-## de la palma de cada mano de GXDK en el espacio de esa mano. [param forward] y [param up]: del
-## avatar, en el espacio del esqueleto. [param meter]: un metro del mundo en unidades del
-## esqueleto.
+## [param bones]: role -> index ([method GXDKBoneProfile.resolve]). [param references]: frame of
+## the palm of each GXDK hand in that hand's space. [param forward] and [param up]: the avatar's,
+## in skeleton space. [param meter]: one world metre in skeleton units.
 func configure(skel: Skeleton3D, bones: Dictionary, references: Array[Transform3D],
 		forward: Vector3, up: Vector3, meter := 1.0) -> void:
 	_bones = bones
@@ -234,12 +233,12 @@ func configure(skel: Skeleton3D, bones: Dictionary, references: Array[Transform3
 	_left = _up.cross(_forward).normalized()
 	for s in 2:
 		var suffix := "_l" if s == 0 else "_r"
-		# Basta con brazo, antebrazo y mano: a una manopla (un solo índice) le faltan corazón y
-		# meñique, y los puntos de la palma se suplen (_palm_references).
+		# Upper arm, forearm and hand are enough: a mitten (a single index) lacks middle and
+		# little, and the palm points are filled in (_palm_references).
 		var missing := ["upper_arm", "lower_arm", "hand"].filter(
 			func(p: String) -> bool: return not _bones.has(p + suffix))
 		if not missing.is_empty():
-			push_warning("GXDKArmsModifier3D: sin brazo %s (faltan %s)" % [suffix, missing])
+			push_warning("GXDKArmsModifier3D: no %s arm (missing %s)" % [suffix, missing])
 			continue
 		_sides[s] = true
 		var upper_arm: int = _bones["upper_arm" + suffix]
@@ -250,12 +249,12 @@ func configure(skel: Skeleton3D, bones: Dictionary, references: Array[Transform3
 		var wrist := skel.get_bone_global_rest(hand_bone)
 		var frame := GXDKAvatarCollisionHand.palm_frame(wrist.origin, _palm_point(skel, s, 0, true),
 			_palm_point(skel, s, 1, true), _palm_point(skel, s, 2, true))
-		# Al poner el marco anatómico del avatar sobre el de la mano de GXDK, el hueso de la mano
-		# cae en _hand_offset (en el espacio de la mano de GXDK).
+		# When the avatar's anatomical frame is put on the GXDK hand's, the hand bone lands at
+		# _hand_offset (in the GXDK hand's space).
 		_hand_in_frame[s] = frame.affine_inverse() * wrist
 		_hand_offset[s] = references[s] * _hand_in_frame[s]
-		# Eje de cierre: gira los dedos (Y del marco) hacia la palma. En una mano derecha la palma
-		# mira a X × Y; en la izquierda, al revés.
+		# Closing axis: turns the fingers (frame Y) towards the palm. On a right hand the palm
+		# faces X × Y; on the left one, the other way.
 		var palm := frame.basis.z * (1.0 if s == 1 else -1.0)
 		_forearm_back[s] = skel.get_bone_global_rest(lower_arm).basis.inverse() * -palm
 		var axis := frame.basis.y.cross(palm).normalized()
@@ -264,27 +263,27 @@ func configure(skel: Skeleton3D, bones: Dictionary, references: Array[Transform3
 	_configured = true
 
 
-## Marco del antebrazo [param side] (0 izquierda, 1 derecha) en el espacio del esqueleto: origen
-## en la muñeca, -Z del codo hacia la muñeca y +Y hacia el dorso; null si ese brazo no se ha
-## colocado aún.
+## Forearm frame [param side] (0 left, 1 right) in skeleton space: origin at the wrist, -Z from
+## the elbow towards the wrist and +Y towards the back of the hand; null if that arm has not been
+## placed yet.
 func get_forearm_frame(side: int) -> Variant:
 	if side < 0 or side > 1 or not _forearm_frame_valid[side]:
 		return null
 	return _forearm_frame[side]
 
 
-## Marco de la palma del avatar [param side] (0 izquierda, 1 derecha) en el espacio del
-## esqueleto, como el de [method GXDKAvatarCollisionHand.get_palm_frame] (origen en el centro
-## de la palma, Y hacia los dedos, X hacia el índice), con los gestos ya aplicados; null si no se
-## ha colocado aún.
+## Frame of the avatar's palm [param side] (0 left, 1 right) in skeleton space, like
+## [method GXDKAvatarCollisionHand.get_palm_frame] (origin at the palm's centre, Y towards the
+## fingers, X towards the index), with the gestures already applied; null if it has not been
+## placed yet.
 func get_hand_frame(side: int) -> Variant:
 	if side < 0 or side > 1 or not _forearm_frame_valid[side]:
 		return null
 	return _hand_frame[side]
 
 
-## Codo [param side] (0 izquierda, 1 derecha) en el espacio del esqueleto, o null si ese brazo no
-## se ha colocado aún.
+## Elbow [param side] (0 left, 1 right) in skeleton space, or null if that arm has not been placed
+## yet.
 func get_elbow(side: int) -> Variant:
 	if side < 0 or side > 1 or not _forearm_frame_valid[side]:
 		return null
@@ -293,7 +292,7 @@ func get_elbow(side: int) -> Variant:
 
 
 #region Private functions
-## 0..1: cuánto pesa el gesto ahora (sube en 40 ms, se mantiene y se suelta).
+## 0..1: how much the gesture weighs now (rises in 40 ms, holds and lets go).
 func _gesture_weight(s: int, delta: float) -> float:
 	if _gesture_type[s] == &"":
 		return 0.0
@@ -306,8 +305,8 @@ func _gesture_weight(s: int, delta: float) -> float:
 	return smoothstep(0.0, 0.04, t) * (1.0 - smoothstep(d * 0.45, d, t))
 
 
-## Cadenas de dedos del lado [param s]: huesos, dedo de cada cadena, punta y lado de la palma de
-## cada falange, y curva de reposo.
+## Finger chains of side [param s]: bones, finger of each chain, tip and palm side of each
+## phalanx, and rest curl.
 func _configure_fingers(skel: Skeleton3D, s: int, palm: Vector3) -> void:
 	var suffix := "_l" if s == 0 else "_r"
 	var list := []
@@ -338,7 +337,7 @@ func _configure_fingers(skel: Skeleton3D, s: int, palm: Vector3) -> void:
 			var r := skel.get_bone_global_rest(chain[k])
 			var toward := palm
 			if finger == "thumb":
-				# La yema del pulgar mira a la palma y hacia el índice.
+				# The thumb's pad faces the palm and the index.
 				var next := skel.get_bone_global_rest(chain[k + 1]).origin if k + 1 < n \
 					else r.origin + segment
 				var phalanx_axis := (next - r.origin).normalized()
@@ -351,11 +350,11 @@ func _configure_fingers(skel: Skeleton3D, s: int, palm: Vector3) -> void:
 	_fingers[s] = list
 
 
-## Corazón, índice y meñique de la palma del lado [param s]: el índice de su primer hueso o, si
-## el modelo no lo tiene, un punto fijo en el espacio del hueso de la mano. Sin corazón, los
-## nudillos caen en el primer dedo que haya (sin dedos, a 0,4 del antebrazo más allá de la
-## muñeca); sin índice o sin meñique, los dos van a cada lado de los nudillos, con el índice
-## hacia delante (la palma hacia abajo en la pose en T) y un ancho de 0,75 del largo de la palma.
+## Middle, index and little of the palm of side [param s]: the index of their first bone or, if
+## the model does not have it, a fixed point in the hand bone's space. Without a middle finger,
+## the knuckles land on the first finger there is (without fingers, at 0.4 of the forearm beyond
+## the wrist); without index or little, both go to each side of the knuckles, with the index
+## forwards (the palm down in the T pose) and a width of 0.75 of the palm's length.
 func _palm_references(skel: Skeleton3D, s: int) -> Array:
 	var suffix := "_l" if s == 0 else "_r"
 	var r := []
@@ -387,8 +386,8 @@ func _palm_references(skel: Skeleton3D, s: int) -> Array:
 	return r
 
 
-## Punto [param k] de la palma del lado [param s] (0 corazón, 1 índice, 2 meñique) en el espacio
-## del esqueleto, en la pose actual o en reposo.
+## Point [param k] of the palm of side [param s] (0 middle, 1 index, 2 little) in skeleton space,
+## in the current pose or at rest.
 func _palm_point(skel: Skeleton3D, s: int, k: int, rest := false) -> Vector3:
 	var r: Variant = _palm_refs[s][k]
 	if r is int:
@@ -408,8 +407,8 @@ func _process_modification() -> void:
 		if not _sides[s] or not hand or not hand.is_inside_tree():
 			continue
 		var suffix := "_l" if s == 0 else "_r"
-		# Con seguimiento de manos, la palma real (de las articulaciones) manda sobre la del
-		# reposo de la mano de GXDK.
+		# With hand tracking, the real palm (from the joints) rules over the GXDK hand's rest
+		# palm.
 		var offset := _hand_offset[s]
 		if hand.has_method("get_live_palm_frame"):
 			var live: Variant = hand.get_live_palm_frame()
@@ -449,9 +448,9 @@ func _process_modification() -> void:
 				Transform3D(bas.scaled(Vector3.ONE * covered_hand_scale), target.origin))
 
 
-## Paso 8: con [member GXDKAvatarCollisionHand.forearm_thickness] < 1 (una manga lo envuelve),
-## estrecha el antebrazo alrededor de su eje, sin cambiar su largo ni su giro. La mano, hija
-## suya, se fija después en espacio del esqueleto.
+## Step 8: with [member GXDKAvatarCollisionHand.forearm_thickness] < 1 (a sleeve wraps it),
+## narrows the forearm around its axis, without changing its length or twist. The hand, its
+## child, is set afterwards in skeleton space.
 func _narrow_forearm(skel: Skeleton3D, lower_arm: int, hand_bone: int, hand: Node3D) -> void:
 	var f: Variant = hand.get(&"forearm_thickness")
 	if not (f is float) or (f as float) >= 0.999:
@@ -466,7 +465,7 @@ func _narrow_forearm(skel: Skeleton3D, lower_arm: int, hand_bone: int, hand: Nod
 		column.call(g.basis.y), column.call(g.basis.z)), g.origin))
 
 
-## Guía de antebrazo de la mano (paso 7) en el espacio del esqueleto, o null si no hay.
+## The hand's forearm guide (step 7) in skeleton space, or null if there is none.
 func _forearm_guide(hand: Node3D, inv: Transform3D) -> Variant:
 	var c: Variant = hand.get(&"forearm_guide")
 	if not (c is Callable) or not (c as Callable).is_valid():
@@ -478,9 +477,9 @@ func _forearm_guide(hand: Node3D, inv: Transform3D) -> Variant:
 	return Transform3D(g.basis.orthonormalized(), g.origin)
 
 
-## Paso 7: muñeca en la guía y antebrazo a lo largo de su +Z; el brazo, del hombro (deslizado
-## hasta [member shoulder_slide]) al codo, encogido o estirado a lo largo. Devuelve dónde queda
-## la muñeca.
+## Step 7: wrist on the guide and forearm along its +Z; the arm, from the shoulder (slid up to
+## [member shoulder_slide]) to the elbow, shrunk or stretched lengthwise. Returns where the wrist
+## ends up.
 func _guided_arm(skel: Skeleton3D, s: int, guide: Transform3D) -> Vector3:
 	var suffix := "_l" if s == 0 else "_r"
 	var upper_arm: int = _bones["upper_arm" + suffix]
@@ -495,10 +494,10 @@ func _guided_arm(skel: Skeleton3D, s: int, guide: Transform3D) -> Vector3:
 			shoulder_slide * _meter)
 		v = elbow - shoulder
 	elif v.length() < arm_length:
-		# Encoger el brazo con el codo doblado cizalla el antebrazo: el hueso hijo hereda la
-		# escala no uniforme del brazo y su pose (posición, giro y escala) no puede deshacerla,
-		# así que la malla del antebrazo se aplasta y se sale de la pieza. El hombro, que no se ve,
-		# se retira a lo largo del brazo hasta lo que antes se encogía (`guided_stretch.x`).
+		# Shrinking the arm with the elbow bent shears the forearm: the child bone inherits the
+		# arm's non-uniform scale and its pose (position, rotation and scale) can't undo it, so
+		# the forearm mesh gets squashed and pokes out of the piece. The shoulder, which is not
+		# seen, retracts along the arm by what used to be shrunk (`guided_stretch.x`).
 		shoulder -= v.normalized() * minf(arm_length - v.length(),
 			arm_length * (1.0 - guided_stretch.x))
 		v = elbow - shoulder
@@ -511,8 +510,8 @@ func _guided_arm(skel: Skeleton3D, s: int, guide: Transform3D) -> Vector3:
 	return real_wrist
 
 
-## Palma (caja de la muñeca a los nudillos) y falanges (cápsulas, con la punta alargada más allá
-## del último hueso) del avatar, en el espacio de la mano, para su colisión.
+## Palm (box from the wrist to the knuckles) and phalanges (capsules, with the tip lengthened
+## beyond the last bone) of the avatar, in the hand's space, for its collision.
 func _pass_shapes(skel: Skeleton3D, s: int, hand: Node3D) -> void:
 	if not avatar_shapes or not hand.has_method("set_avatar_shapes"):
 		return
@@ -535,7 +534,7 @@ func _pass_shapes(skel: Skeleton3D, s: int, hand: Node3D) -> void:
 		for i in chain:
 			p.append(pos.call(i))
 		var n := p.size()
-		# La punta gira con la última falange (no sigue la dirección de la anterior).
+		# The tip turns with the last phalanx (it does not follow the previous one's direction).
 		var last := skel.get_bone_global_pose(chain[n - 1])
 		p.append(to_hand * (last.origin + last.basis * (_tip_local[s][c] as Vector3)))
 		for k in n:
@@ -543,8 +542,8 @@ func _pass_shapes(skel: Skeleton3D, s: int, hand: Node3D) -> void:
 	hand.set_avatar_shapes(frame, palm_size, phalanges)
 
 
-## Marco del antebrazo en el espacio del esqueleto: origen en la muñeca, -Z del codo hacia la
-## muñeca y +Y hacia el dorso, con el giro que lleva el antebrazo (DEC-144).
+## Forearm frame in skeleton space: origin at the wrist, -Z from the elbow towards the wrist and
+## +Y towards the back of the hand, with the twist the forearm carries (DEC-144).
 func _store_forearm_frame(skel: Skeleton3D, s: int, lower_arm: int, hand_bone: int) -> void:
 	var g := skel.get_bone_global_pose(lower_arm)
 	var wrist := skel.get_bone_global_pose(hand_bone).origin
@@ -562,9 +561,9 @@ func _store_forearm_frame(skel: Skeleton3D, s: int, lower_arm: int, hand_bone: i
 	_forearm_frame_valid[s] = true
 
 
-## Gira el antebrazo sobre su propio eje [member twist_share] del giro que le falta a la mano
-## respecto a su postura de reposo encima del antebrazo. La pose final de la mano no cambia (se
-## fija después en espacio del esqueleto); solo deja de retorcerse la muñeca.
+## Turns the forearm about its own axis by [member twist_share] of the twist the hand is missing
+## relative to its rest posture over the forearm. The hand's final pose does not change (it is
+## set afterwards in skeleton space); only the wrist stops twisting.
 func _share_twist(skel: Skeleton3D, lower_arm: int, hand_bone: int, hand_basis: Basis) -> void:
 	if twist_share <= 0.0:
 		return
@@ -575,19 +574,19 @@ func _share_twist(skel: Skeleton3D, lower_arm: int, hand_bone: int, hand_basis: 
 	var neutral := ba * rest.basis.orthonormalized()
 	var q := (hand_basis * neutral.inverse()).get_rotation_quaternion()
 	var twist := wrapf(2.0 * atan2(Vector3(q.x, q.y, q.z).dot(axis), q.w), -PI, PI)
-	# Sobre la base sin ortonormalizar: el alargado va a lo largo de `axis` y se conserva.
+	# On the non-orthonormalised basis: the lengthening goes along `axis` and is kept.
 	skel.set_bone_global_pose(lower_arm,
 		Transform3D(Basis(axis, twist * twist_share) * g.basis, g.origin))
 
 
-## Paso 3: dedos copiados de la mano de GXDK (o cerrados con el gatillo y el agarre) y, con
-## [member fingers_touch], apoyados en lo que tocan. [param open_amount] (0..1) los estira
-## (gestos).
+## Step 3: fingers copied from the GXDK hand (or closed with trigger and grip) and, with
+## [member fingers_touch], resting on what they touch. [param open_amount] (0..1) straightens
+## them (gestures).
 func _place_fingers(skel: Skeleton3D, s: int, hand: Node3D, bas: Basis,
 		open_amount: float) -> void:
-	# Dedos estirados a lo largo de la palma (el pulgar, como venga del modelo): de ahí parte el
-	# contacto. La pose del modelo no vale: si trae los dedos curvados y ya tocan, el dedo se
-	# quedaría metido en el objeto.
+	# Fingers stretched along the palm (the thumb, as the model has it): the contact starts from
+	# there. The model's pose is no good: if it has the fingers curled and they already touch, the
+	# finger would stay inside the object.
 	if fingers_touch:
 		_straighten_fingers(skel, s)
 	var open_poses := []
@@ -611,9 +610,9 @@ func _place_fingers(skel: Skeleton3D, s: int, hand: Node3D, bas: Basis,
 				_close_finger(skel, s, c, open_poses[c], _finger_closure[s][c])
 
 
-## Cada falange de los dedos gira lo mínimo para apuntar a lo largo de la palma, de la muñeca a
-## los nudillos; el pulgar, para quedar en el plano de la palma (en reposo su yema cae por
-## delante de ella, dentro de lo que la palma toca).
+## Each finger phalanx turns the minimum to point along the palm, from the wrist to the
+## knuckles; the thumb, to lie in the palm's plane (at rest its pad falls in front of it, inside
+## what the palm touches).
 func _straighten_fingers(skel: Skeleton3D, s: int) -> void:
 	var suffix := "_l" if s == 0 else "_r"
 	var wrist := skel.get_bone_global_pose(_bones["hand" + suffix]).origin
@@ -645,9 +644,9 @@ func _straighten_fingers(skel: Skeleton3D, s: int) -> void:
 			_rotate_bone_global(skel, chain[k], Basis(turn))
 
 
-## Índices en la mano de GXDK: [mano, corazón, índice, meñique] y una cadena por dedo
-## ([constant GXDK_FINGERS]; vacía si falta algún hueso). Vacío si no es una mano humanoide de
-## GXDK.
+## Indices in the GXDK hand: [hand, middle, index, little] and one chain per finger
+## ([constant GXDK_FINGERS]; empty if a bone is missing). Empty if it is not a GXDK humanoid
+## hand.
 func _gxdk_indices(g: Skeleton3D, s: int) -> Array:
 	var prefix := "Left" if s == 0 else "Right"
 	var r := []
@@ -668,8 +667,8 @@ func _gxdk_indices(g: Skeleton3D, s: int) -> Array:
 	return r
 
 
-## Cada falange del avatar gira (lo mínimo) hasta apuntar, respecto a la palma del avatar, hacia
-## donde apunta la de GXDK respecto a la suya. false si no hay mano de GXDK que copiar.
+## Each phalanx of the avatar turns (the minimum) until it points, relative to the avatar's palm,
+## where the GXDK one points relative to its own. false if there is no GXDK hand to copy.
 func _copy_gxdk_fingers(skel: Skeleton3D, s: int, hand: Node3D, axis: Vector3,
 		open_amount: float, open_poses: Array) -> bool:
 	var avatar_hand := hand as GXDKAvatarCollisionHand
@@ -691,7 +690,7 @@ func _copy_gxdk_fingers(skel: Skeleton3D, s: int, hand: Node3D, axis: Vector3,
 	var frame_a := GXDKAvatarCollisionHand.palm_frame(
 		skel.get_bone_global_pose(_bones["hand" + suffix]).origin,
 		_palm_point(skel, s, 0), _palm_point(skel, s, 1), _palm_point(skel, s, 2))
-	# De direcciones del esqueleto de GXDK a direcciones del esqueleto del avatar.
+	# From GXDK skeleton directions to avatar skeleton directions.
 	var to_avatar := frame_a.basis * frame_g.basis.inverse()
 	for c in _chains[s].size():
 		var chain: PackedInt32Array = _chains[s][c]
@@ -710,9 +709,9 @@ func _copy_gxdk_fingers(skel: Skeleton3D, s: int, hand: Node3D, axis: Vector3,
 				continue
 			var turn := Quaternion(now.normalized(), toward.normalized())
 			_rotate_bone_global(skel, chain[k], Basis(turn))
-	# Sin seguimiento de manos ni pose del objeto agarrado, la mano relajada del modelo de GXDK
-	# queda casi recta: se le añade la curva de reposo, que se va al cerrar. Con
-	# GXDKControllerFingersModifier3D la mano de GXDK ya trae su pose con mandos (DEC-206).
+	# Without hand tracking or a grabbed object's pose, the GXDK model's relaxed hand is almost
+	# straight: the rest curl is added, and it goes away when closing. With
+	# GXDKControllerFingersModifier3D the GXDK hand already brings its controller pose (DEC-206).
 	if not avatar_hand.get_is_hand_tracking() and avatar_hand.get_current_finger_poses() == null \
 			and avatar_hand.get_controller_fingers_modifier() == null:
 		var curl := avatar_hand.get_finger_curl().clamp(Vector2.ZERO, Vector2.ONE)
@@ -733,16 +732,17 @@ func _copy_gxdk_fingers(skel: Skeleton3D, s: int, hand: Node3D, axis: Vector3,
 	return true
 
 
-# Rayo del contacto: cuenta también si empieza dentro de algo (un dedo que ya está metido no debe
-# cerrarse más).
+# Contact ray: it also counts if it starts inside something (a finger that is already inside
+# must not close any further).
 static func _new_ray() -> PhysicsRayQueryParameters3D:
 	var r := PhysicsRayQueryParameters3D.new()
 	r.hit_from_inside = true
 	return r
 
 
-## Cada dedo se cierra (desde su pose [param open_poses] hasta la que lleva) solo hasta tocar lo
-## que choca con la mano: primero se mira la pose entera y, si toca, se busca la fracción.
+## Each finger closes (from its [param open_poses] pose to the one it has) only until it touches
+## what collides with the hand: first the whole pose is checked and, if it touches, the fraction
+## is searched.
 func _rest_fingers(skel: Skeleton3D, s: int, hand: CollisionObject3D,
 		open_poses: Array) -> void:
 	if not skel.is_inside_tree():
@@ -761,8 +761,8 @@ func _rest_fingers(skel: Skeleton3D, s: int, hand: CollisionObject3D,
 	var sc := skel.global_basis.get_scale().x
 	var r := maxf(finger_thickness * width / 3.0, min_finger_radius / maxf(sc, 1e-4)) \
 		* contact_offset
-	# Lo cogido con un GXDKShapeGrabPoint blando deja hundirse los dedos: los rayos van por el
-	# dorso.
+	# What is held with a soft GXDKShapeGrabPoint lets the fingers sink: the rays go along the
+	# back.
 	var pickup := hand.get("_pickup") as GXDKPickup
 	var point := pickup.get_picked_up_grab_point() as GXDKShapeGrabPoint if pickup else null
 	if point:
@@ -776,10 +776,10 @@ func _rest_fingers(skel: Skeleton3D, s: int, hand: CollisionObject3D,
 		var closed: Array[Quaternion] = []
 		for i in chain:
 			closed.append(skel.get_bone_pose_rotation(i))
-		# Si también toca estirado: con los dedos apuntando a una pared (el eje del dedo la
-		# cruza) se deja como venía, que curvado retrasa la punta; con la palma plana sobre ella
-		# (solo la roza por el lado de la palma) se queda estirado, que curvado la punta entraría
-		# (DEC-206).
+		# If it also touches straight: with the fingers pointing at a wall (the finger's axis
+		# crosses it) it is left as it was, because curling delays the tip; with the palm flat on
+		# it (it only grazes it on the palm side) it stays straight, because curled the tip would
+		# go in (DEC-206).
 		_close_finger(skel, s, c, open_poses[c], 0.0, closed)
 		if _finger_hits(skel, s, c, space, r):
 			if _finger_hits(skel, s, c, space, 0.0):
@@ -800,8 +800,8 @@ func _rest_fingers(skel: Skeleton3D, s: int, hand: CollisionObject3D,
 		_finger_closure[s][c] = lo
 
 
-## Deja el dedo [param c] a la fracción [param f] entre [param open_pose] y [param closed] (por
-## defecto, la pose que lleva ahora).
+## Leaves finger [param c] at fraction [param f] between [param open_pose] and [param closed] (by
+## default, the pose it has now).
 func _close_finger(skel: Skeleton3D, s: int, c: int, open_pose: Array, f: float,
 		closed: Array[Quaternion] = []) -> void:
 	if f >= 1.0 and closed.is_empty():
@@ -813,8 +813,8 @@ func _close_finger(skel: Skeleton3D, s: int, c: int, open_pose: Array, f: float,
 		skel.set_bone_pose_rotation(chain[k], (open_pose[k] as Quaternion).slerp(end, f))
 
 
-## true si alguna falange del dedo [param c] (con su punta), desplazada [param r] hacia la
-## palma, cruza algo.
+## true if a phalanx of finger [param c] (with its tip), moved [param r] towards the palm,
+## crosses something.
 func _finger_hits(skel: Skeleton3D, s: int, c: int, space: PhysicsDirectSpaceState3D,
 		r: float) -> bool:
 	var chain: PackedInt32Array = _chains[s][c]
@@ -844,7 +844,7 @@ func _finger_hits(skel: Skeleton3D, s: int, c: int, space: PhysicsDirectSpaceSta
 	return false
 
 
-## [param open_amount] (0..1) lleva los dedos hacia estirados y algo abiertos (gestos).
+## [param open_amount] (0..1) takes the fingers towards straight and somewhat open (gestures).
 func _move_fingers(skel: Skeleton3D, s: int, axis: Vector3, open_amount := 0.0) -> void:
 	var curl := Vector2()
 	var hand := hands[s]
@@ -862,7 +862,7 @@ func _move_fingers(skel: Skeleton3D, s: int, axis: Vector3, open_amount := 0.0) 
 	var curls := [curl.x, curl.y, curl.y]
 	axis = axis.normalized()
 	for e in _fingers[s]:
-		# Desde la curva de reposo hasta la de cerrar; el gesto abre los dedos de más.
+		# From the rest curl to the closing one; the gesture opens the fingers extra.
 		var ang := lerpf(e[2], maxf(curves[e[1]], e[2]), curls[e[1]])
 		ang = lerpf(ang, -deg_to_rad(6.0), open_amount)
 		if absf(ang) < 1e-4:
@@ -871,11 +871,11 @@ func _move_fingers(skel: Skeleton3D, s: int, axis: Vector3, open_amount := 0.0) 
 		_rotate_bone_global(skel, i, Basis(axis, ang))
 
 
-## Gira el hueso [param bone] (un dedo) [param turn] en el espacio del esqueleto fijando solo su
-## rotación local. Con el brazo del avatar alargado (escala no uniforme, DEC-143) la pose global
-## hereda un error numérico y [code]set_bone_global_pose[/code] no la puede pasar a cuaternión:
-## sale «must be normalized», el dedo cae a la identidad (salta) y el log se llena cada fotograma
-## (pasaba al agarrar algo con el brazo estirado).
+## Turns bone [param bone] (a finger) by [param turn] in skeleton space setting only its local
+## rotation. With the avatar's arm lengthened (non-uniform scale, DEC-143) the global pose
+## inherits a numeric error and [code]set_bone_global_pose[/code] can't turn it into a
+## quaternion: "must be normalized" shows up, the finger falls to identity (jumps) and the log
+## fills every frame (it happened when grabbing something with the arm stretched).
 static func _rotate_bone_global(skel: Skeleton3D, bone: int, turn: Basis) -> void:
 	var parent := skel.get_bone_parent(bone)
 	var parent_basis := skel.get_bone_global_pose(parent).basis if parent >= 0 else Basis()

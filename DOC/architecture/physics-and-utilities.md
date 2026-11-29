@@ -1,0 +1,98 @@
+# Physics and `GXDK` utilities
+
+> **When to read:** you touch hand or object physics, or see odd collisions or rotations.
+> **Sources:** `gxdk.gd` (`class_name GXDK`, all `static`), `misc/gxdk_linear_pid_controller.gd`,
+> `misc/gxdk_physics_layers.gd`, `debug/gxdk_physics_monitor.gd`.
+
+## Ancestor lookup
+
+`get_xr_controller(n)`, `get_xr_node(n)`, `get_xr_origin(n)`, `get_character_body(n)` and
+`get_collision_object(n)` walk up `get_parent()` until they find the type, or return `null`. Use
+them instead of fixed paths.
+
+## Moving bodies towards a target
+
+- `apply_force_to_target(delta, body, position, proportion, parent_linear_velocity,
+  parent_angular_velocity, parent_position)`: acceleration = (distance − v·t) / (½·t²). It accepts
+  `PhysicsBody3D` (since `605459a`): it applies a central force to a `RigidBody3D` and an impulse
+  (force × delta) to a `PhysicalBone3D`. With other types it calls `push_error` and does nothing.
+- `apply_torque_to_target(...)`: uses the **full inertia tensor** since `41bef8c`; it fixes odd
+  rotations when grabbing long objects and the hand's rotation. Since patch
+  [P7](../changes/core-patches.md#p7--gxdkpickup-turning-a-physicalbone3d) (2026-11-29) it also
+  accepts `PhysicalBone3D`, to which it applies a torque impulse (torque × delta) because it has no
+  `apply_torque()`; with other types it calls `push_error` and does nothing.
+- `apply_linear_force` / `apply_torque`: `@deprecated` (old PID). Do not use them.
+- `check_body_collision(body, transform)`: would it collide if it were there? (teleport targets).
+- `angle_in_plane()`, `rotation_to_axis_angle()`: geometry helpers.
+
+## Collision exceptions
+
+- `add_collision_exception(a, b)` / `remove_collision_exception(a, b)` keep a **counter**. The
+  exception is not removed when it reaches 0: a shared timer (10 Hz,
+  `set_collision_check_update_rate()`) waits until the bodies no longer overlap. That way two hands
+  releasing at once do not make the object jump.
+- **Inferred** (since `751d0d4`): if A ignores B and B ignores C, A and C also ignore each other
+  (hand → object → snapped piece). They are marked `inferred` and disappear when the chain breaks.
+- **Freed body** (patch [P6](../changes/core-patches.md#p6--gxdk-collision-exception-of-a-freed-body),
+  2026-11-29): if a body of a pair is freed, GXDK removes its exception from the other one (when it
+  leaves the tree with `queue_free()`, or by RID with a deferred call after `free()`). Without it,
+  the physics server left a null in the player's `get_collision_exceptions()`.
+- The check timer loops over a copy of the pairs (patch
+  [P12](../changes/core-patches.md#p12--gxdk-the-exception-timer-loops-over-a-copy)), so erasing a
+  pair no longer skips the next one until the next tick.
+
+## Physics layers
+
+The kit's convention (KIT-15, 2026-11-29), with constants in `GXDKPhysicsLayers`
+(`misc/gxdk_physics_layers.gd`): named bit masks and `layer(n)` to turn a layer number into a mask.
+GXDK does not impose it (the `collision_mask` of `GXDKPickup`, `GXDKPointer`, `GXDKTeleport` and
+`GXDKSnapZone` still default to 1, as upstream), but `GXDKHandle`, the test bench and the KIT-09
+study use it. Use it instead of loose numbers:
+`pickup.collision_mask = GXDKPhysicsLayers.PICKUP_MASK`.
+
+| Layer | Constant | Use | Who uses it today |
+|---|---|---|---|
+| 1 | `WORLD` | Static world: floor, walls, furniture. | Godot's default layer: the player's body, the hands (`GXDKCollisionHand`, layer and mask 1) and anything that says nothing else. |
+| 2 | `PICKABLE` | What the hand grabs. | The game and the tests (`collision_layer = 3`: world and pickable). |
+| 3-8 | `PROJECT_SOLID` | Free for the game, **collide with the player's body**. | The game: 5 (hand shield), 7 (burst debris). |
+| 9-18 | (none) | Free for the game, no collision with the player. | |
+| 19 | `HANDLE` | Handles and knobs: outside 1-8 so the player does not trip over them in a doorway. | `GXDKHandle` (`DEFAULT_LAYER`), the game (`TiradorAgarrable`). |
+| 20 | `UI_POINTER` | UI panels the pointer touches (only in `GXDKPointer`'s mask). | The game (`PanelUI3D`). |
+| 21 | `ZONE` | Zone activation `Area3D`s, which only look at the player probe. | KIT-09 study (`tests/bench/`). |
+| 22 | `PLAYER_PROBE` | Player probe for the zones (small body, mask 0). | KIT-09 study. |
+| 23 | `INACTIVE` | Inactive (frozen) pickables, outside `PICKUP_MASK`, so they are not grabbed as static (climbing). | Reserved: the B1s variant of KIT-09, if it is ever implemented. |
+| 24-31 | (none) | Free. | |
+| 32 | `GXDK_RESERVED` | **Do not use.** `GXDK` sets it on a body for an instant to check whether it still touches another before removing a collision exception. | `gxdk.gd` (`_on_collision_check_timer()`). |
+
+Masks:
+
+| Constant | Value | For |
+|---|---|---|
+| `PLAYER_BODY_MASK` | 255 (layers 1-8) | The mask of the `CharacterBody3D` of `prefabs/gxdk_character_body_3d.tscn`. |
+| `PICKUP_MASK` | 262146 (layers 2 and 19) | `GXDKPickup.collision_mask` of a game with handles. |
+
+Difference with the GXDK demo: it calls layer 2 `Can't pickup`. The kit follows the game, where 2
+is what is grabbed and the `GXDKPickup` nodes only look at 2 (and 19) so as not to grab walls and
+furniture as if climbing. The editor names (`layer_names/3d_physics/layer_n` in `project.godot`)
+are in `GXDKPhysicsLayers.LAYER_NAMES`; the kit does not write them into the project.
+
+Always document the `collision_mask` of hands, pickups, floor, snap zones and rays of each scene.
+
+## PID
+
+`GXDKLinearPIDController` (`Resource`) is used by `GXDKRaycastBody`. Since `b29a1fa`, the default
+resource's `integral_saturation` is 0.1 (it was 10).
+
+## Jolt
+
+The consumer project uses Jolt Physics. With Jolt, pushing fingers with collision shapes separates
+them late and jitters: that is why the extension rests the fingers with rays, not bodies (DEC-204).
+
+If `project.godot` does not set `physics/3d/physics_engine` (`DEFAULT`), Godot 4.7.2 uses
+**Godot Physics**, not Jolt. With Jolt, a sleeping `RigidBody3D` costs almost nothing and an awake
+one costs 1.1-1.5 µs per frame on the PC. That is why enabling physics by zones is not worth it:
+what matters is that grabbables fall asleep (KIT-09,
+[measurements](../testing/physics-zones-measurements.md)). With Jolt, `INFO_ACTIVE_OBJECTS` always
+returns 0: `GXDKPhysicsMonitor` counts them instead ([debugging](../features/debug-and-spectator.md)).
+The plugin warns in the editor if the project does not set Jolt (P13), and `GXDKGrabPoint` and
+`GXDKRigidBodyBehaviour` warn if their `RigidBody3D` has `can_sleep` off (P14).

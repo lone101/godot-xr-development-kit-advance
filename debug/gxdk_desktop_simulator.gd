@@ -45,7 +45,7 @@ extends Node
 ## [b]Mandos:[/b] la mano activa sigue al cursor a [member hand_distance_default] de los ojos y
 ## apunta hacia él; las poses van en el espacio de la cabeza, así que las manos acompañan a la
 ## mirada. Los controles están en la ayuda ([kbd]F1[/kbd]) y en
-## [code]DOC/caracteristicas/simulador-de-escritorio.md[/code].
+## [code]DOC/features/desktop-simulator.md[/code].
 
 ## Se emite al activarse (trackers registrados y cámara puesta).
 signal activated

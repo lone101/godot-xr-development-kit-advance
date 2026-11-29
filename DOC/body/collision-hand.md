@@ -1,0 +1,76 @@
+# `GXDKAvatarCollisionHand`
+
+> **When to read:** you touch the physical hand, make a custom grab or the palm comes out turned.
+> **Sources:** `body/gxdk_avatar_collision_hand.gd` (564 lines), `extends GXDKCollisionHand`.
+
+It is a complete `GXDKCollisionHand` (physics, grabbing, pointer, signals) that can give up its
+look to an avatar.
+
+## Look
+
+- `external_representation`: hides the GXDK mesh and ghost hand (and restores them when turned
+  off). Emits `representation_changed(external)`.
+- `preview_external(hide_mesh)`: the same, only in the editor and without changing properties.
+- `hand_covered`: a piece wraps the hand. The GXDK mesh is hidden, or the avatar shrinks it
+  (`GXDKArmsModifier3D.covered_hand_scale`).
+
+## Palm frames
+
+All of them use the same anatomical frame: origin at the palm's centre, Y towards the fingers and
+X towards the index (`palm_frame(wrist, middle, index, little)`). That way two different hand
+skeletons match.
+
+| Method | Returns |
+|---|---|
+| `get_palm_frame()` | Palm of the GXDK hand in the hand's space, with the controller mode offset. |
+| `get_live_palm_frame()` | The same, taken from the `XRHandTracker` joints; null without data. With hand tracking, the axes do not match the rest pose (about 90° of wrist turn on the Quest). |
+| `palm_frame_from_scene(scene, side)` / `palm_frame_from_skeleton(skel, relative_to, side)` | For hands that are not `GXDKAvatarCollisionHand`. |
+
+## The hand's target
+
+- `get_tracked_transform()` (overridden): controller pose **plus the forearm offset** (if its
+  `GXDKForearmCollision` hit something). GXDK uses it as the target every physics step.
+- `get_raw_tracked_transform()`: the controller's, without offset. **Whoever moves a grabbed piece
+  must read this one (or the controller's), not that of the attached hand.**
+- `has_external_target()`: a GXDK grab is placing the hand.
+- `is_holding()`: it holds something (`GXDKPickup`) or is attached.
+
+## The hand the Quest derives from the controller (DEC-206)
+
+With `hand_tracking_controller_data_source`, the Quest gives an `XRHandTracker` **also with the
+controllers in hand**, with a fixed pose that does not react to touch. GXDK took it for hand
+tracking and the palm did not match the controller mode one. `is_controller_hand()` detects it and
+the overrides of `get_is_hand_tracking()`, `get_hand_tracker()`, `get_pose()` and
+`get_tracked_transform()` ignore it: you play as with controllers. In the grab tests it went from
+11 failures (palm offset) to none.
+
+## Avatar collision shapes (DEC-199)
+
+`set_avatar_shapes(palm, palm_size, phalanges)` replaces GXDK's generic phalanges with capsules on
+the avatar's fingers and a box on its palm (`GXDKArmsModifier3D` calls it every frame). **The
+GXDK palm is kept as a core**: without it, a hand at more than about 10 m/s went through
+single-sided meshes. `clear_avatar_shapes()` undoes it.
+
+## Surface grab and attachments (DEC-204)
+
+- `palm_clearance` (1.5 cm): when grabbing without a grab point, separates the palm from the
+  surface (GXDK left it about 4 mm inside).
+- `attach_palm_to(anchor, center, normal, axis, clearance)` / `detach_palm(anchor)`: leaves the
+  palm on a handle, knob or pull (target override) and the hand follows `anchor` if the piece
+  moves. `axis` is the bar the index runs along; zero on a knob.
+- `get_palm_pose_on(center, normal, axis, clearance)`: the global pose it would use.
+- `attach_pickup_palm(pickup, body, clearance)` (static): for bodies with
+  `_xr_custom_pickup_handler` whose `GXDKGrabPoint` has no per-hand rotation.
+  `nearest_face_normal(body, point)` gives the closest face.
+
+## Fingers and input
+
+- `controller_fingers` (true): puts a `GXDKControllerFingersModifier3D` on the skeleton of its
+  GXDK hand (`get_controller_fingers_modifier()`).
+- `get_hand_skeleton()`: the GXDK hand's skeleton, hidden but alive, the avatar copies from.
+- `get_finger_curl()`: trigger (x) and grip (y), from 0 to 1.
+
+## Rigid pieces
+
+`forearm_guide` (Callable → `Transform3D` or null) and `forearm_thickness` (< 1 narrows the
+forearm): see [arm-attachments.md](arm-attachments.md).
