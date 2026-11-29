@@ -55,6 +55,9 @@ const PRESS_ON := 0.8
 ## Value below which it counts as released again.
 const PRESS_OFF := 0.6
 
+# Every GXDKHeldAction in the tree.
+static var _instances: Array[GXDKHeldAction] = []
+
 ## If disabled, nothing is read or sent (a held action in progress is released).
 @export var enabled: bool = true:
 	set(new_value):
@@ -67,6 +70,14 @@ const PRESS_OFF := 0.6
 
 # Per pickup: { "what": PhysicsBody3D, "pressed": bool, "armed": bool, "value": float }.
 var _state: Dictionary = {}
+
+
+## True if any [GXDKHeldAction] has [param pickup] pressing its action while it holds something.
+static func is_pressed_by(pickup: GXDKPickup) -> bool:
+	for held in _instances:
+		if is_instance_valid(held) and held.is_pressed(pickup):
+			return true
+	return false
 
 
 ## Analog value (0 to 1) of [member action] on [param pickup] while it holds something; 0 otherwise.
@@ -93,12 +104,18 @@ func get_pickups() -> Array[GXDKPickup]:
 	return out
 
 
+func _enter_tree() -> void:
+	if not Engine.is_editor_hint() and not _instances.has(self):
+		_instances.push_back(self)
+
+
 func _ready() -> void:
 	set_physics_process(not Engine.is_editor_hint())
 
 
 func _exit_tree() -> void:
 	_release_all()
+	_instances.erase(self)
 
 
 func _physics_process(_delta: float) -> void:

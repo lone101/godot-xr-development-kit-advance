@@ -1,6 +1,6 @@
 ---
 name: gxdk-grab
-description: Make objects that are grabbed with the hands in a game with GXDK Advance — GXDKPickup on the hand, grabbable bodies (RigidBody3D, StaticBody3D), GXDKGrabPoint grab points with GXDKFingerPoses finger poses, the "GXDK Grab Pose" editor dock that places the hand and closes the fingers by itself, GXDKShapeGrabPoint for the avatar, snap (GXDKSnapZone) and handles, doors, drawers, levers and knobs (GXDKHandle + GXDKHandleJoint, with lever turn, trigger toggle and climbing when locked). Use it when creating or fixing something grabbable or a handle, when the hand grabs an object in a bad posture or with the fingers going through it, when an object is not grabbed, or to optimise the physics of many objects.
+description: Make objects that are grabbed with the hands in a game with GXDK Advance — GXDKPickup on the hand, the trigger on what is held (GXDKHeldAction), haptics, sound and highlight (GXDKCues), grabbable bodies (RigidBody3D, StaticBody3D), GXDKGrabPoint grab points with GXDKFingerPoses finger poses, the "GXDK Grab Pose" editor dock that places the hand and closes the fingers by itself, GXDKShapeGrabPoint for the avatar, snap (GXDKSnapZone) and handles, doors, drawers, levers and knobs (GXDKHandle + GXDKHandleJoint, with lever turn, trigger toggle and climbing when locked). Use it when creating or fixing something grabbable or a handle, when the hand grabs an object in a bad posture or with the fingers going through it, when an object is not grabbed, or to optimise the physics of many objects.
 ---
 
 # Grabbables and handles with GXDK Advance
@@ -29,6 +29,15 @@ Read `<kit>/DOC/features/grab-and-snap.md` and, depending on the case,
    held body when the trigger (`action`) is pressed and released, and
    `_xr_held_action_value(pickup, value)` every frame with the analog value. It also emits
    `pressed(pickup, what)` and `released(pickup, what)`.
+
+## Feedback: haptics, sound and highlight
+
+A `GXDKCues` child of the grabbable (or of a `GXDKSnapZone`, a `GXDKHandle` or a
+`GXDKHandleJoint`) pulses the hand, plays a sound and changes the highlight on `POINTED`,
+`GRABBED`, `RELEASED`, `HELD_ACTION`, `SNAPPED`, `UNSNAPPED`, `LIMIT` and `DETENT`
+(`detent_step`), without wiring signals. One amplitude and one `AudioStream` per event,
+`pointed_highlight` and `held_highlight` materials. For `POINTED`, the `GXDKPointer` needs
+`collide_with_bodies`. Details: `DOC/features/cues.md` of the kit.
 
 ## Deciding how it is grabbed: the "GXDK Grab Pose" dock
 

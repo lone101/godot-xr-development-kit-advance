@@ -214,7 +214,7 @@ one has its issue in the fork, with the proposal and what "done" means.
 - [x] 2026-11-29 · **Held-object action** ([#18](https://github.com/lone101/godot-xr-development-kit-advance/issues/18)):
   the trigger reaches what the hand holds: `GXDKHeldAction`, `_xr_held_action(pickup, pressed)`
   and `_xr_held_action_value(pickup, value)`, no core patch.
-- [ ] **`GXDKCues`** ([#19](https://github.com/lone101/godot-xr-development-kit-advance/issues/19)):
+- [x] 2026-11-29 · **`GXDKCues`** ([#19](https://github.com/lone101/godot-xr-development-kit-advance/issues/19)):
   haptics, sound and highlight on grab, snap and handle events, set up in the inspector.
 - [ ] **Fingertip touch** ([#20](https://github.com/lone101/godot-xr-development-kit-advance/issues/20)):
   `GXDKPressButton` and touching a `GXDKUI2Din3D` with the index tip.

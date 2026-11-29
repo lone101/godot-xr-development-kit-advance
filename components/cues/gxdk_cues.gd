@@ -1,0 +1,364 @@
+#-------------------------------------------------------------------------------
+# gxdk_cues.gd
+#-------------------------------------------------------------------------------
+# MIT License
+#
+# Copyright (c) 2026-present Bastiaan Olij, Malcolm A Nixon and contributors
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+#-------------------------------------------------------------------------------
+
+@tool
+class_name GXDKCues
+extends Node3D
+
+## Haptics, sound and highlight on interaction events, set up in the inspector.
+##
+## It goes as a child of what is interacted with and reacts by itself, without wiring signals:[br]
+## - a grabbable [PhysicsBody3D] (also a [GXDKHandle]): [constant POINTED] when a [GXDKPointer]
+##   points at it, [constant GRABBED] and [constant RELEASED] for each hand,
+##   [constant HELD_ACTION] when a [GXDKHeldAction] presses while it is held, and
+##   [constant SNAPPED] and [constant UNSNAPPED] when a [GXDKSnapZone] captures or releases it;[br]
+## - a [GXDKSnapZone]: [constant SNAPPED] and [constant UNSNAPPED] of what it captures;[br]
+## - a [GXDKHandle] or a [GXDKHandleJoint]: also [constant LIMIT] when the piece reaches a limit
+##   and [constant DETENT] every [member detent_step] the piece moves.[br][br]
+## For each event it sends a haptic pulse to the hand that caused it (the [GXDKPickup] or the
+## [GXDKPointer]; for a snap or a handle limit, the last hand that held it), plays its sound if it
+## has one and emits [signal cue_played]. While pointed at or held, the meshes of the target can
+## carry [member pointed_highlight] or [member held_highlight] as their
+## [member GeometryInstance3D.material_overlay]. The haptic amplitudes are tuned for Quest
+## controllers; on a hand without haptics (or without XR) the pulse does nothing.[br][br]
+## [constant POINTED] needs a [GXDKPointer] that collides with the target: with bodies, set its
+## [member GXDKPointer.collide_with_bodies].
+
+## Emitted for each cue, with the node that caused it ([GXDKPickup], [GXDKPointer] or null).
+signal cue_played(event: Event, by: Node)
+
+## Interaction events.
+enum Event {
+	POINTED, ## A [GXDKPointer] starts pointing at the target.
+	GRABBED, ## A hand grabs it.
+	RELEASED, ## A hand releases it.
+	HELD_ACTION, ## A [GXDKHeldAction] presses while it is held.
+	SNAPPED, ## A [GXDKSnapZone] captures it (or, on a zone, captures something).
+	UNSNAPPED, ## The zone releases it.
+	LIMIT, ## The handle's piece reaches a limit.
+	DETENT, ## The handle's piece passes a [member detent_step].
+}
+
+# Pointers in the tree, shared by every GXDKCues.
+static var _pointers: Array[GXDKPointer] = []
+static var _watching_tree := false
+
+@export var enabled: bool = true
+
+@export_group("Haptics")
+## Sends haptic pulses.
+@export var haptics: bool = true
+## Haptic output action of the OpenXR action map.
+@export var haptic_action: String = "haptic"
+## Duration of the pulses (s); [constant POINTED] and [constant DETENT] use half.
+@export_range(0.005, 0.5, 0.005, "suffix:s") var haptic_duration: float = 0.04
+@export_range(0.0, 1.0, 0.01) var pointed_amplitude: float = 0.1
+@export_range(0.0, 1.0, 0.01) var grabbed_amplitude: float = 0.5
+@export_range(0.0, 1.0, 0.01) var released_amplitude: float = 0.2
+@export_range(0.0, 1.0, 0.01) var held_action_amplitude: float = 0.4
+@export_range(0.0, 1.0, 0.01) var snapped_amplitude: float = 0.6
+@export_range(0.0, 1.0, 0.01) var unsnapped_amplitude: float = 0.3
+@export_range(0.0, 1.0, 0.01) var limit_amplitude: float = 0.7
+@export_range(0.0, 1.0, 0.01) var detent_amplitude: float = 0.15
+
+@export_group("Sound")
+@export var pointed_sound: AudioStream
+@export var grabbed_sound: AudioStream
+@export var released_sound: AudioStream
+@export var held_action_sound: AudioStream
+@export var snapped_sound: AudioStream
+@export var unsnapped_sound: AudioStream
+@export var limit_sound: AudioStream
+@export var detent_sound: AudioStream
+@export_range(-40.0, 12.0, 0.5, "suffix:dB") var volume_db: float = 0.0
+@export var bus: StringName = &"Master"
+
+@export_group("Highlight")
+## Overlay material of the target's meshes while a pointer points at it (null, none).
+@export var pointed_highlight: Material
+## Overlay material of the target's meshes while a hand holds it (null, none). It wins over
+## [member pointed_highlight].
+@export var held_highlight: Material
+
+@export_group("Handle")
+## Step of the piece (degrees for a hinge or a twist, metres for a slider) between
+## [constant DETENT] cues. 0 turns them off.
+@export_range(0.0, 90.0, 0.001, "or_greater") var detent_step: float = 0.0
+
+var _player: AudioStreamPlayer3D
+var _joint: GXDKHandleJoint
+var _zone: GXDKSnapZone
+# Pickups that hold the target, and whether their held action was pressed.
+var _holders: Dictionary = {}
+var _pointed_by: Dictionary = {}
+var _last_hand: Node
+var _snapped_in: GXDKSnapZone
+var _detent := 0
+var _highlight: Material
+var _overlays: Dictionary = {}
+
+
+## Plays the cue of [param event] as if it had happened, caused by [param by].
+func play(event: Event, by: Node = null) -> void:
+	if not enabled:
+		return
+	if by is GXDKPickup:
+		_last_hand = by
+	if haptics and by:
+		var amplitude := _amplitude(event)
+		var duration := haptic_duration * (0.5 if event in [Event.POINTED, Event.DETENT] else 1.0)
+		if amplitude > 0.0:
+			_pulse(by, amplitude, duration)
+	var stream := _sound(event)
+	if stream and _player:
+		_player.stream = stream
+		_player.play()
+	cue_played.emit(event, by)
+
+
+## What the cues follow: the parent (body, handle or zone).
+func get_target() -> Node:
+	return get_parent()
+
+
+## Overlay material the cues put now on the target's meshes (null, none).
+func get_current_highlight() -> Material:
+	return _highlight
+
+
+func _ready() -> void:
+	if Engine.is_editor_hint():
+		set_physics_process(false)
+		return
+	_player = AudioStreamPlayer3D.new()
+	_player.volume_db = volume_db
+	_player.bus = bus
+	add_child(_player, false, Node.INTERNAL_MODE_BACK)
+	var target := get_target()
+	_zone = target as GXDKSnapZone
+	if _zone:
+		_zone.captured.connect(_on_zone_captured)
+		_zone.released.connect(_on_zone_released)
+	_joint = target as GXDKHandleJoint
+	if not _joint and target is GXDKHandle:
+		_joint = (target as GXDKHandle).get_joint()
+	if _joint:
+		_joint.value_changed.connect(_on_value_changed)
+		_joint.limit_reached.connect(_on_limit_reached)
+		_detent = _detent_index(_joint.value)
+	_watch_pointers(get_tree())
+
+
+func _exit_tree() -> void:
+	_set_highlight(null)
+
+
+func _get_configuration_warnings() -> PackedStringArray:
+	var target := get_parent()
+	if not (target is PhysicsBody3D or target is GXDKSnapZone or target is GXDKHandleJoint):
+		return PackedStringArray(["GXDKCues must be a child of a grabbable body, a GXDKHandle, "
+			+ "a GXDKHandleJoint or a GXDKSnapZone."])
+	return PackedStringArray()
+
+
+func _physics_process(_delta: float) -> void:
+	if not enabled:
+		return
+	var body := get_target() as PhysicsBody3D
+	if body:
+		_update_holders(body)
+		_update_pointers(body)
+		_update_snap(body)
+	elif _zone:
+		# Remember the last hand that held what the zone is going to capture.
+		for pickup: GXDKPickup in GXDKPickup._pickup_handlers:
+			if is_instance_valid(pickup) and pickup.get_picked_up():
+				_holders[pickup.get_picked_up()] = pickup
+	elif _joint:
+		for pickup: GXDKPickup in GXDKPickup._pickup_handlers:
+			if is_instance_valid(pickup) and pickup.get_picked_up() is GXDKHandle \
+					and (pickup.get_picked_up() as GXDKHandle).get_joint() == _joint:
+				_last_hand = pickup
+	_set_highlight(_wanted_highlight())
+
+
+func _update_holders(body: PhysicsBody3D) -> void:
+	var now := {}
+	for pickup: GXDKPickup in GXDKPickup._pickup_handlers:
+		if is_instance_valid(pickup) and pickup.get_picked_up() == body:
+			now[pickup] = GXDKHeldAction.is_pressed_by(pickup)
+	for pickup: Variant in _holders.keys():
+		if not now.has(pickup):
+			_holders.erase(pickup)
+			play(Event.RELEASED, pickup if is_instance_valid(pickup) else null)
+	for pickup: GXDKPickup in now:
+		if not _holders.has(pickup):
+			_holders[pickup] = now[pickup]
+			play(Event.GRABBED, pickup)
+		elif now[pickup] and not _holders[pickup]:
+			play(Event.HELD_ACTION, pickup)
+		_holders[pickup] = now[pickup]
+
+
+func _update_pointers(body: PhysicsBody3D) -> void:
+	for pointer: GXDKPointer in _pointers:
+		if not is_instance_valid(pointer):
+			continue
+		var on: bool = pointer.enabled and pointer._focus_on == body
+		if on and not _pointed_by.has(pointer):
+			_pointed_by[pointer] = true
+			play(Event.POINTED, pointer)
+		elif not on:
+			_pointed_by.erase(pointer)
+
+
+func _update_snap(body: PhysicsBody3D) -> void:
+	var zone := GXDKSnapZone.captured_by(body)
+	if zone == _snapped_in:
+		return
+	if _snapped_in:
+		play(Event.UNSNAPPED, _last_hand)
+	_snapped_in = zone
+	if zone:
+		play(Event.SNAPPED, _last_hand)
+
+
+func _on_zone_captured(body: Node) -> void:
+	var hand: Node = _holders.get(body, _last_hand)
+	_holders.erase(body)
+	play(Event.SNAPPED, hand if is_instance_valid(hand) else null)
+
+
+func _on_zone_released(_body: Node) -> void:
+	play(Event.UNSNAPPED, _last_hand if is_instance_valid(_last_hand) else null)
+
+
+func _on_value_changed(value: float) -> void:
+	var index := _detent_index(value)
+	if index != _detent:
+		_detent = index
+		play(Event.DETENT, _holding_hand())
+
+
+func _on_limit_reached(_is_max: bool) -> void:
+	play(Event.LIMIT, _holding_hand())
+
+
+func _detent_index(value: float) -> int:
+	return roundi(value / detent_step) if detent_step > 0.0 else 0
+
+
+func _holding_hand() -> Node:
+	if _joint:
+		for pickup: GXDKPickup in GXDKPickup._pickup_handlers:
+			if is_instance_valid(pickup) and pickup.get_picked_up() is GXDKHandle \
+					and (pickup.get_picked_up() as GXDKHandle).get_joint() == _joint:
+				return pickup
+	return null
+
+
+func _wanted_highlight() -> Material:
+	if held_highlight and not _holders.is_empty() and get_target() is PhysicsBody3D:
+		return held_highlight
+	if pointed_highlight and not _pointed_by.is_empty():
+		return pointed_highlight
+	return null
+
+
+func _set_highlight(material: Material) -> void:
+	if material == _highlight:
+		return
+	for mesh: Variant in _overlays:
+		if is_instance_valid(mesh):
+			(mesh as MeshInstance3D).material_overlay = _overlays[mesh]
+	_overlays.clear()
+	_highlight = material
+	var target := get_target() as Node3D
+	if not material or not target:
+		return
+	for mesh in _meshes(target):
+		_overlays[mesh] = mesh.material_overlay
+		mesh.material_overlay = material
+
+
+# The target's meshes, like GXDKPickup's highlight: get_highlight_meshes() if it has it, otherwise
+# the visible MeshInstance3D below it without going into other bodies.
+func _meshes(node: Node) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	if node.has_method("get_highlight_meshes"):
+		out.assign(node.get_highlight_meshes())
+		return out
+	for child in node.get_children():
+		if child.is_in_group("gxdk_no_highlight") or child is PhysicsBody3D:
+			continue
+		if child is MeshInstance3D and (child as MeshInstance3D).visible:
+			out.push_back(child)
+		if child is Node3D:
+			out.append_array(_meshes(child))
+	return out
+
+
+func _amplitude(event: Event) -> float:
+	return [pointed_amplitude, grabbed_amplitude, released_amplitude, held_action_amplitude,
+		snapped_amplitude, unsnapped_amplitude, limit_amplitude, detent_amplitude][event]
+
+
+func _sound(event: Event) -> AudioStream:
+	return [pointed_sound, grabbed_sound, released_sound, held_action_sound, snapped_sound,
+		unsnapped_sound, limit_sound, detent_sound][event]
+
+
+# Haptic pulse on the hand of [param by] (a GXDKPickup, a GXDKPointer or a hand).
+func _pulse(by: Node, amplitude: float, duration: float) -> void:
+	if not is_instance_valid(by):
+		return
+	var hand: GXDKCollisionHand = by as GXDKCollisionHand
+	if not hand and by is GXDKPickup:
+		hand = (by as GXDKPickup).get_xr_collision_hand()
+	if not hand:
+		hand = GXDKCollisionHand.get_xr_collision_hand(by)
+	if hand:
+		hand.trigger_haptic_pulse(haptic_action, 0.0, amplitude, duration, 0.0)
+		return
+	var controller := GXDK.get_xr_controller(by)
+	if controller:
+		controller.trigger_haptic_pulse(haptic_action, 0.0, amplitude, duration, 0.0)
+
+
+static func _watch_pointers(tree: SceneTree) -> void:
+	if _watching_tree or not tree:
+		return
+	_watching_tree = true
+	_pointers.clear()
+	for n in tree.root.find_children("*", "", true, false):
+		if n is GXDKPointer:
+			_pointers.push_back(n)
+	tree.node_added.connect(func(n: Node) -> void:
+		if n is GXDKPointer and not _pointers.has(n):
+			_pointers.push_back(n))
+	tree.node_removed.connect(func(n: Node) -> void:
+		if n is GXDKPointer:
+			_pointers.erase(n))
