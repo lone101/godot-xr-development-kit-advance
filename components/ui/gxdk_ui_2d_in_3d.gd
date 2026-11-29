@@ -206,7 +206,8 @@ func _ready():
 
 
 func _process(delta):
-	if display_viewport:
+	# A custom material has nothing to keep in sync with the viewport.
+	if display_viewport and not custom_material:
 		if display_viewport.transparent_bg != _transparent_bg:
 			_update_material()
 		elif display_viewport.size != _viewport_size:
