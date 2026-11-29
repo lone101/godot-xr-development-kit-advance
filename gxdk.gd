@@ -306,7 +306,7 @@ static func _find_collision_exception_pair(bodyA: PhysicsBody3D, bodyB: PhysicsB
 # Our timer function to check if we can remove collision exceptions.
 static func _on_collision_check_timer():
 	# We loop a copy so we can modify the original
-	var pairs: Array[CollisionExceptionPair] = _collision_exception_pairs
+	var pairs: Array[CollisionExceptionPair] = _collision_exception_pairs.duplicate()
 
 	for cep in pairs:
 		if not is_instance_valid(cep.bodyA) or not is_instance_valid(cep.bodyB):

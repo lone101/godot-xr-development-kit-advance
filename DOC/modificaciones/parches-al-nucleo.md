@@ -11,7 +11,8 @@ sin tener en cuenta los finales de línea. La fusión de `godotvr/main` (2026-11
 opciones en `GXDKStaging`. P6 (2026-11-29) arregla las excepciones de colisión de un cuerpo
 liberado, P7 (2026-11-29) hace que un `PhysicalBone3D` cogido gire con la mano y P8
 (2026-11-29) lleva las poses de dedos al sistema de overrides de la mano. P9 registra el panel de
-agarre en el editor y P10 hace que el CI pase gdlint de verdad.
+agarre en el editor y P10 hace que el CI pase gdlint de verdad. P11 y P12 (2026-11-29) quitan trabajo
+repetido en `GXDKUI2Din3D` y en el temporizador de excepciones de `GXDK`.
 
 ## P1 · `GXDKRaycastBody`: suelo CSG
 
@@ -241,6 +242,36 @@ agarre en el editor y P10 hace que el CI pase gdlint de verdad.
   Limpiarlos ensuciaría cada fusión con upstream. `comprobar.py` usa el mismo script con
   `godotvr/main`, o `origin/main` si no está el remoto.
 - **Origen:** issue del fork [#2](https://github.com/lone101/godot-xr-development-kit-advance/issues/2), 2026-11-29.
+- **Estado en este repo:** aplicado (2026-11-29).
+- **Upstream:** no se envía (KIT-20).
+
+## P11 · `GXDKUI2Din3D`: nada en cada frame con material propio
+
+- **Fichero:** `components/ui/gxdk_ui_2d_in_3d.gd`, en `_process()`.
+- **Cambio:** `if display_viewport:` pasa a `if display_viewport and not custom_material:`, con un
+  comentario en inglés.
+- **Motivo:** con `custom_material`, `_material` es nulo y `_viewport_size` no se actualiza nunca.
+  Por eso `_process()` llamaba a `_set_shader_parameters()` en cada frame; desde P2 la llamada no
+  hacía nada, pero se repetía. Con un viewport de fondo transparente, además, llamaba a
+  `_update_material()` en cada frame. Con material propio no hay nada que sincronizar.
+- **Origen:** nota del borrador de P2; issue del fork [#3](https://github.com/lone101/godot-xr-development-kit-advance/issues/3), 2026-11-29.
+- **Comprobado (sin casco):** `tests/test_ui_custom_material`. Con material propio, 30 frames
+  después de cambiar el subrect y el tamaño: 0 llamadas. Sin material propio, el tamaño nuevo se
+  aplica una sola vez.
+- **Estado en este repo:** aplicado (2026-11-29).
+- **Upstream:** no se envía (KIT-20).
+
+## P12 · `GXDK`: el temporizador de excepciones recorre una copia
+
+- **Fichero:** `gxdk.gd`, en `_on_collision_check_timer()`.
+- **Cambio:** `var pairs = _collision_exception_pairs` pasa a
+  `_collision_exception_pairs.duplicate()`, como ya decía su comentario («We loop a copy»).
+- **Motivo:** el bucle borraba pares del mismo array que recorría, así que se saltaba el par
+  siguiente a cada uno borrado hasta el tic siguiente (0,1 s). No daba errores, solo retrasaba la
+  limpieza. El fallo viene de upstream.
+- **Origen:** visto al hacer P6; issue del fork [#4](https://github.com/lone101/godot-xr-development-kit-advance/issues/4), 2026-11-29.
+- **Comprobado (sin casco):** `tests/test_collision_exception_timer` (tres pares soltados, un solo
+  tic: antes quedaba uno; ahora, ninguno) y `test_pickup_bodies` sigue pasando.
 - **Estado en este repo:** aplicado (2026-11-29).
 - **Upstream:** no se envía (KIT-20).
 

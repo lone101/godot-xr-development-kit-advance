@@ -21,6 +21,8 @@ y el texto original de GXDK sigue intacto [más abajo](#godot-xr-development-kit
 | P8 | `GXDKCollisionHand`: las poses de dedos entran en el sistema de overrides. |
 | P9 | `plugin.gd` registra el panel «GXDK Grab Pose» del editor. |
 | P10 | El CI ejecuta gdlint de verdad y solo falla con avisos nuevos respecto a GodotVR. |
+| P11 | `GXDKUI2Din3D` no recalcula nada en cada frame con un `custom_material`. |
+| P12 | `GXDK`: el temporizador de excepciones de colisión ya no se salta pares al borrar. |
 
 **Componentes nuevos** (API en inglés con prefijo `GXDK`, documentación en español):
 
