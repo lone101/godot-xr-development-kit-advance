@@ -224,8 +224,8 @@ liberado, P7 (2026-11-29) hace que un `PhysicalBone3D` cogido gire con la mano y
   captura. Falta probarlo a mano con el ratón
   ([herramienta de agarre](../caracteristicas/herramienta-de-agarre.md#pruebas)).
 - **Estado en este repo:** aplicado (2026-11-29).
-- **Upstream:** candidato a PR, junto con las tres clases nuevas. Borrador listo, sin abrir:
-  [borradores-pr-upstream.md](borradores-pr-upstream.md#p9--herramienta-de-agarre-en-el-editor).
+- **Upstream:** propuesto en el issue [GodotVR#137](https://github.com/GodotVR/godot-xr-development-kit/issues/137) (2026-11-29), antes del PR; incluye las tres clases
+  nuevas y depende de P8. [Borrador](borradores-pr-upstream.md#p9--herramienta-de-agarre-en-el-editor).
 
 ## Re-guardados sin cambio funcional
 

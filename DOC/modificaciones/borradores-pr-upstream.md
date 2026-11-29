@@ -5,7 +5,8 @@
 
 Cada PR está listo para enviarse. Abrirlo es público y lo decide el usuario; al abrirlo, apunta su
 número en el parche y aquí. **Abierto:** [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136) (2026-11-29) con los tres arreglos, P1, P2 y P6, un
-commit cada uno, en la rama `fix/runtime-errors` de este repo. El resto, sin abrir.
+commit cada uno, en la rama `fix/runtime-errors` de este repo. P9 está propuesto en el issue
+[GodotVR#137](https://github.com/GodotVR/godot-xr-development-kit/issues/137), sin PR. El resto, sin abrir.
 
 | Parche | Rama propuesta | Estado |
 |---|---|---|
@@ -16,7 +17,7 @@ commit cada uno, en la rama `fix/runtime-errors` de este repo. El resto, sin abr
 | [P6](#p6--excepción-de-un-cuerpo-liberado) | `fix/runtime-errors` | Abierto en [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136) (2026-11-29), junto con P1 y P2. |
 | [P7](#p7--giro-de-un-physicalbone3d) | `feature/pickup-physical-bone-orientation` | Borrador (2026-11-29), sin abrir. Toca `gxdk.gd`, como P6, en otra función: se pueden enviar en cualquier orden. |
 | [P8](#p8--poses-de-dedos-en-los-overrides) | `feature/finger-poses-in-target-overrides` | Borrador (2026-11-29), sin abrir. Toca `gxdk_pickup.gd`, como P7, en otra función. |
-| [P9](#p9--herramienta-de-agarre-en-el-editor) | `feature/grab-pose-editor` | Borrador (2026-11-29), sin abrir. Va después de P8 (usa las poses en los overrides). Es una función nueva, no un arreglo: mejor preguntar antes en un issue. |
+| [P9](#p9--herramienta-de-agarre-en-el-editor) | `feature/grab-pose-editor` | Propuesto en el issue [GodotVR#137](https://github.com/GodotVR/godot-xr-development-kit/issues/137) (2026-11-29), sin PR: se espera la respuesta (si lo quieren en el núcleo, dock o inspector, nombres, uno o dos PR). Va después de P8 (usa las poses en los overrides). |
 
 ## Cómo enviarlo
 
