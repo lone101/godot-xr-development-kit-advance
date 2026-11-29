@@ -11,7 +11,8 @@
 `enabled`, `press_action` (`"trigger"`), `color`, `cast_distance` (3 m), `collision_mask`,
 `collide_with_areas` (true), `collide_with_bodies` (false), `show_laser`, `show_target`.
 As a `GXDKHandAttachment`, it is anchored to a bone of the hand with `bone_name`,
-`position_offset` and `rotation_offset`.
+`position_offset` and `rotation_offset`. To show the laser only on UI and keep it off while the
+hand grabs or teleports, add a [`GXDKHandFocus`](hand-focus.md) to the hand.
 
 ## 2D UI in 3D
 

@@ -50,6 +50,7 @@ Without a headset there are two `ERROR: GXDK: Couldn't locate head tracker!` per
 | `test_held_action` | `GXDKHeldAction`: the trigger on what each hand holds, as a child of a pickup and shared by both hands. |
 | `test_cues` | `GXDKCues` on a box, a snap zone and a drawer's handle: grab, held action, pointer, snap, detents and limit. |
 | `test_fingertip_touch` | `GXDKFingertipTouch` and `GXDKPressButton` with the pointing GXDK hand: pressing, toggle, no press from the side, touching a `GXDKUI2Din3D`. |
+| `test_hand_focus` | `GXDKHandFocus` with a pickup, a pointer and a teleport on the GXDK right hand: laser only on a panel, grab wins over the pointer, nothing else while holding (P17), the teleport owns the hand, lock and the game switching a function. |
 | `test_staging_loading_screen` | `GXDKStaging`'s loading screen options (patches P4 and P5), with the GXDK staging. |
 | `test_collision_exception_timer` | `GXDK`'s collision exception timer removes every released pair in one tick (P12). |
 | `test_ui_custom_material` | `GXDKUI2Din3D` with its own material: no errors (P2) and no work every frame (P11). |
@@ -83,6 +84,7 @@ Without a headset there are two `ERROR: GXDK: Couldn't locate head tracker!` per
 | `test_held_action` | none | Without holding anything the trigger sends something; holding a box, pressing and releasing do not give exactly one `_xr_held_action(pickup, true)` and one `false` (and the same signals), `_xr_held_action_value` or `get_value()` do not give 0.5 at half trigger, dropping while pressed does not send the release, grabbing with the trigger pressed counts before releasing it, or with one node for both hands a trigger reaches the other hand's box. |
 | `test_cues` | none | Grabbing, the trigger and releasing a box do not give `GRABBED`, `HELD_ACTION` and `RELEASED` once each with the right pickup, the grab sound is not played or the held highlight is not on the mesh only while held; the left hand's pointer does not give `POINTED` once or the pointed highlight; a snap zone does not give `SNAPPED` and `UNSNAPPED` on its cues and on the box's; a 0.35 m drawer with `detent_step` 0.05 does not give 7 `DETENT` and one `LIMIT`. |
 | `test_fingertip_touch` | none | Coming down on the button from above does not give one `pressed`, the cap does not go down at least `press_ratio` of its travel or goes past it, or the tip goes through the stop pad; going up does not give one `released` or the cap does not spring back; two presses in `toggle_mode` do not give on and off; a tip from the side, below the top, presses; on a `GXDKUI2Din3D` the tip has focus 10 cm away, has none 2 cm in front, touching does not press, or the `Button` in the viewport is not pressed exactly once. |
+| `test_hand_focus` | none | The teleport starts by itself or something is off at the start; the laser shows without a target or not on the panel, a trigger press on it does not click its `Button` once or leaves the pickup or the teleport on while pressed; next to a box the pointer stays on although it aims at the panel; holding, the focus is not `GRAB` or the pointer or the teleport are on, the teleport button starts a teleport (while holding or after the drop, P17), or dropping with the trigger pressed clicks the panel or turns the pointer on before the release; while the teleport aims the pickup or the pointer are on, or they stay off after cancelling it; `lock_to(POINTER)` leaves the pickup or the teleport on or lets the button teleport, or `unlock()` does not give the focus back to the grab; a pointer the game turns off is turned on again, or freeing the node does not give the functions and the laser back. |
 | `test_staging_loading_screen` | none | By default the logo is not `icon.png` or the text is not "Hold trigger to continue", or reloading a cached stage shows the screen; the logo and text set (in game or before entering the tree) do not reach the screen or its `Label3D`; with `always_show_loading_screen` and 1.5 s minimum the reload does not show it, it lasts less than 1.5 s plus the fade (1 s), or the stage is not instanced with it in view. It presses "continue" by itself when the staging asks for it. |
 | `test_collision_exception_timer` | none | After releasing the exceptions of three pairs of separate bodies, without delay, one tick of `GXDK._on_collision_check_timer()` leaves a pair or an exception. |
 | `test_ui_custom_material` | none | With `custom_material`, 30 frames after changing `display_subrect` and the viewport size (with a transparent background), `_set_shader_parameters()` or `_update_material()` are called at all, or the screen does not use that material; without it, the new size is not applied exactly once. |
@@ -126,7 +128,7 @@ To see it with a window (for example for a screenshot), copy the folder by hand 
 
 ## Results (Godot 4.7.2, without a headset)
 
-All `OK` as of 2026-11-29 (27 scenes plus the editor test). Measurements with the mannequin:
+All `OK` as of 2026-11-29 (24 scenes, `test_hand_focus` included, plus the editor test). Measurements with the mannequin:
 
 - **Modes:** the avatar's palm 1–1.3 cm from the physical one in `IK_ARMS` and 1–2 mm in
   `FULL_BODY`; head 12.5 cm from the camera in the four poses (crouched included).
@@ -189,6 +191,10 @@ All `OK` as of 2026-11-29 (27 scenes plus the editor test). Measurements with th
   `twist_share` only turns the forearm. It was the open, ragged cut of the arms model, between 4 and
   11 cm from the shoulder, which edge-on looked like a plate. `tests/models/cap_arms.py` caps it
   and `test_arm_shoulder` checks it.
+- **First value of a fake button** (seen on 2026-11-29 with `test_hand_focus`): the first
+  `set_input()` of a `bool` input on an `XRControllerTracker` emits `button_released` even with
+  `false`. With a `GXDKTeleport` in Toggle mode that release toggles a teleport on. The test gives
+  the tracker its inputs before `XRServer.add_tracker()`, so the hand does not hear it.
 - **Big hands:** the mannequin has a hand 0.416 times the arm (`measure_hand.gd`), against
   `hand_ratio = 0.30`; in `IK_ARMS` the hands come out at scale 0.79.
 

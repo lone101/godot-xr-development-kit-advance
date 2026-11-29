@@ -150,6 +150,10 @@ Quest: whether the defaults are comfortable.
 - Physics: `collision_mask`, `raycast_angle` (30°), `raycast_max_distance` (4 m), `fade_duration`.
 - Signals `teleport_started`, `teleport_cancelled`, `teleport_done`; statics
   `register_on_teleport(callable)` / `unregister_on_teleport(callable)`.
+- **Patch P17:** while `enabled` is false the button does nothing, and disabling it during a
+  teleport cancels it for good (before, a click while disabled was remembered and the teleport
+  started when it was enabled again). [`GXDKHandFocus`](hand-focus.md) turns it off while the hand
+  holds something.
 
 ## `GXDKLocomotionHandler`
 
