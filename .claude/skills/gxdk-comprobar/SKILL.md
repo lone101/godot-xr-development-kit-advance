@@ -28,7 +28,9 @@ Qué hace, en orden:
    `.gd` cuya cabecera cambiaría. Se arreglan pasando ese mismo script sobre el fichero del repo.
 2. **LF:** `.gitattributes` exige LF en `.gd`, `.tscn`, `.tres`, `.uid`… Un CRLF rompe GDScript
    (`reload failed (43)`).
-3. **gdlint** sobre lo cambiado respecto a `origin/main`, como el CI. Si no está:
+3. **gdlint** sobre lo cambiado respecto a `origin/main`, como el CI: con
+   `misc/workflow_scripts/gdlint_changed.py`, que solo falla si un fichero tiene más avisos que en
+   `godotvr/main` (los heredados de upstream no cuentan, P10). Si no está:
    `python -m pip install --user "gdtoolkit==4.*"` (pide permiso antes de instalar).
 4. **Godot:** copia el kit a `<salida>/anfitrion/addons/godot-xr-development-kit/` con el plugin
    activado y OpenXR apagado. Ejecuta `--import` **dos veces**, porque la primera da errores falsos

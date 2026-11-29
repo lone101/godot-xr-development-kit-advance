@@ -170,13 +170,10 @@
 - [~] CI propia: checks de upstream (`static_checks.yml`, cabeceras, UIDs) y, más adelante, pruebas
   sin casco. Ya hay versión local: `.claude/skills/gxdk-comprobar/comprobar.py` (cabeceras, LF,
   gdlint y carga en Godot). Falta llevarla a GitHub Actions.
-- [ ] **gdlint en rojo por código heredado** (2026-11-28, gdtoolkit 4.5.0): `comprobar.py` revisa todo
-  lo que difiere de `origin/main` y encuentra 81 problemas de estilo que ya estaban en GodotVR
-  (`gxdk_pickup.gd`, `gxdk_ui_2d_in_3d.gd`…); `gxdk_raycast_body.gd` no se puede analizar por una
-  cadena multilínea. El CI de upstream no lo ve porque `static_checks.yml` tiene `if [ -f $file]`
-  sin espacio antes de `]` y nunca ejecuta gdlint. Decidir: comparar solo contra los problemas que
-  ya había (recomendado, no ensucia las fusiones), limpiar el estilo upstream o enviar el arreglo
-  del CI a GodotVR.
+- [x] 2026-11-29 · **gdlint en rojo por código heredado** ([#2](https://github.com/lone101/godot-xr-development-kit-advance/issues/2)): el CI ya ejecuta gdlint
+  (parche [P10](../modificaciones/parches-al-nucleo.md#p10--ci-gdlint-de-verdad-solo-con-avisos-nuevos))
+  y, como `comprobar.py`, solo falla con avisos **nuevos** respecto a GodotVR
+  (`misc/workflow_scripts/gdlint_changed.py`). Los avisos heredados se quedan como en upstream.
 - [ ] Llevar `comprobar.py --pruebas` (el [banco de pruebas](../pruebas/banco-de-pruebas.md)) a la CI
   propia: necesita Godot 4.7 en el runner y unos 10 minutos.
 - [ ] Revisión periódica de GodotVR adaptada al fork (la del juego, DEC-203, es semanal).

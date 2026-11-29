@@ -189,7 +189,9 @@ func _run() -> void:
 
 
 func _capturing() -> bool:
-	return not OS.get_environment("GXDK_CAPTURE").is_empty() 		and DisplayServer.get_name() != "headless"
+	if OS.get_environment("GXDK_CAPTURE").is_empty():
+		return false
+	return DisplayServer.get_name() != "headless"
 
 
 func _capture_dock(dock: Control, path: String) -> void:

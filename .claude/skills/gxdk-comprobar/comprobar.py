@@ -10,7 +10,8 @@ Uso (desde la raíz del repo):
 Pasos:
   1. Cabeceras MIT de los .gd (misc/workflow_scripts/copyright_headers.py, sin tocar el repo).
   2. Finales de línea LF en los tipos que marca .gitattributes.
-  3. gdlint sobre los .gd cambiados respecto a origin/main (si gdtoolkit está instalado).
+  3. gdlint sobre los .gd cambiados respecto a origin/main (si gdtoolkit está instalado); solo
+     fallan los avisos nuevos respecto a godotvr/main (misc/workflow_scripts/gdlint_changed.py).
   4. Proyecto anfitrión temporal con el kit en addons/godot-xr-development-kit/ y
      `godot --headless --import`: errores de parseo, recursos rotos y UID que faltan.
   5. Con --pruebas: copia tests/ a res://tests/ del anfitrión y ejecuta cada tests/test_*.tscn
@@ -137,7 +138,12 @@ def comprobar_gdlint(cambiados):
         print("  AVISO: gdlint no está instalado; el CI sí lo pasa. Instálalo con:")
         print('    python -m pip install --user "gdtoolkit==4.*"')
         return
-    r = subprocess.run([gdlint, *gds], cwd=RAIZ, capture_output=True, text=True)
+    # Solo cuentan los avisos nuevos respecto a GodotVR (KIT-20): el mismo script que el CI.
+    base = "godotvr/main" if git("rev-parse", "--verify", "-q", "godotvr/main").strip() \
+        else "origin/main"
+    script = os.path.join(RAIZ, "misc", "workflow_scripts", "gdlint_changed.py")
+    r = subprocess.run([sys.executable, script, "--base", base, *gds], cwd=RAIZ,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     print("  " + (r.stdout + r.stderr).strip().replace("\n", "\n  "))
     if r.returncode != 0:
         fallos.append("gdlint")

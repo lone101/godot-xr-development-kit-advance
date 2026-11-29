@@ -49,15 +49,10 @@ jobs:
         with:
           extra_args: --verbose --files ${{ env.CHANGED_FILES }}
 
-      # Lint the godot-xr-development-kit addon
+      # Lint the changed .gd files. GXDK Advance (KIT-20): only new warnings fail, compared with
+      # the same file in GodotVR main, so the ones inherited from upstream don't turn CI red.
+      # (Upstream's loop had `[ -f $file]`, without a space, so gdlint never ran.)
       - name: Lint Godot XR Development Kit
         run: |
-          for file in $( cat changed.txt | grep .gd )
-          do
-            # Make sure it ends with .gd
-            if [[ $file =~ .gd$ ]]; then
-              if [ -f $file]; then
-                gdlint $file
-              fi
-            fi
-          done
+          git fetch --depth=1 https://github.com/GodotVR/godot-xr-development-kit.git main
+          python misc/workflow_scripts/gdlint_changed.py --base FETCH_HEAD $(grep '\.gd$' changed.txt || true)

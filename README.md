@@ -20,6 +20,7 @@ y el texto original de GXDK sigue intacto [más abajo](#godot-xr-development-kit
 | P7 | `GXDKPickup`: un `PhysicalBone3D` cogido gira con la mano. |
 | P8 | `GXDKCollisionHand`: las poses de dedos entran en el sistema de overrides. |
 | P9 | `plugin.gd` registra el panel «GXDK Grab Pose» del editor. |
+| P10 | El CI ejecuta gdlint de verdad y solo falla con avisos nuevos respecto a GodotVR. |
 
 **Componentes nuevos** (API en inglés con prefijo `GXDK`, documentación en español):
 

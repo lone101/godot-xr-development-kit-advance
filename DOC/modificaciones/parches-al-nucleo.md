@@ -10,7 +10,8 @@ sin tener en cuenta los finales de línea. La fusión de `godotvr/main` (2026-11
 2026-11-28; P3 no se trae (lo sustituye P4). P4 y P5 son propios de este repo (2026-11-28) y abren
 opciones en `GXDKStaging`. P6 (2026-11-29) arregla las excepciones de colisión de un cuerpo
 liberado, P7 (2026-11-29) hace que un `PhysicalBone3D` cogido gire con la mano y P8
-(2026-11-29) lleva las poses de dedos al sistema de overrides de la mano.
+(2026-11-29) lleva las poses de dedos al sistema de overrides de la mano. P9 registra el panel de
+agarre en el editor y P10 hace que el CI pase gdlint de verdad.
 
 ## P1 · `GXDKRaycastBody`: suelo CSG
 
@@ -226,6 +227,22 @@ liberado, P7 (2026-11-29) hace que un `PhysicalBone3D` cogido gire con la mano y
 - **Upstream:** no se envía (KIT-20). Se propuso en el issue [GodotVR#137](https://github.com/GodotVR/godot-xr-development-kit/issues/137), cerrado el
   2026-11-29; sigue en el fork ([#1](https://github.com/lone101/godot-xr-development-kit-advance/issues/1), panel en inglés).
   [Borrador](borradores-pr-upstream.md#p9--herramienta-de-agarre-en-el-editor), como referencia.
+
+## P10 · CI: gdlint de verdad, solo con avisos nuevos
+
+- **Fichero:** `.github/workflows/static_checks.yml`, en el paso «Lint Godot XR Development Kit»,
+  y el script nuevo `misc/workflow_scripts/gdlint_changed.py`.
+- **Cambio:** el bucle de upstream (`if [ -f $file]; then`, sin espacio antes de `]`) nunca
+  ejecutaba gdlint. Ahora el paso baja `main` de GodotVR (`git fetch --depth=1`) y llama a
+  `gdlint_changed.py --base FETCH_HEAD` con los `.gd` cambiados. Un fichero falla si tiene **más**
+  avisos que en GodotVR, o alguno si es nuevo, o si no se puede analizar y en GodotVR sí.
+- **Motivo:** el código heredado trae unos 90 avisos de estilo y dos ficheros que gdlint no puede
+  analizar (`gxdk_raycast_body.gd`, `gxdk_physical_movement_handler.gd`, por cadenas multilínea).
+  Limpiarlos ensuciaría cada fusión con upstream. `comprobar.py` usa el mismo script con
+  `godotvr/main`, o `origin/main` si no está el remoto.
+- **Origen:** issue del fork [#2](https://github.com/lone101/godot-xr-development-kit-advance/issues/2), 2026-11-29.
+- **Estado en este repo:** aplicado (2026-11-29).
+- **Upstream:** no se envía (KIT-20).
 
 ## Re-guardados sin cambio funcional
 
