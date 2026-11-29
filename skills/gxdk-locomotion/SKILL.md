@@ -31,6 +31,8 @@ Before changing the comfort values, read why they are what they are:
 
 - **One stick:** `GXDKDirectMovement`.
 - **Teleport:** `GXDKTeleport` on a hand (it is a `GXDKHandAttachment`), with `primary_click`.
+  While `enabled` is false its button does nothing. A `GXDKHandFocus` on the hand turns it off
+  while that hand holds something (skill `gxdk-grab`).
 - **Comfort vignette:** a `GXDKComfortVignette` as a child of the `XRCamera3D`. No wiring needed:
   it measures how the `XROrigin3D` moves. `enabled` for the menu option; `max_intensity`,
   `speed_full` and `turn_full` to tune it.

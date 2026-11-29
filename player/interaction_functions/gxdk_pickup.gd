@@ -227,6 +227,14 @@ func get_picked_up() -> PhysicsBody3D:
 	return null
 
 
+## Returns the object the grab would pick up now (the highlighted one), if any.
+## GXDK Advance (P18).
+func get_closest_body() -> PhysicsBody3D:
+	if _closest_object and is_instance_valid(_closest_object.body):
+		return _closest_object.body
+	return null
+
+
 ## Returns the grab point on the object we've picked up
 func get_picked_up_grab_point() -> GXDKGrabPoint:
 	if is_instance_valid(_grab_point):

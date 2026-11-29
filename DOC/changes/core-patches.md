@@ -13,7 +13,8 @@ P9 registers the grab pose dock in the editor and P10 makes CI really run gdlint
 remove repeated work in `GXDKUI2Din3D` and in `GXDK`'s exception timer. P13 and P14 warn in the
 editor if the project does not use Jolt or a grabbable can't sleep. P15 lets a custom pickup handler
 hand the grab back to GXDK. P16 stops a plain `Node` under the `XROrigin3D` from breaking
-`GXDKPickup`'s scan.
+`GXDKPickup`'s scan. P17 and P18 open what `GXDKHandFocus` needs: a disabled teleport that forgets
+its button, and the body a pickup would grab.
 
 ## P1 · `GXDKRaycastBody`: CSG floor
 
@@ -337,6 +338,39 @@ hand the grab back to GXDK. P16 stops a plain `Node` under the `XROrigin3D` from
   found with `GXDKCues` (#19), 2026-11-29.
 - **Checked (without a headset):** `tests/test_cues` adds a `GXDKHeldAction` to a pickup before the
   player enters the tree; without the patch it prints the script error twice.
+- **State in this repository:** applied (2026-11-29).
+- **Upstream:** not sent (KIT-20).
+
+## P17 · `GXDKTeleport`: a disabled teleport forgets its button
+
+- **File:** `player/teleport_function/gxdk_teleport.gd`, in the `enabled` setter,
+  `_on_button_pressed()` and `_on_button_released()`.
+- **Change:** the button handlers return at once while `enabled` is false; disabling it with the
+  teleport active clears `_teleport_activate_pressed` before cancelling.
+- **Reason:** in Toggle mode, a click while disabled still flipped `_teleport_activate_pressed`,
+  and the setter started the teleport as soon as it was enabled again. With `GXDKHandFocus`, a
+  click of the teleport button while holding an object (teleport off) made the teleport start by
+  itself when the hand dropped it. In Hold mode, re-enabling it with the button still held no
+  longer resumes the teleport: it needs a new press.
+- **Origin:** fork issue [#22](https://github.com/lone101/godot-xr-development-kit-advance/issues/22)
+  (hand focus), 2026-11-29.
+- **Checked (without a headset):** `tests/test_hand_focus`; without the patch it fails with
+  `teleports ["started"]` after the drop.
+- **State in this repository:** applied (2026-11-29).
+- **Upstream:** not sent (KIT-20).
+
+## P18 · `GXDKPickup`: `get_closest_body()`
+
+- **File:** `player/interaction_functions/gxdk_pickup.gd`, new public function after
+  `get_picked_up()`.
+- **Change:** `get_closest_body() -> PhysicsBody3D` returns the body of `_closest_object` (what
+  the grab would pick up now, the highlighted one) or null. Nothing else changes.
+- **Reason:** `GXDKHandFocus` needs to know when the hand has something within reach, to turn the
+  pointer off while the hand reaches for an object, and that state was private.
+- **Origin:** fork issue [#22](https://github.com/lone101/godot-xr-development-kit-advance/issues/22),
+  2026-11-29.
+- **Checked (without a headset):** `tests/test_hand_focus` (reaching a box gives the box and
+  focus `GRAB`).
 - **State in this repository:** applied (2026-11-29).
 - **Upstream:** not sent (KIT-20).
 

@@ -46,6 +46,8 @@ signal teleport_done
 			if enabled:
 				_teleport_start()
 			else:
+				# GXDK Advance (P17): a disabled teleport forgets its button.
+				_teleport_activate_pressed = false
 				_teleport_cancel()
 
 ## Duration of fade out and fade in.
@@ -486,6 +488,8 @@ func _get_rotate_input() -> float:
 
 
 func _on_button_pressed(action_name):
+	if not enabled:
+		return # GXDK Advance (P17): presses while disabled do not count.
 	if action_name == teleport_action and teleport_action_mode == 1:
 		_teleport_activate_pressed = true
 		if enabled:
@@ -493,6 +497,8 @@ func _on_button_pressed(action_name):
 
 
 func _on_button_released(action_name):
+	if not enabled:
+		return # GXDK Advance (P17): see _on_button_pressed().
 	if action_name == teleport_action:
 		if teleport_action_mode == 0:
 			_teleport_activate_pressed = not _teleport_activate_pressed

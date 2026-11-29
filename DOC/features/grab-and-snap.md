@@ -17,7 +17,8 @@
 | `two_hand_delay` | 0.5 s | Delay of the "snap" when the second hand releases. |
 | `let_go_factor` | 0.3 | Smooths when one hand lets go and the other keeps holding. |
 
-API: `has_picked_up()`, `get_picked_up()`, `get_picked_up_grab_point()`, `is_primary()`,
+API: `has_picked_up()`, `get_picked_up()`, `get_closest_body()` (what the grab would pick up
+now, patch P18), `get_picked_up_grab_point()`, `is_primary()`,
 `get_grab_offset()`, `get_xr_collision_hand()`, `get_controller_target()`, `pickup_object()`,
 `drop_held_object()`. Statics: `get_pickup(parent)`, `picked_up_by(body, mode, exclude)`,
 `picked_up_count(body)`. Signals: `picked_up(by, what)`, `dropped(by, what)`.
