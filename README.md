@@ -19,6 +19,7 @@ y el texto original de GXDK sigue intacto [más abajo](#godot-xr-development-kit
 | P6 | `GXDK` quita la excepción de colisión de un cuerpo liberado (antes daba un nulo en cada frame). |
 | P7 | `GXDKPickup`: un `PhysicalBone3D` cogido gira con la mano. |
 | P8 | `GXDKCollisionHand`: las poses de dedos entran en el sistema de overrides. |
+| P9 | `plugin.gd` registra el panel «GXDK Agarre» del editor. |
 
 **Componentes nuevos** (API en inglés con prefijo `GXDK`, documentación en español):
 
@@ -28,6 +29,7 @@ y el texto original de GXDK sigue intacto [más abajo](#godot-xr-development-kit
 | `components/handles/` | Asas, pomos y tiradores para puertas, cajones y palancas (`GXDKHandle`, `GXDKHandleJoint`). |
 | `player/movement_providers/` | Locomoción a pie (`GXDKWalkMovement`). |
 | `debug/` | Simulador de escritorio para jugar sin casco: cámara libre, mandos simulados, gatillos analógicos, toques capacitivos y capturas (`GXDKDesktopSimulator`, `GXDKFreeCamera`). |
+| `editor/grab_pose/`, `hands/poses/` | Herramienta de agarre en el editor: con un clic se apoya la palma en el objeto, los dedos se cierran solos hasta tocarlo (`GXDKFingerPoseSolver`, `GXDKGrabSurface`) y se ajustan a mano. Se guarda en el `GXDKGrabPoint` ([herramienta de agarre](DOC/caracteristicas/herramienta-de-agarre.md)). |
 | `misc/` | Convención de capas de física con constantes (`GXDKPhysicsLayers`). |
 | `tests/` | Banco de pruebas sin casco (`comprobar.py --pruebas`) con un maniquí de ejemplo generado con Meshy, y medidas de rendimiento en `tests/bench/`. Godot no lo importa (`.gdignore`). |
 

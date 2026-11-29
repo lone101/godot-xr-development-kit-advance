@@ -125,14 +125,16 @@
   escritorio da proximidad, toques y gatillo y agarre analógicos; `test_controller_fingers` mide
   las curvas ([dedos y agarre](../extension-cuerpo/dedos-y-agarre.md)). Pendiente de validar en el
   Quest: que lleguen la proximidad y `trigger_curl`, y los pesos y las rapideces.
-- [ ] **Calculador de la posición de los dedos al agarrar y herramienta de editor para decidir
-  cómo se agarra** cada objeto (pedido por el usuario el 2026-11-28). Que los dedos se cierren
-  sobre la forma del objeto, calculados en vez de puestos a mano, y que desde el editor de Godot
-  se pueda decidir de forma sencilla por dónde y cómo se coge: punto, orientación de la mano, tipo
-  de presa y pose. Primero una propuesta de diseño para que la apruebe el usuario; después, la
-  implementación. Está relacionado con `finger_poses` en los overrides (arriba, P8: la herramienta
-  puede dar las poses con el `GXDKGrabPoint` o pasarlas en el override de destino), con
-  `GXDKShapeGrabPoint` y `fingers_touch` de `body/`, y con los dedos según el mando.
+- [x] 2026-11-29 · **Calculador de la posición de los dedos al agarrar y herramienta de editor
+  para decidir cómo se agarra** cada objeto (pedido por el usuario el 2026-11-28, con este diseño:
+  mover y girar el objeto, marcar un punto, la mano se coloca sola y después se ajustan a mano la
+  mano y cada dedo). Panel «GXDK Agarre» en la escena del objeto, sobre sus `GXDKGrabPoint` (KIT-17,
+  parche P9). `GXDKFingerPoseSolver` cierra los dedos con la piel de la malla hasta tocar las
+  formas de colisión, y se guarda en el transform y las `finger_poses` del punto, que P8 lleva a la
+  mano al coger ([herramienta de agarre](../caracteristicas/herramienta-de-agarre.md)). Probado
+  sin casco: `test_finger_pose_solver`, `test_grab_pose_simulator` y el panel dentro del editor
+  (`tests/editor/`). Falta probar el panel a mano con el ratón y la pose en el Quest. Pendientes
+  aparte: calcular para el avatar de `body/` y que los dedos no choquen entre sí.
 - [x] 2026-11-28 · Brazo de `IK_ARMS` **aplastado junto al hombro** con un modelo en T (maniquí de
   ejemplo, visto desde fuera). Se reproduce, pero **no es el giro**: la sección del brazo junto al
   hombro cambia menos de un 8 % y `twist_share` solo gira el antebrazo. Era el **corte abierto e

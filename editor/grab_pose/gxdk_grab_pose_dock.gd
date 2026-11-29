@@ -84,7 +84,7 @@ var _finger_controls: Array = []
 ## Monta el panel en el editor: lo añade como dock y escucha la selección.
 func setup(plugin: EditorPlugin) -> void:
 	_plugin = plugin
-	name = "GXDKAgarre"
+	name = "GXDK Agarre"
 	_build()
 	plugin.add_control_to_dock(EditorPlugin.DOCK_SLOT_RIGHT_UL, self)
 	EditorInterface.get_selection().selection_changed.connect(_on_selection_changed)

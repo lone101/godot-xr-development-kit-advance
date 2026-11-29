@@ -6,6 +6,7 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 |---|---|
 | [locomocion.md](locomocion.md) | Movimiento con stick, locomoción a pie con dos sticks (giro a pasos, salto, agache), teletransporte y proveedores propios; valores de confort. |
 | [agarre-y-snap.md](agarre-y-snap.md) | Coger objetos, puntos de agarre, poses de dedos, snap points y zonas. |
+| [herramienta-de-agarre.md](herramienta-de-agarre.md) | Panel del editor «GXDK Agarre»: marcar con un clic dónde se apoya la palma, dedos cerrados solos sobre el objeto (`GXDKFingerPoseSolver`) y ajuste fino; se guarda en el `GXDKGrabPoint`. |
 | [asas-y-articulaciones.md](asas-y-articulaciones.md) | Puertas, cajones, palancas y pomos que se cogen y se mueven con sus límites (`GXDKHandle`, `GXDKHandleJoint`), sin trepar ni lanzar al jugador. |
 | [ui-y-puntero.md](ui-y-puntero.md) | Puntero láser, UI 2D en 3D, botón de mantener. |
 | [staging-y-carga.md](staging-y-carga.md) | Arranque, cambio de escenas, pantalla de carga, fundido. |
@@ -24,6 +25,7 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 | Andar y girar con un solo stick | `GXDKDirectMovement` o un `GXDKMovementProvider` propio |
 | Teletransporte | `GXDKTeleport` |
 | Coger y lanzar | `GXDKPickup` en la mano (+ `GXDKGrabPoint` o `GXDKShapeGrabPoint`) |
+| Decidir cómo coge la mano un objeto (punto y pose de dedos) | Panel «GXDK Agarre» del editor sobre un `GXDKGrabPoint`; desde código, `GXDKFingerPoseSolver` |
 | Pomos, puertas, cajones o palancas | `GXDKHandle` (el asa) + `GXDKHandleJoint` (bisagra, raíl o giro) |
 | Un agarre a medida que el objeto resuelve él mismo | `_xr_custom_pickup_handler` en el cuerpo (+ `GXDKAvatarCollisionHand.attach_palm_to`) |
 | Encajar objetos en un receptor | `GXDKSnapPoint` + `GXDKSnapZone` |
@@ -34,8 +36,8 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 ## Clases públicas (`class_name`)
 
 `GXDK`, `GXDKBoneVisualiser`, `GXDKCollisionHand`, `GXDKDesktopSimulator`, `GXDKDirectMovement`,
-`GXDKEffectFade`, `GXDKFingerPoses`, `GXDKFingerPosesModifier3D`, `GXDKFrameLimitedSubViewport`,
-`GXDKFreeCamera`, `GXDKGrabPoint`,
+`GXDKEffectFade`, `GXDKFingerPoses`, `GXDKFingerPoseSolver`, `GXDKFingerPosesModifier3D`, `GXDKFrameLimitedSubViewport`,
+`GXDKFreeCamera`, `GXDKGrabPoint`, `GXDKGrabSurface`,
 `GXDKHandAttachment`, `GXDKHandle`, `GXDKHandleJoint`, `GXDKHandModifier3D`, `GXDKHandPose`, `GXDKHoldButton`,
 `GXDKLinearPIDController`, `GXDKLoadingScreen`, `GXDKLocomotionHandler`, `GXDKLogger`,
 `GXDKMovementProvider`, `GXDKPhysicalMovementHandler`, `GXDKPhysicsLayers`, `GXDKPickup`, `GXDKPointer`,
@@ -52,4 +54,5 @@ De la extensión de cuerpo (`body/`, ver [extension-cuerpo](../extension-cuerpo/
 
 **Sin `class_name`** (se instancian por ruta, no se usan como tipo): `debug/gxdk_log.gd`,
 `debug/gxdk_axis.gd`, `debug/gxdk_vector.gd`, `spectator/gxdk_spectator_camera.gd`,
-`components/ui/gxdk_ui_2d_in_3d_area.gd`.
+`components/ui/gxdk_ui_2d_in_3d_area.gd`, `editor/grab_pose/gxdk_grab_pose_dock.gd` (solo en el
+editor, lo crea `plugin.gd`).

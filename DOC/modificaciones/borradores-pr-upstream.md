@@ -15,6 +15,7 @@ el usuario. Al abrirlo, apunta su número en el parche y aquí.
 | [P6](#p6--excepción-de-un-cuerpo-liberado) | `fix/collision-exception-freed-body` | Borrador (2026-11-29), sin abrir. |
 | [P7](#p7--giro-de-un-physicalbone3d) | `feature/pickup-physical-bone-orientation` | Borrador (2026-11-29), sin abrir. Toca `gxdk.gd`, como P6, en otra función: se pueden enviar en cualquier orden. |
 | [P8](#p8--poses-de-dedos-en-los-overrides) | `feature/finger-poses-in-target-overrides` | Borrador (2026-11-29), sin abrir. Toca `gxdk_pickup.gd`, como P7, en otra función. |
+| [P9](#p9--herramienta-de-agarre-en-el-editor) | `feature/grab-pose-editor` | Borrador (2026-11-29), sin abrir. Va después de P8 (usa las poses en los overrides). Es una función nueva, no un arreglo: mejor preguntar antes en un issue. |
 
 ## Cómo enviarlo
 
@@ -786,4 +787,92 @@ index 2d27ebc..69c8ad4 100644
 -		_xr_collision_hand.open_finger_poses = null
  
  		# Reset our tween
+```
+
+## P9 · Herramienta de agarre en el editor
+
+- **Ficheros:** `plugin.gd` (el parche) y los nuevos `editor/grab_pose/gxdk_grab_pose_dock.gd`,
+  `hands/poses/gxdk_finger_pose_solver.gd` y `hands/poses/gxdk_grab_surface.gd`, con sus `.uid`.
+  Sin `DOC/` ni `tests/`: el banco de pruebas es del fork. Los textos del panel están en español;
+  para upstream hay que pasarlos al inglés.
+- **Título:** `Add a grab pose editor: place the hand and auto-close the fingers on a GXDKGrabPoint`
+- **gdlint:** no añade problemas (la línea larga de `snap_zone_gizmo` ya estaba).
+
+Cuerpo:
+
+```markdown
+`GXDKGrabPoint` has a TODO: "be able to specify a pose for the hand that we'll use, be nice if we
+can auto generate this." This PR adds both:
+
+- `GXDKFingerPoseSolver` (RefCounted, usable in game and in the editor): skins the GXDK hand mesh
+  in the grab point space (the oriented MiddleMetacarpal bone, where `GXDKPickup` puts the hand),
+  places the palm on a surface point along its normal, and closes each finger joint by joint until
+  the skin touches the object. It returns a `GXDKFingerPoses` that `GXDKFingerPosesModifier3D`
+  applies as is (same rotation maths).
+- `GXDKGrabSurface`: the collision shapes of a body. Box, sphere, cylinder and capsule use exact
+  signed distances (no physics needed); other shapes use physics queries filtered to the body.
+- A "Grab pose" dock: select a body or one of its `GXDKGrabPoint` nodes, click "Mark point" and
+  click on the object in the 3D view. The grab point is created or moved and the fingers close on
+  the object. Then fine tune the hand (gizmo, rotate around the palm normal, move along it) and
+  each finger (sliders), switch hands, or mirror the point for the other hand. Everything is
+  stored in the grab point (`transform`, `finger_poses`) with undo/redo.
+
+`plugin.gd` creates the dock and forwards `_handles()` and `_forward_3d_gui_input()` to it; the
+3D view click is only taken while "Mark point" is active.
+
+How to test: tested headless with Godot 4.7.2 (box, sphere, cylinder, capsule and a convex shape,
+both hands: all five fingers touch at 1 mm without the skin entering the shape, the real modifier
+puts the fingertips within 1 mm of the solver, a picked up object makes the hand use the pose),
+and the dock was driven inside a headless editor (click, undo, switch hands, mirror, save and
+reload).
+```
+
+Diff de `plugin.gd`:
+
+```diff
+diff --git a/plugin.gd b/plugin.gd
+index 88dba35..878203d 100644
+--- a/plugin.gd
++++ b/plugin.gd
+@@ -27,7 +27,11 @@
+ @tool
+ extends EditorPlugin
+ 
++const GRAB_POSE_DOCK := \
++	"res://addons/godot-xr-development-kit/editor/grab_pose/gxdk_grab_pose_dock.gd"
++
+ var snap_zone_gizmo: EditorNode3DGizmoPlugin
++var grab_pose_dock: Control
+ 
+ func _enable_plugin():
+ 	# Add autoloads here.
+@@ -46,6 +50,10 @@ func _enter_tree():
+ 	if snap_zone_gizmo:
+ 		add_node_3d_gizmo_plugin(snap_zone_gizmo)
+ 
++	# Grab pose editor: dock to place the hand and pose the fingers on a GXDKGrabPoint.
++	grab_pose_dock = load(GRAB_POSE_DOCK).new()
++	grab_pose_dock.setup(self)
++
+ 
+ func _exit_tree():
+ 	# Clean-up of the plugin goes here.
+@@ -53,3 +61,17 @@ func _exit_tree():
+ 	if snap_zone_gizmo:
+ 		remove_node_3d_gizmo_plugin(snap_zone_gizmo)
+ 		snap_zone_gizmo = null
++
++	if grab_pose_dock:
++		grab_pose_dock.cleanup()
++		grab_pose_dock = null
++
++
++func _handles(object: Object) -> bool:
++	return grab_pose_dock != null and grab_pose_dock.handles(object)
++
++
++func _forward_3d_gui_input(viewport_camera: Camera3D, event: InputEvent) -> int:
++	if grab_pose_dock:
++		return grab_pose_dock.forward_3d_gui_input(viewport_camera, event)
++	return AFTER_GUI_INPUT_PASS
 ```

@@ -52,6 +52,9 @@ Sin casco salen dos `ERROR: GXDK: Couldn't locate head tracker!` por jugador, de
 | `test_desktop_simulator` | `GXDKDesktopSimulator` con el jugador de GXDK: ratón, gatillo, coger con `G`, andar con `S` y cámara libre. |
 | `test_walk_movement` | `GXDKWalkMovement` con el jugador de GXDK, movido con las teclas del simulador: velocidades, parada, agache, giros, salto y pared. |
 | `test_handles` | `GXDKHandle` y `GXDKHandleJoint` con el simulador: puerta, cajón, palanca y pomo hechos con primitivas, con el jugador de GXDK y con el avatar. |
+| `test_finger_pose_solver` | `GXDKFingerPoseSolver` y `GXDKGrabSurface` (herramienta de agarre): palma y dedos sobre caja, esfera, cilindro, cápsula y convexa, con las dos manos; frente al modificador real, el espejo y guardar y cargar el `GXDKGrabPoint`. |
+| `test_grab_pose_simulator` | Coger con el simulador una caja con un `GXDKGrabPoint` hecho con el calculador: la mano llega al punto y los dedos reproducen la pose. |
+| `editor/gxdk_test_grab_pose/` | Plugin de prueba del panel «GXDK Agarre» dentro del editor sin ventana: clic en el visor, deshacer, ajuste de un dedo, cambio de mano, espejo, lista de puntos y guardar y volver a cargar ([pruebas de editor](#pruebas-en-el-editor)). |
 | `test_body_calibration` | `GXDKBodyCalibration` con el simulador y el avatar: medidas con cabeza y mandos en posiciones conocidas, señales, aplicar al avatar y a GXDK, guardar el recurso y fallos. |
 | `gxdk_test_stage.tscn` / `.gd` | Stage mínima (`GXDKStageBase` con `XROrigin3D` y `XRCamera3D`) que guarda cuándo se instanció. No empieza por `test_`, así que no se ejecuta sola. |
 | `measure_hand.gd` | Herramienta (`--script`): largo de brazo y mano de un modelo, por huesos y malla; con un `GXDKBodyMeasurements` guardado (`.tres`), también la escala de brazos que daría. |
@@ -74,11 +77,27 @@ Sin casco salen dos `ERROR: GXDK: Couldn't locate head tracker!` por jugador, de
 | `test_staging_loading_screen` | ninguno | Por defecto el logo no es `icon.png` o el texto no es «Hold trigger to continue», o la recarga de una stage en caché enseña la pantalla; el logo y el texto puestos (en juego o antes de entrar en el árbol) no llegan a la pantalla ni a su `Label3D`; con `always_show_loading_screen` y 1,5 s de mínimo la recarga no la enseña, dura menos de 1,5 s más el fundido (1 s), o la stage no se instancia con ella a la vista. Pulsa «continuar» por su cuenta cuando la staging lo pide. |
 | `test_desktop_simulator` | `[carpeta]` | No se activa solo sin XR; la `XRCamera3D` no es la actual o no está a `head_height`; el cursor en el centro no lleva la mano derecha a (0, 0, −0,5); el clic izquierdo no da el gatillo o no lo suelta; la caja no se coge con `G`, no sube 15 cm cuando la mano sube 25 o no se suelta con `G`; `S` no hace retroceder 30 cm en un segundo; `F2` no va a la cámara libre o no vuelve. Teclas y ratón con `Input.parse_input_event()`. |
 | `test_walk_movement` | `[carpeta]` | Con `W`, `S`, `D` (y `W` agachado) en medio segundo la distancia se aparta más de un 15 % de la velocidad configurada, se desvía más de 5 cm o sigue más de 10 cm tras soltar; la flecha abajo no agacha o no levanta; la flecha derecha mantenida no da un solo paso de −30° o la izquierda no lo deshace; la flecha arriba mantenida salta más de una vez, sube fuera de 0,6–1,0 m o no vuelve al suelo; en tres segundos hacia la pared no llega a 0,6 m de ella, o el cuerpo o la cámara la pasan; el giro suave se aparta más de 10° de 90° en un segundo. |
+| `test_finger_pose_solver` | `[carpeta]` | El rayo no toca el objeto; en caja, esfera, cilindro o cápsula algún vértice de la piel de la mano entra más de 0,5 mm o tocan menos de 4 dedos; en la convexa (consultas de física) algún dedo atraviesa ya abierto; la mano de GXDK con `GXDKFingerPosesModifier3D` pone una punta a más de 1 mm del calculador; la derecha en el punto reflejado se aparta más de 0,5 mm del espejo de la izquierda; el `GXDKGrabPoint` guardado en una escena no se carga con el mismo transform y poses. Con carpeta (y ventana), capturas. |
+| `test_grab_pose_simulator` | ninguno | No se coge con `G`; la mano no aplica las poses del punto; las puntas, en el marco del metacarpiano de la mano, quedan a más de 2 mm de las del calculador; el metacarpiano queda a más de 1 cm del punto; al soltar sigue con esas poses. |
 | `test_body_calibration` | ninguno | Con la cabeza a 1,62 m y las manos donde dan brazos de 0,58 y 0,60 m y envergadura de 1,55 m, alguna medida se aparta más de 5 mm; las señales salen en otro orden; el avatar no recibe el brazo (su escala no cambia) o la altura; `GXDKPhysicalMovementHandler` no recibe la altura; el `.tres` guardado no se lee igual; con los brazos caídos, agachado, moviéndose o con `cancel()` no da `BAD_POSE`, `NOT_STANDING`, `MOVED` o `CANCELLED`, o un fallo cambia las medidas. |
 | `test_handles` | `[modo -1\|0\|1] [carpeta]` | Con el jugador de GXDK (0) y con el avatar en `IK_ARMS` (1): no se coge un asa; la palma queda a más de 2 cm de su sitio al cogerla o mientras la puerta y el cajón se mueven; tirando 20 cm de un cajón bloqueado, el cajón se mueve o el jugador se mueve más de 1 cm, o el cajón salta al desbloquearlo con la mano en el asa; la puerta, empujada hasta 105°, no se para en 90°, no avisa del límite o no se queda abierta al soltarla; el cajón no se para en 0,35 m, no avisa o se suelta antes de tiempo, o no se suelta solo (ni avisa) al alejar la mano 40 cm más; la palanca no llega a 45° o no vuelve a 0° en un segundo; el pomo se aparta más de 10° de los 150° de la muñeca; el jugador se mueve más de 3 cm en toda la prueba. Al final, como control, informa de cuánto mueve GXDK al jugador al tirar de un `StaticBody3D` normal. Con carpeta (y ventana), capturas de la puerta y el cajón con la mano en el asa. |
 
 Por defecto (`comprobar.py --pruebas`) cada una corre sin argumentos: modos `-1` donde se admite,
 `IK_ARMS` en las de dedos.
+
+## Pruebas en el editor
+
+Cada carpeta `tests/editor/<nombre>/` es un **plugin de prueba** (`plugin.cfg` + `plugin.gd`).
+`comprobar.py --pruebas` lo copia a `res://addons/<nombre>/` del anfitrión, lo activa y abre el
+editor sin ventana (`--headless --editor`). El plugin monta su escena, usa las herramientas del
+editor, imprime `OK <nombre>` o `FALLO <nombre>: …` y cierra el editor. Después, `comprobar.py`
+deja el anfitrión como estaba. El log queda en `<salida>/editor_<nombre>.log`. El
+`ERROR: Parameter "t" is null` de `texture_2d_get` al guardar viene de la miniatura de la escena
+sin ventana y no cuenta.
+
+Para verlo con ventana (por ejemplo, para una captura), copia la carpeta a mano a
+`<salida>/anfitrion/addons/`, añádela a `editor_plugins/enabled` de su `project.godot` y abre
+`--editor` sin `--headless`.
 
 ## Diferencias con las pruebas del juego
 

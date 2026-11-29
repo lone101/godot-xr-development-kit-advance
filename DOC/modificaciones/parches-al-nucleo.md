@@ -204,6 +204,29 @@ liberado, P7 (2026-11-29) hace que un `PhysicalBone3D` cogido gire con la mano y
 - **Upstream:** candidato a PR. Borrador listo, sin abrir:
   [borradores-pr-upstream.md](borradores-pr-upstream.md#p8--poses-de-dedos-en-los-overrides).
 
+## P9 · `plugin.gd`: herramienta de agarre del editor
+
+- **Fichero:** `plugin.gd`: constante `GRAB_POSE_DOCK`, variable `grab_pose_dock`, en
+  `_enter_tree()` y `_exit_tree()`, y funciones nuevas `_handles()` y `_forward_3d_gui_input()`.
+- **Cambio:** el plugin crea el panel «GXDK Agarre» (`editor/grab_pose/gxdk_grab_pose_dock.gd`,
+  nuevo), lo quita al salir y le pasa `_handles()` (cuerpos y `GXDKGrabPoint`) y
+  `_forward_3d_gui_input()`. El panel solo se queda el clic del visor mientras «Marcar punto» está
+  activo. Antes, `plugin.gd` solo registraba el gizmo de las zonas de snap.
+- **Motivo:** el panel necesita el clic en el visor 3D para marcar el punto de agarre, y eso solo
+  lo da un `EditorPlugin` registrado. Un `plugin.cfg` propio no vale: Godot 4.7.2 no lista un
+  `plugin.cfg` dentro de una carpeta que ya tiene el suyo (KIT-03). Un `EditorPlugin` no puede
+  registrar otro ([KIT-17](decisiones.md#decisiones-propias-del-kit-kit-n)).
+- **Compatibilidad:** a ningún proyecto le cambia nada en ejecución. En el editor aparece una
+  pestaña más junto al Inspector, que se puede mover o cerrar.
+- **Origen:** backlog P2 (herramienta de agarre), hecho en este repo el 2026-11-29.
+- **Comprobado (sin casco):** `tests/editor/gxdk_test_grab_pose` dentro del editor sin ventana
+  (clic, deshacer, cambiar de mano, espejo, guardar y volver a cargar) y una vez con ventana, para la
+  captura. Falta probarlo a mano con el ratón
+  ([herramienta de agarre](../caracteristicas/herramienta-de-agarre.md#pruebas)).
+- **Estado en este repo:** aplicado (2026-11-29).
+- **Upstream:** candidato a PR, junto con las tres clases nuevas. Borrador listo, sin abrir:
+  [borradores-pr-upstream.md](borradores-pr-upstream.md#p9--herramienta-de-agarre-en-el-editor).
+
 ## Re-guardados sin cambio funcional
 
 Godot 4.7 volvió a guardar `hands/gxdk_hand_palm.shape`, `hands/gxdk_hand_digit.shape`,

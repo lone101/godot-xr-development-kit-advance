@@ -41,6 +41,9 @@ API: `has_picked_up()`, `get_picked_up()`, `get_picked_up_grab_point()`, `is_pri
 picked up, Disabled), `finger_poses`, `open_finger_poses`. Para el editor: `show_hand`,
 `test_trigger`, `test_grip`. Punto de extensión: `get_hand_transform(hand_position) -> Transform3D`.
 
+Para decidir el punto y la pose de dedos en el editor, con los dedos cerrados solos sobre el
+objeto, usa el panel «GXDK Agarre» ([herramienta de agarre](herramienta-de-agarre.md)).
+
 Para agarres que se adaptan a la forma del objeto, usa `GXDKShapeGrabPoint` de la extensión
 ([dedos-y-agarre.md](../extension-cuerpo/dedos-y-agarre.md)).
 

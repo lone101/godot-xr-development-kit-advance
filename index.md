@@ -48,4 +48,8 @@ original y se mantiene casi intacto para facilitar las fusiones con upstream.
 - Núcleo (2026-11-29): parches P6 (excepción de colisión de un cuerpo liberado), P7 (giro de un
   `PhysicalBone3D` cogido) y P8 (poses de dedos en los overrides de la mano), probados sin casco;
   PR a GodotVR en borrador. Capas de física con constantes en `GXDKPhysicsLayers` (KIT-15).
+- Herramienta de agarre en el editor (2026-11-29, KIT-17, parche P9): panel «GXDK Agarre» que
+  apoya la palma con un clic y cierra los dedos solos sobre el objeto (`GXDKFingerPoseSolver`), y
+  lo guarda en el `GXDKGrabPoint`. Probada sin casco y en el editor sin ventana; falta probarla a
+  mano con el ratón y la pose en el Quest.
 - Última revisión de esta documentación: 2026-11-29.

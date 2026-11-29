@@ -39,7 +39,9 @@ Qué hace, en orden:
    `.gdignore`, KIT-05) y ejecuta cada escena con `--headless --xr-mode off`. Una prueba falla si
    no sale con 0, si no imprime `OK <nombre>` o si hay un `SCRIPT ERROR`; el log de cada una queda
    en `<salida>/<escena>.tscn.log`. Los `ERROR: GXDK: Couldn't locate head tracker!` son normales
-   sin casco.
+   sin casco. Después, cada `tests/editor/<nombre>/` (un plugin de prueba) se activa en el
+   anfitrión y se abre el editor sin ventana; el plugin imprime `OK` o `FALLO` y lo cierra (log en
+   `<salida>/editor_<nombre>.log`, ver [pruebas en el editor](../../../DOC/pruebas/banco-de-pruebas.md#pruebas-en-el-editor)).
 
 Salida `== Resultado: todo OK` → código 0. Cualquier `FALLO` → código 1.
 

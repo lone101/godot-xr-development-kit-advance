@@ -15,6 +15,8 @@ Pasos:
      `godot --headless --import`: errores de parseo, recursos rotos y UID que faltan.
   5. Con --pruebas: copia tests/ a res://tests/ del anfitrión y ejecuta cada tests/test_*.tscn
      (o las que casen con PATRON) sin casco; cada una imprime OK o FALLO y sale con 0 o 1 (KIT-05).
+     Después, cada tests/editor/<nombre>/ (un plugin de prueba) se activa y se abre el editor sin
+     ventana; el plugin hace la prueba, imprime OK o FALLO y cierra el editor.
 
 No modifica el repositorio, salvo con --copiar-uid (copia al repo los .uid que Godot genere para
 scripts o recursos nuevos). Código de salida 0 = todo bien, 1 = hay fallos.
@@ -225,6 +227,7 @@ def comprobar_godot(ficheros, temporal, godot, copiar_uid, pruebas=None):
         fallos.append(f"{len(nuevos)} .uid sin versionar")
     if pruebas is not None:
         ejecutar_pruebas(anfitrion, temporal, godot, pruebas)
+        ejecutar_pruebas_editor(anfitrion, temporal, godot, pruebas)
 
 
 def ejecutar_pruebas(anfitrion, temporal, godot, patron):
@@ -256,6 +259,50 @@ def ejecutar_pruebas(anfitrion, temporal, godot, patron):
         if not bien:
             fallos.append(f"prueba {nombre}")
     print(f"  Logs: {os.path.join(temporal, '<escena>.tscn.log')}")
+
+
+def ejecutar_pruebas_editor(anfitrion, temporal, godot, patron):
+    """Cada tests/editor/<nombre>/ es un plugin de prueba: se copia a addons/, se activa y se
+    abre el editor sin ventana; el plugin hace la prueba, imprime OK o FALLO y cierra el editor."""
+    cfgs = sorted(glob.glob(os.path.join(anfitrion, "tests", "editor", "*", "plugin.cfg")))
+    if patron:
+        cfgs = [c for c in cfgs if patron in os.path.basename(os.path.dirname(c))]
+    if not cfgs:
+        return
+    paso("Pruebas en el editor sin ventana (tests/editor/)")
+    proyecto = os.path.join(anfitrion, "project.godot")
+    with open(proyecto, encoding="utf-8") as f:
+        original = f.read()
+    for cfg in cfgs:
+        nombre = os.path.basename(os.path.dirname(cfg))
+        destino = os.path.join(anfitrion, "addons", nombre)
+        shutil.copytree(os.path.dirname(cfg), destino, dirs_exist_ok=True)
+        with open(proyecto, "w", encoding="utf-8", newline="\n") as f:
+            f.write(original.replace('plugin.cfg")',
+                                     f'plugin.cfg", "res://addons/{nombre}/plugin.cfg")', 1))
+        try:
+            r = subprocess.run([godot, "--headless", "--editor", "--path", anfitrion],
+                               capture_output=True, text=True, encoding="utf-8",
+                               errors="replace", timeout=300)
+            salida, codigo = r.stdout + r.stderr, r.returncode
+        except subprocess.TimeoutExpired as t:
+            salida, codigo = str(t.stdout or "") + " TIMEOUT", -1
+        finally:
+            with open(proyecto, "w", encoding="utf-8", newline="\n") as f:
+                f.write(original)
+            shutil.rmtree(destino, ignore_errors=True)
+        with open(os.path.join(temporal, f"editor_{nombre}.log"), "w", encoding="utf-8") as g:
+            g.write(salida)
+        errores = [l.strip() for l in salida.splitlines() if "SCRIPT ERROR" in l]
+        final = [l.strip() for l in salida.splitlines() if l.startswith(("OK ", "FALLO "))]
+        resultado = final[-1] if final else "sin resultado"
+        bien = codigo == 0 and not errores and resultado.startswith("OK ")
+        print(f"  {'OK   ' if bien else 'FALLO'} editor/{nombre}: {resultado}")
+        for l in errores[:5]:
+            print(f"    {l}")
+        if not bien:
+            fallos.append(f"prueba editor/{nombre}")
+    print(f"  Logs: {os.path.join(temporal, 'editor_<nombre>.log')}")
 
 
 def main():
