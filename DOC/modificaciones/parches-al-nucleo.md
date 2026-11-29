@@ -30,8 +30,8 @@ liberado, P7 (2026-11-29) hace que un `PhysicalBone3D` cogido gire con la mano y
   gdlint no añade problemas a los que el fichero ya trae de upstream
   ([detalle](borradores-pr-upstream.md#cómo-enviarlo)).
 - **Estado en este repo:** aplicado (2026-11-28).
-- **Upstream:** candidato a PR (genérico y mínimo). Borrador listo, sin abrir:
-  [borradores-pr-upstream.md](borradores-pr-upstream.md#p1--suelo-csg).
+- **Upstream:** PR abierto, [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136) (2026-11-29), junto con P2 y P6:
+  [borrador](borradores-pr-upstream.md#p1--suelo-csg).
 
 ## P2 · `GXDKUI2Din3D`: material nulo
 
@@ -52,8 +52,8 @@ liberado, P7 (2026-11-29) hace que un `PhysicalBone3D` cogido gire con la mano y
   gdlint no añade problemas a los que el fichero ya trae de upstream
   ([detalle](borradores-pr-upstream.md#cómo-enviarlo)).
 - **Estado en este repo:** aplicado (2026-11-28).
-- **Upstream:** candidato a PR. Borrador listo, sin abrir:
-  [borradores-pr-upstream.md](borradores-pr-upstream.md#p2--material-nulo-en-la-ui).
+- **Upstream:** PR abierto, [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136) (2026-11-29), junto con P1 y P6:
+  [borrador](borradores-pr-upstream.md#p2--material-nulo-en-la-ui).
 
 ## P3 · Pantalla de carga: logo del juego
 
@@ -142,8 +142,8 @@ liberado, P7 (2026-11-29) hace que un `PhysicalBone3D` cogido gire con la mano y
   la asigna sin `duplicate()`; al borrar un par se salta el siguiente hasta el próximo tic (0,1 s).
   No da errores.
 - **Estado en este repo:** aplicado (2026-11-29).
-- **Upstream:** candidato a PR. Borrador listo, sin abrir:
-  [borradores-pr-upstream.md](borradores-pr-upstream.md#p6--excepción-de-un-cuerpo-liberado).
+- **Upstream:** PR abierto, [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136) (2026-11-29), junto con P1 y P2:
+  [borrador](borradores-pr-upstream.md#p6--excepción-de-un-cuerpo-liberado).
 
 ## P7 · `GXDKPickup`: giro de un `PhysicalBone3D`
 

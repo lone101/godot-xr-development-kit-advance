@@ -47,3 +47,5 @@ hacia dónde lo llevamos. Está organizada para que una IA cargue solo el contex
 - 2026-11-28: calibración de altura y brazos (`GXDKBodyCalibration`, `GXDKBodyMeasurements`) en
   `body/` (KIT-11), a partir de `ConfigManager.medir_cuerpo()` del juego
   ([calibración](extension-cuerpo/calibracion.md)).
+- 2026-11-29: primera release, `1.0.0-dev3-advance.1` ([versiones](modificaciones/versiones.md)),
+  y PR a GodotVR con P1, P2 y P6 ([#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136)).

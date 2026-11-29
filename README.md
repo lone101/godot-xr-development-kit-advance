@@ -33,6 +33,11 @@ y el texto original de GXDK sigue intacto [más abajo](#godot-xr-development-kit
 | `misc/` | Convención de capas de física con constantes (`GXDKPhysicsLayers`). |
 | `tests/` | Banco de pruebas sin casco (`comprobar.py --pruebas`) con un maniquí de ejemplo generado con Meshy, y medidas de rendimiento en `tests/bench/`. Godot no lo importa (`.gdignore`). |
 
+**Versiones:** la primera release es `1.0.0-dev3-advance.1`, con el addon en un zip
+([releases](https://github.com/lone101/godot-xr-development-kit-advance/releases),
+[versiones](DOC/modificaciones/versiones.md)). Los arreglos P1, P2 y P6 están propuestos a GodotVR
+en [#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136).
+
 **Decisiones** del fork, numeradas `KIT-n`, en [decisiones.md](DOC/modificaciones/decisiones.md).
 Entre ellas está KIT-09: activar las físicas por zonas *no* ahorra con Jolt, así que no se hace.
 Lo que solo se ha probado sin casco queda pendiente de validar en el Quest

@@ -3,16 +3,17 @@
 > **Cuándo leer:** vas a enviar a GodotVR un parche del fork, o quieres saber qué PR están listos.
 > **Fuentes:** [parches-al-nucleo.md](parches-al-nucleo.md), skill `gxdk-cambiar-nucleo` (paso 5).
 
-Cada PR está listo para enviarse, pero **no se ha abierto ninguno**: abrirlo es público y lo decide
-el usuario. Al abrirlo, apunta su número en el parche y aquí.
+Cada PR está listo para enviarse. Abrirlo es público y lo decide el usuario; al abrirlo, apunta su
+número en el parche y aquí. **Abierto:** [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136) (2026-11-29) con los tres arreglos, P1, P2 y P6, un
+commit cada uno, en la rama `fix/runtime-errors` de este repo. El resto, sin abrir.
 
 | Parche | Rama propuesta | Estado |
 |---|---|---|
-| [P1](#p1--suelo-csg) | `fix/raycast-body-csg-floor` | Borrador (2026-11-28), sin abrir. |
-| [P2](#p2--material-nulo-en-la-ui) | `fix/ui-2d-in-3d-null-material` | Borrador (2026-11-28), sin abrir. |
+| [P1](#p1--suelo-csg) | `fix/runtime-errors` | Abierto en [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136) (2026-11-29), junto con P2 y P6. |
+| [P2](#p2--material-nulo-en-la-ui) | `fix/runtime-errors` | Abierto en [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136) (2026-11-29), junto con P1 y P6. |
 | [P4](#p4--logo-y-textos-de-la-pantalla-de-carga) | `feature/staging-loading-screen-settings` | Borrador (2026-11-28), sin abrir. |
 | [P5](#p5--carga-siempre-visible) | `feature/staging-always-show-loading-screen` | Borrador (2026-11-28), sin abrir. Va después de P4. |
-| [P6](#p6--excepción-de-un-cuerpo-liberado) | `fix/collision-exception-freed-body` | Borrador (2026-11-29), sin abrir. |
+| [P6](#p6--excepción-de-un-cuerpo-liberado) | `fix/runtime-errors` | Abierto en [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136) (2026-11-29), junto con P1 y P2. |
 | [P7](#p7--giro-de-un-physicalbone3d) | `feature/pickup-physical-bone-orientation` | Borrador (2026-11-29), sin abrir. Toca `gxdk.gd`, como P6, en otra función: se pueden enviar en cualquier orden. |
 | [P8](#p8--poses-de-dedos-en-los-overrides) | `feature/finger-poses-in-target-overrides` | Borrador (2026-11-29), sin abrir. Toca `gxdk_pickup.gd`, como P7, en otra función. |
 | [P9](#p9--herramienta-de-agarre-en-el-editor) | `feature/grab-pose-editor` | Borrador (2026-11-29), sin abrir. Va después de P8 (usa las poses en los overrides). Es una función nueva, no un arreglo: mejor preguntar antes en un issue. |
