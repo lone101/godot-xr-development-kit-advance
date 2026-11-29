@@ -145,6 +145,8 @@ var _grab_offset: Transform3D
 var _pivot_on_primary: bool = false
 var _grab_as_static_body: bool = false
 var _two_hand_delay: float = 0.0
+# Result of the last _xr_custom_pickup_handler call: false lets our static body logic run.
+var _custom_handled: bool = true
 
 # Static object lerp duration, time in second that it will take to rotate move the players body into position.
 # Should make this setable at some point
@@ -303,6 +305,7 @@ func pickup_object(object : GrabObject):
 
 	# Remember state
 	_picked_up = object.body
+	_custom_handled = true
 
 	if object.body is RigidBody3D or object.body is PhysicalBone3D:
 		# Make sure our body doesn't collide with things we've picked up
@@ -659,7 +662,9 @@ func _physics_process(delta):
 
 	var global_target: Transform3D = controller_target * _grab_offset.inverse()
 	if _picked_up.has_method("_xr_custom_pickup_handler"):
-		if _picked_up._xr_custom_pickup_handler(self, delta, controller_target, global_target):
+		_custom_handled = _picked_up._xr_custom_pickup_handler(self, delta, controller_target,
+			global_target)
+		if _custom_handled:
 			# Handled, don't run our default logic
 			return
 
@@ -679,8 +684,8 @@ func _process_locomotion(delta: float) -> void:
 	elif not _xr_player_object:
 		# No player object to run our logic on, no need to run this.
 		return
-	elif _picked_up.has_method("_xr_custom_pickup_handler"):
-		# Has a custom handler, no need to run this.
+	elif _picked_up.has_method("_xr_custom_pickup_handler") and _custom_handled:
+		# Its custom handler handled it (returned true), no need to run this.
 		return
 	elif not _grab_as_static_body:
 		# Hasn't picked up a static body, no need to run this.
