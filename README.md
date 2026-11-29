@@ -25,6 +25,7 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | P13 | `plugin.gd` warns in the editor if the project does not use Jolt. |
 | P14 | `GXDKGrabPoint` and `GXDKRigidBodyBehaviour` warn if their `RigidBody3D` can't sleep. |
 | P15 | `GXDKPickup` honours what `_xr_custom_pickup_handler` returns, also with a locomotion handler. |
+| P16 | `GXDKPickup` no longer breaks when a plain `Node` sits under the `XROrigin3D`. |
 
 **New components** (English API with the `GXDK` prefix):
 

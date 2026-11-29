@@ -461,7 +461,7 @@ func _validate_property(property: Dictionary) -> void:
 
 
 # Exclude any collision children related to this node
-func _exclude_collision_children(parent: Node3D):
+func _exclude_collision_children(parent: Node):
 	for child in parent.get_children():
 		if child is CollisionObject3D:
 			_detection_exclude.push_back(child.get_rid())

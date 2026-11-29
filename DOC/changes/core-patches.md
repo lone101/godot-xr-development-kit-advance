@@ -13,7 +13,8 @@ P6 (2026-11-29) fixes the collision exceptions of a freed body, P7 makes a grabb
 P9 registers the grab pose dock in the editor and P10 makes CI really run gdlint. P11 and P12
 remove repeated work in `GXDKUI2Din3D` and in `GXDK`'s exception timer. P13 and P14 warn in the
 editor if the project does not use Jolt or a grabbable can't sleep. P15 lets a custom pickup handler
-hand the grab back to GXDK.
+hand the grab back to GXDK. P16 stops a plain `Node` under the `XROrigin3D` from breaking
+`GXDKPickup`'s scan.
 
 ## P1 · `GXDKRaycastBody`: CSG floor
 
@@ -325,6 +326,22 @@ hand the grab back to GXDK.
 - **Checked (without a headset):** `tests/test_handles`: a locked drawer with `climb_when_locked`
   moves the player when pulling and does not move itself; the rest of the handles still never move
   the player.
+- **State in this repository:** applied (2026-11-29).
+- **Upstream:** not sent (KIT-20).
+
+## P16 · `GXDKPickup`: the collision exclusion scan accepts any node
+
+- **File:** `player/interaction_functions/gxdk_pickup.gd`, in `_exclude_collision_children()`.
+- **Change:** the parameter is typed `Node` instead of `Node3D`.
+- **Reason:** `_enter_tree()` walks the whole `XROrigin3D` to exclude the player's own collision
+  objects. A plain `Node` child anywhere below it (a `Timer`, an `AudioStreamPlayer`, a
+  `GXDKHeldAction`) stopped the scan with `SCRIPT ERROR: Invalid type in function
+  '_exclude_collision_children' ... (Node (...)) is not a subclass of the expected argument
+  class`, and the collision objects after it were not excluded.
+- **Origin:** fork issue [#38](https://github.com/lone101/godot-xr-development-kit-advance/issues/38),
+  found with `GXDKCues` (#19), 2026-11-29.
+- **Checked (without a headset):** `tests/test_cues` adds a `GXDKHeldAction` to a pickup before the
+  player enters the tree; without the patch it prints the script error twice.
 - **State in this repository:** applied (2026-11-29).
 - **Upstream:** not sent (KIT-20).
 
