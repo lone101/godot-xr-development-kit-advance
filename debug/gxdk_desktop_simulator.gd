@@ -35,9 +35,7 @@ extends Node
 ## [GXDKCollisionHand]s, [GXDKPickup], [GXDKPointer], [GXDKDirectMovement],
 ## [GXDKPhysicalMovementHandler]…) works as with the headset. It makes the [XRCamera3D] of the
 ## current [XROrigin3D] current, offers a [GXDKFreeCamera] ([kbd]F2[/kbd]) and saves screenshots
-## ([kbd]F12[/kbd]). It comes from [code]ModoSinCasco[/code] of the game
-## [i]the game[/i], which only set up a free camera; the simulated controllers are
-## new.[br][br]
+## ([kbd]F12[/kbd]).[br][br]
 ## [b]Usage:[/b] as an autoload (recommended; it follows the scene when it changes) or as a node
 ## anywhere in the scene. With [member activation] at [constant AUTO] it activates on entering the
 ## tree if no XR interface is initialised, and turns off by itself if one starts later. On the

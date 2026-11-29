@@ -4,9 +4,7 @@
 > the avatar or GXDK's height, or you are making a game's calibration screen.
 > **Sources:** `body/gxdk_body_calibration.gd`, `body/gxdk_body_measurements.gd`,
 > `tests/test_body_calibration.gd`; decision
-> [KIT-11](../changes/decisions.md#the-forks-own-decisions-kit-n). It comes from the game's
-> `ConfigManager.medir_cuerpo()` and `config_menu.gd` (DEC-132, DEC-143 and DEC-213), brought on
-> 2026-11-28.
+> [KIT-11](../changes/decisions.md#the-forks-own-decisions-kit-n) (2026-11-28).
 
 ## What it does
 
@@ -53,8 +51,8 @@ side. They are the same values `GXDKPlayerAvatar` uses to place the arms (0.27, 
 A sample is not valid (`BAD_POSE`) if a hand is less than `min_reach` (0.3 m) from its shoulder in
 the step's direction, or more than `max_height_offset` (0.3 m) above or below it. It is not valid
 either if the arm falls outside `arm_length_range` (0.35-0.9 m), if the two arms differ more than
-`max_arm_difference` (0.12 m) or if the span falls outside `span_range` (0.8-2.2 m). They are the
-game's tolerances, except for the span ones, which are new.
+`max_arm_difference` (0.12 m) or if the span falls outside `span_range` (0.8-2.2 m). They are
+generous on purpose: they only reject a pose that is clearly wrong.
 
 ## `GXDKBodyCalibration`
 
@@ -62,8 +60,8 @@ game's tolerances, except for the span ones, which are new.
 |---|---|---|---|
 | | `measurements` | null | Where the measurements are written. If empty, a resource is created at the end. |
 | | `measure_span` | true | Also does the `ARMS_OUT` step. |
-| | `countdown_time` | 3.0 s | Time to get into position (like the game). |
-| | `sample_time` | 1.0 s | Time of samples that are averaged (like the game). |
+| | `countdown_time` | 3.0 s | Time to get into position. |
+| | `sample_time` | 1.0 s | Time of samples that are averaged. |
 | | `max_spread` | 0.05 m | How much a step's samples may vary. |
 | | `apply_targets` | `[]` | Nodes the measurements are passed to at the end (`GXDKPlayerAvatar`, `GXDKPhysicalMovementHandler`). |
 | | `apply_on_ready` | true | On entering the tree, applies them if there are calibrated measurements already. |
@@ -117,8 +115,8 @@ Methods: `is_calibrated()` (it has eyes and arm), `clear()`, `copy_from()`, `to_
   `posture = AUTO`, the standing height it uses to decide whether it is seated, KIT-14);
 - a `GXDKPhysicalMovementHandler`: writes `player_target_eye_height`, only if calibrated.
 
-Do not pass the `GXDKPhysicalMovementHandler` if the game has a seated mode. Seated, the game
-leaves 0 there (the real physical height), as the game did with `aplicar_altura()`.
+Do not pass the `GXDKPhysicalMovementHandler` if the game has a seated mode: seated, leave 0 there
+(the real physical height).
 
 ## Usage
 
@@ -137,33 +135,13 @@ func _ready() -> void:
 ```
 
 With `apply_targets = [^"../XROrigin3D/GXDKPlayerAvatar"]`, the avatar gets the arm right after
-finishing and scales its arms ([arm scale](player-body.md#arm-scale-dec-143-and-dec-213)). With a
+finishing and scales its arms ([arm scale](player-body.md#arm-scale)). With a
 stylised arm model, `scale_by_arm_length = false` keeps the calibrated arm from scaling it
-(DEC-213).
+.
 
 To know which scale a calibrated arm would give on a specific model, `tests/measure_hand.gd`
 accepts a saved `.tres` ([test bench](../testing/test-bench.md#files)). With the sample mannequin
 and a 0.60 m arm, it gives `arms_scale` 1.306.
-
-## Differences with the game
-
-| Game | Kit |
-|---|---|
-| `ConfigManager.medir_cuerpo()` (the game's autoload) | `GXDKBodyCalibration.measure()` / `evaluate()` |
-| Countdown and averaging in `config_menu.gd` | Inside `GXDKBodyCalibration`, with signals |
-| `altura_ojos_calibrada`, `largo_brazo_calibrado` in `user://config.cfg` | `GXDKBodyMeasurements.eye_height`, `arm_length`; the game decides where to save it |
-| `aplicar_altura()` looks for `CuerpoJugadorXR` and `GXDKPhysicalMovementHandler` | `apply_to()` or `apply_targets`; the game decides seated or standing |
-| A single step (arms forwards) | Also arms in a cross (span and shoulder width), which can be removed with `measure_span = false` |
-| Poses `palm_pose`, `aim_pose`, `default` | `palm_pose`, `palm`, `grip`, `grip_pose`, `default` (GXDK uses `grip`) |
-| `CALIBRAR_ERROR_*` (translation keys) | `Failure` (enum) |
-
-To move the game to the kit:
-1. Put a `GXDKBodyCalibration` in the settings menu.
-2. Replace `medir_cuerpo()` and the `_process` of `config_menu.gd` with its signals.
-3. Save `GXDKBodyMeasurements` in `config.cfg` with `to_dictionary()`, or as a separate `.tres`.
-4. In `aplicar_altura()`, use `apply_to()` instead of writing the properties by hand.
-
-For the same result as before, set `measure_span = false`, which leaves only the game's step.
 
 ## Test and pending
 

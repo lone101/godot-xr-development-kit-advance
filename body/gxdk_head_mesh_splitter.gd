@@ -32,8 +32,8 @@ extends RefCounted
 ## Splits an avatar's head into separate meshes to hide it in first person (KIT-13).
 ##
 ## Hiding the head by scaling its bone to almost zero left the head and hair mesh squashed at a
-## point stuck to the camera, and on the Quest it gave black blotches in one eye with shadows
-## (the game's DEC-213). This splits the triangles of each skinned mesh between the body and the
+## point stuck to the camera, and on the Quest it gave black blotches in one eye with shadows.
+## This splits the triangles of each skinned mesh between the body and the
 ## head by the weight of the hidden bones ([method head_bones]) and leaves the head in a sibling
 ## [MeshInstance3D], with the same skin and skeleton: it moves whole, without scaling anything,
 ## and can be turned off or left only for shadows

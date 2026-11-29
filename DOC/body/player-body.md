@@ -40,9 +40,9 @@
 | Arms | `shoulder_drop`, `shoulder_back` | 0.27 / 0.07 m | Virtual torso. |
 | | `arms_scale` | 1.0 | Scale without calibration. |
 | | `player_arm_length` | 0 | Real shoulder→wrist (m). With > 0 and `scale_by_arm_length`, it replaces `arms_scale`. |
-| | `scale_by_arm_length` | true | Off: calibration does not scale (stylised models, DEC-213). |
+| | `scale_by_arm_length` | true | Off: calibration does not scale (stylised models). |
 | | `player_hand_length` | 0 | Wrist→middle finger tip (m); 0 = `hand_ratio` × arm. |
-| | `hand_ratio` | 0.30 | Hand/arm of an adult; less leaves the hand thinner (the game uses 0.27). 0 = scale the whole model. |
+| | `hand_ratio` | 0.30 | Hand/arm of an adult; less leaves the hand thinner. 0 = scale the whole model. |
 | | `max_arm_lengthen` | 1.6 | Cap of the arm and forearm lengthening. |
 | | `yaw_follow_speed` | 6.0 | 1/s. |
 | Full body | `match_eye_height` | true | The avatar's eyes at the player's (scale 0.8–1.3). |
@@ -57,7 +57,7 @@
 | | `seated_detect_time` | 1.5 s | `AUTO`: time in that band before sitting down. |
 | | `seat_recenter_distance` | 0.45 m | Seated, the seat only moves if the head goes further. |
 
-## Arm scale (DEC-143 and DEC-213)
+## Arm scale
 
 With a long calibrated arm, scaling the whole model gave **giant hands**. That is why, in
 `IK_ARMS`, the requested scale is split:
@@ -67,10 +67,10 @@ With a long calibrated arm, scaling the whole model gave **giant hands**. That i
 - **lengthening** (`GXDKArmsModifier3D.lengthen`, up to `max_arm_lengthen`): arm and forearm grow
   lengthwise, without getting thicker, up to the requested length.
 
-Example from the game: its avatar with a 60 cm calibrated arm gave scale 1.41 and lengthening
+Example: an avatar with a 60 cm calibrated arm gave scale 1.41 and lengthening
 ×1.21. A model with big hands and short arms stays at the ×1.6 cap and looks deformed: in that
 case, turn off `scale_by_arm_length`, set `arms_scale` by hand and `max_arm_lengthen = 1`
-(DEC-213).
+.
 
 The calibrated arm is measured by `GXDKBodyCalibration` and passed here with `apply_targets` or
 `GXDKBodyMeasurements.apply_to()` ([calibration](calibration.md)).

@@ -64,7 +64,7 @@ default value, signal or class that changed. If a change is too big to verify, l
 on the page saying which part has not been reviewed.
 
 Also look for:
-- renamed OpenXR actions (it happened once, DEC-63): they silently break games;
+- renamed OpenXR actions (it happened once): they silently break games;
 - `plugin.cfg` (version) and `VERSIONS.md`;
 - solved `TODO`s that are in the backlog: tick them.
 
@@ -83,5 +83,5 @@ repository.
 - [Backlog](../../../DOC/roadmap/backlog.md) and its issue.
 - Commit the documentation on the same branch, in English.
 
-Then **ask** before merging the branch into `main` and before pushing. If the game needs to know
+Then **ask** before merging the branch into `main` and before pushing. If the games that use the kit need to know
 (renamed actions, changed API), tell the user with the specific list.

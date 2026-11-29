@@ -1,6 +1,6 @@
 # Architecture — index
 
-How GXDK is built inside and how it fits with the body extension and a consumer project. Read
+How GXDK is built inside and how it fits with the body extension and a game that uses it. Read
 only the file you need.
 
 | File | Contents | Read it if… |

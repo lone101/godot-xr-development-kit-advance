@@ -29,8 +29,7 @@ extends RefCounted
 
 ## GXDK Two Bone IK
 ##
-## Analytic two-bone IK (upper arm and forearm, or thigh and leg) in skeleton space
-## (DEC-108).
+## Analytic two-bone IK (upper arm and forearm, or thigh and leg) in skeleton space.
 ##
 ## It does not assume which local axis the bones point along: it turns each one so its child (at
 ## its rest position) lands where it should, so it works for skeletons from Blender, Mixamo or

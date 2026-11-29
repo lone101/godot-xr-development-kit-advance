@@ -29,7 +29,7 @@ extends SkeletonModifier3D
 
 ## GXDK Controller Fingers Modifier
 ##
-## Fingers of the GXDK hand when playing with controllers (no hand tracking, DEC-206).
+## Fingers of the GXDK hand when playing with controllers (no hand tracking).
 ##
 ## With controllers, GXDK only curls the index with the trigger and the other three with the
 ## grip: the thumb never moves and, when grabbing something with the grip button, the index stays

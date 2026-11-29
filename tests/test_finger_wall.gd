@@ -26,8 +26,7 @@
 
 extends Node3D
 
-## Headless test of the collision of the visible hand (from the game's
-## [code]poc/colision_manos/prueba_dedos_avatar[/code]): it pushes the right controller 40 cm
+## Headless test of the collision of the visible hand: it pushes the right controller 40 cm
 ## beyond the face of a wall in three postures (fingers to the wall, palm to the wall and edge) and
 ## measures the physical hand and the deepest point of the avatar's fingers (tip included), without
 ## and with the avatar's shapes ([member GXDKArmsModifier3D.avatar_shapes]). With them, no finger

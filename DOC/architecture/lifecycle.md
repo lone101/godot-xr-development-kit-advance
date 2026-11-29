@@ -49,8 +49,7 @@ sequenceDiagram
   loading** when the fade ends (or if it has to ask to "continue"). With cached scenes, the
   `instantiate()` (which can take seconds) happens with a black view. With
   `always_show_loading_screen` (P5) the screen is always shown and the scene is instanced with
-  it in view, after `minimum_loading_screen_time`, if set. That is what the game did with
-  `StagingJuego` ([project extensions](../changes/project-extensions.md)).
+  it in view, after `minimum_loading_screen_time`, if set.
 
 ## `GXDKStageBase`
 

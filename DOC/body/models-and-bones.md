@@ -45,16 +45,16 @@ with Meshy (Mixamo skeleton with fingers, in T pose), without textures. It is th
 [models and licenses](../testing/models-and-licenses.md). It is also an example of a model that
 `GXDKBoneProfile` detects without a profile.
 
-## Adding a model (the consumer project's pipeline)
+## Adding a model
 
-1. **Rig:** if the model comes from AI with its own skeleton, it is redone with VRM names. The game
-   did it with `tools/blender/rig_mari_calle.py`: it measures the joints with cuts of the mesh,
-   uses 53 `J_Bip_*` bones and fixes the weights of the ponytail and the fingers (DEC-115).
+1. **Rig:** if the model comes from AI with its own skeleton, redo it with VRM or Mixamo names
+   (for example with a Blender script that measures the joints with cuts of the mesh), and check
+   the weights of the fingers and of anything that hangs, like hair.
 2. **Export** a `.glb`: mesh and rig, no embedded textures, albedo separate (2048 px at most) and an
    external material in the `.import`.
 3. **Arms only:** a separate model, with the arms cut about 13 cm from the axis.
 4. **Measure:** hand and arm length (`tests/measure_hand.gd`) to pick `arms_scale` or decide
-   whether calibration is worth it (DEC-143 / DEC-213).
+   whether calibration is worth it.
 5. **Test** without a headset in the three modes: in the kit, by changing `ARMS_MODEL` and
    `BODY_MODEL` in `tests/gxdk_test_bench.gd` ([testing](testing-and-debugging.md)).
 

@@ -47,9 +47,7 @@ extends Node3D
 ## [member ignore_player_while_held], with the player's body.[br][br]
 ## [member value] is the piece's position relative to how the node is placed with
 ## [code]value = 0[/code]: degrees in [constant HINGE] and [constant TWIST], metres in
-## [constant SLIDER]. It can be changed in the editor to see the piece open. It comes from
-## [code]PuertaTirador[/code] and [code]CajonTirador[/code] of the game [i]The Light in the
-## Well[/i].
+## [constant SLIDER]. It can be changed in the editor to see the piece open.
 
 ## Emitted when [member value] changes.
 signal value_changed(value: float)

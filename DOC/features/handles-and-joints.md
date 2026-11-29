@@ -4,11 +4,8 @@
 > with the hand, a handhold that does not make them climb, or one that does when it is locked.
 > **Sources:** `components/handles/gxdk_handle.gd`, `components/handles/gxdk_handle_joint.gd`,
 > `player/interaction_functions/gxdk_pickup.gd` (P15), `tests/test_handles.gd`; decision
-> [KIT-10](../changes/decisions.md#the-forks-own-decisions-kit-n). It comes from the game's
-> `TiradorAgarrable`, `PuertaTirador`, `CajonTirador` and `PulsacionMano` and from
-> `ManoColisionXR.encajar_en()` (now `GXDKAvatarCollisionHand.attach_palm_to()`), with DEC-87,
-> DEC-199 and DEC-204 (2026-11-28; lever turn, press and climbing on 2026-11-29, issues #9 and
-> #10).
+> [KIT-10](../changes/decisions.md#the-forks-own-decisions-kit-n) (2026-11-28; lever turn, press
+> and climbing on 2026-11-29, issues #9 and #10).
 
 ## What it does
 
@@ -95,14 +92,12 @@ with both hands and over the whole travel.
 
 - **Lever turn:** with `turn_node` (the lever or knob, it need not be the handle body), that piece
   turns `turn_degrees` around `turn_axis` (in its own space, around its origin) in `turn_time`
-  when the handle is grabbed, and turns back in `turn_return_time` on release. From the game's
-  `PuertaTirador.giro_manilla_grados`.
+  when the handle is grabbed, and turns back in `turn_return_time` on release.
 - **Press:** with `press_action` (for example `"trigger"`), a hand **next to the handle** (within
   `press_radius` of its centre) and **not holding it** toggles the piece between open
   (`max_value`) and closed (`min_value`) in `press_time`; the lever turns and comes back. Analog
   actions use hysteresis (pressed above `PRESS_ON` 0.8, released below `PRESS_OFF` 0.6) and a hand
-  that arrives with the action already pressed does not count until it releases it. From the
-  game's `PulsacionMano`. It does nothing with the piece locked or held. `toggle(pickup)` does the
+  that arrives with the action already pressed does not count until it releases it. It does nothing with the piece locked or held. `toggle(pickup)` does the
   same from code and `pressed(pickup, opening)` is emitted.
 
 ## API
@@ -184,23 +179,3 @@ pressed does not count) and the climbable locked drawer.
 without inertia or resistance), whether a 0.35 m `release_distance` is comfortable, how the GXDK
 hand looks on a bar (the knuckles along `bar_axis` were reasoned with the axes of the `grip` pose,
 not seen with real controllers), the wrist turn with knobs, and the press radius.
-
-## Differences with the game
-
-| Game | Kit |
-|---|---|
-| `TiradorAgarrable` (`StaticBody3D`, layer 19, sphere created in `_init`) | `GXDKHandle`: the scene sets the shape; layer 19 by default. |
-| `normal_hoja`, `eje_tirador`, `holgura` | `palm_normal`, `bar_axis`, `palm_clearance`. |
-| Signals `cogido`, `movido`, `soltado`: whoever creates it moves the leaf | `grabbed`, `released`; `GXDKHandleJoint` moves it. |
-| Only with `ManoColisionXR.encajar_en()` | `attach_palm_to()` with the avatar; with the GXDK hand, its own fit. |
-| `PuertaTirador`: finds the `*_Bisagra*` pivot, the leaf and the pulls by name in the `.glb` and creates the handles, the trigger `Area3D` and the leaf collision | `GXDKHandleJoint` + `GXDKHandle` placed in the scene. Finding nodes by name is the game's job. |
-| `CajonTirador`: toggles open or closed with an animation when pressing with the hand on the knob | `SLIDER` that follows the hand; `press_action` or `move_to()` to animate it. |
-| The lever turns when grabbed (`giro_manilla_grados`) | `turn_node`, `turn_axis`, `turn_degrees`. |
-| The trigger with the hand on the handle toggles (`PulsacionMano`) | `press_action`, `press_radius`, `toggle()`. |
-| No distance limit | `release_distance`. |
-| No exceptions with the player | `ignore_player_while_held`. |
-
-For the game to switch to the kit's classes: replace `TiradorAgarrable` with `GXDKHandle` and the
-turn in `PuertaTirador._on_agarre_movido()` with a `GXDKHandleJoint` on the pivot (with
-`min_value` and `max_value` from `_rot_cerrada` and `_rot_abierta`). `PuertaTirador` can keep
-creating the nodes from the `.glb`, but with the kit's classes.

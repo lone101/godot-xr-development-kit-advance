@@ -64,7 +64,7 @@ collision, for cockpits. It is **deprecated** and has recentring problems in roo
 Since `30dbd14`, the default names follow upstream's action map: `grip` (grab), `trigger`,
 `primary` (stick, `Vector2`), `primary_click` (teleport) and `palm_pose`/`grip` (poses). A project
 with another action map must **add those actions** or change each node's properties. The
-consumer project also added `trigger_touch` and `thumb_touch` (Touch capacitive sensing), used by
+kit's action map also has `trigger_touch` and `thumb_touch` (Touch capacitive sensing), used by
 the body extension. Controller fingers also read, if present, `primary_touch`, `ax_touch`,
 `by_touch`, `thumbrest_touch`, `trigger_proximity`, `thumb_proximity` and `trigger_curl`
 ([actions and paths](../body/fingers-and-grab.md#input-actions)).

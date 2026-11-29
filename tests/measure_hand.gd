@@ -27,8 +27,8 @@
 extends SceneTree
 
 ## Measures on a humanoid model the length of the arm (shoulder→wrist) and of the hand
-## (wrist→middle finger tip), by bones and on the mesh (from the game's
-## [code]poc/cuerpo_xr/medir_mano[/code]). It helps to choose [member GXDKPlayerAvatar.arms_scale]
+## (wrist→middle finger tip), by bones and on the mesh. It helps to choose
+## [member GXDKPlayerAvatar.arms_scale]
 ## or to decide whether calibrating is worth it. It is slow: it goes through the vertices.
 ## With a saved [GXDKBodyMeasurements] ([code].tres[/code], from [GXDKBodyCalibration]) among the
 ## arguments, it also gives the arm scale that calibrated arm would produce.

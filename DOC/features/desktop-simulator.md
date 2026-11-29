@@ -4,8 +4,7 @@
 > and mouse, or drive the controllers from a script.
 > **Sources:** `debug/gxdk_desktop_simulator.gd`, `debug/gxdk_free_camera.gd`,
 > `tests/test_desktop_simulator.gd`; decision
-> [KIT-07](../changes/decisions.md#the-forks-own-decisions-kit-n). It comes from the game's
-> `ModoSinCasco` and `CamaraLibre` (2026-11-28).
+> [KIT-07](../changes/decisions.md#the-forks-own-decisions-kit-n) (2026-11-28).
 
 ## What it does
 
@@ -48,7 +47,7 @@ use the arguments or a `.tscn` with the node configured.
 
 To keep the OpenXR runtime from showing its "headset not connected" warning on every start,
 launch Godot with `--xr-mode off` or turn off `xr/openxr/enabled`: they are settings separate
-from the simulator (the game explains it in its `Doc/godot/depuracion-sin-casco.md`).
+from the simulator.
 
 ## Controls
 
@@ -156,22 +155,6 @@ sim.set_grip_locked(GXDKDesktopSimulator.RIGHT, true)   # grabs
 await get_tree().create_timer(0.5).timeout
 print(await sim.capture_screenshot())
 ```
-
-## Differences with the game's `ModoSinCasco`
-
-| In the game | In the kit |
-|---|---|
-| Only a `CamaraLibre`; the player and its hands do not move. | Head and controller trackers: you play with the GXDK rig. The free camera is the secondary view (`F2`). |
-| Project settings `the_game/depuracion/modo_sin_casco` (`auto`/`si`/`no`) and `--sin-casco`. | `activation` (`AUTO`/`ALWAYS`/`NEVER`) and `--gxdk-desktop`/`--gxdk-no-desktop`. No project settings. |
-| Decides two frames after starting. | Decides on entering the tree and turns off if XR starts later. |
-| Initial position with `camara_inicial` (`"x,y,z\|pitch,yaw,roll"`). | No initial position: the head is the player's. `GXDKFreeCamera.where()` gives the same format. |
-| The cursor is never captured. | It is captured only while the right button or `Ctrl` is held. |
-| `PausaCombate.GRUPO_ACTIVO` group to keep working with the paused menu. | Nothing game-specific. If the game pauses the tree, set `process_mode = PROCESS_MODE_ALWAYS` on the node. |
-
-**For the game to switch to the kit's:** remove the `ModoSinCasco` autoload and add
-`GXDKDesktopSimulator`; replace `--sin-casco` with `--gxdk-desktop`; the `game_eval` calls to
-`/root/ModoSinCasco.mirar_a()` become `get_free_camera().look_from()` after `view = FREE`, and
-`donde()` becomes `get_free_camera().where()`.
 
 ## Checked
 

@@ -26,8 +26,7 @@
 
 extends Node3D
 
-## Headless test of [GXDKForearmCollision] (from the game's
-## [code]poc/colision_manos/prueba_antebrazo[/code]): a low wall between the elbow and the hand, and
+## Headless test of [GXDKForearmCollision]: a low wall between the elbow and the hand, and
 ## the controllers going down in front of it. The hand does not touch the wall; only the forearm can
 ## stop it. It is repeated without the forearms: with them, the right hand has to stay clearly
 ## higher.

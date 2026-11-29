@@ -11,9 +11,7 @@ to open the gap and come back here.
 
 ## 1. Before writing
 
-1. Look in [features](../../../DOC/features/index.md) for a node that already does it (or almost),
-   and in [project extensions](../../../DOC/changes/project-extensions.md) whether the game already
-   solved it. If so, use [gxdk-port-from-game](../gxdk-port-from-game/SKILL.md).
+1. Look in [features](../../../DOC/features/index.md) for a node that already does it (or almost).
 2. Read the [architecture](../../../DOC/architecture/index.md) page of the piece you are going to
    extend: GXDK's scripts look for ancestors and siblings by type (`GXDKCollisionHand`,
    `XROrigin3D`, `GXDKLocomotionHandler`, `CharacterBody3D`).
@@ -41,7 +39,7 @@ to open the gap and come back here.
   `extends GXDKGrabPoint`) and use its hooks (`_xr_custom_pickup_handler`, `GXDKCollisionHand`
   target overrides, `GXDK.add_collision_exception()`…). Call `super()` in the methods you override.
 - **Nothing game-specific:** no `res://` paths outside the kit, no game autoloads
-  (`ConfigManager`), no character names or brands. Whatever changes per game goes in `@export`.
+  (`SettingsManager`), no character names or brands. Whatever changes per game goes in `@export`.
 - **`.tscn` scenes:** create them from Godot (or with the `godot-ai` MCP) rather than by hand. By
   hand: `ext_resource` with real `uid` and `path` and nodes with the right `owner`. Do not create
   in `_ready()` geometry that should be visible in the editor.

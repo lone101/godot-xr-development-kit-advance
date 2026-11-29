@@ -29,7 +29,7 @@ extends SkeletonModifier3D
 
 ## GXDK Arms Modifier
 ##
-## Arms of any humanoid following GXDK's XR hands (DEC-101, DEC-108).
+## Arms of any humanoid following GXDK's XR hands.
 ##
 ## It goes as a child of the avatar's [Skeleton3D] ([GXDKPlayerAvatar] creates it). Every frame,
 ## per side:[br]
@@ -38,7 +38,7 @@ extends SkeletonModifier3D
 ## 2. Solves the elbow with [GXDKTwoBoneIK]; if the controller is further than the avatar's arm
 ##    reaches, the shoulder slides towards it. The forearm turns about its axis with part of the
 ##    hand's twist (like the radius over the ulna), so the wrist does not twist.[br]
-## 3. Copies the fingers of the GXDK hand ([member copy_gxdk_fingers], DEC-204): each phalanx of
+## 3. Copies the fingers of the GXDK hand ([member copy_gxdk_fingers]): each phalanx of
 ##    the avatar points where the GXDK one points relative to its palm, so it inherits hand
 ##    tracking, trigger and grip and the finger poses of [GXDKGrabPoint]s, with any skeleton.
 ##    Without hand tracking it adds the rest curl (more towards the little finger) and removes it
@@ -157,7 +157,7 @@ const GXDK_FINGERS := [
 ## Hands to follow (0 left, 1 right): [GXDKCollisionHand] or [GXDKAvatarCollisionHand].
 var hands: Array[Node3D] = [null, null]
 ## Upper arm and forearm stretched lengthwise, always, without thickening them or enlarging the
-## hand: that way an avatar with hands to scale reaches the player's arm length (DEC-143). Set
+## hand: that way an avatar with hands to scale reaches the player's arm length. Set
 ## before [method configure].
 var lengthen := 1.0
 ## Microseconds the last finger contact of each hand took (to measure its cost).
@@ -192,7 +192,7 @@ var _up := Vector3.UP
 var _forward := Vector3.BACK
 var _left := Vector3.RIGHT
 var _meter := 1.0
-# Forearm frame of each side (DEC-144): back of the hand in the forearm bone's space and the last
+# Forearm frame of each side: back of the hand in the forearm bone's space and the last
 # frame computed in skeleton space (origin at the wrist, -Z towards the hand, +Y towards the
 # back of the hand).
 var _forearm_back: Array[Vector3] = [Vector3.UP, Vector3.UP]
@@ -543,7 +543,7 @@ func _pass_shapes(skel: Skeleton3D, s: int, hand: Node3D) -> void:
 
 
 ## Forearm frame in skeleton space: origin at the wrist, -Z from the elbow towards the wrist and
-## +Y towards the back of the hand, with the twist the forearm carries (DEC-144).
+## +Y towards the back of the hand, with the twist the forearm carries.
 func _store_forearm_frame(skel: Skeleton3D, s: int, lower_arm: int, hand_bone: int) -> void:
 	var g := skel.get_bone_global_pose(lower_arm)
 	var wrist := skel.get_bone_global_pose(hand_bone).origin
@@ -711,7 +711,7 @@ func _copy_gxdk_fingers(skel: Skeleton3D, s: int, hand: Node3D, axis: Vector3,
 			_rotate_bone_global(skel, chain[k], Basis(turn))
 	# Without hand tracking or a grabbed object's pose, the GXDK model's relaxed hand is almost
 	# straight: the rest curl is added, and it goes away when closing. With
-	# GXDKControllerFingersModifier3D the GXDK hand already brings its controller pose (DEC-206).
+	# GXDKControllerFingersModifier3D the GXDK hand already brings its controller pose.
 	if not avatar_hand.get_is_hand_tracking() and avatar_hand.get_current_finger_poses() == null \
 			and avatar_hand.get_controller_fingers_modifier() == null:
 		var curl := avatar_hand.get_finger_curl().clamp(Vector2.ZERO, Vector2.ONE)
@@ -779,7 +779,7 @@ func _rest_fingers(skel: Skeleton3D, s: int, hand: CollisionObject3D,
 		# If it also touches straight: with the fingers pointing at a wall (the finger's axis
 		# crosses it) it is left as it was, because curling delays the tip; with the palm flat on
 		# it (it only grazes it on the palm side) it stays straight, because curled the tip would
-		# go in (DEC-206).
+		# go in.
 		_close_finger(skel, s, c, open_poses[c], 0.0, closed)
 		if _finger_hits(skel, s, c, space, r):
 			if _finger_hits(skel, s, c, space, 0.0):
@@ -872,7 +872,7 @@ func _move_fingers(skel: Skeleton3D, s: int, axis: Vector3, open_amount := 0.0) 
 
 
 ## Turns bone [param bone] (a finger) by [param turn] in skeleton space setting only its local
-## rotation. With the avatar's arm lengthened (non-uniform scale, DEC-143) the global pose
+## rotation. With the avatar's arm lengthened (non-uniform scale) the global pose
 ## inherits a numeric error and [code]set_bone_global_pose[/code] can't turn it into a
 ## quaternion: "must be normalized" shows up, the finger falls to identity (jumps) and the log
 ## fills every frame (it happened when grabbing something with the arm stretched).

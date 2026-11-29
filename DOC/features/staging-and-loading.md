@@ -33,8 +33,8 @@ They are applied in `_ready()` (also in the editor, as a preview) and when chang
 empty value removes nothing: it keeps the scene's. To remove the logo, use a transparent texture
 or "Editable Children".
 
-Equivalent to the game's `StagingJuego` (DEC-193): `always_show_loading_screen = true` and
-`minimum_loading_screen_time = 1.5` ([extensions](../changes/project-extensions.md)).
+For example, a loading screen on every switch: `always_show_loading_screen = true` and
+`minimum_loading_screen_time = 1.5`.
 
 ## `GXDKLoadingScreen` (`Node3D`)
 

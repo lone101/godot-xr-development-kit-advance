@@ -2,8 +2,7 @@
 
 > **When to read:** you are going to check without a headset a change in `body/`, the GXDK hands,
 > `GXDKStaging`'s loading screen, locomotion, handles or the core, or add a new test.
-> **Sources:** `tests/` (KIT-05), `.claude/skills/gxdk-check/check.py`, and in the game
-> `poc/cuerpo_xr/` and `poc/colision_manos/` (as of 2026-11-28).
+> **Sources:** `tests/` (KIT-05), `.claude/skills/gxdk-check/check.py`.
 
 ## Where it is and how to run it
 
@@ -113,25 +112,17 @@ To see it with a window (for example for a screenshot), copy the folder by hand 
 `--editor` without `--headless`. `gxdk_test_grab_pose` also takes the dock screenshot with
 `GXDK_CAPTURE` ([grab pose tool](../features/grab-pose-tool.md#tests)).
 
-## Differences with the game's tests
+## Notes
 
-- **Models:** the Meshy mannequin instead of the models of the game's characters.
-- **`test_finger_grab`:** six generic objects with the sizes and grab shapes of the game's (jar,
-  lemon, bottle, mug, notebook, plush toy), without their models. It does not bring the sample
-  capsule (`CapsulaMuestras` belongs to the game; generic handles are tested in `test_handles`).
-- **`OK`/`FAIL` criteria:** the game's only printed measurements. The thresholds come from the
-  measurements with the mannequin on 2026-11-28.
-- **Camera:** the game's used the `ModoSinCasco` autoload if present. Here `desktop_camera()` is a
-  `GXDKFreeCamera` from the [desktop simulator](../features/desktop-simulator.md) without keyboard,
-  current and placed with `look_from()`, because without an XR session nobody makes the
-  `XRCamera3D` current. The tests that move controllers keep their fake trackers
-  (`add_controller_tracker`) to set each pose by hand; the whole simulator is tested in
-  `test_desktop_simulator`.
+- **Models:** the Meshy mannequin ([models and licenses](models-and-licenses.md)).
+- **`OK`/`FAIL` thresholds:** from the measurements with the mannequin on 2026-11-28.
+- **Camera:** `desktop_camera()` is a `GXDKFreeCamera` from the
+  [desktop simulator](../features/desktop-simulator.md) without keyboard, current and placed with
+  `look_from()`, because without an XR session nobody makes the `XRCamera3D` current. The tests
+  that move controllers use fake trackers (`add_controller_tracker`) to set each pose by hand; the
+  whole simulator is tested in `test_desktop_simulator`.
 - **Reading bones:** outside the modifiers' pass the skeleton gives the pose without IK; the tests
   read the bones in `skeleton_updated` (`read_bones()`).
-- **Not brought:** `prueba_agarre_hub` (uses the hub and its objects), `prueba_manos_stage` (a game
-  stage), `auditar_agarres`, `inventario_capas` and `comprobar_exportado` (they walk the game's
-  scenes and stages). They can be redone when the kit has a demo stage.
 
 ## Results (Godot 4.7.2, without a headset)
 
@@ -203,10 +194,9 @@ All `OK` as of 2026-11-29 (27 scenes plus the editor test). Measurements with th
 
 ## Pending validation on the headset
 
-From the loading screen: the hitch when instancing a big stage with the screen in view (in the
-game, DEC-193, it looked better than in black) and that custom logo and text read well.
+From the loading screen: the hitch when instancing a big stage with the screen in view, and that custom logo and text read well.
 
-The rest, the same as in the game: palm alignment with the controller, how the shoulder and the
+The rest: palm alignment with the controller, how the shoulder and the
 elbow feel, the full body's steps, how grabs and fingers look with real controllers, and the capped
 shoulder stump from above. See [decisions](../changes/decisions.md#pending-validation-on-the-headset).
 

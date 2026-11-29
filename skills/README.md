@@ -11,7 +11,7 @@ to **change** the kit are different: they are in the kit repository's `.claude/s
 | [gxdk-avatar](gxdk-avatar/SKILL.md) | Arms or a full body (`body/`, `GXDKPlayerAvatar`): seated, hidden head, scale, controller fingers, shape grab and calibration. |
 | [gxdk-locomotion](gxdk-locomotion/SKILL.md) | Two-stick walking (`GXDKWalkMovement`), one stick, teleport, the comfort vignette or a custom movement. |
 | [gxdk-no-headset](gxdk-no-headset/SKILL.md) | Playing and testing on the PC: desktop simulator and the game's test bench. |
-| [gxdk-migrate](gxdk-migrate/SKILL.md) | Moving a game from the original GXDK or from `gxdk_cuerpo_xr`. |
+| [gxdk-migrate](gxdk-migrate/SKILL.md) | Moving a game from the original GXDK or from XR Tools. |
 
 The skills' paths are from the game's root (`addons/godot-xr-development-kit/DOC/...`), so they
 work the same copied or linked.

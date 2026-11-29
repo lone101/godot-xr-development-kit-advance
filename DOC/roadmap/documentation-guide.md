@@ -31,7 +31,7 @@ Each file answers one specific question and can be read on its own.
 - **Checked against the code.** If something has not been verified, say so. Use real paths and
   names (`class.method()`, `property`, default value).
 - Tables for properties and options; Mermaid diagrams for flows.
-- The **why** goes with its decision (DEC-n or KIT-n) and the discarded alternatives, in one line.
+- The **why** goes with its decision (KIT-n) and the discarded alternatives, in one line.
 - Do not duplicate: link. The detailed API lives in `features/` or in the module's folder; the
   architecture only summarises it.
 - Anything tested only without a headset is marked as pending validation in VR.

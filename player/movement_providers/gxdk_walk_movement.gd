@@ -43,8 +43,7 @@ extends GXDKMovementProvider
 ## crouching ([member crouch_enabled]), which only lowers the speed; the headset still gives the
 ## camera height.[br][br]
 ## It reads the controllers from the [XRServer] hand trackers, so it needs no [XRController3D]
-## nodes in the rig and works the same with [GXDKDesktopSimulator]. It comes from
-## [code]LocomocionPie[/code] of the game [i]the game[/i].
+## nodes in the rig and works the same with [GXDKDesktopSimulator].
 
 ## Emitted on a snap turn, with the angle turned (radians; positive, to the left).
 signal snap_turned(angle: float)

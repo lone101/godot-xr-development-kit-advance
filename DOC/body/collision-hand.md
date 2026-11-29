@@ -35,7 +35,7 @@ skeletons match.
 - `has_external_target()`: a GXDK grab is placing the hand.
 - `is_holding()`: it holds something (`GXDKPickup`) or is attached.
 
-## The hand the Quest derives from the controller (DEC-206)
+## The hand the Quest derives from the controller
 
 With `hand_tracking_controller_data_source`, the Quest gives an `XRHandTracker` **also with the
 controllers in hand**, with a fixed pose that does not react to touch. GXDK took it for hand
@@ -44,14 +44,14 @@ the overrides of `get_is_hand_tracking()`, `get_hand_tracker()`, `get_pose()` an
 `get_tracked_transform()` ignore it: you play as with controllers. In the grab tests it went from
 11 failures (palm offset) to none.
 
-## Avatar collision shapes (DEC-199)
+## Avatar collision shapes
 
 `set_avatar_shapes(palm, palm_size, phalanges)` replaces GXDK's generic phalanges with capsules on
 the avatar's fingers and a box on its palm (`GXDKArmsModifier3D` calls it every frame). **The
 GXDK palm is kept as a core**: without it, a hand at more than about 10 m/s went through
 single-sided meshes. `clear_avatar_shapes()` undoes it.
 
-## Surface grab and attachments (DEC-204)
+## Surface grab and attachments
 
 - `palm_clearance` (1.5 cm): when grabbing without a grab point, separates the palm from the
   surface (GXDK left it about 4 mm inside).

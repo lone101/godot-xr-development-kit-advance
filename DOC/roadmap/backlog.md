@@ -16,27 +16,22 @@
   [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136) with P1, P2 and P6.
   Nothing else is sent to the original (KIT-20).
 - [?] **Plugin identity:** `plugin.cfg` (name, description, author, version) and install path
-  (`addons/godot-xr-development-kit` or its own). It has to be decided before the game switches to
-  the fork.
-- [?] **How the game consumes it:** a git submodule in `addons/` (recommended by upstream) or a
-  synced copy. With a submodule `.gxdk-source-commit` goes away and the weekly review changes.
+  (`addons/godot-xr-development-kit` or its own). It has to be decided before games depend on the
+  path.
+- [?] **How games consume it:** a git submodule in `addons/` (recommended by upstream) or a
+  synced copy.
 
-## P1 · Bring the body extension
+## P1 · Body extension
 
-- [x] 2026-11-28 · **Move `gxdk_cuerpo_xr` to this repository** as its own module, without
-  depending on the game: the sibling folder `body/`
+- [x] 2026-11-28 · **Body module in this repository**, without depending on any game: the sibling
+  folder `body/`
   ([KIT-03](../changes/decisions.md#the-forks-own-decisions-kit-n)). Godot 4.7.2 does not detect a
   `plugin.cfg` inside the kit's folder, so it goes without one, with the GXDK plugin.
 - [x] 2026-11-28 · **API language:** English with the `GXDK` prefix, without aliases
-  ([KIT-04](../changes/decisions.md#the-forks-own-decisions-kit-n)). Renames in
-  [game migration](../body/game-migration.md).
-- [x] 2026-11-28 · Bring `poses/*.tres` and `jugador_xr.tscn` (`body/poses/gxdk_fingers_*.tres` and
-  `body/gxdk_avatar_character_body_3d.tscn`, with new UIDs and kit paths).
-- [ ] **Migrate the game** to `body/`
-  ([steps](../body/game-migration.md#steps-for-the-game-to-use-the-kit)). It depends on how it
-  consumes the kit (P0).
-- [x] 2026-11-28 · **Test bench** in `tests/` (KIT-05) from `poc/cuerpo_xr` and
-  `poc/colision_manos`, with `OK`/`FAIL` and `measure_hand.gd`, with a mannequin generated with
+  ([KIT-04](../changes/decisions.md#the-forks-own-decisions-kit-n)).
+- [x] 2026-11-28 · Finger poses `body/poses/gxdk_fingers_*.tres` and the player
+  `body/gxdk_avatar_character_body_3d.tscn`.
+- [x] 2026-11-28 · **Test bench** in `tests/` (KIT-05), with `OK`/`FAIL` and `measure_hand.gd`, with a mannequin generated with
   Meshy (20 credits). Run with `check.py --tests`; all `OK` without a headset
   ([test bench](../testing/test-bench.md)). Seeing them on the headset is pending.
 
@@ -46,41 +41,38 @@
   P4, `GXDKStaging`'s `Loading Screen` group (`loading_screen_logo`, `_splash`, `_continue_text`,
   `_button_icon`) ([KIT-06](../changes/decisions.md#the-forks-own-decisions-kit-n)). Tested
   without a headset (`test_staging_loading_screen`); the headset is pending.
-- [x] 2026-11-28 · **Always-shown loading screen** as a `GXDKStaging` option (what `StagingJuego`
-  does): patch P5, `always_show_loading_screen` and `minimum_loading_screen_time`. Tested without a
-  headset; the headset and the game replacing `StagingJuego` with the option are pending.
+- [x] 2026-11-28 · **Always-shown loading screen** as a `GXDKStaging` option: patch P5,
+  `always_show_loading_screen` and `minimum_loading_screen_time`. Tested without a headset; the
+  headset is pending.
 - [x] 2026-11-29 · ~~Send the P4 and P5 PRs to GodotVR~~: discarded, nothing else is sent to the
   original (KIT-20).
-- [x] 2026-11-28 · **Desktop simulator** from `ModoSinCasco`: `GXDKDesktopSimulator` and
+- [x] 2026-11-28 · **Desktop simulator**: `GXDKDesktopSimulator` and
   `GXDKFreeCamera` in `debug/` ([KIT-07](../changes/decisions.md#the-forks-own-decisions-kit-n)),
   with head and controllers simulated as trackers, a free camera and screenshots
   ([controls](../features/desktop-simulator.md)). Tested with `test_desktop_simulator` and with
-  the staging; using it by hand for a while to tune controls and sensitivity, and the game
-  replacing `ModoSinCasco` with it, are pending.
-- [x] 2026-11-28 · Generic **walking** from `LocomocionPie`: `GXDKWalkMovement` in
+  the staging; using it by hand for a while to tune controls and sensitivity is pending.
+- [x] 2026-11-28 · Generic **walking**: `GXDKWalkMovement` in
   `player/movement_providers/` ([KIT-08](../changes/decisions.md#the-forks-own-decisions-kit-n)),
   with walking, snap or smooth turn, optional jump and crouch and comfort values
   ([locomotion](../features/locomotion.md#gxdkwalkmovement-gxdkmovementprovider)). Tested with
-  `test_walk_movement` and the simulator; the headset and the game replacing `LocomocionPie` are
-  pending.
+  `test_walk_movement` and the simulator; the headset is pending.
 - [x] 2026-11-29 · Generic **comfort vignette**
   ([#8](https://github.com/lone101/godot-xr-development-kit-advance/issues/8)):
   `GXDKComfortVignette` in `effects/vignette/`, child of the `XRCamera3D`. It measures the
   `XROrigin3D`'s movement, so it works with any provider without wiring
   ([locomotion](../features/locomotion.md#comfort-vignette-gxdkcomfortvignette)). The headset is
   pending.
-- [x] 2026-11-28 · **Handle, knob or pull component** from `TiradorAgarrable` + `encajar_en`:
+- [x] 2026-11-28 · **Handle, knob or pull component**:
   `GXDKHandle` and `GXDKHandleJoint` in `components/handles/`
   ([KIT-10](../changes/decisions.md#the-forks-own-decisions-kit-n)), with hinge, slider and wrist
   twist, limits, spring return, lock and release by distance; the hand fits with the avatar and
   with the GXDK hands, and the handle never makes the player climb
   ([handles and joints](../features/handles-and-joints.md)). Tested with `test_handles` and the
-  simulator; the headset and the game replacing `TiradorAgarrable`, `PuertaTirador` and
-  `CajonTirador` are pending.
-- [x] 2026-11-29 · **Handles: what the game had and the kit did not**
+  simulator; the headset is pending.
+- [x] 2026-11-29 · **Handles: lever turn and press**
   ([#9](https://github.com/lone101/godot-xr-development-kit-advance/issues/9)): the lever that turns
-  when grabbed (`turn_node`, from `giro_manilla_grados` of `PuertaTirador`) and toggling open/closed
-  with the trigger with the hand next to the handle (`press_action`, from `PulsacionMano`). Tested
+  when grabbed (`turn_node`) and toggling open/closed with the trigger with the hand next to the handle
+  (`press_action`). Tested
   in `test_handles`.
 - [x] 2026-11-29 · **Handles that make you climb when wanted**
   ([#10](https://github.com/lone101/godot-xr-development-kit-advance/issues/10)): patch P15 makes
@@ -89,8 +81,7 @@
 - [x] 2026-11-28 · Reusable **arm and height calibration**: `GXDKBodyCalibration` and
   `GXDKBodyMeasurements` in `body/` (KIT-11, [calibration](../body/calibration.md)). Each game
   provides the UI. Pending validation on the Quest: the estimated shoulder and the tolerance.
-- [x] 2026-11-28 · **Hide the head** in full body without scaling the bone (blotches on the Quest,
-  DEC-213): `GXDKHeadMeshSplitter` splits head and neck into a separate mesh that is not drawn
+- [x] 2026-11-28 · **Hide the head** in full body without scaling the bone (blotches on the Quest): `GXDKHeadMeshSplitter` splits head and neck into a separate mesh that is not drawn
   (KIT-13, [full body](../body/full-body.md#hidden-head-kit-13)). Pending validation on the Quest:
   that the blotches go away.
 - [x] 2026-11-28 · Full body **in seated mode** (it came out crouched): `GXDKPlayerAvatar.posture`
@@ -193,7 +184,7 @@
   and skill names, commits, issues and releases.
 - [ ] Run `check.py --tests` (the [test bench](../testing/test-bench.md)) in the own CI: it needs
   Godot 4.7 on the runner and about 10 minutes.
-- [ ] Periodic review of GodotVR adapted to the fork (the game's, DEC-203, is weekly).
+- [ ] Periodic review of GodotVR adapted to the fork (weekly).
 - [ ] Validate on the Quest what has only been tested without a headset
   ([decisions](../changes/decisions.md#pending-validation-on-the-headset)).
 - [ ] **Measure physics on the Quest** with Godot's profiler or OVR Metrics: rest with many
@@ -260,4 +251,4 @@ one has its issue in the fork, with the proposal and what "done" means.
 - [x] 2026-11-28 · First documentation in `DOC/` (architecture, features, body extension, changes,
   roadmap).
 - [x] 2026-11-28 · Skills to change the kit in `.claude/skills/` (KIT-02): core change, new
-  component, port from the game, sync upstream, check and document.
+  component, sync upstream, check and document.

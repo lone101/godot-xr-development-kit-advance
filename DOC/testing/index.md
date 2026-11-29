@@ -1,8 +1,7 @@
 # Testing — index
 
 The kit's headless test bench: scenes in `tests/` that mount the player with a sample mannequin,
-simulate the controllers and print `OK` or `FAIL`. It comes from the game's `poc/cuerpo_xr` and
-`poc/colision_manos` (KIT-05). It also tests `GXDKStaging`'s loading screen options (P4 and P5),
+simulate the controllers and print `OK` or `FAIL` (KIT-05). It also tests `GXDKStaging`'s loading screen options (P4 and P5),
 the desktop simulator (`GXDKDesktopSimulator`, KIT-07), two-stick walking (`GXDKWalkMovement`,
 KIT-08), handles, the grab pose tool, the comfort vignette, physics sleep and the core fixes. In
 `tests/bench/` there are performance measurements, which are not tests: enabling physics by zones

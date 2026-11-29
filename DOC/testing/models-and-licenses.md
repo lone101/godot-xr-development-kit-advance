@@ -11,7 +11,7 @@
   (`Copyright (c) 2026-present Bastiaan Olij, Malcolm A Nixon and contributors`). The fork's own
   code (`body/`, `tests/`…) carries the same header and the same license.
 - **Upstream images** (`images/`, icons): CC0 unless stated otherwise (`README.md`).
-- **No asset of the game** *the game* is in the repository: no character models,
+- **No asset of any other project** is in the repository: no character models,
   textures or scenes. The sample models are generated separately (below).
 
 ## Sample mannequin
@@ -59,7 +59,7 @@ generated with Meshy (meshy.ai)"*.
 
 ### Regenerating it
 
-In a temporary folder (never in the repository, and never in the game), with `MESHY_API_KEY` in
+In a temporary folder (never in the repository), with `MESHY_API_KEY` in
 the environment:
 
 ```powershell

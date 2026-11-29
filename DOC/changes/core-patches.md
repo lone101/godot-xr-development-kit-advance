@@ -4,9 +4,8 @@
 > **Rule:** every change inside the core is recorded here, with its reason and its state. Nothing
 > more is sent upstream (KIT-20); each patch has its issue in the fork.
 
-Comparison made on 2026-11-28 between the game's copy and `git archive 605459a` of GodotVR,
-ignoring line endings. The merge of `godotvr/main` (2026-11-28, up to `605459a`) touches none of
-these files. P1 and P2 are applied in this repository since 2026-11-28; P3 is not brought (P4
+Base: `git archive 605459a` of GodotVR, ignoring line endings. The merge of `godotvr/main` (2026-11-28, up to `605459a`) touches none of
+these files. P1 and P2 are applied in this repository since 2026-11-28; P3 is not applied (P4
 replaces it). P4 and P5 are this repository's own (2026-11-28) and open options in `GXDKStaging`.
 P6 (2026-11-29) fixes the collision exceptions of a freed body, P7 makes a grabbed
 `PhysicalBone3D` turn with the hand and P8 takes the finger poses into the hand's override system.
@@ -26,7 +25,7 @@ hand the grab back to GXDK. P16 stops a plain `Node` under the `XROrigin3D` from
   assignment gave a `SCRIPT ERROR` on the physics thread and broke the OpenXR frame
   (`XR_ERROR_CALL_ORDER_INVALID`). The `is StaticBody3D` / `is RigidBody3D` checks that follow are
   still safe; a CSG gets the default friction (1.0).
-- **Origin:** the game's commit `cd5e0b47` (2026-08-21).
+- **Origin:** found with a CSG floor (2026-08-21); applied in this repository on 2026-11-28.
 - **Checked (without a headset):** in Godot 4.7.2 `--headless`, a ray against a `CSGBox3D` with
   `use_collision` returns the CSG as `collider`; assigning it to a `CollisionObject3D` variable
   gives `SCRIPT ERROR: Trying to assign value of type 'CSGBox3D'…` and untyped it works. The full
@@ -45,9 +44,9 @@ hand the grab back to GXDK. P16 stops a plain `Node` under the `XROrigin3D` from
   (`_material` stays `null`), but `_set_shader_parameters()` is still called from the
   `display_subrect` and `display_viewport` setters and from `_process()`. Since `_viewport_size` is
   not updated, `_process()` repeats it every frame: `SCRIPT ERROR: Cannot call method
-  'set_shader_parameter' on a null value` in a loop, which froze the game's start-up.
-- **Origin:** the game's commit `45654838` (2026-08-30), with a `GXDKUI2Din3D` with
-  `custom_material` in `scenes/hub/entorno_casa.tscn`.
+  'set_shader_parameter' on a null value` in a loop, which froze the start-up.
+- **Origin:** found with a `GXDKUI2Din3D` with `custom_material` (2026-08-30); applied in this
+  repository on 2026-11-28.
 - **Checked (without a headset):** in Godot 4.7.2 `--headless`, a `GXDKUI2Din3D` with a
   `SubViewport` and `custom_material`: before, the error when changing `display_subrect` and in
   every `_process()`; after, none. Without `custom_material`, the parameters (`albedo_texture`,
@@ -57,13 +56,12 @@ hand the grab back to GXDK. P16 stops a plain `Node` under the `XROrigin3D` from
 - **Upstream:** PR open, [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136)
   (2026-11-29), together with P1 and P6: [draft](upstream-pr-drafts.md#p2--null-material-in-the-ui).
 
-## P3 · Loading screen: the game's logo
+## P3 · Loading screen: a game's own logo
 
 - **File:** `staging/loading_screen/gxdk_loading_screen.tscn`.
-- **Change:** texture `2_y53v2` goes from the kit's `icon.png` to `res://assets/logo/logoV3_256.png`.
-- **Reason:** the game's brand.
+- **Change:** texture `2_y53v2` replaced by a game's own logo.
 - **Problem:** it is game data inside the core. **It must not come into this repository.**
-- **State:** replaced by [P4](#p4--gxdkstaging-loading-logo-and-texts): the game sets
+- **State:** never applied; replaced by [P4](#p4--gxdkstaging-loading-logo-and-texts): a game sets
   `loading_screen_logo` on the `gxdk_staging.tscn` instance in its `main.tscn` and leaves the kit's
   scene untouched.
 
@@ -76,8 +74,8 @@ hand the grab back to GXDK. P16 stops a plain `Node` under the `XROrigin3D` from
   `press_to_continue_text`, `button_icon`) in `_ready()` (also in the editor, as a preview) and when
   changed. Empty (default), they touch nothing.
 - **Reason:** the loading screen is an instance inside `gxdk_staging.tscn`. To change its logo you
-  had to edit the kit's scene (the game's P3) or enable "Editable Children" on the instance, which
-  saves any touch of the inner nodes in the game's scene.
+  had to edit the kit's scene (P3) or enable "Editable Children" on the instance, which
+  saves any touch of the inner nodes in the game's own scene.
 - **Origin:** this repository's commit `b4c258d` (2026-11-28). Backlog P2, replaces P3.
 - **Checked (without a headset):** `tests/test_staging_loading_screen` (options set before entering
   the tree and in game; by default the kit's icon and "Hold trigger to continue" stay). Not tested
@@ -98,13 +96,11 @@ hand the grab back to GXDK. P16 stops a plain `Node` under the `XROrigin3D` from
   the defaults `load_scene()` does the same as before.
 - **Reason:** GXDK only shows the screen if the scene has not finished loading when the fade to
   black ends. With cached scenes (going back to a stage, retrying) the `instantiate()`, which can
-  take seconds, happens with a black, stuttering view. The game solved it with `StagingJuego`,
-  which **copies** the whole `load_scene()` (DEC-193) and has to be reviewed on every upstream
-  change.
-- **Origin:** this repository's commit `26acd20` (2026-11-28), from the game's
-  `scripts/ui/staging_juego.gd`. Differences with it: the timers stay like the core's (they do not
-  stop with `get_tree().paused`) and, without the option, the instancing still happens after the
-  fade.
+  take seconds, happens with a black, stuttering view. A subclass of `GXDKStaging` would have to
+  **copy** the whole `load_scene()` and review it on every upstream change.
+- **Origin:** this repository's commit `26acd20` (2026-11-28). The timers stay like the core's
+  (they do not stop with `get_tree().paused`) and, without the option, the instancing still happens
+  after the fade.
 - **Checked (without a headset):** `tests/test_staging_loading_screen`: by default reloading a
   cached stage does not show the screen; with the option and a 1.5 s minimum it shows it, it lasts
   the minimum plus the fade and the stage is instanced with it in view. Not tested on the headset
@@ -185,8 +181,7 @@ hand the grab back to GXDK. P16 stops a plain `Node` under the `XROrigin3D` from
   not set poses without fighting the grab.
 - **Compatibility:** whoever read `hand.finger_poses` to know the held object's poses must use
   `get_current_finger_poses()`; in this repository, `GXDKControllerFingersModifier3D` (KIT-12) and
-  `GXDKArmsModifier3D` already do. The game's `gxdk_cuerpo_xr` module reads `finger_poses` in its
-  copy of GXDK, without this patch; migrating to `body/` solves it.
+  `GXDKArmsModifier3D` already do.
 - **Fit with KIT-12 and the grab pose tool:** `GXDKControllerFingersModifier3D` leaves the fingers
   to GXDK when the hand carries poses, whether they come from the grabbed point, another override
   or the hand itself (before, it only looked at the `GXDKGrabPoint`). The grab pose tool gives the
@@ -351,10 +346,3 @@ Godot 4.7 re-saved `hands/gxdk_hand_palm.shape`, `hands/gxdk_hand_digit.shape`,
 `shaders/highlight_by_vertex.material` (binary) and `hands/gltf/ghost_material.tres` (removes
 `load_steps`). They are noise: they must not be brought to this repository. If the kit moves to
 4.7, they will be regenerated by themselves.
-
-## Changes in the project, not in the core
-
-- **Action map** (the game's `openxr_action_map.tres`): adds `grip` (float), `primary_click`
-  (bool) and `primary` (Vector2) with the same bindings as the old `grab`/`teleport`/`move`
-  (DEC-63), and `trigger_touch`/`thumb_touch` only in the Touch profile (DEC-206).
-- **`.gxdk-source-commit`**: the game's file with the upstream SHA of its copy.

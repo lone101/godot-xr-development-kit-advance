@@ -69,7 +69,7 @@ With `GXDKPlayerAvatar.hide_head` (default), when mounting `FULL_BODY`, `GXDKHea
 splits each skinned mesh of the model:
 
 1. Hidden bones: the head and everything hanging from it (eyes, jaw, hair) and, with `hide_neck`
-   (default), the neck: a cut flush with the shoulders, like DEC-213's trimmed model.
+   (default), the neck: a cut flush with the shoulders.
 2. A triangle belongs to the head if its three vertices weigh on average at least
    `head_cut_weight` (0.5) on those bones. Lowering it takes more neck skin.
 3. The head goes to a sibling `MeshInstance3D` (`<mesh>Head`) with the same skin and skeleton, and
@@ -95,8 +95,8 @@ shadows go away, now with the head in the shadow pass right over the camera.
 
 - **Squashed head (solved, KIT-13):** scaling the head to 0.001 left the head and hair mesh at a
   point stuck to the camera; on the Quest it gave black blotches in one eye with shadows. The game
-  solved it with a model without head or neck (DEC-213); the kit no longer scales the bone, it
-  splits the mesh. A trimmed model like the game's still works: there is no head to split and it
+  solved it with a model without head or neck; the kit no longer scales the bone, it
+  splits the mesh. A model with the head already trimmed still works: there is no head to split and it
   only warns.
 - **Mirrors:** the hidden head is not seen in a mirror or the spectator camera either (the neck
   hole is visible from above). If a game needs it, the same split mesh can go to a render layer

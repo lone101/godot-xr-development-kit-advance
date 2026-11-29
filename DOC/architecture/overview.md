@@ -26,7 +26,7 @@ to nodes) or through the static functions of `GXDK`. Upstream's editor plugin on
 
 ```mermaid
 flowchart TB
-    J["4 · Consumer project<br/>(stages, suit, weapons, game UI)"]
+    J["4 · Consumer project<br/>(stages, weapons, game UI)"]
     E["3 · Body extension body/<br/>(GXDKAvatarCollisionHand, GXDKPlayerAvatar, IK, fingers, forearm)"]
     P["2 · Core patches<br/>(minimal changes inside GXDK)"]
     N["1 · Upstream GXDK core<br/>(GodotVR/main)"]
@@ -39,16 +39,16 @@ flowchart TB
 |---|---|---|
 | 1 · Core | Root of this repository (copied to the game's `addons/godot-xr-development-kit/`). | Updated from upstream. Not touched except with a documented patch. |
 | 2 · Patches | Inside the core, listed in [core-patches.md](../changes/core-patches.md). | Minimal and generic. Nothing is sent upstream any more (KIT-20). |
-| 3 · Extension | `body/` in this repository (brought from the game on 2026-11-28, KIT-03), and the fork's new classes (`components/handles/`, `debug/`, `effects/vignette/`…). | Inherits or composes GXDK classes. Nothing game-specific (no paths, models or hard-coded bone names). |
-| 4 · Game | The consumer project. | Uses layers 1 and 3. Whatever turns out generic is a candidate to move down a layer ([backlog](../roadmap/backlog.md)). |
+| 3 · Extension | `body/` in this repository (KIT-03), and the fork's new classes (`components/handles/`, `debug/`, `effects/vignette/`…). | Inherits or composes GXDK classes. Nothing game-specific (no paths, models or hard-coded bone names). |
+| 4 · Game | A project that uses the kit. | Uses layers 1 and 3. Whatever turns out generic is a candidate to move down a layer ([backlog](../roadmap/backlog.md)). |
 
 Allowed dependencies: 4 → 3 → 1 and 4 → 1. Never 1 → 3 or 3 → 4.
 
 ## Why this way
 
-The consumer project decided **not to edit GXDK** (DEC-108) so it could keep updating it:
+A game that uses the kit should **not edit GXDK**, so it can keep updating it:
 everything new was done by inheriting (`GXDKAvatarCollisionHand extends GXDKCollisionHand`,
-`GXDKShapeGrabPoint extends GXDKGrabPoint`, `StagingJuego extends GXDKStaging`) or composing nodes
+`GXDKShapeGrabPoint extends GXDKGrabPoint`, `MyStaging extends GXDKStaging`) or composing nodes
 (`GXDKPlayerAvatar`, `GXDKForearmCollision`). This fork keeps that principle. The difference is
 that the extension and the patches now have their own repository and documentation.
 

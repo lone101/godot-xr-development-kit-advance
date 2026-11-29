@@ -54,9 +54,9 @@ study use it. Use it instead of loose numbers:
 |---|---|---|---|
 | 1 | `WORLD` | Static world: floor, walls, furniture. | Godot's default layer: the player's body, the hands (`GXDKCollisionHand`, layer and mask 1) and anything that says nothing else. |
 | 2 | `PICKABLE` | What the hand grabs. | The game and the tests (`collision_layer = 3`: world and pickable). |
-| 3-8 | `PROJECT_SOLID` | Free for the game, **collide with the player's body**. | The game: 5 (hand shield), 7 (burst debris). |
+| 3-8 | `PROJECT_SOLID` | Free for the game, **collide with the player's body**. | For example a hand shield or debris. |
 | 9-18 | (none) | Free for the game, no collision with the player. | |
-| 19 | `HANDLE` | Handles and knobs: outside 1-8 so the player does not trip over them in a doorway. | `GXDKHandle` (`DEFAULT_LAYER`), the game (`TiradorAgarrable`). |
+| 19 | `HANDLE` | Handles and knobs: outside 1-8 so the player does not trip over them in a doorway. | `GXDKHandle` (`DEFAULT_LAYER`), pulls of a game. |
 | 20 | `UI_POINTER` | UI panels the pointer touches (only in `GXDKPointer`'s mask). | The game (`PanelUI3D`). |
 | 21 | `ZONE` | Zone activation `Area3D`s, which only look at the player probe. | KIT-09 study (`tests/bench/`). |
 | 22 | `PLAYER_PROBE` | Player probe for the zones (small body, mask 0). | KIT-09 study. |
@@ -71,7 +71,7 @@ Masks:
 | `PLAYER_BODY_MASK` | 255 (layers 1-8) | The mask of the `CharacterBody3D` of `prefabs/gxdk_character_body_3d.tscn`. |
 | `PICKUP_MASK` | 262146 (layers 2 and 19) | `GXDKPickup.collision_mask` of a game with handles. |
 
-Difference with the GXDK demo: it calls layer 2 `Can't pickup`. The kit follows the game, where 2
+Difference with the GXDK demo: it calls layer 2 `Can't pickup`. The kit keeps a convention where 2
 is what is grabbed and the `GXDKPickup` nodes only look at 2 (and 19) so as not to grab walls and
 furniture as if climbing. The editor names (`layer_names/3d_physics/layer_n` in `project.godot`)
 are in `GXDKPhysicsLayers.LAYER_NAMES`; the kit does not write them into the project.
@@ -85,8 +85,8 @@ resource's `integral_saturation` is 0.1 (it was 10).
 
 ## Jolt
 
-The consumer project uses Jolt Physics. With Jolt, pushing fingers with collision shapes separates
-them late and jitters: that is why the extension rests the fingers with rays, not bodies (DEC-204).
+The kit is meant for Jolt Physics. With Jolt, pushing fingers with collision shapes separates
+them late and jitters: that is why the extension rests the fingers with rays, not bodies.
 
 If `project.godot` does not set `physics/3d/physics_engine` (`DEFAULT`), Godot 4.7.2 uses
 **Godot Physics**, not Jolt. With Jolt, a sleeping `RigidBody3D` costs almost nothing and an awake

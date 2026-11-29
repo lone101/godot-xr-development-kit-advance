@@ -58,9 +58,7 @@ extends StaticBody3D
 ## [member turn_degrees] when the handle is grabbed and turns back on release. With
 ## [member press_action], the controller action (for example [code]"trigger"[/code]) toggles the
 ## piece between open and closed with the hand next to the handle, within [member press_radius]
-## and without grabbing it; the lever turns and comes back. It comes from
-## [code]TiradorAgarrable[/code], [code]PuertaTirador[/code] and [code]PulsacionMano[/code] of the
-## game [i]the game[/i].
+## and without grabbing it; the lever turns and comes back.
 
 ## Emitted when the handle is grabbed.
 signal grabbed(pickup: GXDKPickup)
@@ -74,7 +72,7 @@ signal pressed(pickup: GXDKPickup, opening: bool)
 ## Default physics layer of handles (19, [constant GXDKPhysicsLayers.HANDLE]).
 const DEFAULT_LAYER := GXDKPhysicsLayers.HANDLE
 ## Thresholds of an analog action: it counts as pressed above [constant PRESS_ON] and as released
-## below [constant PRESS_OFF] (hysteresis, like [code]PulsacionMano[/code]).
+## below [constant PRESS_OFF] (hysteresis).
 const PRESS_ON := 0.8
 const PRESS_OFF := 0.6
 

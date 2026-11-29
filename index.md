@@ -1,7 +1,7 @@
 # Godot XR Development Kit Advance — repository index
 
 Personal fork of **Godot XR Development Kit (GXDK)**, evolved for intensive use with the needs
-that come up in the projects that use it (the first one, *the game*, Meta Quest 3).
+that come up in the projects that use it (Meta Quest 3 first).
 
 All the fork's own documentation is in [DOC/](DOC/index.md). `README.md` is the original
 project's, with a "GXDK Advance" section on top (KIT-16), kept almost intact to ease upstream
@@ -20,7 +20,7 @@ merges.
 | Testing without a headset, the `tests/` bench, sample models and licenses | [DOC/testing](DOC/testing/index.md) |
 | What changed against the original GXDK and why; releases | [DOC/changes](DOC/changes/index.md) |
 | What we want to evolve, the backlog, how to document | [DOC/roadmap](DOC/roadmap/index.md) |
-| **Changing** the kit (patch, new component, port from the game, sync, check) | The skills in [CLAUDE.md](CLAUDE.md#project-skills-claudeskills), in `.claude/skills/` |
+| **Changing** the kit (patch, new component, sync, check) | The skills in [CLAUDE.md](CLAUDE.md#project-skills-claudeskills), in `.claude/skills/` |
 | **Using** the kit from a game with Claude Code (`gxdk-*` skills to import in the game) | [skills/README.md](skills/README.md) and [skills for games](DOC/roadmap/game-skills.md) |
 
 ## Quick status
@@ -28,7 +28,7 @@ merges.
 - Fork base: `GodotVR/godot-xr-development-kit@605459a` (the canonical repository), up to date
   with its `main` since 2026-11-28. It started from `BastiaanOlij/godot-xr-development-kit@751d0d4`
   (see [origin](DOC/changes/origin-and-remotes.md)).
-- Target Godot: 4.6+ (upstream); the consumer project uses 4.7.x with the Mobile renderer.
+- Target Godot: 4.6+ (upstream); tested with 4.7.x and the Mobile renderer.
 - Releases: `1.0.0-dev3-advance.N` pre-releases on GitHub ([releases](DOC/changes/releases.md)).
 - Body extension in `body/` since 2026-11-28 (English API, KIT-03 and KIT-04), tested without a
   headset with a sample mannequin in the `tests/` bench (KIT-05); the headset is still pending.

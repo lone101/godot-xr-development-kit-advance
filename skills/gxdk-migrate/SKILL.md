@@ -1,6 +1,6 @@
 ---
 name: gxdk-migrate
-description: Move a game to the GXDK Advance kit from GodotVR's original Godot XR Development Kit, from XR Tools, or from the gxdk_cuerpo_xr body module (CuerpoJugadorXR, ManoColisionXR, PuntoAgarreXR, jugador_xr.tscn) — replacing the addon, renaming classes, properties, signals and nodes with the migration table, checking scenes with [editable path], and what changes in behaviour (patches P1-P15). Use it when updating or replacing addons/godot-xr-development-kit, when you see errors about classes or paths that no longer exist after updating the kit, or when removing addons/gxdk_cuerpo_xr.
+description: Move a game to the GXDK Advance kit from GodotVR's original Godot XR Development Kit or from XR Tools — replacing the addon, checking scenes with [editable path], and what changes in behaviour (patches P1-P16). Use it when updating or replacing addons/godot-xr-development-kit, or when you see errors about classes or paths that no longer exist after updating the kit.
 ---
 
 # Migrating a game to GXDK Advance
@@ -13,7 +13,7 @@ the migration **on a branch of the game**, never on `main`, and run its headless
 
 GXDK Advance is a fork: the `res://addons/godot-xr-development-kit/...` paths and the `GXDK*`
 classes are the same. Replace the addon's folder and check what changes in behaviour:
-`<kit>/DOC/changes/core-patches.md` (P1-P15). What is most noticeable:
+`<kit>/DOC/changes/core-patches.md` (P1-P16). What is most noticeable:
 
 - **P8:** the held object's finger poses are no longer written to
   `GXDKCollisionHand.finger_poses`. If the game read them from there, use
@@ -24,6 +24,7 @@ classes are the same. Replace the addon's folder and check what changes in behav
 - **P15:** a body with `_xr_custom_pickup_handler` that returns `false` now gets GXDK's static
   logic (climbing) also with a locomotion handler. If a game returned `false` expecting nothing to
   happen, return `true`.
+- **P16:** a plain `Node` under the `XROrigin3D` no longer breaks `GXDKPickup`. Nothing to change.
 - Upstream's defaults do not change (`collision_mask = 1` included). The recommended layers are in
   `GXDKPhysicsLayers` (skill `gxdk-player`).
 
@@ -31,37 +32,9 @@ If the game comes from **XR Tools**, there is no direct equivalence: look for le
 `res://addons/godot-xr-tools...` paths and redo it with the nodes of
 `<kit>/DOC/features/index.md`.
 
-## From `gxdk_cuerpo_xr` (the game's body module)
-
-The full rename table (classes, files, nodes, properties, methods, signals, gestures and bone
-roles) is in `<kit>/DOC/body/game-migration.md`. Read it whole before starting. Summary of classes:
-
-| Before | Now |
-|---|---|
-| `CuerpoJugadorXR` | `GXDKPlayerAvatar` |
-| `ManoColisionXR` | `GXDKAvatarCollisionHand` |
-| `ModificadorBrazosXR` · `ModificadorCuerpoXR` · `ModificadorMandoXR` | `GXDKArmsModifier3D` · `GXDKFullBodyModifier3D` · `GXDKControllerFingersModifier3D` |
-| `AntebrazoColisionXR` · `PuntoAgarreXR` · `PerfilHuesosXR` · `IKDosHuesos` | `GXDKForearmCollision` · `GXDKShapeGrabPoint` · `GXDKBoneProfile` · `GXDKTwoBoneIK` |
-| `res://addons/gxdk_cuerpo_xr/jugador_xr.tscn` | `res://addons/godot-xr-development-kit/body/gxdk_avatar_character_body_3d.tscn` |
-
-Steps:
-
-1. Replace `addons/godot-xr-development-kit/` with the kit (it already brings `body/`).
-2. In every stage, replace the player scene with the kit's and the override nodes
-   (`CuerpoJugadorXR` → `GXDKPlayerAvatar`, `AntebrazoIzquierdo`/`Derecho` →
-   `LeftForearmCollision`/`RightForearmCollision`). Keep `[editable path="Player"]`.
-3. Rename in the scripts following the table. Also look for **strings**: `has_method("...")`,
-   `get(&"...")`, `call("...")` and the gesture names.
-4. `hand_ratio = 0.27` if you want the same look as before (the kit uses 0.30 by default).
-5. Calibration (`ConfigManager.medir_cuerpo()`) moves to `GXDKBodyCalibration`:
-   `<kit>/DOC/body/calibration.md#differences-with-the-game`.
-6. Delete `addons/gxdk_cuerpo_xr/` when nothing uses it. Look for its path in `.tscn`, `.tres` and
-   `.gd` files.
-
 ## Usual mistakes
 
-- **"Could not find type CuerpoJugadorXR" or a `.tscn` that does not open:** an old reference is
-  left. Search for the name in the whole project, `.tscn` files included.
+- **"Could not find type ..." or a `.tscn` that does not open:** an old reference is left. Search for the name in the whole project, `.tscn` files included.
 - **No arms after exporting:** `[editable path="Player"]` is missing in the stage.
 - **Invalid UIDs after copying the addon:** open the project once in the editor so Godot rebuilds
   the cache. Do not edit UIDs by hand.

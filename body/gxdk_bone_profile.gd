@@ -30,7 +30,7 @@ extends Resource
 
 ## GXDK Bone Profile
 ##
-## Which skeleton bone plays each role of the body (DEC-108).
+## Which skeleton bone plays each role of the body.
 ##
 ## [GXDKArmsModifier3D] and [GXDKFullBodyModifier3D] use it to work with any humanoid. Without a
 ## profile (or with empty [member bone_names]) the bones are detected: the known conventions are

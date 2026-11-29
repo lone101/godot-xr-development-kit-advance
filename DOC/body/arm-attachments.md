@@ -2,8 +2,7 @@
 
 > **When to read:** you mount a weapon, tool, glove or bracer on the avatar.
 > **Sources:** `body/gxdk_player_avatar.gd`, `body/gxdk_avatar_collision_hand.gd`,
-> `body/gxdk_arms_modifier3d.gd`; example: the game's `scripts/traje/montaje_mano.gd`. Decision:
-> DEC-208 (and DEC-144, DEC-219).
+> `body/gxdk_arms_modifier3d.gd`.
 
 ## Tools
 

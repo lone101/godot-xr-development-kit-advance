@@ -31,8 +31,7 @@ extends Camera3D
 ##
 ## [GXDKDesktopSimulator] uses it ([kbd]F2[/kbd] key) and so does the test bench for screenshots,
 ## but it works alone: add it to the scene, make it current and drive it with keyboard and mouse
-## or from code with [method place] and [method look_from]. It comes from [code]CamaraLibre[/code]
-## of the game [i]the game[/i].[br]
+## or from code with [method place] and [method look_from].[br]
 ## Controls: [kbd]W A S D[/kbd] move, [kbd]Q E[/kbd] down and up, [kbd]Shift[/kbd] ×4,
 ## [kbd]Alt[/kbd] ×0.25, right button held to look (the cursor is only captured while it is
 ## pressed) and wheel for the speed. It only responds if it is the current camera.

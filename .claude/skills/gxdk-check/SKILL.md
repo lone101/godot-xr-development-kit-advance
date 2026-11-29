@@ -7,7 +7,7 @@ description: Check a change in GXDK Advance before calling the task done or comm
 
 This repository **is not a Godot project**: it is the content of
 `addons/godot-xr-development-kit/`. Loading it needs a host project, and the script sets one up in
-a temporary folder, without touching the repository or the game.
+a temporary folder, without touching the repository or any game.
 
 ## Running it
 
@@ -63,10 +63,10 @@ Output `== Result: all OK` → code 0. Any `FAIL` → code 1.
 
 - **Behaviour.** Loading everything does not prove it works. For that, `--tests` (what the test
   bench covers), a test scene in the host (see
-  [gxdk-new-component](../gxdk-new-component/SKILL.md#testing-it)) or the game.
-- **The game.** Testing the fork inside *the game* means replacing its
-  `addons/godot-xr-development-kit/`, and the game has a rule not to edit it (DEC-02/203). Do it
-  only if the user asks, on a branch or worktree of the game, and never on its `main`.
+  [gxdk-new-component](../gxdk-new-component/SKILL.md#testing-it)) or a game.
+- **A game.** Testing the fork inside a game means replacing its
+  `addons/godot-xr-development-kit/`. Do it only if the user asks, on a branch or worktree of the
+  game, and never on its `main`.
 - **VR.** What can only be seen with the headset stays pending: say so in the summary and in the
   documentation.
 

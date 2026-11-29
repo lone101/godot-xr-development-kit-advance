@@ -30,8 +30,7 @@ extends GXDKCollisionHand
 
 ## GXDK Avatar Collision Hand
 ##
-## [GXDKCollisionHand] that can give up its look to an avatar (arms or full body,
-## DEC-108).
+## [GXDKCollisionHand] that can give up its look to an avatar (arms or full body).
 ##
 ## It inherits the GXDK hand without touching the core: physics, collision, grabbing
 ## ([GXDKPickup]), pointer and button signals are still GXDK's. It adds:[br]
@@ -52,12 +51,12 @@ extends GXDKCollisionHand
 ##   meshes).[br]
 ## - [method get_hand_skeleton]: the GXDK hand's skeleton (hidden but alive), from which the
 ##   avatar copies the fingers: hand tracking, trigger and grip, and the finger poses of
-##   [GXDKGrabPoint]s (DEC-204).[br]
+##   [GXDKGrabPoint]s.[br]
 ## - [method attach_palm_to] / [method detach_palm]: leaves the palm on a handle, knob or pull
 ##   while it is held (a GXDK target override), for custom grabs that do not go through
 ##   [GXDKPickup]. Whoever moves the piece must read the controller with
 ##   [method get_tracked_transform], not the hand.[br]
-## - [member hand_covered]: a piece wraps the hand (a glove, a casing, DEC-208). The GXDK mesh is
+## - [member hand_covered]: a piece wraps the hand (a glove, a casing). The GXDK mesh is
 ##   hidden and the avatar shrinks its hand inside ([GXDKArmsModifier3D]); collision and grabbing
 ##   do not change. [method is_holding] says whether the hand holds something or is attached.[br]
 ## - [member forearm_guide]: a rigid piece that carries the hand and the forearm (a weapon or a
@@ -86,7 +85,7 @@ signal representation_changed(external: bool)
 
 ## When grabbing something by its surface (without a [GXDKGrabPoint]), the palm's centre at this
 ## distance from the surface (m): GXDK leaves it a few millimetres inside and the palm and
-## fingers looked sunk into the object (DEC-204). Negative = as GXDK leaves it.
+## fingers looked sunk into the object. Negative = as GXDK leaves it.
 @export var palm_clearance := 0.015
 
 ## With controllers, the GXDK hand's fingers are set by [GXDKControllerFingersModifier3D]
@@ -461,8 +460,8 @@ func _ready() -> void:
 		_add_controller_fingers()
 
 
-# With controllers, the GXDK hand's fingers are placed by GXDKControllerFingersModifier3D
-# (DEC-206), after GXDK's modifiers on its ghost skeleton (the one copied to the hand and the
+# With controllers, the GXDK hand's fingers are placed by GXDKControllerFingersModifier3D,
+# after GXDK's modifiers on its ghost skeleton (the one copied to the hand and the
 # avatar).
 func _add_controller_fingers() -> void:
 	if not controller_fingers or _ghost_skeleton == null \

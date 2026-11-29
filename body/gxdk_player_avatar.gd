@@ -30,8 +30,7 @@ extends Node3D
 
 ## GXDK Player Avatar
 ##
-## How the player looks in the GXDK XR rig: hands only, IK arms or a full body
-## (DEC-108).
+## How the player looks in the GXDK XR rig: hands only, IK arms or a full body.
 ##
 ## It goes as a child of the GXDK rig's [XROrigin3D] (it already comes in
 ## [code]body/gxdk_avatar_character_body_3d.tscn[/code]). It works for any humanoid: the bones are
@@ -132,7 +131,7 @@ const GXDK_HAND_SCENES := [
 		_request_rebuild()
 ## Whether [member player_arm_length] scales the arms model. Off, the arms only use
 ## [member arms_scale], like the full body: for stylised models with short arms and big hands,
-## which can't reach the real arm without giant hands or thin stretched arms (DEC-213).
+## which can't reach the real arm without giant hands or thin stretched arms.
 @export var scale_by_arm_length := true:
 	set(value):
 		scale_by_arm_length = value
@@ -146,7 +145,7 @@ const GXDK_HAND_SCENES := [
 ## Hand / arm (wrist→middle tip over shoulder→wrist) of the player when there is no
 ## [member player_hand_length]; in an adult it is around 0.30 (less leaves the hand thinner).
 ## With big arm scales, the model is scaled so the hand measures that and the upper arm and the
-## forearm are lengthened up to the requested length, without thickening (DEC-143). 0 = scale
+## forearm are lengthened up to the requested length, without thickening. 0 = scale
 ## the whole model (hands included).
 @export_range(0.0, 0.5, 0.01) var hand_ratio := 0.30:
 	set(value):
@@ -172,7 +171,7 @@ const GXDK_HAND_SCENES := [
 ## Hides the avatar's head so it does not block the view: its triangles go to a separate mesh
 ## that is not drawn ([GXDKHeadMeshSplitter], KIT-13). The bone is not scaled.
 @export var hide_head := true
-## Also hides the neck (cut flush with the shoulders, like DEC-213): from the eyes it could be
+## Also hides the neck (cut flush with the shoulders): from the eyes it could be
 ## seen from inside when looking down.
 @export var hide_neck := true
 ## Average weight on the head (and neck) bones from which a triangle is hidden (0..1).
@@ -261,7 +260,7 @@ func get_arms_scale() -> float:
 
 ## Forearm frame [param side] (0 left, 1 right) in the world, or null without arms: origin at the
 ## wrist, -Z from the elbow towards the wrist and +Y towards the back of the hand, following the
-## forearm's twist. Used to mount pieces on the bracer (DEC-144).
+## forearm's twist. Used to mount pieces on the bracer.
 func get_forearm_frame(side: int) -> Variant:
 	if _arms_mod == null or not is_instance_valid(_arms_mod) or _skeleton == null:
 		return null
@@ -275,7 +274,7 @@ func get_forearm_frame(side: int) -> Variant:
 ## Frame of the avatar's palm [param side] (0 left, 1 right) in the world, or null without arms:
 ## origin at the palm's centre, Y towards the fingers and X towards the index, like
 ## [method GXDKAvatarCollisionHand.get_palm_frame], but with the avatar's gestures (the recoil).
-## Used to mount pieces that wrap the hand (DEC-208).
+## Used to mount pieces that wrap the hand.
 func get_hand_frame(side: int) -> Variant:
 	if _arms_mod == null or not is_instance_valid(_arms_mod) or _skeleton == null:
 		return null
@@ -301,8 +300,8 @@ func get_elbow(side: int) -> Variant:
 ## around the elbow→wrist axis that does not exceed the fraction [param percentile] of the
 ## forearm's vertices between the wrist and [param up_to] (0 the wrist, 1 the elbow). Measured
 ## once in the rest pose, with the vertices whose heaviest bone is the forearm (or one of its
-## bones that is not the hand); DEC-143's lengthening does not change the radius. 0 without arms
-## or without a skinned mesh. Used so a piece that wraps the forearm covers it all (DEC-208).
+## bones that is not the hand); lengthening the arm does not change the radius. 0 without arms
+## or without a skinned mesh. Used so a piece that wraps the forearm covers it all.
 func get_forearm_radius(side: int, up_to := 1.0, percentile := 0.9) -> float:
 	if _skeleton == null or not is_instance_valid(_skeleton) or side < 0 or side > 1:
 		return 0.0
@@ -701,7 +700,7 @@ func _measure_forearm(suffix: String) -> PackedVector2Array:
 
 ## Splits [code]_arms_scale[/code] between the model's scale (which sets the hands' size) and a
 ## lengthening along the upper arm and forearm, so big hands in the model, or a long calibrated
-## arm, do not leave giant hands (DEC-143).
+## arm, do not leave giant hands.
 func _split_scale(bones: Dictionary, meter: float) -> void:
 	if hand_ratio <= 0.0 and player_hand_length <= 0.0:
 		return

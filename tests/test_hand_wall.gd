@@ -26,7 +26,7 @@
 
 extends Node3D
 
-## Headless test of the hands' collision (from the game's [code]poc/colision_manos[/code]): both
+## Headless test of the hands' collision: both
 ## simulated controllers go through a static wall at 1 m/s and the physical hand has to stay in
 ## front of its face, in the three avatar modes.
 ## Usage: [code]res://tests/test_hand_wall.tscn -- [mode 0|1|2|-1 all] [wall_layer][/code]

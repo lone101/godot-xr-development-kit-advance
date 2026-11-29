@@ -2,10 +2,9 @@
 
 > **When to read:** the fingers or the grab do not look natural, or you make a new grabbable.
 > **Sources:** `body/gxdk_arms_modifier3d.gd` (step 3), `gxdk_controller_fingers_modifier3d.gd`
-> (303 lines), `gxdk_shape_grab_point.gd` (167), `body/poses/*.tres`. Decisions: DEC-199,
-> DEC-204, DEC-206, KIT-12.
+> (303 lines), `gxdk_shape_grab_point.gd` (167), `body/poses/*.tres`. Decision: KIT-12.
 
-## 1 · The avatar's fingers copy the GXDK ones (DEC-204)
+## 1 · The avatar's fingers copy the GXDK ones
 
 `GXDKArmsModifier3D.copy_gxdk_fingers` (true): each phalanx of the avatar turns the minimum needed
 to point, **relative to the avatar's palm**, where the GXDK one points relative to its own. It
@@ -22,7 +21,7 @@ If the model lacks fingers (a mitten), the knuckles are filled in.
 
 Copying local rotations was discarded, because they depend on each skeleton's axes.
 
-## 2 · Fingers with controllers: `GXDKControllerFingersModifier3D` (DEC-206, KIT-12)
+## 2 · Fingers with controllers: `GXDKControllerFingersModifier3D` (KIT-12)
 
 With controllers, GXDK only curls the index with the trigger and three fingers with the grip; the
 thumb never moves and, when grabbing with the grip, the index stays pointing.
@@ -97,15 +96,14 @@ An action that is not in the action map is 0, so all of them are optional.
 
 - **Godot's default** action map already has `trigger_touch`, `primary_touch`, `ax_touch` and
   `by_touch`: with it the index and the thumb work when touching.
-- The game's joins all thumb touches (stick, X/Y/A/B and thumb rest) into a single `thumb_touch`
-  action, only in the Touch profile (DEC-206); that works too.
+- An action map can also join all thumb touches (stick, X/Y/A/B and thumb rest) into a single
+  `thumb_touch` action, only in the Touch profile; that works too.
 - `trigger_proximity`, `thumb_proximity`, `thumbrest_touch` and `trigger_curl` have to be added to
   the action map if wanted: with proximity, the thumb and the index close a quarter when getting
   near, before touching. Godot 4.7 has those paths in the `meta/touch_plus_controller` profile
   (the Quest 3's) and, with the `XR_FB_touch_controller_proximity` extension, in
   `oculus/touch_controller` (checked in the strings of the 4.7.2 executable, not in the editor).
-- The thumb angles were found with forward kinematics (the game's
-  `tools/godot/poses_dedos_mando.py`). In GXDK, `thumb_spread` (X) brings the thumb towards the
+- The thumb angles were found with forward kinematics. In GXDK, `thumb_spread` (X) brings the thumb towards the
   palm and `thumb_metacarpal_curl` (Z) crosses it.
 - **Pending validation on the Quest:** that the proximity and `trigger_curl` paths arrive with
   Meta's runtime, and how the weights and speeds look with a real hand (the
@@ -133,7 +131,7 @@ Contact with a wall with the palm flat:
 - if the finger's axis crosses the wall (points at it), the finger stays as it was;
 - if it only grazes it with the palm side, it stays stretched on it.
 
-## 4 · Grab by the object's shape: `GXDKShapeGrabPoint` (DEC-206)
+## 4 · Grab by the object's shape: `GXDKShapeGrabPoint`
 
 `extends GXDKGrabPoint`. A plain `GXDKGrabPoint` always puts the palm with the same rotation. This
 one **computes the pose for each hand that arrives**, on a simple shape centred on the node:
@@ -153,7 +151,7 @@ the object stays stuck in that pose, also two-handed. Without a `GXDKAvatarColli
 behaves like a plain `GXDKGrabPoint`. The body's `CollisionShape3D`, which must match, gives the
 shape's gizmo.
 
-Rules that came out of the inventory of the game's 56 grabbables:
+Rules for grabbables:
 - **Do not put a generic `GXDKGrabPoint` at the object's centre**: the palm ends up inside.
 - Without a point, GXDK grabs by the surface and `GXDKAvatarCollisionHand` separates the palm by
   `palm_clearance`.
@@ -172,7 +170,5 @@ For pieces that do not move like rigid bodies (doors, drawers, levers):
    hand.
 4. When released, `detach_palm(anchor)`.
 
-Examples from the game: `TiradorAgarrable` (28 doors and pieces of furniture, layer 19),
-`ManijaPuerta`, `TrampillaPuerta`, `CapsulaMuestras`. In the kit, the pattern is already a
-component: `GXDKHandle` with `palm_normal` calls `attach_palm_to()` if the hand is the avatar's,
+In the kit, the pattern is already a component: `GXDKHandle` with `palm_normal` calls `attach_palm_to()` if the hand is the avatar's,
 and `GXDKHandleJoint` moves the piece ([handles and joints](../features/handles-and-joints.md)).

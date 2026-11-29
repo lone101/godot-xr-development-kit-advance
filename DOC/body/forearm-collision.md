@@ -1,7 +1,7 @@
 # Forearm collision: `GXDKForearmCollision`
 
 > **When to read:** the avatar's forearm goes through things or the hand brakes oddly.
-> **Sources:** `body/gxdk_forearm_collision.gd` (305 lines). Decision: DEC-149.
+> **Sources:** `body/gxdk_forearm_collision.gd` (305 lines).
 
 ## Problem
 
@@ -55,5 +55,4 @@ gizmo.
 | `dead_zone` | 0.003 m | Avoids jitter. |
 | `shape` | capsule r 0.035, h 0.2 | `resource_local_to_scene`. |
 
-Headless tests with simulated controllers: `tests/test_forearm_wall` in this repository, and the
-consumer project's `poc/colision_manos/prueba_antebrazo.tscn` and `prueba_manos_stage.tscn`.
+Headless test with simulated controllers: `tests/test_forearm_wall`.

@@ -39,7 +39,7 @@ At the end it stores the forearm, palm and elbow frames (`get_forearm_frame`, `g
 | `shoulder_slide` | 0.05 m | Lower it if the chest deforms. |
 | `arm_stretch` | 1.25 | Raise it if the shoulder moves a lot. |
 | `twist_share` | 0.6 | 0 = all the twist in the wrist. Only the forearm turns: it does not change the arm next to the shoulder (a "flattened" arm there is usually the model's open cut, see [models](models-and-bones.md#model-requirements)). |
-| `lengthen` | 1.0 | Set by `GXDKPlayerAvatar` (DEC-143), before `configure()`. |
+| `lengthen` | 1.0 | Set by `GXDKPlayerAvatar`, before `configure()`. |
 | `trigger_curl`, `grip_curl`, `thumb_curl`, `rest_curl` | 55°, 75°, 30°, 13° | Only for its own curl (without a GXDK hand). |
 | `trigger_action`, `grip_action` | `trigger`, `grip` | |
 

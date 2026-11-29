@@ -52,5 +52,5 @@ P14) or moved from a script every frame. `tests/test_physics_sleep` checks it.
   [desktop simulator](desktop-simulator.md).
 - Automatic headless test bench in `tests/` ([testing](../testing/index.md)).
 
-The game's rule: always launch Godot from the terminal with `--xr-mode off` and without
+Recommended: always launch Godot from the terminal with `--xr-mode off` and without
 `--headless` for visual tests.

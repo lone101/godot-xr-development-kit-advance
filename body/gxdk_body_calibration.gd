@@ -30,7 +30,7 @@ extends Node
 ## GXDK Body Calibration
 ##
 ## Measures the player with the headset and the controllers and leaves the result in a
-## [GXDKBodyMeasurements] (from the game's DEC-132). It only measures: each game provides the
+## [GXDKBodyMeasurements]. It only measures: each game provides the
 ## instructions, the on-screen countdown and where the result is saved, listening to the
 ## signals.[br]
 ## Steps, in order:[br]

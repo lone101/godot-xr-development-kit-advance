@@ -26,9 +26,8 @@
 
 extends Node3D
 
-## Headless test of how the avatar's hand ends up when grabbing things (from the game's
-## [code]poc/colision_manos/prueba_dedos_agarre[/code], with generic objects instead of the house
-## ones): on a table, one by one, boxes, cylinders and a sphere with [GXDKShapeGrabPoint]; the right
+## Headless test of how the avatar's hand ends up when grabbing things, with generic objects: on a
+## table, one by one, boxes, cylinders and a sphere with [GXDKShapeGrabPoint]; the right
 ## controller arrives from the front (palm to the object) or from above, presses the grip and it
 ## measures the palm against the object's face, how many of the avatar's phalanges touch it and
 ## how far the deepest one goes in, and whether the object follows the hand. It fails if it is not

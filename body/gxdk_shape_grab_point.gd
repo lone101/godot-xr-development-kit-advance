@@ -30,7 +30,7 @@ extends GXDKGrabPoint
 
 ## GXDK Shape Grab Point
 ##
-## [GXDKGrabPoint] that fits the hand to the object's shape (snap, DEC-206).
+## [GXDKGrabPoint] that fits the hand to the object's shape (snap).
 ##
 ## A GXDK [GXDKGrabPoint] always puts the palm at its transform: a single turn, whatever the hand
 ## and wherever it comes from. This one computes, as each hand comes near, where and how the palm

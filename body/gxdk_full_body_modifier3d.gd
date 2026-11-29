@@ -29,7 +29,7 @@ extends SkeletonModifier3D
 
 ## GXDK Full Body Modifier
 ##
-## Full body of any humanoid in first person (DEC-108).
+## Full body of any humanoid in first person.
 ##
 ## It goes as a child of the avatar's [Skeleton3D], before [GXDKArmsModifier3D] (created by
 ## [GXDKPlayerAvatar], which puts the model's root on the floor under the head with the torso's

@@ -8,12 +8,8 @@ hands: the avatar only changes what is seen, and the physical hand adapts to it.
   `res://addons/godot-xr-development-kit/body/` (KIT-03): 12 scripts (about 4,000 lines with
   headers), `gxdk_avatar_character_body_3d.tscn` and 4 finger poses in `body/poses/`. No
   `plugin.cfg` of its own: it comes with the GXDK plugin and nothing else has to be enabled.
-- **Origin:** `addons/gxdk_cuerpo_xr/` of *the game*, brought on 2026-11-28 with an
-  English API (KIT-04). The game still has its own copy: the old names and what changes when
-  migrating are in [game-migration.md](game-migration.md).
-- **Source decisions:** DEC-108 (design), DEC-132 (calibration), DEC-143 (calibrated scale),
-  DEC-149 (forearm), DEC-199, DEC-204 and DEC-206 (fingers and grab), DEC-208 (pieces on the arm)
-  and DEC-213 (arms without calibration). Summary in [decisions.md](../changes/decisions.md).
+- **API** in English with the `GXDK` prefix (KIT-04), since 2026-11-28. Its decisions are in
+  [decisions.md](../changes/decisions.md).
 
 | File | Contents | Read it if… |
 |---|---|---|
@@ -27,5 +23,4 @@ hands: the avatar only changes what is seen, and the physical hand adapts to it.
 | [fingers-and-grab.md](fingers-and-grab.md) | Fingers copied from GXDK, `GXDKControllerFingersModifier3D` (each finger's curl with trigger, grip, touches and proximity; OpenXR actions), contact, `GXDKShapeGrabPoint`, handles and knobs. | The fingers or the grab do not look natural. |
 | [models-and-bones.md](models-and-bones.md) | `GXDKBoneProfile`, model requirements and how to add a new one. | You add an avatar or bone detection fails. |
 | [arm-attachments.md](arm-attachments.md) | Mounting weapons or tools on the forearm and hand: `forearm_guide`, `hand_covered`, thickness. | You make an arm cannon, a glove or a bracer. |
-| [testing-and-debugging.md](testing-and-debugging.md) | Headless tests (the kit's in `tests/` and the game's), symptoms and causes. | Something looks wrong and you do not know why. |
-| [game-migration.md](game-migration.md) | Rename table (game → kit), defaults that change and steps for the game to use `body/`. | You move the game (or another project with `gxdk_cuerpo_xr`) to the kit's version. |
+| [testing-and-debugging.md](testing-and-debugging.md) | Headless tests (the kit's in `tests/`), symptoms and causes. | Something looks wrong and you do not know why. |

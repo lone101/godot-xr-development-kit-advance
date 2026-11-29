@@ -30,7 +30,7 @@ extends ShapeCast3D
 ## GXDK Forearm Collision
 ##
 ## Collision of the avatar's forearm ([code]IK_ARMS[/code] or [code]FULL_BODY[/code]) with the
-## world (DEC-149).
+## world.
 ##
 ## The GXDK hand only collides with the palm and the fingers: the avatar's forearm, which comes
 ## from the IK, went through tables and walls. This node is a capsule (its [code]shape[/code])

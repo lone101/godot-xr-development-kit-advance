@@ -26,8 +26,8 @@
 
 extends Node3D
 
-## Headless test of [GXDKPlayerAvatar] with the sample mannequin (from the game's
-## [code]poc/cuerpo_xr[/code]): it sets up the player in each mode, takes the head to four poses
+## Headless test of [GXDKPlayerAvatar] with the sample mannequin: it sets up the player in each
+## mode, takes the head to four poses
 ## (standing, crouched, head turned, walking) with the controllers in front of the chest and checks
 ## that there is a model when there should be, that the avatar's palm lands on the physical hand's
 ## and, in full body, that the model's head follows the camera.

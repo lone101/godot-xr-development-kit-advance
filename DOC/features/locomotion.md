@@ -11,7 +11,7 @@
 
 | Property | Default | Note |
 |---|---|---|
-| `movement_action` | `"primary"` | Change it if your action map uses another name (the game used `"move"`). |
+| `movement_action` | `"primary"` | Change it if your action map uses another name (for example `"move"`). |
 | `forward_movement_speed` | 5.0 m/s | |
 | `strafe_movement_speed` | 0.0 | No sideways movement unless you set it. |
 | `movement_acceleration` | 15.0 | |
@@ -41,7 +41,7 @@ func _process_locomotion(delta: float) -> void:   # no super(); it is not virtua
 
 `player/movement_providers/gxdk_walk_movement.gd`
 ([KIT-08](../changes/decisions.md#the-forks-own-decisions-kit-n)). Two-stick walking, for scenes
-on the ground. It comes from the game's `LocomocionPie` (2026-11-28). It goes **as a child of the
+on the ground (2026-11-28). It goes **as a child of the
 player's `CharacterBody3D`**, next to the `GXDKLocomotionHandler`. It does not need to hang from a
 hand: it reads the controllers from the `XRServer` hand trackers (`left_hand`, `right_hand`), so
 it works without `XRController3D` nodes and with the [desktop simulator](desktop-simulator.md)
@@ -58,10 +58,10 @@ it works without `XRController3D` nodes and with the [desktop simulator](desktop
 | Group | Property | Default | Note |
 |---|---|---|---|
 | | `enabled` | true | From `GXDKMovementProvider`. |
-| Input | `move_action` / `turn_action` | `"primary"` | `Vector2` action of the action map (in the game, `"move"`). They can be the same because they belong to different hands. |
+| Input | `move_action` / `turn_action` | `"primary"` | `Vector2` action of the action map. They can be the same because they belong to different hands. |
 | | `move_hand` / `turn_hand` | `LEFT` / `RIGHT` | `Hand` enum. Swap them for left-handed players. |
 | | `move_dead_zone` | 0.15 | Radial; above it, the speed is spread from 0 to 1. |
-| | `press_threshold` / `release_threshold` | 0.6 / 0.3 | Thresholds of the turn stick (the game's). |
+| | `press_threshold` / `release_threshold` | 0.6 / 0.3 | Thresholds of the turn stick. |
 | Movement | `forward_speed` | 2.5 m/s | |
 | | `backward_speed` | 2.0 m/s | |
 | | `strafe_speed` | 2.0 m/s | |
@@ -75,9 +75,8 @@ it works without `XRController3D` nodes and with the [desktop simulator](desktop
 | | `crouch_enabled` | false | Turning it off stands the player up. |
 | | `crouch_speed_factor` | 0.5 | |
 
-Public variables: `crouched` (can be set from the game; emits `crouch_changed`) and
-`speed_multiplier` (1 = normal; to slow the player with an effect, a zone or a cutscene, like the
-game's `freno`). Signals: `snap_turned(angle)` (radians, positive to the left), `jumped`,
+Public variables: `crouched` (can be set from the game's code; emits `crouch_changed`) and
+`speed_multiplier` (1 = normal; to slow the player with an effect, a zone or a cutscene). Signals: `snap_turned(angle)` (radians, positive to the left), `jumped`,
 `crouch_changed(is_crouched)`. Method `get_desired_velocity()`: the horizontal velocity the stick
 asks for, in world space, without applying it. Configuration warnings if both sticks are the same
 or `release_threshold` is not lower than `press_threshold`.
@@ -91,40 +90,16 @@ body's children; in the prefab, any added node already is.
 
 ### Defaults and comfort
 
-- **Speed:** 2.5 m/s forwards and 2 backwards and sideways, a bit above a brisk walk (1.4 m/s) and
-  below the game's 3. Backwards and sideways cause more sickness, so they are slower.
+- **Speed:** 2.5 m/s forwards and 2 backwards and sideways, a bit above a brisk walk (1.4 m/s). Backwards and sideways cause more sickness, so they are slower.
 - **No acceleration:** what makes VR sickening is accelerating (the inner ear does not feel it),
   so it starts and stops dead. With `acceleration` > 0 it is smoother, at the cost of comfort.
-- **30° snap turn,** like the game: it is the most comfortable for most people, which is why the
-  game made it the default and added smooth turning as a menu option (the game's DEC-03). One
-  step per push, as in the game, so holding the stick does not chain turns.
+- **30° snap turn:** it is the most comfortable for most people, so it is the default and smooth
+  turning is an option (for example in a settings menu). One step per push, so holding the stick
+  does not chain turns.
 - **Jump and crouch off:** jumping with the stick makes many people sick and crouching changes
-  the meaning of the stick. They are enabled per game, as in the original.
+  the meaning of the stick. They are enabled per game.
 - **Vignette:** separately, with [`GXDKComfortVignette`](#comfort-vignette-gxdkcomfortvignette) on
-  the camera. `LocomocionPie` did not have one: the game's is in its headset shader (the game's
-  DEC-104 and DEC-116).
-
-### Differences with the game's `LocomocionPie`
-
-| In the game | In the kit |
-|---|---|
-| Fixed `"move"` action (`ACCION_MOVER`), left walks and right turns. | `move_action`/`turn_action` and `move_hand`/`turn_hand`, `"primary"` by default (upstream action map). |
-| `velocidad_avance` 3, `velocidad_lateral` 2.5; backwards like forwards. | `forward_speed` 2.5, `backward_speed` 2, `strafe_speed` 2. |
-| No dead zone when walking. | `move_dead_zone` 0.15. |
-| `giro_suave` (bool) + `angulo_giro_grados` / `velocidad_giro_suave_grados` in degrees. | `turn_mode` (`SNAP`/`SMOOTH`/`NONE`), `snap_turn_angle` and `smooth_turn_speed` in radians. |
-| Jump and crouch always on. | `jump_enabled` and `crouch_enabled`, off. |
-| `freno` (lowered by `TrajeEspacial.inmovilizar()`, DEC-226). | `speed_multiplier`. |
-| Stops if `PausaCombate.menu_abierto()`; `ConfigManager.aplicar_locomocion()` sets `giro_suave`; `TrajeEspacial.set_modo()` sets `enabled`. | Nothing game-specific: the game sets `enabled` and `turn_mode`. |
-| Forwards is always the body's. | `move_direction` allows the controller's. |
-| No signals. | `snap_turned`, `jumped`, `crouch_changed`. |
-
-**For the game to switch to the kit's:** replace `LocomocionPie` with `GXDKWalkMovement` in the
-walking scenes (hub, chapters 4, 5, 10 and 11), with `move_action = "move"`,
-`turn_action = "move"`, `forward_speed = 3`, `backward_speed = 3`, `strafe_speed = 2.5`,
-`move_dead_zone = 0`, `jump_enabled = true` and `crouch_enabled = true`; in
-`ConfigManager.aplicar_locomocion()` look for `"GXDKWalkMovement"` and set `turn_mode` instead of
-`giro_suave`; in `TrajeEspacial`, `freno` becomes `speed_multiplier` and `agachado` becomes
-`crouched`; and the `PausaCombate` check is done by setting `enabled = false` when the menu opens.
+  the camera.
 
 ### Checked
 

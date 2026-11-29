@@ -14,10 +14,9 @@ Here is the procedure.
 |---|---|
 | A class's API (export, signal, method, default value) | Its page in `DOC/features/` and the `class_name` list of its `index.md` |
 | How the pieces fit, the flow or the per-frame order | The matching `DOC/architecture/` page (only a summary that links to features) |
-| The body module (`body/`) | `DOC/body/` (and the renames, in `game-migration.md`) |
+| The body module (`body/`) | `DOC/body/` |
 | A change inside the core | `DOC/changes/core-patches.md` (format in [gxdk-core-change](../gxdk-core-change/SKILL.md)) |
 | An upstream merge | `DOC/changes/origin-and-remotes.md` |
-| Something brought from the game | `DOC/changes/project-extensions.md` |
 | A choice among options | `DOC/changes/decisions.md` (below) |
 | A task done or new | `DOC/roadmap/backlog.md`, and its issue in the fork |
 | A release | `DOC/changes/releases.md` |
@@ -45,7 +44,7 @@ Do not duplicate: link to the page that already tells it.
 
 ## 3. The kit's decisions (KIT-n)
 
-`DEC-n` belong to the game and their numbering is theirs. This fork's decisions go as **`KIT-n`**
+This fork's decisions go as **`KIT-n`**
 in the "The fork's own decisions" section of
 [decisions.md](../../../DOC/changes/decisions.md#the-forks-own-decisions-kit-n):
 
