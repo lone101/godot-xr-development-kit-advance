@@ -40,6 +40,21 @@ Lo que solo se ha probado sin casco queda pendiente de validar en el Quest
 
 **Para modificar el kit con IA:** [CLAUDE.md](CLAUDE.md) y las skills de `.claude/skills/`.
 
+**Para usar el kit desde un juego con Claude Code:** skills `gxdk-*` en [skills/](skills/README.md)
+(jugador y staging, agarre y asas, avatar, locomoción, sin casco y migración; KIT-18). Viajan con
+el addon (`addons/godot-xr-development-kit/skills/`, que Godot no importa), pero Claude Code **no
+las carga desde `addons/`**: hay que ponerlas en `.claude/skills/` del juego. Desde la raíz del
+juego, en PowerShell, enlázalas con una junction por skill (se actualizan con el kit):
+
+```powershell
+New-Item -ItemType Directory -Force .claude/skills | Out-Null
+Get-ChildItem addons/godot-xr-development-kit/skills -Directory | ForEach-Object { New-Item -ItemType Junction -Path ".claude/skills/$($_.Name)" -Target $_.FullName -Force | Out-Null }
+```
+
+o cópialas (`Copy-Item addons/godot-xr-development-kit/skills/gxdk-* .claude/skills/ -Recurse -Force`).
+Con el kit como submódulo, o tras clonar el juego, vuelve a crear las junctions: git no las
+guarda como enlaces (mejor ponerlas en el `.gitignore` del juego).
+
 ---
 
 # Godot XR Development Kit (GXDK)

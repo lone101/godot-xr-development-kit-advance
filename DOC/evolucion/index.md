@@ -6,6 +6,7 @@ Hacia dónde llevamos GXDK Advance y cómo trabajamos.
 |---|---|---|
 | [backlog.md](backlog.md) | Necesidades identificadas, priorizadas, con su origen. | Planificas trabajo o empiezas una tarea nueva. |
 | [guia-documentacion.md](guia-documentacion.md) | Convenciones para escribir y mantener `DOC/` pensando en una IA. | Vas a crear o cambiar documentación. |
+| [skills-para-juegos.md](skills-para-juegos.md) | Las skills de Claude Code de `skills/` para los juegos que usan el kit: cuáles hay, cómo importarlas (junction o copia) y cómo mantenerlas (KIT-18). | Vas a usar el kit desde un juego con Claude Code, o cambias una API que citan. |
 
 ## Objetivo
 

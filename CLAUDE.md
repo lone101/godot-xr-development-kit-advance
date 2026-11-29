@@ -13,6 +13,10 @@
 - Al terminar una tarea, actualiza el documento afectado y su `index.md`. Las convenciones están
   en [DOC/evolucion/guia-documentacion.md](DOC/evolucion/guia-documentacion.md).
 
+- `skills/` (con `.gdignore`) son skills para los **juegos** que usan el kit, no para modificarlo
+  (KIT-18). Si cambias una API, un valor por defecto o una página de `DOC/` que citan, ponlas al
+  día en el mismo commit ([skills para los juegos](DOC/evolucion/skills-para-juegos.md)).
+
 ## Skills del proyecto (`.claude/skills/`)
 
 Antes de modificar el kit, carga la skill que corresponda; cada una enlaza la documentación que

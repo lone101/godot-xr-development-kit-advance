@@ -125,6 +125,12 @@
   escritorio da proximidad, toques y gatillo y agarre analógicos; `test_controller_fingers` mide
   las curvas ([dedos y agarre](../extension-cuerpo/dedos-y-agarre.md)). Pendiente de validar en el
   Quest: que lleguen la proximidad y `trigger_curl`, y los pesos y las rapideces.
+- [x] 2026-11-29 · **Skills de Claude Code para los juegos que usan el kit** (pedido por el
+  usuario). Seis skills `gxdk-*` en `skills/` (con `.gdignore`, viajan con el addon): jugador y
+  staging, agarre y asas, avatar, locomoción, sin casco y migración. Se importan en
+  `.claude/skills/` del juego con una junction o una copia; `comprobar_doc.py` revisa sus rutas
+  (KIT-18, [skills para los juegos](skills-para-juegos.md)). Falta verlas listadas en una sesión de
+  Claude Code dentro de un juego real.
 - [x] 2026-11-29 · **Calculador de la posición de los dedos al agarrar y herramienta de editor
   para decidir cómo se agarra** cada objeto (pedido por el usuario el 2026-11-28, con este diseño:
   mover y girar el objeto, marcar un punto, la mano se coloca sola y después se ajustan a mano la

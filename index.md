@@ -21,6 +21,7 @@ original y se mantiene casi intacto para facilitar las fusiones con upstream.
 | Qué se ha cambiado respecto al GXDK original y por qué | [DOC/modificaciones](DOC/modificaciones/index.md) |
 | Qué queremos evolucionar, el backlog, cómo documentar | [DOC/evolucion](DOC/evolucion/index.md) |
 | **Modificar** el kit (parche, componente nuevo, portar del juego, sincronizar, comprobar) | Las skills de [CLAUDE.md](CLAUDE.md#skills-del-proyecto-claudeskills), en `.claude/skills/` |
+| **Usar** el kit desde un juego con Claude Code (skills `gxdk-*` para importar en el juego) | [skills/README.md](skills/README.md) y [skills para los juegos](DOC/evolucion/skills-para-juegos.md) |
 
 ## Estado rápido
 
@@ -52,4 +53,6 @@ original y se mantiene casi intacto para facilitar las fusiones con upstream.
   apoya la palma con un clic y cierra los dedos solos sobre el objeto (`GXDKFingerPoseSolver`), y
   lo guarda en el `GXDKGrabPoint`. Probada sin casco y en el editor sin ventana; falta probarla a
   mano con el ratón y la pose en el Quest.
+- Skills para los juegos (2026-11-29, KIT-18): seis skills `gxdk-*` en `skills/`, que se
+  importan en `.claude/skills/` del juego con una junction o una copia.
 - Última revisión de esta documentación: 2026-11-29.

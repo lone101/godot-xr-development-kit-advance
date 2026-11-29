@@ -5,8 +5,11 @@
 Uso (desde la raíz del repo):
     python .claude/skills/gxdk-documentar/comprobar_doc.py
 
-Revisa index.md, CLAUDE.md, DOC/** y .claude/skills/**:
+Revisa index.md, CLAUDE.md, DOC/**, .claude/skills/** y skills/**:
   - enlaces relativos rotos y anclas (#seccion) que no existen;
+  - en las skills para juegos (skills/*/SKILL.md): frontmatter con name igual a la carpeta y
+    description, y que existan las rutas del kit que citan (addons/godot-xr-development-kit/... o
+    <kit>/..., con su #ancla si la llevan);
   - ficheros de DOC/ que no enlaza el index.md de su carpeta (huérfanos);
   - ficheros de tema de DOC/ sin la línea «> **Cuándo leer:**».
 Código de salida 0 = todo bien, 1 = hay fallos.
@@ -19,6 +22,7 @@ import sys
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 ENLACE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
 TITULO = re.compile(r"^#{1,6}\s+(.*)$")
+RUTA_KIT = re.compile(r"(?:addons/godot-xr-development-kit|<kit>)/([\w./-]+(?:#[\w%-]+)?)")
 
 
 def ancla(texto):
@@ -45,7 +49,7 @@ def anclas_de(ruta):
 
 def ficheros_md():
     lista = [os.path.join(RAIZ, "index.md"), os.path.join(RAIZ, "CLAUDE.md")]
-    for carpeta in ("DOC", os.path.join(".claude", "skills")):
+    for carpeta in ("DOC", os.path.join(".claude", "skills"), "skills"):
         for base, _, nombres in os.walk(os.path.join(RAIZ, carpeta)):
             lista += [os.path.join(base, n) for n in nombres if n.endswith(".md")]
     return [f for f in lista if os.path.isfile(f)]
@@ -96,10 +100,39 @@ def main():
                 if "> **Cuándo leer:**" not in f.read(2000):
                     fallos.append(f"{rel}: falta la línea «> **Cuándo leer:**»")
 
+    fallos += comprobar_skills_juego()
     for f in fallos:
         print(f"FALLO {f}")
     print(f"{len(ficheros_md())} ficheros, {total} enlaces, {len(fallos)} fallos")
     sys.exit(1 if fallos else 0)
+
+
+def comprobar_skills_juego():
+    """Skills para los juegos: frontmatter y rutas del kit (desde la raíz del juego)."""
+    fallos = []
+    carpeta = os.path.join(RAIZ, "skills")
+    if not os.path.isdir(carpeta):
+        return fallos
+    for nombre in sorted(os.listdir(carpeta)):
+        skill = os.path.join(carpeta, nombre, "SKILL.md")
+        if not os.path.isfile(skill):
+            continue
+        rel = f"skills/{nombre}/SKILL.md"
+        with open(skill, encoding="utf-8") as f:
+            texto = f.read().replace("\r\n", "\n")
+        cabecera = re.match(r"^---\n(.*?)\n---\n", texto, re.S)
+        if not cabecera or not re.search(rf"^name: {re.escape(nombre)}$", cabecera.group(1), re.M) \
+                or not re.search(r"^description: \S", cabecera.group(1), re.M):
+            fallos.append(f"{rel}: frontmatter sin name: {nombre} o sin description")
+        for num, linea in enumerate(texto.splitlines(), 1):
+            for ruta in RUTA_KIT.findall(linea):
+                camino, _, frag = ruta.rstrip(".").partition("#")
+                objetivo = os.path.join(RAIZ, camino)
+                if not os.path.exists(objetivo):
+                    fallos.append(f"{rel}:{num}: no existe en el kit {camino}")
+                elif frag and objetivo.endswith(".md") and frag not in anclas_de(objetivo):
+                    fallos.append(f"{rel}:{num}: ancla #{frag} no está en {camino}")
+    return fallos
 
 
 if __name__ == "__main__":

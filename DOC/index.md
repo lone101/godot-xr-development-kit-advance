@@ -26,7 +26,8 @@ hacia dónde lo llevamos. Está organizada para que una IA cargue solo el contex
   (`Doc/decisiones.md`), resumidas en [modificaciones/decisiones.md](modificaciones/decisiones.md).
 - **Decisión KIT-n**: decisión propia de este fork, en la misma página.
 - **Skill**: procedimiento para modificar el kit, en `.claude/skills/` (lista en
-  [CLAUDE.md](../CLAUDE.md#skills-del-proyecto-claudeskills)).
+  [CLAUDE.md](../CLAUDE.md#skills-del-proyecto-claudeskills)). Las de `skills/` son para usar el
+  kit desde un juego ([skills para los juegos](evolucion/skills-para-juegos.md)).
 
 ## Estado
 
