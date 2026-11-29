@@ -27,7 +27,11 @@
 @tool
 extends EditorPlugin
 
+const GRAB_POSE_DOCK := \
+	"res://addons/godot-xr-development-kit/editor/grab_pose/gxdk_grab_pose_dock.gd"
+
 var snap_zone_gizmo: EditorNode3DGizmoPlugin
+var grab_pose_dock: Control
 
 func _enable_plugin():
 	# Add autoloads here.
@@ -46,6 +50,10 @@ func _enter_tree():
 	if snap_zone_gizmo:
 		add_node_3d_gizmo_plugin(snap_zone_gizmo)
 
+	# Grab pose editor: dock to place the hand and pose the fingers on a GXDKGrabPoint.
+	grab_pose_dock = load(GRAB_POSE_DOCK).new()
+	grab_pose_dock.setup(self)
+
 
 func _exit_tree():
 	# Clean-up of the plugin goes here.
@@ -53,3 +61,17 @@ func _exit_tree():
 	if snap_zone_gizmo:
 		remove_node_3d_gizmo_plugin(snap_zone_gizmo)
 		snap_zone_gizmo = null
+
+	if grab_pose_dock:
+		grab_pose_dock.cleanup()
+		grab_pose_dock = null
+
+
+func _handles(object: Object) -> bool:
+	return grab_pose_dock != null and grab_pose_dock.handles(object)
+
+
+func _forward_3d_gui_input(viewport_camera: Camera3D, event: InputEvent) -> int:
+	if grab_pose_dock:
+		return grab_pose_dock.forward_3d_gui_input(viewport_camera, event)
+	return AFTER_GUI_INPUT_PASS
