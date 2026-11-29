@@ -40,12 +40,12 @@ extends VBoxContainer
 
 
 #region Constants
-const HAND_NAMES: Array[String] = ["Izquierda", "Derecha", "Las dos (pose de la izquierda)"]
-const FINGER_LABELS: Array[String] = ["Pulgar", "Índice", "Corazón", "Anular", "Meñique"]
+const HAND_NAMES: Array[String] = ["Left", "Right", "Both (left hand pose)"]
+const FINGER_LABELS: Array[String] = ["Thumb", "Index", "Middle", "Ring", "Little"]
 ## Nombre de cada deslizador de un dedo: separación y las tres articulaciones.
 const SLIDER_LABELS: Array = [
-	["Separación (flexión)", "Hacia los dedos", "Base", "Punta"],
-	["Separación", "Base", "Medio", "Punta"],
+	["Spread (flex)", "Towards fingers", "Base", "Tip"],
+	["Spread", "Base", "Middle", "Tip"],
 ]
 ## Límites (grados) de los deslizadores, los mismos que los de [GXDKFingerPoses].
 const SLIDER_RANGES: Array = [
@@ -84,7 +84,7 @@ var _finger_controls: Array = []
 ## Monta el panel en el editor: lo añade como dock y escucha la selección.
 func setup(plugin: EditorPlugin) -> void:
 	_plugin = plugin
-	name = "GXDK Agarre"
+	name = "GXDK Grab Pose"
 	_build()
 	plugin.add_control_to_dock(EditorPlugin.DOCK_SLOT_RIGHT_UL, self)
 	EditorInterface.get_selection().selection_changed.connect(_on_selection_changed)
@@ -110,7 +110,7 @@ func handles(object: Object) -> bool:
 	return object is GXDKGrabPoint or object is CollisionObject3D
 
 
-## Para [method EditorPlugin._forward_3d_gui_input]: con «Marcar punto» activo, el clic izquierdo
+## Para [method EditorPlugin._forward_3d_gui_input]: con «Pick point» activo, el clic izquierdo
 ## en el visor coloca la mano donde toca el objeto y Escape lo cancela.
 func forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
 	if not _picking:
@@ -144,7 +144,7 @@ func pick_at(camera: Camera3D, screen_position: Vector2) -> bool:
 	var surface := GXDKGrabSurface.from_body(_body)
 	var hit := surface.intersect_ray(from, to)
 	if hit.is_empty():
-		_set_status("El clic no toca las formas de colisión de %s." % _body.name, true)
+		_set_status("The click does not hit the collision shapes of %s." % _body.name, true)
 		return false
 	var reference := _point.global_basis if _point else camera.global_basis
 	place_hand(hit["position"], hit["normal"], reference)
@@ -152,14 +152,14 @@ func pick_at(camera: Camera3D, screen_position: Vector2) -> bool:
 
 
 ## Coloca la mano en [param point] (global) contra [param normal] y cierra los dedos, como un clic
-## con «Marcar punto». [param reference] decide el giro (el pulgar, hacia su Y).
+## con «Pick point». [param reference] decide el giro (el pulgar, hacia su Y).
 func place_hand(point: Vector3, normal: Vector3, reference: Basis) -> void:
 	if not _is_valid_body():
 		return
 	var surface := GXDKGrabSurface.from_body(_body)
 	var target := _point
 	var undo := _plugin.get_undo_redo()
-	undo.create_action("GXDK: colocar la mano", UndoRedo.MERGE_DISABLE, _body)
+	undo.create_action("GXDK: Place hand", UndoRedo.MERGE_DISABLE, _body)
 	if not target:
 		target = _new_point(undo, _hand.selected if _hand.selected < 2 else 0)
 	var solver := _make_solver(_hand_of(target))
@@ -183,7 +183,7 @@ func solve_fingers() -> void:
 	var poses := solver.solve(GXDKGrabSurface.from_body(_body), _point.global_transform,
 		_point.finger_poses)
 	var undo := _plugin.get_undo_redo()
-	undo.create_action("GXDK: calcular dedos", UndoRedo.MERGE_DISABLE, _point)
+	undo.create_action("GXDK: Solve fingers", UndoRedo.MERGE_DISABLE, _point)
 	_do_poses(undo, _point, poses)
 	undo.commit_action()
 	_show_report(solver.get_report())
@@ -195,7 +195,7 @@ func mirror_point() -> void:
 	if not _point or not _is_valid_body() or _point.get_parent() != _body:
 		return
 	var undo := _plugin.get_undo_redo()
-	undo.create_action("GXDK: punto de agarre en espejo", UndoRedo.MERGE_DISABLE, _body)
+	undo.create_action("GXDK: Mirror grab point", UndoRedo.MERGE_DISABLE, _body)
 	var other := _new_point(undo, 1 - _hand_of(_point))
 	undo.add_do_property(other, "transform",
 		GXDKFingerPoseSolver.mirror_transform(_point.transform))
@@ -214,7 +214,7 @@ func set_hand(hand: int) -> void:
 		return
 	var before := _hand_of(_point)
 	var undo := _plugin.get_undo_redo()
-	undo.create_action("GXDK: mano del punto de agarre", UndoRedo.MERGE_DISABLE, _point)
+	undo.create_action("GXDK: Grab point hand", UndoRedo.MERGE_DISABLE, _point)
 	undo.add_do_property(_point, "left_hand", hand != 1)
 	undo.add_do_property(_point, "right_hand", hand != 0)
 	undo.add_undo_property(_point, "left_hand", _point.left_hand)
@@ -245,7 +245,7 @@ func rotate_hand(degrees: float) -> void:
 	var r := Transform3D(Basis(axis, deg_to_rad(degrees)), Vector3.ZERO)
 	var xform := Transform3D(r.basis * g.basis, pivot + r.basis * (g.origin - pivot))
 	var undo := _plugin.get_undo_redo()
-	undo.create_action("GXDK: girar la mano", UndoRedo.MERGE_ENDS, _point)
+	undo.create_action("GXDK: Rotate hand", UndoRedo.MERGE_ENDS, _point)
 	_do_transform(undo, _point, xform)
 	undo.commit_action()
 
@@ -258,7 +258,7 @@ func move_hand(meters: float) -> void:
 	var g := _point.global_transform
 	var xform := Transform3D(g.basis, g.origin - g.basis * solver.get_palm_normal() * meters)
 	var undo := _plugin.get_undo_redo()
-	undo.create_action("GXDK: mover la mano", UndoRedo.MERGE_ENDS, _point)
+	undo.create_action("GXDK: Move hand", UndoRedo.MERGE_ENDS, _point)
 	_do_transform(undo, _point, xform)
 	undo.commit_action()
 
@@ -272,11 +272,11 @@ func set_pose_value(property: String, value: Variant) -> void:
 	var poses := _point.finger_poses
 	if not poses or not poses.resource_path.is_empty() and not "::" in poses.resource_path:
 		poses = poses.duplicate() if poses else GXDKFingerPoses.new()
-		undo.create_action("GXDK: poses propias del punto de agarre", UndoRedo.MERGE_DISABLE,
+		undo.create_action("GXDK: Own grab point poses", UndoRedo.MERGE_DISABLE,
 			_point)
 		_do_poses(undo, _point, poses)
 		undo.commit_action()
-	undo.create_action("GXDK: ajustar %s" % property, UndoRedo.MERGE_ENDS, poses)
+	undo.create_action("GXDK: Adjust %s" % property, UndoRedo.MERGE_ENDS, poses)
 	undo.add_do_property(poses, property, value)
 	undo.add_undo_property(poses, property, poses.get(property))
 	undo.commit_action()
@@ -323,52 +323,52 @@ func _build() -> void:
 	_content = VBoxContainer.new()
 	box.add_child(_content)
 
-	var row := _row(_content, "Punto")
+	var row := _row(_content, "Point")
 	_points = OptionButton.new()
 	_points.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_points.item_selected.connect(_on_point_selected)
 	row.add_child(_points)
-	_button(row, "Nuevo", "Añade un GXDKGrabPoint al objeto", _on_new_point)
+	_button(row, "New", "Add a GXDKGrabPoint to the object", _on_new_point)
 
-	row = _row(_content, "Mano")
+	row = _row(_content, "Hand")
 	_hand = OptionButton.new()
 	for h in HAND_NAMES:
 		_hand.add_item(h)
 	_hand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hand.item_selected.connect(set_hand)
 	row.add_child(_hand)
-	_button(row, "Espejar", "Crea el punto de la otra mano, en espejo en el plano X = 0 del objeto",
+	_button(row, "Mirror", "Create the point of the other hand, mirrored in the X = 0 plane",
 		mirror_point)
 
 	row = HBoxContainer.new()
 	_content.add_child(row)
-	_pick_button = _button(row, "Marcar punto",
-		"Haz clic en la superficie del objeto en el visor 3D (Escape cancela)", _on_pick_toggled)
+	_pick_button = _button(row, "Pick point",
+		"Click the surface of the object in the 3D view (Escape cancels)", _on_pick_toggled)
 	_pick_button.toggle_mode = true
-	_solve_button = _button(row, "Calcular dedos", "Cierra los dedos hasta tocar el objeto",
+	_solve_button = _button(row, "Solve fingers", "Close the fingers until they touch the object",
 		solve_fingers)
 	_show_hand = CheckBox.new()
-	_show_hand.text = "Ver mano"
+	_show_hand.text = "Show hand"
 	_show_hand.toggled.connect(_on_show_hand)
 	row.add_child(_show_hand)
 
-	_section(_content, "Calculador")
-	_palm_gap = _slider(_content, "Hueco de la palma", 0, 20, 4, " mm")
-	_finger_gap = _slider(_content, "Hueco de los dedos", -5, 10, 1, " mm")
+	_section(_content, "Solver")
+	_palm_gap = _slider(_content, "Palm gap", 0, 20, 4, " mm")
+	_finger_gap = _slider(_content, "Finger gap", -5, 10, 1, " mm")
 
-	_section(_content, "Mano (también con el gizmo: W mover, E girar)")
+	_section(_content, "Hand (also with the gizmo: W move, E rotate)")
 	row = HBoxContainer.new()
 	_content.add_child(row)
-	_button(row, "↺ 15°", "Gira la mano sobre la normal de la palma", rotate_hand.bind(15.0))
-	_button(row, "↻ 15°", "Gira la mano sobre la normal de la palma", rotate_hand.bind(-15.0))
-	_button(row, "Acercar", "Acerca la palma 1 mm", move_hand.bind(-0.001))
-	_button(row, "Alejar", "Aleja la palma 1 mm", move_hand.bind(0.001))
+	_button(row, "↺ 15°", "Rotate the hand around the palm normal", rotate_hand.bind(15.0))
+	_button(row, "↻ 15°", "Rotate the hand around the palm normal", rotate_hand.bind(-15.0))
+	_button(row, "Closer", "Move the palm 1 mm closer", move_hand.bind(-0.001))
+	_button(row, "Away", "Move the palm 1 mm away", move_hand.bind(0.001))
 
-	_section(_content, "Dedos (grados)")
+	_section(_content, "Fingers (degrees)")
 	for f in 5:
 		_build_finger(f)
 
-	_section(_content, "Contactos")
+	_section(_content, "Contacts")
 	_report = RichTextLabel.new()
 	_report.bbcode_enabled = true
 	_report.fit_content = true
@@ -463,13 +463,13 @@ func _on_new_point() -> void:
 	if not _is_valid_body():
 		return
 	var undo := _plugin.get_undo_redo()
-	undo.create_action("GXDK: nuevo punto de agarre", UndoRedo.MERGE_DISABLE, _body)
+	undo.create_action("GXDK: New grab point", UndoRedo.MERGE_DISABLE, _body)
 	var p := _new_point(undo, _hand.selected if _point else 0)
 	undo.add_do_property(p, "show_hand", true)
 	undo.commit_action()
 	_point = p
 	_select(p)
-	_set_status("Punto nuevo: pulsa «Marcar punto» y haz clic en el objeto.", false)
+	_set_status("New point: press 'Pick point' and click the object.", false)
 
 
 func _on_pick_toggled() -> void:
@@ -480,7 +480,7 @@ func _on_show_hand(on: bool) -> void:
 	if not _point or _point.show_hand == on:
 		return
 	var undo := _plugin.get_undo_redo()
-	undo.create_action("GXDK: ver la mano", UndoRedo.MERGE_DISABLE, _point)
+	undo.create_action("GXDK: Show hand", UndoRedo.MERGE_DISABLE, _point)
 	undo.add_do_property(_point, "show_hand", on)
 	undo.add_undo_property(_point, "show_hand", _point.show_hand)
 	undo.commit_action()
@@ -491,7 +491,7 @@ func _set_picking(on: bool) -> void:
 	if _pick_button:
 		_pick_button.set_pressed_no_signal(_picking)
 	if _picking:
-		_set_status("Haz clic en el objeto, en el visor 3D (Escape cancela).", false)
+		_set_status("Click the object in the 3D view (Escape cancels).", false)
 
 
 func _sync() -> void:
@@ -504,13 +504,13 @@ func _sync() -> void:
 		_point = null
 	_content.visible = _body != null
 	if not _body:
-		_title.text = "Selecciona un objeto agarrable (un PhysicsBody3D, como un RigidBody3D o " \
-			+ "un GXDKHandle) o uno de sus GXDKGrabPoint."
+		_title.text = "Select a grabbable object (a PhysicsBody3D, such as a RigidBody3D or " \
+			+ "a GXDKHandle) or one of its GXDKGrabPoint nodes."
 		_set_picking(false)
 		return
 	_title.text = "%s (%s)" % [_body.name, _body.get_class()]
 	if _point is GXDKShapeGrabPoint:
-		_title.text += "\nOjo: con el avatar, un GXDKShapeGrabPoint coloca la mano él solo."
+		_title.text += "\nNote: with the avatar, a GXDKShapeGrabPoint places the hand by itself."
 	_points.clear()
 	var points := _grab_points(_body)
 	for p in points:
@@ -553,12 +553,12 @@ func _show_report(report: Array[Dictionary]) -> void:
 		var where := PackedStringArray()
 		for j in 3:
 			if touching[j]:
-				where.append(["base", "medio", "punta"][j])
-		var text := "toca (%s)" % ", ".join(where) if not where.is_empty() else "no llega"
+				where.append(["base", "middle", "tip"][j])
+		var text := "touches (%s)" % ", ".join(where) if not where.is_empty() else "does not reach"
 		if r["penetrating"]:
-			text = "[color=red]atraviesa el objeto ya abierto[/color]"
+			text = "[color=red]goes through the object when open[/color]"
 		lines.append("%s: %s" % [FINGER_LABELS[f], text])
-	_set_status("Calculado. " + " · ".join(lines), false)
+	_set_status("Solved. " + " · ".join(lines), false)
 
 
 func _show_distances() -> void:
@@ -569,15 +569,15 @@ func _show_distances() -> void:
 		_point.finger_poses)
 	var parts := PackedStringArray()
 	for i in d.size():
-		var label: String = FINGER_LABELS[i] if i < 5 else "Palma"
+		var label: String = FINGER_LABELS[i] if i < 5 else "Palm"
 		var mm := d[i] * 1000.0
 		var text := "%s %.1f mm" % [label, mm]
 		if d[i] >= GXDKGrabSurface.FAR:
-			text = "%s lejos" % label
+			text = "%s far" % label
 		elif mm < -0.5:
 			text = "[color=red]%s %.1f mm[/color]" % [label, mm]
 		parts.append(text)
-	_report.text = "Hueco con el objeto (negativo = lo atraviesa):\n" + " · ".join(parts)
+	_report.text = "Gap to the object (negative = goes through):\n" + " · ".join(parts)
 
 
 func _set_status(text: String, error: bool) -> void:
@@ -585,7 +585,7 @@ func _set_status(text: String, error: bool) -> void:
 		return
 	_report.text = "[color=red]%s[/color]" % text if error else text
 	if error:
-		push_warning("GXDK Agarre: " + text)
+		push_warning("GXDK Grab Pose: " + text)
 
 
 func _is_valid_body() -> bool:
@@ -651,8 +651,8 @@ static func _hand_of(point: GXDKGrabPoint) -> int:
 
 static func _hand_text(point: GXDKGrabPoint) -> String:
 	if point.left_hand and point.right_hand:
-		return "las dos"
-	return "izquierda" if point.left_hand else ("derecha" if point.right_hand else "ninguna")
+		return "both"
+	return "left" if point.left_hand else ("right" if point.right_hand else "none")
 
 
 static func _poses_state(poses: GXDKFingerPoses) -> String:

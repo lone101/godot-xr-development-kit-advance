@@ -19,7 +19,7 @@ y el texto original de GXDK sigue intacto [más abajo](#godot-xr-development-kit
 | P6 | `GXDK` quita la excepción de colisión de un cuerpo liberado (antes daba un nulo en cada frame). |
 | P7 | `GXDKPickup`: un `PhysicalBone3D` cogido gira con la mano. |
 | P8 | `GXDKCollisionHand`: las poses de dedos entran en el sistema de overrides. |
-| P9 | `plugin.gd` registra el panel «GXDK Agarre» del editor. |
+| P9 | `plugin.gd` registra el panel «GXDK Grab Pose» del editor. |
 
 **Componentes nuevos** (API en inglés con prefijo `GXDK`, documentación en español):
 
@@ -36,8 +36,9 @@ y el texto original de GXDK sigue intacto [más abajo](#godot-xr-development-kit
 **Versiones:** la primera release es `1.0.0-dev3-advance.1`, con el addon en un zip
 ([releases](https://github.com/lone101/godot-xr-development-kit-advance/releases),
 [versiones](DOC/modificaciones/versiones.md)). Los arreglos P1, P2 y P6 están propuestos a GodotVR
-en [#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136), y la herramienta de agarre (P9), en el
-issue [#137](https://github.com/GodotVR/godot-xr-development-kit/issues/137).
+en [#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136); no se envía nada más al original
+(KIT-20): los fallos y las mejoras van en los
+[issues del fork](https://github.com/lone101/godot-xr-development-kit-advance/issues).
 
 **Decisiones** del fork, numeradas `KIT-n`, en [decisiones.md](DOC/modificaciones/decisiones.md).
 Entre ellas está KIT-09: activar las físicas por zonas *no* ahorra con Jolt, así que no se hace.

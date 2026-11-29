@@ -27,7 +27,7 @@
 @tool
 extends EditorPlugin
 
-# Prueba del panel «GXDK Agarre» dentro del editor sin ventana. Monta una escena con una caja
+# Prueba del panel «GXDK Grab Pose» dentro del editor sin ventana. Monta una escena con una caja
 # rígida, usa el panel como lo haría el usuario y comprueba el resultado. Imprime OK o FALLO y
 # cierra el editor.
 
@@ -69,8 +69,8 @@ func _run() -> void:
 	EditorInterface.open_scene_from_path(SCENE)
 	await _frames(10)
 	var scene := EditorInterface.get_edited_scene_root()
-	var dock = EditorInterface.get_base_control().find_child("GXDK Agarre", true, false)
-	_check(dock != null, "el panel «GXDK Agarre» está en el editor")
+	var dock = EditorInterface.get_base_control().find_child("GXDK Grab Pose", true, false)
+	_check(dock != null, "el panel «GXDK Grab Pose» está en el editor")
 	_check(scene != null and scene.name == "Caja", "escena abierta")
 	if dock == null or scene == null:
 		_finish()
@@ -92,15 +92,20 @@ func _run() -> void:
 	click.pressed = true
 	click.position = center
 	_check(dock.forward_3d_gui_input(cam, click) == AFTER_GUI_INPUT_PASS,
-		"sin «Marcar punto» el clic pasa al editor")
+		"sin «Pick point» el clic pasa al editor")
 	dock._pick_button.button_pressed = true
 	dock._on_pick_toggled()
 	_check(dock.forward_3d_gui_input(cam, click) == AFTER_GUI_INPUT_STOP,
-		"con «Marcar punto» el clic lo coge el panel")
+		"con «Pick point» el clic lo coge el panel")
 	await _frames(3)
 	var point: GXDKGrabPoint = dock.get_point()
 	_check(point != null and point.get_parent() == scene and point.owner == scene,
 		"el clic crea un GXDKGrabPoint hijo de la caja, guardable")
+	if point == null and _capturing():
+		# Con ventana, el clic simulado no siempre llega: para la captura basta con colocar la mano.
+		dock.place_hand(Vector3(0, 0, 0.03), Vector3.BACK, Basis())
+		await _frames(3)
+		point = dock.get_point()
 	if point == null:
 		_finish()
 		return
@@ -120,7 +125,7 @@ func _run() -> void:
 		"la palma no atraviesa y al menos 4 dedos tocan (%d)" % touching)
 	var palm := point.global_transform * solver.get_palm_point()
 	_check(absf(palm.z - 0.03) < 0.01, "la palma, sobre la cara de delante (z %.3f)" % palm.z)
-	_check(not dock._pick_button.button_pressed, "«Marcar punto» se apaga tras el clic")
+	_check(not dock._pick_button.button_pressed, "«Pick point» se apaga tras el clic")
 	print("  informe: ", dock.get_report_text())
 
 	# Ajuste fino de un dedo, con deshacer.
@@ -163,6 +168,10 @@ func _run() -> void:
 	await _frames(2)
 	_check(dock.get_point() == points[0], "la lista elige el punto")
 
+	# Captura del panel para la documentación, solo con ventana y GXDK_CAPTURE=<ruta .png>.
+	if _capturing():
+		await _capture_dock(dock, OS.get_environment("GXDK_CAPTURE"))
+
 	# Guardar y volver a cargar.
 	EditorInterface.save_scene()
 	await _frames(3)
@@ -177,6 +186,44 @@ func _run() -> void:
 	saved.free()
 	cam.queue_free()
 	_finish()
+
+
+func _capturing() -> bool:
+	return not OS.get_environment("GXDK_CAPTURE").is_empty() 		and DisplayServer.get_name() != "headless"
+
+
+func _capture_dock(dock: Control, path: String) -> void:
+	# Pestaña del panel al frente.
+	var node: Node = dock
+	while node.get_parent():
+		var parent := node.get_parent()
+		if parent is TabContainer:
+			(parent as TabContainer).current_tab = node.get_index()
+		node = parent
+	var scroll := dock.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
+	var box := scroll.get_child(0) as Control
+	await _frames(5)
+	# El panel no cabe en la ventana: se captura a trozos desplazándolo y se unen.
+	var view := Rect2i(scroll.get_global_rect())
+	var bar := scroll.get_v_scroll_bar()
+	var width := view.size.x - (int(bar.size.x) if bar.visible else 0)
+	var height := int(box.size.y)
+	var image := Image.create(width, height, false, Image.FORMAT_RGBA8)
+	var y := 0
+	while y < height:
+		scroll.scroll_vertical = y
+		await _frames(3)
+		await RenderingServer.frame_post_draw
+		var shot := get_viewport().get_texture().get_image()
+		shot.convert(Image.FORMAT_RGBA8)
+		var top := scroll.scroll_vertical
+		image.blit_rect(shot, Rect2i(view.position, Vector2i(width, view.size.y)), Vector2i(0, top))
+		if top + view.size.y >= height:
+			break
+		y = top + view.size.y
+	scroll.scroll_vertical = 0
+	image.save_png(path)
+	print("  captura: ", path, " ", image.get_size())
 
 
 func _finish() -> void:

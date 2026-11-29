@@ -1,6 +1,6 @@
 ---
 name: gxdk-agarre
-description: Hacer objetos que se cogen con las manos en un juego con GXDK Advance — GXDKPickup en la mano, cuerpos agarrables (RigidBody3D, StaticBody3D), puntos de agarre GXDKGrabPoint con poses de dedos GXDKFingerPoses, el panel del editor «GXDK Agarre» que coloca la mano y cierra los dedos solos, GXDKShapeGrabPoint para el avatar, snap (GXDKSnapZone) y asas, puertas, cajones, palancas y pomos (GXDKHandle + GXDKHandleJoint). Úsala al crear o arreglar algo cogible o un asa, cuando la mano coge un objeto en mala postura o con los dedos atravesándolo, cuando un objeto no se coge, o para optimizar la física de muchos objetos.
+description: Hacer objetos que se cogen con las manos en un juego con GXDK Advance — GXDKPickup en la mano, cuerpos agarrables (RigidBody3D, StaticBody3D), puntos de agarre GXDKGrabPoint con poses de dedos GXDKFingerPoses, el panel del editor «GXDK Grab Pose» que coloca la mano y cierra los dedos solos, GXDKShapeGrabPoint para el avatar, snap (GXDKSnapZone) y asas, puertas, cajones, palancas y pomos (GXDKHandle + GXDKHandleJoint). Úsala al crear o arreglar algo cogible o un asa, cuando la mano coge un objeto en mala postura o con los dedos atravesándolo, cuando un objeto no se coge, o para optimizar la física de muchos objetos.
 ---
 
 # Agarrables y asas con GXDK Advance
@@ -26,14 +26,14 @@ Rutas desde la raíz del juego: el kit está en `addons/godot-xr-development-kit
 4. Señales: `GXDKPickup.picked_up(by, what)` y `dropped(by, what)`. El objeto recibe
    `picked_up(pickup)` y `dropped(pickup)` si tiene esos métodos.
 
-## Decidir cómo se coge: panel «GXDK Agarre»
+## Decidir cómo se coge: panel «GXDK Grab Pose»
 
-En el editor, abre la escena del objeto y la pestaña **GXDK Agarre** (junto al Inspector).
-Después: selecciona el objeto, elige la mano, pulsa **Marcar punto** y haz clic en el objeto en el
+En el editor, abre la escena del objeto y la pestaña **GXDK Grab Pose** (junto al Inspector).
+Después: selecciona el objeto, elige la mano, pulsa **Pick point** y haz clic en el objeto en el
 visor. La palma se apoya ahí y los dedos se cierran hasta tocar las formas de colisión. Afina con
 el gizmo, los botones y los deslizadores, y guarda la escena: queda en el `GXDKGrabPoint`
 (transform + `finger_poses`), que funciona en el juego sin la herramienta. Hace falta un punto por
-mano (**Espejar** crea el de la otra). Paso a paso y límites:
+mano (**Mirror** crea el de la otra). Paso a paso y límites:
 `<kit>/DOC/caracteristicas/herramienta-de-agarre.md`. Desde código está `GXDKFingerPoseSolver`
 (`create(hand)`, `place_on_surface()`, `solve()`) con `GXDKGrabSurface.from_body(body)`.
 
@@ -59,7 +59,7 @@ script en cada frame. Medidas: `<kit>/DOC/pruebas/medidas-fisica-por-zonas.md`.
 - **La mano coge en mala postura con una mano:** el `GXDKGrabPoint` sirve para las dos manos, pero
   la pose es de una sola. Haz un punto por mano.
 - **Los dedos atraviesan el objeto o no lo tocan:** recalcula en el panel. Si la malla que se ve es
-  más pequeña que la colisión, usa un **Hueco de los dedos** negativo.
+  más pequeña que la colisión, usa un **Finger gap** negativo.
 - **El objeto queda desplazado al cogerlo:** el mando estaba dentro del objeto y la mano física se
   quedó fuera. GXDK guarda esa diferencia al coger (por diseño).
 - **Con el avatar de `body/`:** para que la mano encaje en la forma, mejor `GXDKShapeGrabPoint`

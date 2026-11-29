@@ -18,7 +18,7 @@ son las mismas. Sustituye la carpeta del addon y revisa lo que cambia de comport
 - **P8:** las poses de dedos del objeto cogido ya no se escriben en `GXDKCollisionHand.finger_poses`.
   Si el juego las leía de ahí, usa `get_current_finger_poses()`. Las poses propias de la mano ya
   no se pierden al soltar.
-- **P9:** el editor tiene un panel nuevo, «GXDK Agarre». No cambia nada en ejecución.
+- **P9:** el editor tiene un panel nuevo, «GXDK Grab Pose». No cambia nada en ejecución.
 - **P4/P5:** opciones nuevas de la pantalla de carga en `GXDKStaging`. Por defecto, todo igual.
 - Los valores por defecto de upstream no cambian (`collision_mask = 1` incluido). Las capas
   recomendadas están en `GXDKPhysicsLayers` (skill `gxdk-jugador`).

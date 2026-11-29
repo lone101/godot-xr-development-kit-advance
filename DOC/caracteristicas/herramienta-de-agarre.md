@@ -1,4 +1,4 @@
-# Herramienta de agarre («GXDK Agarre») y calculador de dedos
+# Herramienta de agarre («GXDK Grab Pose») y calculador de dedos
 
 > **Cuándo leer:** quieres decidir en el editor cómo coge la mano un objeto (dónde se apoya la
 > palma y cómo quedan los dedos), o calcular desde código una pose de dedos que toque un objeto.
@@ -8,7 +8,7 @@
 
 ## Qué es
 
-Un panel del editor, **«GXDK Agarre»**, que se abre como pestaña junto al Inspector. Trabaja en la
+Un panel del editor, **«GXDK Grab Pose»**, que se abre como pestaña junto al Inspector. Trabaja en la
 escena donde está el objeto, sobre sus nodos `GXDKGrabPoint`:
 
 1. marcas con un clic el punto de la superficie donde se apoya la palma;
@@ -21,42 +21,42 @@ En el juego no hace falta la herramienta. `GXDKPickup` lleva la mano al `GXDKGra
 `finger_poses` al override de destino de la mano (parche P8), así que la mano de GXDK toma esa
 pose. Para volver a editarla, selecciona el objeto o el punto.
 
-![El panel «GXDK Agarre» con un punto de la mano izquierda recién calculado](imagenes/agarre-panel.png)
+![El panel «GXDK Grab Pose» con un punto de la mano izquierda recién calculado](imagenes/agarre-panel.png)
 
 ## Paso a paso
 
 1. **Abre la escena del objeto.** Puede ser cualquier `PhysicsBody3D` con formas de colisión: un
    `RigidBody3D`, un `StaticBody3D` o un `GXDKHandle`. Un `GXDKGrabPoint` hijo manda sobre el agarre
    de un asa (KIT-10).
-2. **Selecciona el objeto** (o uno de sus `GXDKGrabPoint`) y abre la pestaña **GXDK Agarre**.
-   Si el objeto tiene varios puntos, elígelo en la lista **Punto**. Con **Nuevo** añades otro.
-3. **Elige la mano** en **Mano**: izquierda o derecha. «Las dos» deja el punto para las dos manos,
+2. **Selecciona el objeto** (o uno de sus `GXDKGrabPoint`) y abre la pestaña **GXDK Grab Pose**.
+   Si el objeto tiene varios puntos, elígelo en la lista **Point**. Con **New** añades otro.
+3. **Elige la mano** en **Hand**: *Left* o *Right*. *Both* deja el punto para las dos manos,
    pero la pose es de la izquierda (GXDK usa el mismo transform para ambas). Si cambias de mano,
    la palma de la otra mano se queda en el mismo sitio, mirando igual, y los dedos se recalculan.
 4. **Coloca el objeto en la vista.** Gira la vista o mueve y gira el objeto con los gizmos de Godot
    (W, E). La mano va con el objeto porque el punto es hijo suyo.
-5. **Pulsa «Marcar punto» y haz clic en el objeto**, en el visor 3D. Escape cancela. El clic lanza
+5. **Pulsa «Pick point» y haz clic en el objeto**, en el visor 3D. Escape cancela. El clic lanza
    un rayo contra las **formas de colisión** del objeto, no contra la malla que se ve. Si no hay
    punto, se crea `GrabPoint1`. Después:
-   - la palma se apoya en el punto, a **Hueco de la palma** (4 mm), mirando contra la normal;
+   - la palma se apoya en el punto, a **Palm gap** (4 mm), mirando contra la normal;
    - los nudillos van a lo largo de lo más largo del objeto en ese plano, para que los dedos
      rodeen lo estrecho. Si no hay un lado claramente más largo, se conserva el giro del punto (o
      el pulgar apunta hacia arriba en la pantalla si el punto es nuevo);
    - si la palma atraviesa el objeto, se aparta por la normal;
-   - cada dedo se cierra desde abierto hasta que su piel queda a **Hueco de los dedos** (1 mm). Un
+   - cada dedo se cierra desde abierto hasta que su piel queda a **Finger gap** (1 mm). Un
      hueco negativo hunde los dedos, para objetos blandos.
 6. **Afina la mano.** Selecciona el punto y muévelo o gíralo con el gizmo, o usa los botones:
-   **↺/↻ 15°** (giro sobre la normal de la palma, alrededor de su centro) y **Acercar / Alejar**
-   (1 mm por la normal). Después pulsa **Calcular dedos** para volver a cerrarlos desde donde está
+   **↺/↻ 15°** (giro sobre la normal de la palma, alrededor de su centro) y **Closer / Away**
+   (1 mm por la normal). Después pulsa **Solve fingers** para volver a cerrarlos desde donde está
    la mano. Ese cálculo conserva la separación de los dedos y la oposición del pulgar.
 7. **Afina cada dedo** con sus deslizadores, en grados: separación y las tres articulaciones (base,
-   medio y punta), o desactiva el dedo para que siga al mando. La sección **Contactos** muestra
+   medio y punta), o desactiva el dedo para que siga al mando. La sección **Contacts** muestra
    el hueco de cada dedo y de la palma con el objeto. En rojo, el dedo atraviesa el objeto.
-8. **Espejar** crea el punto de la otra mano reflejado en el plano X = 0 del objeto, con las mismas
+8. **Mirror** crea el punto de la otra mano reflejado en el plano X = 0 del objeto, con las mismas
    poses. Sirve para objetos simétricos.
 9. **Guarda la escena** (Ctrl+S). Todo tiene deshacer y rehacer (Ctrl+Z).
 
-**Ver mano** enciende `show_hand` del punto, la vista previa de la mano que ya trae
+**Show hand** enciende `show_hand` del punto, la vista previa de la mano que ya trae
 `GXDKGrabPoint`. Si las poses eran un `.tres` compartido (por ejemplo
 `body/poses/gxdk_fingers_grab.tres`), el primer ajuste las copia dentro de la escena antes de
 tocarlas. Así no se cambia el fichero compartido.
@@ -151,6 +151,12 @@ unas tres veces más lentas.
 - `tests/editor/gxdk_test_grab_pose`: el panel dentro del editor sin ventana.
 
 Todo pasa con `comprobar.py --pruebas` ([banco de pruebas](../pruebas/banco-de-pruebas.md)).
+
+**Rehacer la captura** del panel (`imagenes/agarre-panel.png`): ejecuta una vez
+`comprobar.py --pruebas grab --salida <carpeta>`. Después abre con ventana el proyecto anfitrión
+`<carpeta>/anfitrion`, con el plugin `gxdk_test_grab_pose` copiado a `addons/` y activado en
+`project.godot`, y define antes `GXDK_CAPTURE=<ruta .png>`. La prueba pone delante la pestaña del
+panel, lo captura a trozos desplazándolo y une los trozos. Sin ventana no captura nada.
 
 **Falta probarlo a mano en el editor con ventana**, porque el clic con el ratón real, el gizmo y
 los deslizadores no se pueden automatizar:

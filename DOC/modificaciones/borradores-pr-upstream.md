@@ -3,21 +3,22 @@
 > **Cuándo leer:** vas a enviar a GodotVR un parche del fork, o quieres saber qué PR están listos.
 > **Fuentes:** [parches-al-nucleo.md](parches-al-nucleo.md), skill `gxdk-cambiar-nucleo` (paso 5).
 
-Cada PR está listo para enviarse. Abrirlo es público y lo decide el usuario; al abrirlo, apunta su
-número en el parche y aquí. **Abierto:** [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136) (2026-11-29) con los tres arreglos, P1, P2 y P6, un
-commit cada uno, en la rama `fix/runtime-errors` de este repo. P9 está propuesto en el issue
-[GodotVR#137](https://github.com/GodotVR/godot-xr-development-kit/issues/137), sin PR. El resto, sin abrir.
+**No se envían más issues ni PR a GodotVR (KIT-20, 2026-11-29):** el seguimiento va en los
+[issues del fork](https://github.com/lone101/godot-xr-development-kit-advance/issues). Estos
+borradores quedan como referencia de cada parche. **Abierto:** [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136) (2026-11-29) con los tres arreglos, P1, P2 y P6, un
+commit cada uno, en la rama `fix/runtime-errors` de este repo. Sigue abierto. P9 se propuso en el issue
+[GodotVR#137](https://github.com/GodotVR/godot-xr-development-kit/issues/137) y se cerró al decidir KIT-20; sigue en el fork, [#1](https://github.com/lone101/godot-xr-development-kit-advance/issues/1). El resto no se envía.
 
 | Parche | Rama propuesta | Estado |
 |---|---|---|
 | [P1](#p1--suelo-csg) | `fix/runtime-errors` | Abierto en [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136) (2026-11-29), junto con P2 y P6. |
 | [P2](#p2--material-nulo-en-la-ui) | `fix/runtime-errors` | Abierto en [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136) (2026-11-29), junto con P1 y P6. |
-| [P4](#p4--logo-y-textos-de-la-pantalla-de-carga) | `feature/staging-loading-screen-settings` | Borrador (2026-11-28), sin abrir. |
-| [P5](#p5--carga-siempre-visible) | `feature/staging-always-show-loading-screen` | Borrador (2026-11-28), sin abrir. Va después de P4. |
+| [P4](#p4--logo-y-textos-de-la-pantalla-de-carga) | `feature/staging-loading-screen-settings` | No se envía (KIT-20). |
+| [P5](#p5--carga-siempre-visible) | `feature/staging-always-show-loading-screen` | No se envía (KIT-20). Va después de P4. |
 | [P6](#p6--excepción-de-un-cuerpo-liberado) | `fix/runtime-errors` | Abierto en [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136) (2026-11-29), junto con P1 y P2. |
-| [P7](#p7--giro-de-un-physicalbone3d) | `feature/pickup-physical-bone-orientation` | Borrador (2026-11-29), sin abrir. Toca `gxdk.gd`, como P6, en otra función: se pueden enviar en cualquier orden. |
-| [P8](#p8--poses-de-dedos-en-los-overrides) | `feature/finger-poses-in-target-overrides` | Borrador (2026-11-29), sin abrir. Toca `gxdk_pickup.gd`, como P7, en otra función. |
-| [P9](#p9--herramienta-de-agarre-en-el-editor) | `feature/grab-pose-editor` | Propuesto en el issue [GodotVR#137](https://github.com/GodotVR/godot-xr-development-kit/issues/137) (2026-11-29), sin PR: se espera la respuesta (si lo quieren en el núcleo, dock o inspector, nombres, uno o dos PR). Va después de P8 (usa las poses en los overrides). |
+| [P7](#p7--giro-de-un-physicalbone3d) | `feature/pickup-physical-bone-orientation` | No se envía (KIT-20). Toca `gxdk.gd`, como P6, en otra función: se pueden enviar en cualquier orden. |
+| [P8](#p8--poses-de-dedos-en-los-overrides) | `feature/finger-poses-in-target-overrides` | No se envía (KIT-20). Toca `gxdk_pickup.gd`, como P7, en otra función. |
+| [P9](#p9--herramienta-de-agarre-en-el-editor) | — | No se envía (KIT-20). El issue [GodotVR#137](https://github.com/GodotVR/godot-xr-development-kit/issues/137) se cerró; panel en inglés en el fork, [#1](https://github.com/lone101/godot-xr-development-kit-advance/issues/1). |
 
 ## Cómo enviarlo
 
@@ -795,8 +796,8 @@ index 2d27ebc..69c8ad4 100644
 
 - **Ficheros:** `plugin.gd` (el parche) y los nuevos `editor/grab_pose/gxdk_grab_pose_dock.gd`,
   `hands/poses/gxdk_finger_pose_solver.gd` y `hands/poses/gxdk_grab_surface.gd`, con sus `.uid`.
-  Sin `DOC/` ni `tests/`: el banco de pruebas es del fork. Los textos del panel están en español;
-  para upstream hay que pasarlos al inglés.
+  Sin `DOC/` ni `tests/`: el banco de pruebas es del fork. Los textos del panel están en inglés desde
+  el 2026-11-29 (fork #1).
 - **Título:** `Add a grab pose editor: place the hand and auto-close the fingers on a GXDKGrabPoint`
 - **gdlint:** no añade problemas (la línea larga de `snap_zone_gizmo` ya estaba).
 

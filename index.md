@@ -36,7 +36,7 @@ original y se mantiene casi intacto para facilitar las fusiones con upstream.
   calibrada (KIT-14). El brazo «aplastado» de `IK_ARMS` era el corte abierto del maniquí, ya
   tapado. Falta el Quest (manchas con sombras).
 - Pantalla de carga configurable desde `GXDKStaging` (logo, textos, carga siempre visible):
-  parches P4 y P5 del 2026-11-28, probados sin casco; PR a GodotVR en borrador.
+  parches P4 y P5 del 2026-11-28, probados sin casco (no se envían a GodotVR, KIT-20).
 - Simulador de escritorio para jugar sin casco (`debug/gxdk_desktop_simulator.gd`, KIT-07): cabeza
   y mandos simulados con teclado y ratón, cámara libre y capturas.
 - Locomoción a pie con dos sticks (`GXDKWalkMovement`, KIT-08): andar, giro a pasos, salto y
@@ -48,8 +48,8 @@ original y se mantiene casi intacto para facilitar las fusiones con upstream.
   es que los agarrables se duerman ([medidas](DOC/pruebas/medidas-fisica-por-zonas.md)).
 - Núcleo (2026-11-29): parches P6 (excepción de colisión de un cuerpo liberado), P7 (giro de un
   `PhysicalBone3D` cogido) y P8 (poses de dedos en los overrides de la mano), probados sin casco;
-  PR a GodotVR en borrador. Capas de física con constantes en `GXDKPhysicsLayers` (KIT-15).
-- Herramienta de agarre en el editor (2026-11-29, KIT-17, parche P9): panel «GXDK Agarre» que
+  P6 está en el PR GodotVR#136; P7 y P8 no se envían (KIT-20). Capas de física con constantes en `GXDKPhysicsLayers` (KIT-15).
+- Herramienta de agarre en el editor (2026-11-29, KIT-17, parche P9): panel «GXDK Grab Pose» que
   apoya la palma con un clic y cierra los dedos solos sobre el objeto (`GXDKFingerPoseSolver`), y
   lo guarda en el `GXDKGrabPoint`. Probada sin casco y en el editor sin ventana; falta probarla a
   mano con el ratón y la pose en el Quest.

@@ -84,7 +84,7 @@ liberado, P7 (2026-11-29) hace que un `PhysicalBone3D` cogido gire con la mano y
 - **Límite:** un valor vacío significa «el de la escena», así que desde aquí no se puede quitar el
   logo. Para eso, «Editable Children» en la instancia o una textura transparente.
 - **Estado en este repo:** aplicado (2026-11-28).
-- **Upstream:** candidato a PR. Borrador listo, sin abrir:
+- **Upstream:** no se envía (KIT-20). Borrador, como referencia:
   [borradores-pr-upstream.md](borradores-pr-upstream.md#p4--logo-y-textos-de-la-pantalla-de-carga).
 
 ## P5 · `GXDKStaging`: carga siempre visible
@@ -109,8 +109,7 @@ liberado, P7 (2026-11-29) hace que un `PhysicalBone3D` cogido gire con la mano y
   más el fundido y la stage se instancia con ella a la vista. No se ha probado en el casco (tirones
   al instanciar con la pantalla a la vista y sensación del tiempo mínimo).
 - **Estado en este repo:** aplicado (2026-11-28).
-- **Upstream:** candidato a PR, después de P4 (comparten el grupo del inspector). Borrador listo,
-  sin abrir: [borradores-pr-upstream.md](borradores-pr-upstream.md#p5--carga-siempre-visible).
+- **Upstream:** no se envía (KIT-20). Borrador, como referencia (iba después de P4): [borradores-pr-upstream.md](borradores-pr-upstream.md#p5--carga-siempre-visible).
 
 ## P6 · `GXDK`: excepción de un cuerpo liberado
 
@@ -163,7 +162,7 @@ liberado, P7 (2026-11-29) hace que un `PhysicalBone3D` cogido gire con la mano y
   el mando 60° sobre la vertical. Antes, el hueso giraba 0,1°; después, 60,0°, igual que la caja.
   No se ha probado con un ragdoll con articulaciones ni en el casco.
 - **Estado en este repo:** aplicado (2026-11-29).
-- **Upstream:** candidato a PR. Borrador listo, sin abrir:
+- **Upstream:** no se envía (KIT-20). Borrador, como referencia:
   [borradores-pr-upstream.md](borradores-pr-upstream.md#p7--giro-de-un-physicalbone3d).
 
 ## P8 · `GXDKCollisionHand`: poses de dedos en los overrides
@@ -201,16 +200,16 @@ liberado, P7 (2026-11-29) hace que un `PhysicalBone3D` cogido gire con la mano y
   pasa (`test_controller_fingers`, `test_finger_grab`, `test_handles`…). No se ha probado en el
   casco.
 - **Estado en este repo:** aplicado (2026-11-29).
-- **Upstream:** candidato a PR. Borrador listo, sin abrir:
+- **Upstream:** no se envía (KIT-20). Borrador, como referencia:
   [borradores-pr-upstream.md](borradores-pr-upstream.md#p8--poses-de-dedos-en-los-overrides).
 
 ## P9 · `plugin.gd`: herramienta de agarre del editor
 
 - **Fichero:** `plugin.gd`: constante `GRAB_POSE_DOCK`, variable `grab_pose_dock`, en
   `_enter_tree()` y `_exit_tree()`, y funciones nuevas `_handles()` y `_forward_3d_gui_input()`.
-- **Cambio:** el plugin crea el panel «GXDK Agarre» (`editor/grab_pose/gxdk_grab_pose_dock.gd`,
+- **Cambio:** el plugin crea el panel «GXDK Grab Pose» (`editor/grab_pose/gxdk_grab_pose_dock.gd`,
   nuevo), lo quita al salir y le pasa `_handles()` (cuerpos y `GXDKGrabPoint`) y
-  `_forward_3d_gui_input()`. El panel solo se queda el clic del visor mientras «Marcar punto» está
+  `_forward_3d_gui_input()`. El panel solo se queda el clic del visor mientras «Pick point» está
   activo. Antes, `plugin.gd` solo registraba el gizmo de las zonas de snap.
 - **Motivo:** el panel necesita el clic en el visor 3D para marcar el punto de agarre, y eso solo
   lo da un `EditorPlugin` registrado. Un `plugin.cfg` propio no vale: Godot 4.7.2 no lista un
@@ -224,8 +223,9 @@ liberado, P7 (2026-11-29) hace que un `PhysicalBone3D` cogido gire con la mano y
   captura. Falta probarlo a mano con el ratón
   ([herramienta de agarre](../caracteristicas/herramienta-de-agarre.md#pruebas)).
 - **Estado en este repo:** aplicado (2026-11-29).
-- **Upstream:** propuesto en el issue [GodotVR#137](https://github.com/GodotVR/godot-xr-development-kit/issues/137) (2026-11-29), antes del PR; incluye las tres clases
-  nuevas y depende de P8. [Borrador](borradores-pr-upstream.md#p9--herramienta-de-agarre-en-el-editor).
+- **Upstream:** no se envía (KIT-20). Se propuso en el issue [GodotVR#137](https://github.com/GodotVR/godot-xr-development-kit/issues/137), cerrado el
+  2026-11-29; sigue en el fork ([#1](https://github.com/lone101/godot-xr-development-kit-advance/issues/1), panel en inglés).
+  [Borrador](borradores-pr-upstream.md#p9--herramienta-de-agarre-en-el-editor), como referencia.
 
 ## Re-guardados sin cambio funcional
 

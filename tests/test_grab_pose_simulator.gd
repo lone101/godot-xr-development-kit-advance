@@ -27,7 +27,7 @@
 extends Node3D
 
 ## Prueba sin casco de una pose de agarre hecha con el calculador ([GXDKFingerPoseSolver], el de
-## la herramienta «GXDK Agarre») al coger con [GXDKDesktopSimulator] y el jugador de GXDK: una
+## la herramienta «GXDK Grab Pose») al coger con [GXDKDesktopSimulator] y el jugador de GXDK: una
 ## caja con un [GXDKGrabPoint] para la mano derecha, colocado y con los dedos cerrados sobre su
 ## cara de delante, se coge con [kbd]G[/kbd].[br]
 ## Falla si no se coge; si la mano no aplica las poses del punto

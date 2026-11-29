@@ -26,7 +26,7 @@
 
 extends Node3D
 
-## Prueba sin casco de [GXDKFingerPoseSolver] y [GXDKGrabSurface] (la herramienta «GXDK Agarre»):
+## Prueba sin casco de [GXDKFingerPoseSolver] y [GXDKGrabSurface] (la herramienta «GXDK Grab Pose»):
 ## para una caja, una esfera, un cilindro, una cápsula y una forma convexa (esta, por consultas de
 ## física), con las dos manos, se dispara un rayo al objeto, se coloca la palma con
 ## [method GXDKFingerPoseSolver.place_on_surface] y se cierran los dedos con

@@ -10,9 +10,8 @@
   ([procedencia](../modificaciones/procedencia-y-remotos.md#historial)).
 - [x] 2026-11-28 · **Aplicar P1 y P2** ([parches](../modificaciones/parches-al-nucleo.md)): suelo
   CSG y `null` en la UI. Reproducidos y comprobados sin casco; falta probarlos en el casco.
-- [ ] **Enviar los PR de P1 y P2 a GodotVR**: preparados en
-  [borradores-pr-upstream.md](../modificaciones/borradores-pr-upstream.md), sin abrir. Lo decide el
-  usuario.
+- [x] 2026-11-29 · **Enviar los PR de P1 y P2 a GodotVR**: abierto [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136)
+  con P1, P2 y P6. No se envía nada más al original (KIT-20).
 - [?] **Identidad del plugin:** `plugin.cfg` (nombre, descripción, autor, versión) y ruta de
   instalación (`addons/godot-xr-development-kit` o una propia). Hay que decidirlo antes de que el
   juego pase a usar el fork.
@@ -46,9 +45,8 @@
 - [x] 2026-11-28 · **Carga siempre visible** como opción de `GXDKStaging` (lo que hace
   `StagingJuego`): parche P5, `always_show_loading_screen` y `minimum_loading_screen_time`. Probado
   sin casco; falta el casco y que el juego cambie `StagingJuego` por la opción.
-- [ ] **Enviar los PR de P4 y P5 a GodotVR** (P5 después de P4): preparados en
-  [borradores-pr-upstream.md](../modificaciones/borradores-pr-upstream.md), sin abrir. Lo decide el
-  usuario.
+- [x] 2026-11-29 · ~~Enviar los PR de P4 y P5 a GodotVR~~: descartado, no se envía nada más al
+  original (KIT-20).
 - [x] 2026-11-28 · **Simulador de escritorio** a partir de `ModoSinCasco`: `GXDKDesktopSimulator` y
   `GXDKFreeCamera` en `debug/` ([KIT-07](../modificaciones/decisiones.md#decisiones-propias-del-kit-kit-n)),
   con cabeza y mandos simulados como trackers, cámara libre y capturas
@@ -80,7 +78,7 @@
   `GXDKPickup._process_locomotion()` se salta la lógica de cuerpo estático de todo cuerpo con
   `_xr_custom_pickup_handler`, devuelva lo que devuelva, así que con un `GXDKLocomotionHandler` no
   se puede delegar en GXDK. Haría falta un parche que respete el valor de vuelta del gancho
-  (candidato a PR a GodotVR). Solo si un juego lo pide.
+  (fork [#10](https://github.com/lone101/godot-xr-development-kit-advance/issues/10)).
 - [x] 2026-11-28 · **Calibración de brazo y altura** reutilizable: `GXDKBodyCalibration` y
   `GXDKBodyMeasurements` en `body/` (KIT-11, [calibración](../extension-cuerpo/calibracion.md)).
   La UI la pone cada juego. Pendiente de validar en el Quest: el hombro estimado y la holgura.
@@ -99,14 +97,14 @@
 - [x] 2026-11-29 · Orientación de un `PhysicalBone3D` agarrado (TODO upstream en `gxdk_pickup.gd`):
   parche [P7](../modificaciones/parches-al-nucleo.md#p7--gxdkpickup-giro-de-un-physicalbone3d),
   `GXDK.apply_torque_to_target()` le aplica un impulso de giro. Probado con `test_pickup_bodies`
-  (60° con el mando a 60°; antes, 0,1°); PR en borrador, sin abrir. Falta verlo en el casco con un
+  (60° con el mando a 60°; antes, 0,1°). No se envía a GodotVR (KIT-20). Falta verlo en el casco con un
   ragdoll de verdad (con articulaciones).
 - [x] 2026-11-29 · `finger_poses` dentro del sistema de overrides (TODO upstream): parche
   [P8](../modificaciones/parches-al-nucleo.md#p8--gxdkcollisionhand-poses-de-dedos-en-los-overrides).
   `add_target_override()` acepta poses de dedos opcionales, manda el override de más prioridad que
   las trae y la mano ya no pierde las suyas al soltar. `GXDKControllerFingersModifier3D` (KIT-12) y
-  `GXDKArmsModifier3D` miran `get_current_finger_poses()`. Probado con `test_pickup_bodies`; PR en
-  borrador, sin abrir.
+  `GXDKArmsModifier3D` miran `get_current_finger_poses()`. Probado con `test_pickup_bodies`. No se
+  envía a GodotVR (KIT-20).
 - [x] 2026-11-29 · Convención de **capas de física** documentada y con constantes (KIT-15):
   `GXDKPhysicsLayers` en `misc/` (1 mundo, 2 agarrables, 19 asas, 20 UI, 21-23 zonas e inactivos
   de KIT-09, 32 reservada por `GXDK`), usada por `GXDKHandle`, las pruebas y el estudio KIT-09
@@ -116,7 +114,7 @@
   `GXDKPhysicalMovementHandler` y `GXDKRaycastBody` llamaban a `get_rid()` sobre un nulo en cada
   frame. Parche [P6](../modificaciones/parches-al-nucleo.md#p6--gxdk-excepción-de-un-cuerpo-liberado):
   GXDK quita la excepción al liberar el cuerpo (por RID) y los bucles saltan los nulos. Probado con
-  `test_pickup_bodies`; PR a GodotVR en borrador, sin abrir.
+  `test_pickup_bodies`; PR a GodotVR abierto, #136.
 - [x] 2026-11-28 · **Dedos según el mando, con y sin el modelo del mando en la mano** (pedido por
   el usuario el 2026-11-28). `GXDKControllerFingersModifier3D` da un cierre por dedo (KIT-12): el
   pulgar a medias con los toques del stick, los botones o el reposapulgar (un cuarto con la
@@ -134,7 +132,7 @@
 - [x] 2026-11-29 · **Calculador de la posición de los dedos al agarrar y herramienta de editor
   para decidir cómo se agarra** cada objeto (pedido por el usuario el 2026-11-28, con este diseño:
   mover y girar el objeto, marcar un punto, la mano se coloca sola y después se ajustan a mano la
-  mano y cada dedo). Panel «GXDK Agarre» en la escena del objeto, sobre sus `GXDKGrabPoint` (KIT-17,
+  mano y cada dedo). Panel «GXDK Grab Pose» en la escena del objeto, sobre sus `GXDKGrabPoint` (KIT-17,
   parche P9). `GXDKFingerPoseSolver` cierra los dedos con la piel de la malla hasta tocar las
   formas de colisión, y se guarda en el transform y las `finger_poses` del punto, que P8 lleva a la
   mano al coger ([herramienta de agarre](../caracteristicas/herramienta-de-agarre.md)). Probado

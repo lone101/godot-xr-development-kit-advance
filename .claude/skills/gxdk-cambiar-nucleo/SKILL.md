@@ -1,6 +1,6 @@
 ---
 name: gxdk-cambiar-nucleo
-description: Cambiar un fichero existente del núcleo de GXDK (cualquier .gd, .tscn o recurso que viene de upstream) en GXDK Advance — decidir si es un parche o una extensión, hacerlo con las convenciones del kit, apuntarlo en parches-al-nucleo.md y preparar su PR a GodotVR. Usar para arreglar un fallo de GXDK, aplicar los parches P1/P2 pendientes, añadir una propiedad o señal a una clase GXDK*, o cuando una tarea dice «toca el núcleo».
+description: Cambiar un fichero existente del núcleo de GXDK (cualquier .gd, .tscn o recurso que viene de upstream) en GXDK Advance — decidir si es un parche o una extensión, hacerlo con las convenciones del kit, apuntarlo en parches-al-nucleo.md y abrir su issue en el fork (nunca en GodotVR). Usar para arreglar un fallo de GXDK, aplicar los parches P1/P2 pendientes, añadir una propiedad o señal a una clase GXDK*, o cuando una tarea dice «toca el núcleo».
 ---
 
 # Cambiar el núcleo
@@ -16,9 +16,9 @@ Lee antes [parches-al-nucleo.md](../../../DOC/modificaciones/parches-al-nucleo.m
 
 | Situación | Camino |
 |---|---|
-| Fallo genérico de GXDK (null, tipos, error en consola) | **Parche** mínimo + PR upstream. |
+| Fallo genérico de GXDK (null, tipos, error en consola) | **Parche** mínimo, con su issue en el fork. |
 | Comportamiento nuevo que se puede añadir heredando (`extends GXDKCollisionHand`) o componiendo (hooks como `_xr_custom_pickup_handler`, overrides de destino) | **Extensión**: no es este skill, usa [gxdk-nuevo-componente](../gxdk-nuevo-componente/SKILL.md). |
-| Hace falta un punto de extensión que no existe (una señal, un método virtual, una propiedad) | **Parche pequeño que abre el hueco** + la lógica en una extensión. Es el mejor candidato a PR. |
+| Hace falta un punto de extensión que no existe (una señal, un método virtual, una propiedad) | **Parche pequeño que abre el hueco** + la lógica en una extensión. |
 | Dato de un juego (logo, rutas, nombres) | **Nunca en el núcleo.** Hazlo configurable (P3 → P4). |
 
 Si dudas entre parche y extensión, pregunta al usuario y apunta la respuesta en
@@ -70,13 +70,11 @@ Al aplicar un parche que ya figuraba como «no aplicado» (P1, P2), cambia su es
 en el [backlog](../../../DOC/evolucion/backlog.md). Si cambia una API documentada, actualiza su
 página de `DOC/caracteristicas/` (skill [gxdk-documentar](../gxdk-documentar/SKILL.md)).
 
-## 5. PR a GodotVR (si procede)
+## 5. Issue en el fork, nunca en GodotVR
 
-Prepáralo, pero **no lo abras sin permiso del usuario** (es público):
-- una rama limpia desde `godotvr/main` con **solo** el cambio, sin `DOC/` ni nada del fork;
-- mensaje y descripción en inglés, con el error y cómo reproducirlo;
-- `git push origin <rama>` y `gh pr create --repo GodotVR/godot-xr-development-kit`, cuando el
-  usuario lo apruebe;
-- apunta el número del PR en el parche.
+**No se abren issues ni PR en GodotVR** (KIT-20). Cada fallo o mejora tiene su issue en
+`lone101/godot-xr-development-kit-advance` (`gh issue create --repo lone101/godot-xr-development-kit-advance`;
+sin `--repo`, `gh` apunta a BastiaanOlij). El commit que lo resuelve lleva `Closes #n` y el parche
+apunta su número.
 
 Commit en este repo: en español, con el parche nombrado (`Parche P4: …`).

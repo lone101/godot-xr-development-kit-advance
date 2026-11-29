@@ -21,7 +21,7 @@ no aparece en el sistema de ficheros del editor.
 | Skill | Cubre |
 |---|---|
 | `gxdk-jugador` | `GXDKStaging`, `GXDKStageBase`, `load_scene`, pantalla de carga (P4 y P5), jugador, acciones de entrada, Jolt y `GXDKPhysicsLayers`. |
-| `gxdk-agarre` | `GXDKPickup`, `GXDKGrabPoint`, panel «GXDK Agarre», `GXDKFingerPoseSolver`, `GXDKHandle` y `GXDKHandleJoint`, dormir los cuerpos (KIT-09). |
+| `gxdk-agarre` | `GXDKPickup`, `GXDKGrabPoint`, panel «GXDK Grab Pose», `GXDKFingerPoseSolver`, `GXDKHandle` y `GXDKHandleJoint`, dormir los cuerpos (KIT-09). |
 | `gxdk-avatar` | `body/`: `GXDKPlayerAvatar`, sentado, cabeza oculta, escala, dedos con mandos, `GXDKShapeGrabPoint` y calibración. |
 | `gxdk-locomocion` | `GXDKWalkMovement`, `GXDKDirectMovement`, `GXDKTeleport` y proveedores propios. |
 | `gxdk-sin-casco` | `GXDKDesktopSimulator` y cómo hacer el banco de pruebas del juego. |

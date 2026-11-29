@@ -7,7 +7,7 @@ Skills de Claude Code para **usar** el kit en un juego. Viajan con el addon en
 | Skill | Úsala para… |
 |---|---|
 | [gxdk-jugador](gxdk-jugador/SKILL.md) | Arranque y escenas: `GXDKStaging`, stages, `load_scene`, pantalla de carga, jugador, acciones de entrada, Jolt y capas de física (`GXDKPhysicsLayers`). |
-| [gxdk-agarre](gxdk-agarre/SKILL.md) | Objetos que se cogen (`GXDKPickup`, `GXDKGrabPoint`, panel «GXDK Agarre»), snap, asas, puertas, cajones y palancas (`GXDKHandle`); que los agarrables se duerman (KIT-09). |
+| [gxdk-agarre](gxdk-agarre/SKILL.md) | Objetos que se cogen (`GXDKPickup`, `GXDKGrabPoint`, panel «GXDK Grab Pose»), snap, asas, puertas, cajones y palancas (`GXDKHandle`); que los agarrables se duerman (KIT-09). |
 | [gxdk-avatar](gxdk-avatar/SKILL.md) | Brazos o cuerpo completo (`body/`, `GXDKPlayerAvatar`): sentado, cabeza oculta, escala, dedos con mandos, agarre por forma y calibración. |
 | [gxdk-locomocion](gxdk-locomocion/SKILL.md) | Andar con dos sticks (`GXDKWalkMovement`), un stick, teletransporte o un movimiento propio. |
 | [gxdk-sin-casco](gxdk-sin-casco/SKILL.md) | Jugar y probar en el PC: simulador de escritorio y banco de pruebas del juego. |
