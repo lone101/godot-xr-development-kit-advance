@@ -1,6 +1,6 @@
 ---
 name: gxdk-migrate
-description: Move a game to the GXDK Advance kit from GodotVR's original Godot XR Development Kit or from XR Tools — replacing the addon, checking scenes with [editable path], and what changes in behaviour (patches P1-P16). Use it when updating or replacing addons/godot-xr-development-kit, or when you see errors about classes or paths that no longer exist after updating the kit.
+description: Move a game to the GXDK Advance kit from GodotVR's original Godot XR Development Kit or from XR Tools — replacing the addon, checking scenes with [editable path], and what changes in behaviour (patches P1-P18). Use it when updating or replacing addons/godot-xr-development-kit, or when you see errors about classes or paths that no longer exist after updating the kit.
 ---
 
 # Migrating a game to GXDK Advance
@@ -13,7 +13,7 @@ the migration **on a branch of the game**, never on `main`, and run its headless
 
 GXDK Advance is a fork: the `res://addons/godot-xr-development-kit/...` paths and the `GXDK*`
 classes are the same. Replace the addon's folder and check what changes in behaviour:
-`<kit>/DOC/changes/core-patches.md` (P1-P16). What is most noticeable:
+`<kit>/DOC/changes/core-patches.md` (P1-P18). What is most noticeable:
 
 - **P8:** the held object's finger poses are no longer written to
   `GXDKCollisionHand.finger_poses`. If the game read them from there, use
@@ -25,6 +25,9 @@ classes are the same. Replace the addon's folder and check what changes in behav
   logic (climbing) also with a locomotion handler. If a game returned `false` expecting nothing to
   happen, return `true`.
 - **P16:** a plain `Node` under the `XROrigin3D` no longer breaks `GXDKPickup`. Nothing to change.
+- **P17:** a disabled `GXDKTeleport` ignores its button, so it no longer starts by itself when
+  enabled again.
+- **P18:** new `GXDKPickup.get_closest_body()` (what the hand would grab now). Nothing to change.
 - Upstream's defaults do not change (`collision_mask = 1` included). The recommended layers are in
   `GXDKPhysicsLayers` (skill `gxdk-player`).
 

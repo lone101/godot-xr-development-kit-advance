@@ -49,3 +49,5 @@ we are taking it. It is organised so that an AI loads only the context of its ta
 - 2026-11-29: nothing else goes to GodotVR (KIT-20); fork issues #1-#10 fixed (patches P10-P15,
   `GXDKPhysicsMonitor`, `GXDKComfortVignette`, lever turn and press on handles).
 - 2026-11-29: the whole repository is in English, with English file names (KIT-21).
+- 2026-11-29: release `1.0.0-dev3-advance.3`: held action, cues, fingertip touch and press
+  buttons, hand focus, patches P16-P18 ([releases](changes/releases.md)).
