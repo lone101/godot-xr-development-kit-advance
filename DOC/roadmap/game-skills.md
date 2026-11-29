@@ -59,8 +59,11 @@ session in a real game list them is the only thing left.
 
 - If you change an API, a default value or a `DOC/` page that a `skills/` skill quotes, update the
   skill in the same commit.
-- `check_docs.py` checks that each `skills/*/SKILL.md` has a `name` (equal to its folder) and a
-  `description`, and that the kit paths it quotes exist, with their anchors.
+- `check_docs.py` loads the frontmatter of each `skills/*/SKILL.md` (and `.claude/skills/*/SKILL.md`)
+  as YAML, as Claude Code does, and checks that it has a `name` (equal to its folder) and a
+  `description` string, and that the kit paths it quotes exist, with their anchors. A
+  `description` with `: ` inside goes between double quotes; unquoted, the YAML breaks and Claude
+  Code shows only the skill's title, so it never triggers by its description.
 - A new skill: folder `skills/gxdk-<task>/SKILL.md`, frontmatter with `name` and a `description`
   with clear triggers (what it does and when to use it), and a row in `skills/README.md` and in the
   table above.

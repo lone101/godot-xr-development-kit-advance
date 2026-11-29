@@ -1,6 +1,6 @@
 ---
 name: gxdk-locomotion
-description: Move the player in a game with GXDK Advance — two-stick walking (GXDKWalkMovement: speeds, snap or smooth turn, jump, crouch, comfort), one stick (GXDKDirectMovement), teleport (GXDKTeleport), the comfort vignette (GXDKComfortVignette), custom movement providers (GXDKMovementProvider) and GXDKLocomotionHandler. Use it when adding or tuning the player's movement, turning, jumping or crouching, if the player does not move with the stick or moves the wrong way, or to decide comfortable values for the Quest.
+description: "Move the player in a game with GXDK Advance — two-stick walking (GXDKWalkMovement: speeds, snap or smooth turn, jump, crouch, comfort), one stick (GXDKDirectMovement), teleport (GXDKTeleport), the comfort vignette (GXDKComfortVignette), custom movement providers (GXDKMovementProvider) and GXDKLocomotionHandler. Use it when adding or tuning the player's movement, turning, jumping or crouching, if the player does not move with the stick or moves the wrong way, or to decide comfortable values for the Quest."
 ---
 
 # Locomotion with GXDK Advance

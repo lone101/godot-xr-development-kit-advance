@@ -7,9 +7,11 @@ Usage (from the repository root):
 
 Reviews index.md, CLAUDE.md, README.md, DOC/**, .claude/skills/** and skills/**:
   - broken relative links and anchors (#section) that do not exist;
-  - in the game skills (skills/*/SKILL.md): frontmatter with name equal to the folder and a
-    description, and that the kit paths they quote exist (addons/godot-xr-development-kit/... or
-    <kit>/..., with their #anchor if any);
+  - in every skill (skills/*/SKILL.md and .claude/skills/*/SKILL.md): frontmatter that loads as
+    YAML (yaml.safe_load, as Claude Code reads it), with name equal to the folder and a non-empty
+    description string;
+  - in the game skills (skills/*/SKILL.md): that the kit paths they quote exist
+    (addons/godot-xr-development-kit/... or <kit>/..., with their #anchor if any);
   - DOC/ files not linked from the index.md of their folder (orphans);
   - DOC/ topic files without the line "> **When to read:**".
 Exit code 0 = all good, 1 = failures.
@@ -18,6 +20,11 @@ Exit code 0 = all good, 1 = failures.
 import os
 import re
 import sys
+
+try:
+    import yaml
+except ImportError:  # reported as a failure by check_skill_frontmatter()
+    yaml = None
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
@@ -100,6 +107,7 @@ def main():
                 if WHEN_TO_READ not in f.read(2000):
                     failures.append(f"{rel}: the line \"{WHEN_TO_READ}\" is missing")
 
+    failures += check_skill_frontmatter()
     failures += check_game_skills()
     for f in failures:
         print(f"FAIL {f}")
@@ -107,8 +115,46 @@ def main():
     sys.exit(1 if failures else 0)
 
 
+def check_skill_frontmatter():
+    """Every SKILL.md: YAML frontmatter that Claude Code can read, with name and description."""
+    if yaml is None:
+        return ["PyYAML is not installed (pip install pyyaml): skill frontmatter not checked"]
+    failures = []
+    for top in ("skills", ".claude/skills"):
+        folder = os.path.join(ROOT, *top.split("/"))
+        if not os.path.isdir(folder):
+            continue
+        for name in sorted(os.listdir(folder)):
+            skill = os.path.join(folder, name, "SKILL.md")
+            if not os.path.isfile(skill):
+                continue
+            rel = f"{top}/{name}/SKILL.md"
+            with open(skill, encoding="utf-8") as f:
+                text = f.read().replace("\r\n", "\n")
+            header = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+            if not header:
+                failures.append(f"{rel}: no frontmatter between --- lines")
+                continue
+            try:
+                data = yaml.safe_load(header.group(1))
+            except yaml.YAMLError as error:
+                first = str(error).splitlines()[0]
+                failures.append(f"{rel}: frontmatter is not valid YAML ({first}); "
+                                "put values that contain ': ' between double quotes")
+                continue
+            if not isinstance(data, dict):
+                failures.append(f"{rel}: frontmatter is not a mapping")
+                continue
+            if data.get("name") != name:
+                failures.append(f"{rel}: frontmatter without name: {name}")
+            description = data.get("description")
+            if not isinstance(description, str) or not description.strip():
+                failures.append(f"{rel}: frontmatter without a description string")
+    return failures
+
+
 def check_game_skills():
-    """Skills for the games: frontmatter and kit paths (from the game's root)."""
+    """Skills for the games: kit paths (from the game's root)."""
     failures = []
     folder = os.path.join(ROOT, "skills")
     if not os.path.isdir(folder):
@@ -120,10 +166,6 @@ def check_game_skills():
         rel = f"skills/{name}/SKILL.md"
         with open(skill, encoding="utf-8") as f:
             text = f.read().replace("\r\n", "\n")
-        header = re.match(r"^---\n(.*?)\n---\n", text, re.S)
-        if not header or not re.search(rf"^name: {re.escape(name)}$", header.group(1), re.M) \
-                or not re.search(r"^description: \S", header.group(1), re.M):
-            failures.append(f"{rel}: frontmatter without name: {name} or without description")
         for num, line in enumerate(text.splitlines(), 1):
             for kit_path in KIT_PATH.findall(line):
                 path, _, frag = kit_path.rstrip(".").partition("#")
