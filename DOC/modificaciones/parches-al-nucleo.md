@@ -12,7 +12,8 @@ opciones en `GXDKStaging`. P6 (2026-11-29) arregla las excepciones de colisión 
 liberado, P7 (2026-11-29) hace que un `PhysicalBone3D` cogido gire con la mano y P8
 (2026-11-29) lleva las poses de dedos al sistema de overrides de la mano. P9 registra el panel de
 agarre en el editor y P10 hace que el CI pase gdlint de verdad. P11 y P12 (2026-11-29) quitan trabajo
-repetido en `GXDKUI2Din3D` y en el temporizador de excepciones de `GXDK`.
+repetido en `GXDKUI2Din3D` y en el temporizador de excepciones de `GXDK`. P13 y P14 avisan en el
+editor si el proyecto no usa Jolt o si un agarrable no se puede dormir.
 
 ## P1 · `GXDKRaycastBody`: suelo CSG
 
@@ -272,6 +273,36 @@ repetido en `GXDKUI2Din3D` y en el temporizador de excepciones de `GXDK`.
 - **Origen:** visto al hacer P6; issue del fork [#4](https://github.com/lone101/godot-xr-development-kit-advance/issues/4), 2026-11-29.
 - **Comprobado (sin casco):** `tests/test_collision_exception_timer` (tres pares soltados, un solo
   tic: antes quedaba uno; ahora, ninguno) y `test_pickup_bodies` sigue pasando.
+- **Estado en este repo:** aplicado (2026-11-29).
+- **Upstream:** no se envía (KIT-20).
+
+## P13 · `plugin.gd`: aviso si el proyecto no usa Jolt
+
+- **Fichero:** `plugin.gd`: constante `PHYSICS_MONITOR` y unas líneas al final de `_enter_tree()`.
+- **Cambio:** al cargar el plugin en el editor, si `physics/3d/physics_engine` no es
+  `"Jolt Physics"`, sale un `push_warning()` que dice cómo fijarlo. El texto y la comprobación son de
+  `GXDKPhysicsMonitor.get_engine_warning()` / `is_jolt()` (`debug/`, clase nueva), que también
+  avisa al arrancar el juego si está en la escena.
+- **Motivo:** con `DEFAULT`, Godot 4.7.2 usa Godot Physics: un cuerpo despierto cuesta el triple y
+  las pilas de cajas no llegan a dormirse (KIT-09). Todo el kit se ha medido con Jolt.
+- **Origen:** backlog P2 (recomendar o fijar Jolt); issue del fork [#5](https://github.com/lone101/godot-xr-development-kit-advance/issues/5), 2026-11-29.
+- **Comprobado (sin casco):** el editor del proyecto anfitrión de `comprobar.py`, que no fija
+  Jolt, saca el aviso una vez al importar.
+- **Estado en este repo:** aplicado (2026-11-29).
+- **Upstream:** no se envía (KIT-20).
+
+## P14 · `GXDKGrabPoint` y `GXDKRigidBodyBehaviour`: aviso con `can_sleep` apagado
+
+- **Ficheros:** `components/decorators/gxdk_grab_point.gd` y
+  `components/decorators/gxdk_rigid_body_behaviour.gd`, en `_get_configuration_warnings()`.
+- **Cambio:** un aviso más si el padre es un `RigidBody3D` con `can_sleep = false` y sin congelar:
+  no se duerme nunca y cuesta física en cada frame.
+- **Motivo:** KIT-09 se apoya en que los agarrables se duerman; ningún fichero del kit tocaba
+  `can_sleep`. El aviso solo sale en el editor (triángulo amarillo en el árbol de la escena).
+- **Origen:** backlog P2; issue del fork [#6](https://github.com/lone101/godot-xr-development-kit-advance/issues/6), 2026-11-29.
+- **Comprobado (sin casco):** `tests/test_physics_sleep` (sin aviso con `can_sleep` encendido, con
+  aviso apagado) y que la caja con `GXDKGrabPoint` se duerme al soltarla, al salir de un
+  `GXDKSnapZone` y con la mano quieta al lado.
 - **Estado en este repo:** aplicado (2026-11-29).
 - **Upstream:** no se envía (KIT-20).
 

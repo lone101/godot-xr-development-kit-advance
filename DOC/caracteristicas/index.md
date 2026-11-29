@@ -32,6 +32,7 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 | Pulsar UI en el mundo | `GXDKPointer` + `GXDKUI2Din3D` |
 | Ver la partida en el PC | `GXDKStabilizedCamera` o la escena del espectador |
 | Jugar o probar sin casco | `GXDKDesktopSimulator` (autoload); cámara libre `GXDKFreeCamera` |
+| Vigilar cuántos cuerpos están despiertos (rendimiento) | `GXDKPhysicsMonitor` ([depuración](depuracion-y-espectador.md)) |
 
 ## Clases públicas (`class_name`)
 
@@ -40,7 +41,7 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 `GXDKFreeCamera`, `GXDKGrabPoint`, `GXDKGrabSurface`,
 `GXDKHandAttachment`, `GXDKHandle`, `GXDKHandleJoint`, `GXDKHandModifier3D`, `GXDKHandPose`, `GXDKHoldButton`,
 `GXDKLinearPIDController`, `GXDKLoadingScreen`, `GXDKLocomotionHandler`, `GXDKLogger`,
-`GXDKMovementProvider`, `GXDKPhysicalMovementHandler`, `GXDKPhysicsLayers`, `GXDKPickup`, `GXDKPointer`,
+`GXDKMovementProvider`, `GXDKPhysicalMovementHandler`, `GXDKPhysicsLayers`, `GXDKPhysicsMonitor`, `GXDKPickup`, `GXDKPointer`,
 `GXDKRaycastBody`, `GXDKRigidBodyBehaviour`, `GXDKSnapPoint`, `GXDKSnapZone`, `GXDKStageBase`,
 `GXDKStaging`, `GXDKStartXR`, `GXDKStaticPlayerRig`, `GXDKStabilizedCamera`, `GXDKTeleport`,
 `GXDKUI2Din3D`, `GXDKWalkMovement`.

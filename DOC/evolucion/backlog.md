@@ -150,20 +150,16 @@
   (KIT-09): con Jolt, los cuerpos dormidos casi no cuestan y cada activación mete un pico
   ([medidas](../pruebas/medidas-fisica-por-zonas.md), banco en `tests/bench/`). Salen de él las tres
   tareas siguientes y la medida en el Quest (P3).
-- [ ] **Recomendar o fijar Jolt.** Si `project.godot` no fija `physics/3d/physics_engine`
-  (`DEFAULT`), Godot 4.7.2 usa Godot Physics, donde un cuerpo despierto cuesta el triple y las pilas
-  de cajas no llegan a dormirse (KIT-09). Mínimo: decirlo en la documentación de instalación del
-  kit. Más: un aviso del plugin (`plugin.gd`, sería un parche) cuando el motor no sea Jolt.
-- [ ] **Comprobar que los agarrables de GXDK se pueden dormir** (`can_sleep`). A 2026-11-28 ningún
-  fichero del kit toca `can_sleep` ni `sleeping` (solo `freeze`, en `GXDKSnapZone` y
-  `GXDKCollisionHand`). Falta una prueba `test_` que compruebe que un `RigidBody3D` con
-  `GXDKGrabPoint` o `GXDKRigidBodyBehaviour` se duerme tras soltarlo, tras salir de un
-  `GXDKSnapZone` y con la mano quieta cerca. Valorar también un aviso de configuración si un
-  agarrable tiene `can_sleep = false`.
-- [ ] **Contar los cuerpos despiertos en el depurador.** Con Jolt,
-  `PhysicsServer3D.get_process_info(INFO_ACTIVE_OBJECTS)` devuelve siempre 0 (KIT-09), así que hay
-  que contar los `sleeping` de los `RigidBody3D` (por ejemplo, una herramienta en `debug/` junto al
-  simulador) para vigilarlo en el casco.
+- [x] 2026-11-29 · **Recomendar o fijar Jolt** ([#5](https://github.com/lone101/godot-xr-development-kit-advance/issues/5)): el plugin avisa en el editor si el
+  proyecto no usa Jolt (parche P13) y la skill `gxdk-jugador` dice cómo fijarlo. No se fija solo:
+  es un ajuste del proyecto del juego.
+- [x] 2026-11-29 · **Comprobar que los agarrables de GXDK se pueden dormir** ([#6](https://github.com/lone101/godot-xr-development-kit-advance/issues/6)):
+  `tests/test_physics_sleep` (una caja con `GXDKGrabPoint` se duerme tras soltarla, tras salir de un
+  `GXDKSnapZone` y con la mano quieta al lado; con Godot Physics, en 16-49 frames) y aviso de
+  configuración con `can_sleep` apagado (parche P14).
+- [x] 2026-11-29 · **Contar los cuerpos despiertos en el depurador** ([#7](https://github.com/lone101/godot-xr-development-kit-advance/issues/7)):
+  `GXDKPhysicsMonitor` en `debug/`, con monitores propios en la pestaña *Monitores* del depurador
+  ([depuración](../caracteristicas/depuracion-y-espectador.md)).
 
 ## P3 · Calidad y mantenimiento
 

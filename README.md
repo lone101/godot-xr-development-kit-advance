@@ -23,6 +23,8 @@ y el texto original de GXDK sigue intacto [más abajo](#godot-xr-development-kit
 | P10 | El CI ejecuta gdlint de verdad y solo falla con avisos nuevos respecto a GodotVR. |
 | P11 | `GXDKUI2Din3D` no recalcula nada en cada frame con un `custom_material`. |
 | P12 | `GXDK`: el temporizador de excepciones de colisión ya no se salta pares al borrar. |
+| P13 | `plugin.gd` avisa en el editor si el proyecto no usa Jolt. |
+| P14 | `GXDKGrabPoint` y `GXDKRigidBodyBehaviour` avisan si su `RigidBody3D` no se puede dormir. |
 
 **Componentes nuevos** (API en inglés con prefijo `GXDK`, documentación en español):
 
@@ -31,7 +33,7 @@ y el texto original de GXDK sigue intacto [más abajo](#godot-xr-development-kit
 | `body/` | Cuerpo del jugador: brazos con IK de dos huesos, cuerpo completo (de pie, sentado o automático), dedos con los mandos (pulgar a medias por proximidad, índice con el gatillo, el resto con el agarre), agarre por forma, colisión del antebrazo, cabeza oculta sin escalar el hueso y sombra con cabeza, y calibración de altura y brazos (`GXDKBodyCalibration`). Viene de *the game*, generalizado ([extensión de cuerpo](DOC/extension-cuerpo/index.md)). |
 | `components/handles/` | Asas, pomos y tiradores para puertas, cajones y palancas (`GXDKHandle`, `GXDKHandleJoint`). |
 | `player/movement_providers/` | Locomoción a pie (`GXDKWalkMovement`). |
-| `debug/` | Simulador de escritorio para jugar sin casco: cámara libre, mandos simulados, gatillos analógicos, toques capacitivos y capturas (`GXDKDesktopSimulator`, `GXDKFreeCamera`). |
+| `debug/` | Simulador de escritorio para jugar sin casco: cámara libre, mandos simulados, gatillos analógicos, toques capacitivos y capturas (`GXDKDesktopSimulator`, `GXDKFreeCamera`). Contador de cuerpos despiertos en los monitores del depurador, también en el Quest (`GXDKPhysicsMonitor`). |
 | `editor/grab_pose/`, `hands/poses/` | Herramienta de agarre en el editor: con un clic se apoya la palma en el objeto, los dedos se cierran solos hasta tocarlo (`GXDKFingerPoseSolver`, `GXDKGrabSurface`) y se ajustan a mano. Se guarda en el `GXDKGrabPoint` ([herramienta de agarre](DOC/caracteristicas/herramienta-de-agarre.md)). |
 | `misc/` | Convención de capas de física con constantes (`GXDKPhysicsLayers`). |
 | `tests/` | Banco de pruebas sin casco (`comprobar.py --pruebas`) con un maniquí de ejemplo generado con Meshy, y medidas de rendimiento en `tests/bench/`. Godot no lo importa (`.gdignore`). |

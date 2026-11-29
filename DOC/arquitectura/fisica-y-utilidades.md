@@ -88,4 +88,7 @@ Si `project.godot` no fija `physics/3d/physics_engine` (`DEFAULT`), Godot 4.7.2 
 Physics**, no Jolt. Con Jolt, un `RigidBody3D` dormido casi no cuesta nada y uno despierto cuesta
 1,1-1,5 µs por frame en el PC. Por eso no compensa activar las físicas por zonas: lo que hay que
 conseguir es que los agarrables se duerman (KIT-09,
-[medidas](../pruebas/medidas-fisica-por-zonas.md)). Con Jolt, `INFO_ACTIVE_OBJECTS` da siempre 0.
+[medidas](../pruebas/medidas-fisica-por-zonas.md)). Con Jolt, `INFO_ACTIVE_OBJECTS` da siempre 0:
+para contarlos está `GXDKPhysicsMonitor` ([depuración](../caracteristicas/depuracion-y-espectador.md)).
+El plugin avisa en el editor si el proyecto no fija Jolt (P13), y `GXDKGrabPoint` y
+`GXDKRigidBodyBehaviour` avisan si su `RigidBody3D` tiene `can_sleep` apagado (P14).

@@ -38,7 +38,8 @@ siempre se vea un mínimo de 1,5 s: `always_show_loading_screen = true` y
 ## project.godot
 
 - **Motor de física:** pon `physics/3d/physics_engine = "Jolt Physics"`. Si no lo fijas, Godot
-  4.7 usa Godot Physics. Todo el kit se ha medido con Jolt (`<kit>/DOC/arquitectura/fisica-y-utilidades.md#jolt`).
+  4.7 usa Godot Physics. Todo el kit se ha medido con Jolt (`<kit>/DOC/arquitectura/fisica-y-utilidades.md#jolt`),
+  y el plugin avisa en el editor si no lo usas.
 - **Acciones de entrada:** el kit usa por defecto `grip`, `trigger`, `primary` (stick),
   `primary_click` y las poses `palm_pose`/`grip`. Si tu action map usa otros nombres, añade estas
   acciones o cambia las propiedades de cada nodo. Los dedos con mandos leen también, si existen,

@@ -50,7 +50,9 @@ hijo del asa manda sobre dónde va la mano.
 **No actives ni congeles las físicas por zonas.** Con Jolt, un cuerpo dormido no cuesta casi nada
 y activar una zona da picos de varios milisegundos en el Quest. Lo que hay que conseguir es que
 los agarrables **se duerman**: bien apoyados, sin `can_sleep = false` y sin moverlos desde un
-script en cada frame. Medidas: `<kit>/DOC/pruebas/medidas-fisica-por-zonas.md`.
+script en cada frame. `GXDKGrabPoint` y `GXDKRigidBodyBehaviour` avisan en el editor si el cuerpo
+tiene `can_sleep` apagado. Para vigilarlo en el casco, añade un `GXDKPhysicsMonitor` y mira el
+grupo GXDK de la pestaña *Monitores* del depurador. Medidas: `<kit>/DOC/pruebas/medidas-fisica-por-zonas.md`.
 
 ## Errores habituales
 

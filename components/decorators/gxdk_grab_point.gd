@@ -206,6 +206,11 @@ func _get_configuration_warnings() -> PackedStringArray:
 	if not parent is PhysicsBody3D:
 		warnings.push_back("This node should be a child of a PhysicsBody3D node.")
 
+	# GXDK Advance: grabbables should be able to sleep, an awake body costs physics time.
+	if parent is RigidBody3D and not parent.can_sleep and not parent.freeze:
+		warnings.push_back("The parent RigidBody3D has can_sleep disabled, so it never sleeps " \
+			+ "and costs physics time every frame. Enable can_sleep unless it must stay awake.")
+
 	# Return warnings
 	return warnings
 

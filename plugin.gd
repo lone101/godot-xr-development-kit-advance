@@ -29,6 +29,8 @@ extends EditorPlugin
 
 const GRAB_POSE_DOCK := \
 	"res://addons/godot-xr-development-kit/editor/grab_pose/gxdk_grab_pose_dock.gd"
+const PHYSICS_MONITOR := \
+	"res://addons/godot-xr-development-kit/debug/gxdk_physics_monitor.gd"
 
 var snap_zone_gizmo: EditorNode3DGizmoPlugin
 var grab_pose_dock: Control
@@ -53,6 +55,11 @@ func _enter_tree():
 	# Grab pose editor: dock to place the hand and pose the fingers on a GXDKGrabPoint.
 	grab_pose_dock = load(GRAB_POSE_DOCK).new()
 	grab_pose_dock.setup(self)
+
+	# GXDK is tuned for Jolt: warn if the project uses another 3D physics engine.
+	var engine_warning: String = load(PHYSICS_MONITOR).get_engine_warning()
+	if not engine_warning.is_empty():
+		push_warning(engine_warning)
 
 
 func _exit_tree():
