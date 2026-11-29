@@ -27,6 +27,28 @@ API: `has_picked_up()`, `get_picked_up()`, `get_picked_up_grab_point()`, `is_pri
 `true` to drive the movement yourself; `false` lets GXDK apply its static body logic, also with a
 locomotion handler since patch P15) and `get_highlight_meshes()` (highlight).
 
+## `GXDKHeldAction` (the trigger reaches what the hand holds)
+
+`player/interaction_functions/gxdk_held_action.gd`, fork issue #18. While a `GXDKPickup` holds an
+object, pressing `action` fires a gun, switches a torch on or uses a spray, without the game
+looking for the held object. As a child of a `GXDKPickup` it serves only that hand; anywhere else
+(under the player or in the scene) it serves every `GXDKPickup`.
+
+| Property | Default | Note |
+|---|---|---|
+| `enabled` | true | Disabling it releases a press in progress. |
+| `action` | `"trigger"` | Action of the OpenXR action map, `float` or `bool`. Read from the `GXDKCollisionHand` or, without one, from the `XRController3D`. |
+
+Constants `PRESS_ON` 0.8 and `PRESS_OFF` 0.6 (hysteresis, the same as `GXDKPickup`'s grip).
+Signals: `pressed(pickup, what)` and `released(pickup, what)`. API: `get_value(pickup)` (0 to 1
+while it holds something), `is_pressed(pickup)`, `get_pickups()`.
+
+**Hooks on the held body** (via `has_method`): `_xr_held_action(pickup, pressed: bool)` on each
+press and release, and `_xr_held_action_value(pickup, value: float)` every physics frame while
+held (for analog uses). With two hands, each acts on its own and `pickup` says which. Grabbing with
+the action already pressed does not count until it is released; dropping while pressed sends the
+release. Test: `tests/test_held_action`.
+
 ## What can be grabbed
 
 | Body | Behaviour |

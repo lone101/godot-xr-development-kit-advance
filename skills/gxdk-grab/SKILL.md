@@ -24,6 +24,11 @@ Read `<kit>/DOC/features/grab-and-snap.md` and, depending on the case,
    point, the hand goes on the surface it touches.
 4. Signals: `GXDKPickup.picked_up(by, what)` and `dropped(by, what)`. The object receives
    `picked_up(pickup)` and `dropped(pickup)` if it has those methods.
+5. **Using it while held** (a gun, a torch, a spray): a `GXDKHeldAction` child of each
+   `GXDKPickup` (or one anywhere for all hands) calls `_xr_held_action(pickup, pressed)` on the
+   held body when the trigger (`action`) is pressed and released, and
+   `_xr_held_action_value(pickup, value)` every frame with the analog value. It also emits
+   `pressed(pickup, what)` and `released(pickup, what)`.
 
 ## Deciding how it is grabbed: the "GXDK Grab Pose" dock
 

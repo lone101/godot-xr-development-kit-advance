@@ -6,7 +6,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | File | Capability |
 |---|---|
 | [locomotion.md](locomotion.md) | Stick movement, two-stick walking (snap turn, jump, crouch), teleport and custom providers; comfort values and the comfort vignette. |
-| [grab-and-snap.md](grab-and-snap.md) | Grabbing objects, grab points, finger poses, snap points and zones. |
+| [grab-and-snap.md](grab-and-snap.md) | Grabbing objects, grab points, finger poses, the trigger on what is held (`GXDKHeldAction`), snap points and zones. |
 | [grab-pose-tool.md](grab-pose-tool.md) | The "GXDK Grab Pose" editor dock: click where the palm rests, fingers closed on the object by themselves (`GXDKFingerPoseSolver`) and fine tuning; stored in the `GXDKGrabPoint`. |
 | [handles-and-joints.md](handles-and-joints.md) | Doors, drawers, levers and knobs grabbed and moved within their limits (`GXDKHandle`, `GXDKHandleJoint`), lever turn, toggle with the trigger, climbable when locked. |
 | [ui-and-pointer.md](ui-and-pointer.md) | Laser pointer, 2D UI in 3D, hold button. |
@@ -27,6 +27,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | A comfort vignette while moving | `GXDKComfortVignette` under the `XRCamera3D` |
 | Teleport | `GXDKTeleport` |
 | To grab and throw | `GXDKPickup` on the hand (+ `GXDKGrabPoint` or `GXDKShapeGrabPoint`) |
+| The trigger to act on what the hand holds (gun, torch, spray) | `GXDKHeldAction` ([grab](grab-and-snap.md#gxdkheldaction-the-trigger-reaches-what-the-hand-holds)) |
 | To decide how the hand grabs an object (point and finger pose) | The "GXDK Grab Pose" editor dock on a `GXDKGrabPoint`; from code, `GXDKFingerPoseSolver` |
 | Knobs, doors, drawers or levers | `GXDKHandle` (the handle) + `GXDKHandleJoint` (hinge, slider or twist) |
 | A custom grab the object solves itself | `_xr_custom_pickup_handler` on the body (+ `GXDKAvatarCollisionHand.attach_palm_to`) |
@@ -42,7 +43,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 `GXDKDirectMovement`, `GXDKEffectFade`, `GXDKFingerPoses`, `GXDKFingerPoseSolver`,
 `GXDKFingerPosesModifier3D`, `GXDKFrameLimitedSubViewport`, `GXDKFreeCamera`, `GXDKGrabPoint`,
 `GXDKGrabSurface`, `GXDKHandAttachment`, `GXDKHandle`, `GXDKHandleJoint`, `GXDKHandModifier3D`,
-`GXDKHandPose`, `GXDKHoldButton`, `GXDKLinearPIDController`, `GXDKLoadingScreen`,
+`GXDKHandPose`, `GXDKHeldAction`, `GXDKHoldButton`, `GXDKLinearPIDController`, `GXDKLoadingScreen`,
 `GXDKLocomotionHandler`, `GXDKLogger`, `GXDKMovementProvider`, `GXDKPhysicalMovementHandler`,
 `GXDKPhysicsLayers`, `GXDKPhysicsMonitor`, `GXDKPickup`, `GXDKPointer`, `GXDKRaycastBody`,
 `GXDKRigidBodyBehaviour`, `GXDKSnapPoint`, `GXDKSnapZone`, `GXDKStageBase`, `GXDKStaging`,
