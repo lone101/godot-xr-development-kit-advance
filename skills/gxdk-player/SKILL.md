@@ -1,6 +1,6 @@
 ---
 name: gxdk-player
-description: Set up the start-up and the XR player of a game with GXDK Advance (addons/godot-xr-development-kit) — main.tscn with GXDKStaging, stages with GXDKStageBase, switching scenes with load_scene, a configurable loading screen (logo, splash, text, always shown, minimum time), the gxdk_character_body_3d.tscn player, input actions, Jolt and the GXDKPhysicsLayers physics layers. Use it when creating or reorganising XR scenes, touching the loading screen or level switching, configuring project.godot for XR or layers, or if the player does not appear, does not collide or grabs nothing because of the layers.
+description: Set up the start-up and the XR player of a game with GXDK Advance (addons/godot-xr-development-kit) — main.tscn with GXDKStaging, stages with GXDKStageBase, switching scenes with load_scene, a configurable loading screen (logo, splash, text, always shown, minimum time), the gxdk_character_body_3d.tscn player, fingertip touch on buttons and panels (GXDKFingertipTouch, GXDKPressButton), input actions, Jolt and the GXDKPhysicsLayers physics layers. Use it when creating or reorganising XR scenes, touching the loading screen or level switching, configuring project.godot for XR or layers, or if the player does not appear, does not collide or grabs nothing because of the layers.
 ---
 
 # XR player and staging with GXDK Advance
@@ -25,6 +25,10 @@ goes on the instance (inspector properties) or in a game subclass.
    `res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn` (GXDK hands), or of
    `res://addons/godot-xr-development-kit/body/gxdk_avatar_character_body_3d.tscn` if you want arms
    or a body (skill `gxdk-avatar`).
+5. **Touching with the finger** (optional): a `GXDKFingertipTouch` child of each
+   `GXDKCollisionHand` lets the index tip press `GXDKPressButton`s (physical buttons, signals
+   `pressed`, `released`, `toggled`) and touch `GXDKUI2Din3D` panels like a mouse. The panels' area
+   must be on layer 1 or `UI_POINTER` (20). Details: `DOC/features/ui-and-pointer.md` of the kit.
 
 ## Loading screen (`GXDKStaging` properties, on the `main.tscn` instance)
 

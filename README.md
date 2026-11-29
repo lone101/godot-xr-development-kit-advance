@@ -33,6 +33,7 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 |---|---|
 | `body/` | Player body: two-bone IK arms, full body (standing, seated or automatic), fingers driven by the controllers (thumb half closed by proximity, index by the trigger, the rest by the grip), shape grab, forearm collision, the head hidden without scaling the bone and a shadow with a head, and height and arm calibration (`GXDKBodyCalibration`). It comes from *the game*, made generic ([body extension](DOC/body/index.md)). |
 | `components/cues/` | Haptics, sound and highlight on pointing, grabbing, using, snapping and handle limits and detents, set up in the inspector (`GXDKCues`). |
+| `components/buttons/`, `player/interaction_functions/` | Physical buttons pressed with the fingertip and touching 2D UI in 3D with the index tip, with controllers or hand tracking (`GXDKPressButton`, `GXDKFingertipTouch`). |
 | `components/handles/` | Handles, knobs and pulls for doors, drawers and levers (`GXDKHandle`, `GXDKHandleJoint`), with a lever that turns, a trigger toggle and an optional handhold when locked. |
 | `player/movement_providers/` | Walking (`GXDKWalkMovement`). |
 | `player/interaction_functions/` | The trigger reaches what the hand holds: a gun, a torch, a spray (`GXDKHeldAction`). |

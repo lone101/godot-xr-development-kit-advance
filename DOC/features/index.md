@@ -10,7 +10,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | [grab-pose-tool.md](grab-pose-tool.md) | The "GXDK Grab Pose" editor dock: click where the palm rests, fingers closed on the object by themselves (`GXDKFingerPoseSolver`) and fine tuning; stored in the `GXDKGrabPoint`. |
 | [handles-and-joints.md](handles-and-joints.md) | Doors, drawers, levers and knobs grabbed and moved within their limits (`GXDKHandle`, `GXDKHandleJoint`), lever turn, toggle with the trigger, climbable when locked. |
 | [cues.md](cues.md) | Haptics, sound and highlight on pointing, grabbing, the held action, snapping and handle limits and detents (`GXDKCues`). |
-| [ui-and-pointer.md](ui-and-pointer.md) | Laser pointer, 2D UI in 3D, hold button. |
+| [ui-and-pointer.md](ui-and-pointer.md) | Laser pointer, 2D UI in 3D, hold button, fingertip touch on panels and physical press buttons (`GXDKFingertipTouch`, `GXDKPressButton`). |
 | [staging-and-loading.md](staging-and-loading.md) | Start-up, scene switching, loading screen, fade. |
 | [debug-and-spectator.md](debug-and-spectator.md) | In-headset log, axes, vectors, bones, awake body counter, spectator cameras. |
 | [desktop-simulator.md](desktop-simulator.md) | Playing without a headset: head and controllers driven by keyboard and mouse (analog trigger and grip, proximity and capacitive touches), free camera and screenshots; controls and API. |
@@ -34,6 +34,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | A custom grab the object solves itself | `_xr_custom_pickup_handler` on the body (+ `GXDKAvatarCollisionHand.attach_palm_to`) |
 | A haptic pulse, a sound or a highlight on grab, snap or handle events | `GXDKCues` as a child of the object ([cues](cues.md)) |
 | To snap objects into a receiver | `GXDKSnapPoint` + `GXDKSnapZone` |
+| A physical button pressed with the finger, or touching a panel with the fingertip | `GXDKPressButton` + `GXDKFingertipTouch` on each hand ([UI](ui-and-pointer.md#fingertip-touch-fork-issue-20)) |
 | To press UI in the world | `GXDKPointer` + `GXDKUI2Din3D` |
 | To watch the game on the PC | `GXDKStabilizedCamera` or the spectator scene |
 | To play or test without a headset | `GXDKDesktopSimulator` (autoload); free camera `GXDKFreeCamera` |
@@ -43,14 +44,15 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 
 `GXDK`, `GXDKBoneVisualiser`, `GXDKCollisionHand`, `GXDKComfortVignette`, `GXDKCues`,
 `GXDKDesktopSimulator`, `GXDKDirectMovement`, `GXDKEffectFade`, `GXDKFingerPoses`,
-`GXDKFingerPoseSolver`, `GXDKFingerPosesModifier3D`, `GXDKFrameLimitedSubViewport`,
-`GXDKFreeCamera`, `GXDKGrabPoint`, `GXDKGrabSurface`, `GXDKHandAttachment`, `GXDKHandle`,
-`GXDKHandleJoint`, `GXDKHandModifier3D`, `GXDKHandPose`, `GXDKHeldAction`, `GXDKHoldButton`,
-`GXDKLinearPIDController`, `GXDKLoadingScreen`, `GXDKLocomotionHandler`, `GXDKLogger`,
-`GXDKMovementProvider`, `GXDKPhysicalMovementHandler`, `GXDKPhysicsLayers`, `GXDKPhysicsMonitor`,
-`GXDKPickup`, `GXDKPointer`, `GXDKRaycastBody`, `GXDKRigidBodyBehaviour`, `GXDKSnapPoint`,
-`GXDKSnapZone`, `GXDKStageBase`, `GXDKStaging`, `GXDKStartXR`, `GXDKStaticPlayerRig`,
-`GXDKStabilizedCamera`, `GXDKTeleport`, `GXDKUI2Din3D`, `GXDKWalkMovement`.
+`GXDKFingerPoseSolver`, `GXDKFingertipTouch`, `GXDKFingerPosesModifier3D`,
+`GXDKFrameLimitedSubViewport`, `GXDKFreeCamera`, `GXDKGrabPoint`, `GXDKGrabSurface`,
+`GXDKHandAttachment`, `GXDKHandle`, `GXDKHandleJoint`, `GXDKHandModifier3D`, `GXDKHandPose`,
+`GXDKHeldAction`, `GXDKHoldButton`, `GXDKLinearPIDController`, `GXDKLoadingScreen`,
+`GXDKLocomotionHandler`, `GXDKLogger`, `GXDKMovementProvider`, `GXDKPhysicalMovementHandler`,
+`GXDKPhysicsLayers`, `GXDKPhysicsMonitor`, `GXDKPickup`, `GXDKPointer`, `GXDKPressButton`,
+`GXDKRaycastBody`, `GXDKRigidBodyBehaviour`, `GXDKSnapPoint`, `GXDKSnapZone`, `GXDKStageBase`,
+`GXDKStaging`, `GXDKStartXR`, `GXDKStaticPlayerRig`, `GXDKStabilizedCamera`, `GXDKTeleport`,
+`GXDKUI2Din3D`, `GXDKWalkMovement`.
 
 From the body extension (`body/`, see [body](../body/index.md)):
 `GXDKArmsModifier3D`, `GXDKAvatarCollisionHand`, `GXDKBodyCalibration`, `GXDKBodyMeasurements`,
