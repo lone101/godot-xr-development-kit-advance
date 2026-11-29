@@ -31,6 +31,9 @@ Antes de cambiar los valores de confort, lee por qué son esos:
 
 - **Un solo stick:** `GXDKDirectMovement`.
 - **Teletransporte:** `GXDKTeleport` en una mano (es un `GXDKHandAttachment`), con `primary_click`.
+- **Viñeta de confort:** un `GXDKComfortVignette` como hijo de la `XRCamera3D`. No hay que
+  conectarlo: mide lo que se mueve el `XROrigin3D`. `enabled` para la opción del menú;
+  `max_intensity`, `speed_full` y `turn_full` para ajustarla.
 - **Movimiento propio** (vehículo, escalada, nadar): hereda de `GXDKMovementProvider` y sobrescribe
   `_process_locomotion(delta)`. `GXDKLocomotionHandler` llama a los proveedores, aplica la gravedad
   y hace `move_and_slide()`. Ejemplo en `<kit>/DOC/caracteristicas/locomocion.md#proveedor-propio`.

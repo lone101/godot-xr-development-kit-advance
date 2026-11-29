@@ -36,7 +36,7 @@ Catálogo por capacidad: qué nodo usar y su API práctica. Comprobado contra el
 
 ## Clases públicas (`class_name`)
 
-`GXDK`, `GXDKBoneVisualiser`, `GXDKCollisionHand`, `GXDKDesktopSimulator`, `GXDKDirectMovement`,
+`GXDK`, `GXDKBoneVisualiser`, `GXDKCollisionHand`, `GXDKComfortVignette`, `GXDKDesktopSimulator`, `GXDKDirectMovement`,
 `GXDKEffectFade`, `GXDKFingerPoses`, `GXDKFingerPoseSolver`, `GXDKFingerPosesModifier3D`, `GXDKFrameLimitedSubViewport`,
 `GXDKFreeCamera`, `GXDKGrabPoint`, `GXDKGrabSurface`,
 `GXDKHandAttachment`, `GXDKHandle`, `GXDKHandleJoint`, `GXDKHandModifier3D`, `GXDKHandPose`, `GXDKHoldButton`,

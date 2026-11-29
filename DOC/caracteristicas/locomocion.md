@@ -99,10 +99,9 @@ hijos del cuerpo; en el prefab, cualquier nodo añadido ya lo está.
   como en el juego, para que mantener el stick no encadene giros.
 - **Salto y agache apagados:** saltar con el stick marea a mucha gente y el agache cambia el
   significado del stick. Se encienden por juego, como en el de origen.
-- **Viñeta:** no la hay. `LocomocionPie` tampoco la tenía: la viñeta del juego va en el shader de su
-  visor (DEC-104 y DEC-116 del juego), que es del juego. Queda en el
-  [backlog](../evolucion/backlog.md) como componente aparte; las señales y
-  `get_desired_velocity()` sirven para conectarla.
+- **Viñeta:** aparte, con [`GXDKComfortVignette`](#viñeta-de-confort-gxdkcomfortvignette) en la
+  cámara. `LocomocionPie` no la tenía: la del juego va en el shader de su visor (DEC-104 y DEC-116
+  del juego).
 
 ### Diferencias con `LocomocionPie` del juego
 
@@ -137,6 +136,34 @@ sola vez con la flecha mantenida y vuelve al suelo. Andando tres segundos contra
 se queda a 0,30 m de la cara y la cámara a 0,20 m: no la atraviesan. **Pendiente de validar en el casco:** la
 comodidad de las velocidades y del giro, el salto con el cuerpo de GXDK y cómo se nota parar en
 seco.
+
+## Viñeta de confort: `GXDKComfortVignette`
+
+`effects/vignette/` (clase nueva del fork, issue [#8](https://github.com/lone101/godot-xr-development-kit-advance/issues/8)). Oscurece la periferia de la vista
+mientras el jugador se mueve o gira **con locomoción artificial**. Va como **hija de la
+`XRCamera3D`** y no se conecta a nada: mide en cada frame de física cuánto se mueve y gira el
+`XROrigin3D` (lo que mueven `GXDKWalkMovement`, `GXDKDirectMovement` o un proveedor propio),
+aplicado al punto de vista. Andar de verdad por la habitación no la enciende.
+
+| Propiedad | Por defecto | Uso |
+|---|---|---|
+| `enabled` | `true` | Apagada, se queda en 0 (para una opción de confort del menú). |
+| `max_intensity` | 0,8 | Hasta dónde se cierra. |
+| `radius`, `softness` | 0,55, 0,3 | Abertura clara a intensidad 1 (1 = borde de la vista) y anchura del degradado. |
+| `color`, `layers` | negro, capa 2 | Como `GXDKEffectFade`: el espectador no la ve. |
+| `speed_start`, `speed_full` | 0,3 y 2,5 m/s | Rampa de velocidad: nada por debajo, máximo a partir de ahí. |
+| `turn_start`, `turn_full` | 20 y 120 °/s | Rampa del giro suave. |
+| `snap_angle`, `snap_flash` | 10°, 0,6 | Un giro mayor en un solo frame (giro a pasos) da un destello que se apaga solo. |
+| `teleport_distance` | 1 m | Un salto mayor en un frame es un teletransporte y no cuenta. |
+| `attack`, `release` | 6 y 2 por segundo | Lo que sube al empezar y lo que baja al parar. |
+| `origin_path` | vacío | El `XROrigin3D`; vacío, el primero entre los padres. |
+
+Métodos y señal: `add_impulse(amount)` (destello desde el juego, por ejemplo al ser empujado),
+`get_last_motion()` (velocidad y giro medidos) e `intensity_changed(intensity)`. Pinta un cuadrado en
+espacio de recorte, como el fundido de GXDK, que cubre cada ojo; solo está visible con intensidad
+mayor que 0, así que en reposo no cuesta nada. Probado con `tests/test_comfort_vignette` (andar,
+parar, andar de verdad, giro a pasos, giro suave y teletransporte, con captura). Falta el Quest: si
+los valores por defecto son cómodos.
 
 ## `GXDKTeleport` (`GXDKHandAttachment`)
 

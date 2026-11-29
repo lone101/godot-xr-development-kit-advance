@@ -59,9 +59,10 @@
   ([locomoción](../caracteristicas/locomocion.md#gxdkwalkmovement-gxdkmovementprovider)). Probado
   con `test_walk_movement` y el simulador (velocidades, giros, salto, pared); falta el casco y que el
   juego cambie `LocomocionPie` por él.
-- [ ] **Viñeta de confort** genérica al andar y al girar (la del juego va en el shader de su visor,
-  DEC-104): un nodo en la `XRCamera3D` que oscurezca la periferia con la velocidad, conectado a
-  `GXDKWalkMovement` (`get_desired_velocity()`, `snap_turned`) y a `GXDKDirectMovement`.
+- [x] 2026-11-29 · **Viñeta de confort** genérica ([#8](https://github.com/lone101/godot-xr-development-kit-advance/issues/8)): `GXDKComfortVignette`
+  en `effects/vignette/`, hija de la `XRCamera3D`. Mide el movimiento del `XROrigin3D`, así que
+  vale con cualquier proveedor sin conectarla ([locomoción](../caracteristicas/locomocion.md#viñeta-de-confort-gxdkcomfortvignette)).
+  Falta el casco.
 - [x] 2026-11-28 · **Componente de asa, pomo o tirador** a partir de `TiradorAgarrable` +
   `encajar_en`: `GXDKHandle` y `GXDKHandleJoint` en `components/handles/`
   ([KIT-10](../modificaciones/decisiones.md#decisiones-propias-del-kit-kit-n)), con bisagra, raíl y
