@@ -26,14 +26,14 @@
 
 extends SceneTree
 
-## Mide en un modelo humanoide el largo del brazo (hombro→muñeca) y de la mano (muñeca→punta del
-## corazón), por huesos y sobre la malla (de [code]poc/cuerpo_xr/medir_mano[/code] del juego).
-## Sirve para elegir [member GXDKPlayerAvatar.arms_scale] o decidir si conviene calibrar
-## (DEC-143 / DEC-213). Tarda: recorre los vértices.
-## Con un [GXDKBodyMeasurements] guardado ([code].tres[/code], de [GXDKBodyCalibration]) entre los
-## argumentos, dice también la escala de brazos que saldría con ese brazo calibrado.
-## Uso: [code]godot --headless --path <anfitrión> --script res://tests/measure_hand.gd --
-## [modelo.glb ...] [medidas.tres][/code] (por defecto, los dos del maniquí de ejemplo).
+## Measures on a humanoid model the length of the arm (shoulder→wrist) and of the hand
+## (wrist→middle finger tip), by bones and on the mesh (from the game's
+## [code]poc/cuerpo_xr/medir_mano[/code]). It helps to choose [member GXDKPlayerAvatar.arms_scale]
+## or to decide whether calibrating is worth it. It is slow: it goes through the vertices.
+## With a saved [GXDKBodyMeasurements] ([code].tres[/code], from [GXDKBodyCalibration]) among the
+## arguments, it also gives the arm scale that calibrated arm would produce.
+## Usage: [code]godot --headless --path <host> --script res://tests/measure_hand.gd --
+## [model.glb ...] [measurements.tres][/code] (by default, the two of the sample mannequin).
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
 
@@ -48,7 +48,7 @@ func _init() -> void:
 			var m := load(arg) as GXDKBodyMeasurements
 			if m:
 				_player_arm = m.arm_length
-				print("%s: brazo calibrado %.3f m" % [arg.get_file(), _player_arm])
+				print("%s: calibrated arm %.3f m" % [arg.get_file(), _player_arm])
 		else:
 			models.append(arg)
 	if models.is_empty():
@@ -72,13 +72,13 @@ func _measure(path: String) -> void:
 	var m3: Vector3 = at.call("middle_l3")
 	var tip := m3 + (m3 - (at.call("middle_l2") as Vector3))
 	var hand := wrist.distance_to(tip)
-	print("%s brazo=%.3f mano=%.3f palma=%.3f proporción=%.3f" % [path.get_file(), arm, hand,
+	print("%s arm=%.3f hand=%.3f palm=%.3f ratio=%.3f" % [path.get_file(), arm, hand,
 		wrist.distance_to(at.call("middle_l1")), hand / arm])
 	if _player_arm > 0.0 and arm > 0.0:
-		# La misma cuenta que GXDKPlayerAvatar con player_arm_length.
-		print("  con el brazo calibrado: arms_scale %.3f" % clampf(_player_arm / arm, 0.5, 2.0))
-	# Malla: vértices cuyo peso mayor es la mano o un dedo izquierdo, a lo largo del eje
-	# muñeca→corazón.
+		# The same computation as GXDKPlayerAvatar with player_arm_length.
+		print("  with the calibrated arm: arms_scale %.3f" % clampf(_player_arm / arm, 0.5, 2.0))
+	# Mesh: vertices whose largest weight is the hand or a left finger, along the
+	# wrist→middle axis.
 	var hand_bones := {}
 	for role: String in bones:
 		if role == "hand_l" or (role.contains("_l") and GXDKBoneProfile.FINGERS.any(
@@ -117,10 +117,11 @@ func _measure_mesh(mi: MeshInstance3D, skel: Skeleton3D, tx: Transform3D, hand_b
 			lo = minf(lo, d)
 			n += 1
 	if n > 0:
-		print("  malla %s: %d vértices de mano, desde la muñeca %.3f..%.3f" % [mi.name, n, lo, hi])
+		print("  mesh %s: %d hand vertices, from the wrist %.3f..%.3f" % [mi.name, n, lo, hi])
 
 
-## Transform de [param node] relativa a [param model] (sin depender de que estén en el árbol).
+## Transform of [param node] relative to [param model] (without depending on them being in the
+## tree).
 func _relative(model: Node3D, node: Node3D) -> Transform3D:
 	var t := Transform3D()
 	var n: Node = node

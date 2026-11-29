@@ -28,53 +28,54 @@
 class_name GXDKHandleJoint
 extends Node3D
 
-## Pieza articulada que se mueve tirando de un asa: puerta, cajón, palanca o pomo giratorio.
+## Articulated piece moved by pulling a handle: a door, a drawer, a lever or a turning knob.
 ##
-## Va en el eje de la pieza (la bisagra de una puerta, el frente de un cajón cerrado, el eje de
-## una palanca o de un pomo) y la pieza cuelga de él: su malla, su colisión y uno o más
-## [GXDKHandle], que son lo que coge la mano. Mientras una mano sujeta un asa, este nodo sigue al
-## mando dentro de sus límites:[br]
-## - [constant HINGE]: gira alrededor de [member axis] siguiendo la posición de la mano (puertas,
-##   tapas, palancas).[br]
-## - [constant SLIDER]: se desliza por [member axis] siguiendo la posición de la mano (cajones,
-##   correderas).[br]
-## - [constant TWIST]: gira alrededor de [member axis] siguiendo el giro de la muñeca (pomos,
-##   grifos, válvulas, diales).[br][br]
-## El movimiento es cinemático: la pieza no tiene física propia, así que no empuja ni lanza al
-## jugador, y [GXDKHandle] impide que GXDK trate el asa como una agarradera para trepar. Si la
-## pieza lleva colisión, que sea un [AnimatableBody3D] (o un [StaticBody3D]) dentro de este nodo:
-## mientras se arrastra no choca con la mano que la mueve ni, con
-## [member ignore_player_while_held], con el cuerpo del jugador.[br][br]
-## [member value] es la posición de la pieza respecto a cómo está colocado el nodo con
-## [code]value = 0[/code]: grados en [constant HINGE] y [constant TWIST], metros en
-## [constant SLIDER]. Se puede cambiar en el editor para ver la pieza abierta. Viene de
-## [code]PuertaTirador[/code] y [code]CajonTirador[/code] del juego [i]the game[/i].
+## It goes on the piece's axis (a door's hinge, the front of a closed drawer, the axis of a lever
+## or knob) and the piece hangs from it: its mesh, its collision and one or more [GXDKHandle]s,
+## which are what the hand grabs. While a hand holds a handle, this node follows the controller
+## within its limits:[br]
+## - [constant HINGE]: turns around [member axis] following the hand's position (doors, lids,
+##   levers).[br]
+## - [constant SLIDER]: slides along [member axis] following the hand's position (drawers,
+##   sliders).[br]
+## - [constant TWIST]: turns around [member axis] following the wrist's turn (knobs, taps,
+##   valves, dials).[br][br]
+## The movement is kinematic: the piece has no physics of its own, so it does not push or throw
+## the player, and [GXDKHandle] keeps GXDK from treating the handle as a handhold to climb. If the
+## piece has collision, make it an [AnimatableBody3D] (or a [StaticBody3D]) inside this node:
+## while it is dragged it does not collide with the hand that moves it nor, with
+## [member ignore_player_while_held], with the player's body.[br][br]
+## [member value] is the piece's position relative to how the node is placed with
+## [code]value = 0[/code]: degrees in [constant HINGE] and [constant TWIST], metres in
+## [constant SLIDER]. It can be changed in the editor to see the piece open. It comes from
+## [code]PuertaTirador[/code] and [code]CajonTirador[/code] of the game [i]The Light in the
+## Well[/i].
 
-## Se emite cuando cambia [member value].
+## Emitted when [member value] changes.
 signal value_changed(value: float)
-## Se emite al llegar a un límite: [param is_max] es true en [member max_value].
+## Emitted when a limit is reached: [param is_max] is true at [member max_value].
 signal limit_reached(is_max: bool)
-## Se emite cuando una mano empieza a mover la pieza con [param handle].
+## Emitted when a hand starts moving the piece with [param handle].
 signal grabbed(handle: GXDKHandle, pickup: GXDKPickup)
-## Se emite cuando la última mano suelta la pieza.
+## Emitted when the last hand releases the piece.
 signal released(handle: GXDKHandle, pickup: GXDKPickup)
 
-## Cómo se mueve la pieza.
+## How the piece moves.
 enum Motion {
-	## Gira alrededor de [member axis] siguiendo la posición de la mano.
+	## Turns around [member axis] following the hand's position.
 	HINGE,
-	## Se desliza por [member axis] siguiendo la posición de la mano.
+	## Slides along [member axis] following the hand's position.
 	SLIDER,
-	## Gira alrededor de [member axis] siguiendo el giro de la muñeca.
+	## Turns around [member axis] following the wrist's turn.
 	TWIST,
 }
 
-## Distancia mínima (m) de la mano al eje para medir su ángulo en [constant HINGE]: más cerca, el
-## ángulo no es fiable y la pieza no se mueve.
+## Minimum distance (m) from the hand to the axis to measure its angle in [constant HINGE]: closer,
+## the angle is not reliable and the piece does not move.
 const MIN_HINGE_RADIUS := 0.02
 
 #region Export variables
-## Cómo se mueve la pieza.
+## How the piece moves.
 @export var motion: Motion = Motion.HINGE:
 	set(new_value):
 		var rest := _get_rest()
@@ -82,9 +83,9 @@ const MIN_HINGE_RADIUS := 0.02
 		_apply(rest)
 		update_configuration_warnings()
 
-## Eje de giro o de deslizamiento, en el espacio local de este nodo. En [constant HINGE] y
-## [constant TWIST], el ángulo crece girando a izquierdas alrededor del eje (regla de la mano
-## derecha); en [constant SLIDER], la distancia crece hacia donde apunta.
+## Turn or slide axis, in this node's local space. In [constant HINGE] and [constant TWIST], the
+## angle grows turning counter-clockwise around the axis (right-hand rule); in [constant SLIDER],
+## the distance grows towards where it points.
 @export var axis: Vector3 = Vector3.UP:
 	set(new_value):
 		var rest := _get_rest()
@@ -92,19 +93,19 @@ const MIN_HINGE_RADIUS := 0.02
 		_apply(rest)
 		update_configuration_warnings()
 
-## Límite inferior de [member value] (grados o metros).
+## Lower limit of [member value] (degrees or metres).
 @export var min_value: float = 0.0:
 	set(new_value):
 		min_value = new_value
 		update_configuration_warnings()
 
-## Límite superior de [member value] (grados o metros).
+## Upper limit of [member value] (degrees or metres).
 @export var max_value: float = 90.0:
 	set(new_value):
 		max_value = new_value
 		update_configuration_warnings()
 
-## Posición actual (grados o metros), entre [member min_value] y [member max_value].
+## Current position (degrees or metres), between [member min_value] and [member max_value].
 @export var value: float = 0.0:
 	set(new_value):
 		var rest := _get_rest()
@@ -116,36 +117,38 @@ const MIN_HINGE_RADIUS := 0.02
 			value_changed.emit(value)
 			_check_limits(old)
 
-## Si es true, la pieza no se mueve al tirar de sus asas (una puerta cerrada con llave). Las asas
-## se siguen cogiendo, pero no hacen trepar al jugador.
+## If true, the piece does not move when its handles are pulled (a locked door). The handles can
+## still be grabbed, but they do not make the player climb unless
+## [member GXDKHandle.climb_when_locked].
 @export var locked: bool = false
 
-## Posición a la que vuelve la pieza al soltarla, a [member return_speed].
+## Position the piece returns to when released, at [member return_speed].
 @export var return_value: float = 0.0
 
-## Velocidad (grados o metros por segundo) a la que vuelve a [member return_value] cuando nadie
-## la sujeta. 0 = se queda donde se suelta. Para palancas con muelle o puertas que se cierran solas.
+## Speed (degrees or metres per second) at which it returns to [member return_value] when nobody
+## holds it. 0 = it stays where it is released. For spring levers or self-closing doors.
 @export_range(0.0, 1000.0, 0.01, "or_greater") var return_speed: float = 0.0:
 	set(new_value):
 		return_speed = new_value
 		_update_processing()
 
-## Si es true, mientras una mano sujeta la pieza, sus cuerpos de colisión no chocan con el cuerpo
-## del jugador (como hace GXDK con lo que se coge): una puerta que se abre hacia el jugador no lo
-## empuja. GXDK quita la excepción cuando dejan de tocarse, no antes.
+## If true, while a hand holds the piece, its collision bodies do not collide with the player's
+## body (as GXDK does with what is grabbed): a door that opens towards the player does not push
+## them. GXDK removes the exception once they stop touching, not before.
 @export var ignore_player_while_held: bool = true
 #endregion
 
 
 #region Private variables
-# Transform del nodo con value = 0, en el espacio del padre (en juego; en el editor se calcula).
+# The node's transform with value = 0, in the parent's space (in game; in the editor it is
+# computed).
 var _rest: Transform3D
 var _has_rest: bool = false
-# Manos que sujetan la pieza: { handle, pickup, bodies (excepciones añadidas) }. La primera mueve.
+# Hands holding the piece: { handle, pickup, bodies (added exceptions) }. The first one moves it.
 var _holders: Array[Dictionary] = []
-# Excepciones de los cuerpos de la pieza con el jugador, mientras alguien la sujeta.
+# Exceptions of the piece's bodies with the player, while someone holds it.
 var _player_pairs: Array = []
-# Referencia del arrastre de la mano activa.
+# Drag reference of the active hand.
 var _drag_start_value: float = 0.0
 var _drag_reference: Vector3
 var _drag_angle: float = 0.0
@@ -155,20 +158,20 @@ var _tween: Tween
 
 
 #region Public functions
-## true si alguna mano sujeta la pieza.
+## true if a hand holds the piece.
 func is_held() -> bool:
 	return not _holders.is_empty()
 
 
-## Posición entre los límites, de 0 ([member min_value]) a 1 ([member max_value]).
+## Position between the limits, from 0 ([member min_value]) to 1 ([member max_value]).
 func get_ratio() -> float:
 	if is_equal_approx(min_value, max_value):
 		return 0.0
 	return clampf((value - min_value) / (max_value - min_value), 0.0, 1.0)
 
 
-## Lleva la pieza a [param target] (grados o metros) en [param duration] segundos, por ejemplo
-## para abrir o cerrar con un botón. No hace nada mientras una mano la sujeta.
+## Takes the piece to [param target] (degrees or metres) in [param duration] seconds, for example
+## to open or close with a button. It does nothing while a hand holds it.
 func move_to(target: float, duration: float = 0.3) -> void:
 	if is_held():
 		return
@@ -180,8 +183,8 @@ func move_to(target: float, duration: float = 0.3) -> void:
 	_tween.tween_property(self, "value", clampf(target, min_value, max_value), duration)
 
 
-## Empieza a mover la pieza con la mano de [param pickup] en [param handle]. Lo llama
-## [GXDKHandle] al cogerse.
+## Starts moving the piece with the hand of [param pickup] on [param handle]. Called by
+## [GXDKHandle] when it is grabbed.
 func begin_drag(handle: GXDKHandle, pickup: GXDKPickup) -> void:
 	for h in _holders:
 		if h["pickup"] == pickup:
@@ -196,13 +199,14 @@ func begin_drag(handle: GXDKHandle, pickup: GXDKPickup) -> void:
 		grabbed.emit(handle, pickup)
 
 
-## Mueve la pieza con el mando de [param pickup] en [param controller_target] (global). Lo llama
-## [GXDKHandle] en cada frame de física mientras se sujeta; solo cuenta la primera mano.
+## Moves the piece with the controller of [param pickup] at [param controller_target] (global).
+## Called by [GXDKHandle] every physics frame while it is held; only the first hand counts.
 func drag(pickup: GXDKPickup, controller_target: Transform3D) -> void:
 	if _holders.is_empty() or _holders[0]["pickup"] != pickup:
 		return
 	if locked:
-		# Si se desbloquea con la mano en el asa, la pieza parte de donde está la mano entonces.
+		# If it is unlocked with the hand on the handle, the piece starts from where the hand is
+		# then.
 		_start_reference(pickup)
 		return
 	var parent_inv := _get_parent_transform().affine_inverse()
@@ -224,13 +228,13 @@ func drag(pickup: GXDKPickup, controller_target: Transform3D) -> void:
 	var clamped := clampf(target, min_value, max_value)
 	value = clamped
 	if not is_equal_approx(clamped, target):
-		# Contra un límite, la referencia se queda en la mano: al volver, la pieza la sigue en el
-		# acto, sin tener que deshacer lo que la mano se pasó.
+		# Against a limit, the reference stays with the hand: when coming back, the piece follows
+		# it at once, without having to undo what the hand overshot.
 		_start_reference(pickup)
 
 
-## Deja de mover la pieza con [param pickup]. Lo llama [GXDKHandle] al soltarse. Si otra mano
-## sigue sujetándola, pasa a moverla ella.
+## Stops moving the piece with [param pickup]. Called by [GXDKHandle] when it is released. If
+## another hand still holds it, that one takes over.
 func end_drag(pickup: GXDKPickup) -> void:
 	for i in _holders.size():
 		var holder: Dictionary = _holders[i]
@@ -291,7 +295,7 @@ func _kill_tween() -> void:
 	_tween = null
 
 
-# Desplazamiento de la pieza para una posición dada, en el espacio de su reposo.
+# Offset of the piece for a given position, in its rest space.
 func _offset(motion_value: float) -> Transform3D:
 	var a := axis.normalized()
 	if a == Vector3.ZERO:
@@ -301,15 +305,15 @@ func _offset(motion_value: float) -> Transform3D:
 	return Transform3D(Basis(a, deg_to_rad(motion_value)), Vector3.ZERO)
 
 
-# Transform de reposo (value = 0) en el espacio del padre.
+# Rest transform (value = 0) in the parent's space.
 func _get_rest() -> Transform3D:
 	if _has_rest:
 		return _rest
 	return transform * _offset(value).affine_inverse()
 
 
-# Mueve el nodo a value desde su reposo. Fuera del árbol no hace nada: al cargar la escena, el
-# transform guardado ya lleva value, y los setters se llaman después de ponerlo.
+# Moves the node to value from its rest. Outside the tree it does nothing: when the scene loads,
+# the saved transform already carries value, and the setters are called after setting it.
 func _apply(rest: Transform3D) -> void:
 	if is_inside_tree():
 		transform = rest * _offset(value)
@@ -320,13 +324,14 @@ func _get_parent_transform() -> Transform3D:
 	return parent.global_transform if parent else Transform3D()
 
 
-# Eje en el espacio del padre (unitario), o cero.
+# Axis in the parent's space (unit), or zero.
 func _axis_in_parent() -> Vector3:
 	return (_get_rest().basis * axis).normalized()
 
 
-# Vector cuyo giro alrededor del eje se mide: de la bisagra a la mano en HINGE, un eje del mando
-# en TWIST. En el espacio del padre, perpendicular al eje y unitario; cero si no sirve.
+# Vector whose turn around the axis is measured: from the hinge to the hand in HINGE, an axis of
+# the controller in TWIST. In the parent's space, perpendicular to the axis and unit; zero if
+# it is no good.
 func _drag_vector(parent_inv: Transform3D, controller_target: Transform3D, a: Vector3) -> Vector3:
 	var v: Vector3
 	if motion == Motion.TWIST:
@@ -350,7 +355,8 @@ func _start_reference(pickup: GXDKPickup) -> void:
 		_drag_reference = parent_inv * controller_target.origin
 		return
 	if motion == Motion.TWIST:
-		# El eje del mando más perpendicular al de giro: el que mejor marca el giro de la muñeca.
+		# The controller axis most perpendicular to the turn axis: the one that best shows the
+		# wrist's turn.
 		var b := parent_inv.basis * controller_target.basis
 		_drag_twist_axis = 0
 		for i in 3:
@@ -358,7 +364,7 @@ func _start_reference(pickup: GXDKPickup) -> void:
 				_drag_twist_axis = i
 	_drag_reference = _drag_vector(parent_inv, controller_target, a)
 	if _drag_reference == Vector3.ZERO:
-		# La mano está sobre el eje: se mide desde una perpendicular cualquiera.
+		# The hand is on the axis: it is measured from any perpendicular.
 		_drag_reference = a.cross(Vector3.UP if absf(a.y) < 0.9 else Vector3.RIGHT).normalized()
 
 
@@ -369,7 +375,8 @@ func _check_limits(old: float) -> void:
 		limit_reached.emit(false)
 
 
-# Cuerpos de la pieza (sin las asas): no chocan con la mano que la mueve ni con el jugador.
+# Bodies of the piece (without the handles): they do not collide with the hand that moves it or the
+# player.
 func _add_exceptions(holder: Dictionary) -> void:
 	var pickup: GXDKPickup = holder["pickup"]
 	var hand := pickup.get_xr_collision_hand()

@@ -28,130 +28,130 @@
 class_name GXDKWalkMovement
 extends GXDKMovementProvider
 
-## Locomoción a pie con los dos sticks: andar con uno y girar, saltar y agacharse con el otro.
+## Two-stick walking: walk with one stick and turn, jump and crouch with the other.
 ##
-## Proveedor de movimiento para escenas en las que el jugador está en el suelo. Va como hijo (o
-## descendiente) del [CharacterBody3D] del jugador, junto a su [GXDKLocomotionHandler], que aplica
-## la gravedad y hace [method CharacterBody3D.move_and_slide]: este nodo solo ajusta
-## [member CharacterBody3D.velocity] y gira el cuerpo.[br][br]
-## [b]Stick de andar[/b] ([member move_hand], por defecto el izquierdo): adelante, atrás y de lado,
-## solo con los pies en el suelo. Al soltarlo el jugador se para en seco (sin inercia, mejor para el
-## confort).[br]
-## [b]Stick de girar[/b] ([member turn_hand], por defecto el derecho), eje X: giro a pasos de
-## [member snap_turn_angle] (un paso por empujón; hay que soltar para el siguiente) o suave, según
-## [member turn_mode]. Eje Y, si se activan: arriba salta ([member jump_enabled]) y abajo alterna
-## agachado ([member crouch_enabled]), que solo baja la velocidad; la altura de la cámara la sigue
-## dando el visor.[br][br]
-## Lee los mandos de los trackers del [XRServer] por mano, así que no necesita nodos
-## [XRController3D] en el rig y funciona igual con [GXDKDesktopSimulator]. Viene de
-## [code]LocomocionPie[/code] del juego [i]the game[/i].
+## Movement provider for scenes where the player is on the ground. It goes as a child (or
+## descendant) of the player's [CharacterBody3D], next to its [GXDKLocomotionHandler], which
+## applies gravity and calls [method CharacterBody3D.move_and_slide]: this node only adjusts
+## [member CharacterBody3D.velocity] and turns the body.[br][br]
+## [b]Walk stick[/b] ([member move_hand], the left one by default): forwards, backwards and
+## sideways, only with the feet on the ground. Releasing it stops the player dead (no inertia,
+## better for comfort).[br]
+## [b]Turn stick[/b] ([member turn_hand], the right one by default), X axis: snap turns of
+## [member snap_turn_angle] (one step per push; release it for the next) or smooth, according to
+## [member turn_mode]. Y axis, if enabled: up jumps ([member jump_enabled]) and down toggles
+## crouching ([member crouch_enabled]), which only lowers the speed; the headset still gives the
+## camera height.[br][br]
+## It reads the controllers from the [XRServer] hand trackers, so it needs no [XRController3D]
+## nodes in the rig and works the same with [GXDKDesktopSimulator]. It comes from
+## [code]LocomocionPie[/code] of the game [i]the game[/i].
 
-## Se emite al girar a pasos, con el ángulo girado (radianes; positivo, a la izquierda).
+## Emitted on a snap turn, with the angle turned (radians; positive, to the left).
 signal snap_turned(angle: float)
-## Se emite al saltar.
+## Emitted when jumping.
 signal jumped
-## Se emite al agacharse o levantarse.
+## Emitted when crouching or standing up.
 signal crouch_changed(is_crouched: bool)
 
-## Mano de un stick.
+## Hand of a stick.
 enum Hand {
-	## Mando izquierdo.
+	## Left controller.
 	LEFT,
-	## Mando derecho.
+	## Right controller.
 	RIGHT,
 }
 
-## Cómo se gira con el stick.
+## How the stick turns.
 enum TurnMode {
-	## A pasos de [member snap_turn_angle]: lo más cómodo para la mayoría.
+	## In steps of [member snap_turn_angle]: the most comfortable for most people.
 	SNAP,
-	## Continuo, a [member smooth_turn_speed] por segundo a fondo.
+	## Continuous, at [member smooth_turn_speed] per second when fully pushed.
 	SMOOTH,
-	## Sin giro con el stick (solo girándose de verdad).
+	## No turning with the stick (only turning for real).
 	NONE,
 }
 
-## Hacia dónde es «adelante» al andar.
+## Where "forwards" is when walking.
 enum MoveDirection {
-	## Hacia donde mira el cuerpo. En el rig de GXDK, [GXDKPhysicalMovementHandler] gira el cuerpo
-	## con la cabeza, así que es hacia donde se mira (sin cabeceo).
+	## Where the body faces. In the GXDK rig, [GXDKPhysicalMovementHandler] turns the body with
+	## the head, so it is where you look (without pitch).
 	BODY,
-	## Hacia donde apunta el mando de andar (pose [code]aim[/code]), en horizontal.
+	## Where the walk controller points ([code]aim[/code] pose), horizontally.
 	CONTROLLER,
 }
 
 #region Export variables
 @export_group("Input")
 
-## Acción [code]Vector2[/code] del action map de OpenXR que mueve (el stick).
+## [code]Vector2[/code] action of the OpenXR action map that moves (the stick).
 @export var move_action: String = "primary"
 
-## Mando cuyo stick anda.
+## Controller whose stick walks.
 @export var move_hand: Hand = Hand.LEFT
 
-## Acción [code]Vector2[/code] que gira, salta y agacha. Puede ser la misma que
-## [member move_action] si los sticks son de manos distintas.
+## [code]Vector2[/code] action that turns, jumps and crouches. It can be the same as
+## [member move_action] if the sticks belong to different hands.
 @export var turn_action: String = "primary"
 
-## Mando cuyo stick gira.
+## Controller whose stick turns.
 @export var turn_hand: Hand = Hand.RIGHT
 
-## Zona muerta del stick de andar (radial). Por debajo no se anda; por encima, la velocidad se
-## reparte de 0 a 1.
+## Dead zone of the walk stick (radial). Below it there is no walking; above it, the speed is
+## spread from 0 to 1.
 @export_range(0.0, 0.9, 0.01) var move_dead_zone: float = 0.15
 
-## Empuje del stick de girar a partir del cual cuenta un giro a pasos, un salto o un agache.
+## Push of the turn stick from which a snap turn, a jump or a crouch counts.
 @export_range(0.1, 1.0, 0.01) var press_threshold: float = 0.6
 
-## Empuje por debajo del cual el stick de girar se considera suelto y se rearma.
+## Push below which the turn stick counts as released and re-arms.
 @export_range(0.0, 0.9, 0.01) var release_threshold: float = 0.3
 
 @export_group("Movement")
 
-## Velocidad hacia delante con el stick a fondo.
+## Forwards speed with the stick fully pushed.
 @export_range(0.0, 10.0, 0.1, "suffix:m/s") var forward_speed: float = 2.5
 
-## Velocidad hacia atrás con el stick a fondo (andar hacia atrás marea más).
+## Backwards speed with the stick fully pushed (walking backwards causes more sickness).
 @export_range(0.0, 10.0, 0.1, "suffix:m/s") var backward_speed: float = 2.0
 
-## Velocidad de lado con el stick a fondo.
+## Sideways speed with the stick fully pushed.
 @export_range(0.0, 10.0, 0.1, "suffix:m/s") var strafe_speed: float = 2.0
 
-## Aceleración hacia la velocidad del stick. 0 = instantánea: arranca y para en seco, lo más
-## cómodo en VR (la aceleración es lo que marea).
+## Acceleration towards the stick's speed. 0 = instant: starts and stops dead, the most
+## comfortable in VR (acceleration is what causes sickness).
 @export_range(0.0, 100.0, 0.1, "suffix:m/s²") var acceleration: float = 0.0
 
-## Hacia dónde es «adelante».
+## Where "forwards" is.
 @export var move_direction: MoveDirection = MoveDirection.BODY
 
 @export_group("Turning")
 
-## Cómo se gira con el stick.
+## How the stick turns.
 @export var turn_mode: TurnMode = TurnMode.SNAP:
 	set(value):
 		turn_mode = value
 		notify_property_list_changed()
 
-## Ángulo de cada paso de giro.
+## Angle of each snap turn.
 @export_range(5.0, 180.0, 0.1, "radians_as_degrees") var snap_turn_angle: float = deg_to_rad(30.0)
 
-## Velocidad del giro suave con el stick a fondo.
+## Smooth turn speed with the stick fully pushed.
 @export_range(0.0, 360.0, 0.1, "radians_as_degrees", "suffix:°/s")
 var smooth_turn_speed: float = deg_to_rad(90.0)
 
 @export_group("Jump and crouch")
 
-## Si está activo, el stick de girar hacia arriba salta (solo con los pies en el suelo).
-## Apagado por defecto: saltar con el stick marea a mucha gente.
+## If enabled, the turn stick up jumps (only with the feet on the ground).
+## Off by default: jumping with the stick makes many people sick.
 @export var jump_enabled: bool = false:
 	set(value):
 		jump_enabled = value
 		notify_property_list_changed()
 
-## Velocidad vertical del salto (con la gravedad de la Tierra, 4 m/s suben unos 0,8 m).
+## Vertical speed of the jump (with Earth's gravity, 4 m/s rise about 0.8 m).
 @export_range(0.0, 20.0, 0.1, "suffix:m/s") var jump_velocity: float = 4.0
 
-## Si está activo, el stick de girar hacia abajo alterna agachado.
+## If enabled, the turn stick down toggles crouching.
 @export var crouch_enabled: bool = false:
 	set(value):
 		crouch_enabled = value
@@ -159,12 +159,12 @@ var smooth_turn_speed: float = deg_to_rad(90.0)
 			crouched = false
 		notify_property_list_changed()
 
-## Factor de velocidad agachado.
+## Speed factor when crouched.
 @export_range(0.0, 1.0, 0.01) var crouch_speed_factor: float = 0.5
 #endregion
 
 #region Public variables
-## Si el jugador va agachado (solo cambia la velocidad). Se puede poner desde el juego.
+## Whether the player is crouched (it only changes the speed). It can be set from the game.
 var crouched: bool = false:
 	set(value):
 		if crouched == value:
@@ -172,23 +172,23 @@ var crouched: bool = false:
 		crouched = value
 		crouch_changed.emit(value)
 
-## Multiplica la velocidad de andar (1 = normal). Para frenar al jugador desde el juego (un
-## efecto, una zona de barro, una cinemática) sin tocar las velocidades configuradas.
+## Multiplies the walking speed (1 = normal). To slow the player down from the game (an effect, a
+## mud zone, a cutscene) without touching the configured speeds.
 var speed_multiplier: float = 1.0
 #endregion
 
 #region Private variables
-# Un giro a pasos por empujón: se rearma al soltar el stick.
+# One snap turn per push: it re-arms when the stick is released.
 var _turn_ready: bool = true
-# Igual para el salto y el agache, en el eje Y del stick de girar.
+# The same for jumping and crouching, on the Y axis of the turn stick.
 var _jump_ready: bool = true
 var _crouch_ready: bool = true
-# Velocidad vertical que llevaría ahora el salto sin freno (0 = no se está saltando).
+# Vertical speed the jump would have now without braking (0 = not jumping).
 var _jump_speed: float = 0.0
 #endregion
 
 #region Public functions
-## Velocidad horizontal que pide ahora el stick de andar, en el mundo (sin aplicarla).
+## Horizontal speed the walk stick asks for now, in world space (without applying it).
 func get_desired_velocity() -> Vector3:
 	if not _character_body:
 		return Vector3.ZERO
@@ -248,12 +248,12 @@ func _process_locomotion(delta: float) -> void:
 	_process_move(_get_stick(move_hand, move_action), delta)
 
 
-# Andar: solo con los pies en el suelo; en el aire se conserva la velocidad que se llevaba.
+# Walking: only with the feet on the ground; in the air the current speed is kept.
 func _process_move(stick: Vector2, delta: float) -> void:
 	if not _locomotion_handler.is_on_floor():
 		return
 
-	# Velocidad en el espacio del cuerpo, para no tocar su componente vertical (salto, gravedad).
+	# Velocity in the body's space, so its vertical component is not touched (jump, gravity).
 	var body_basis := _character_body.global_basis
 	var local_velocity := body_basis.inverse() * _character_body.velocity
 	var target := body_basis.inverse() * (_move_basis() * _desired_local_velocity(stick))
@@ -266,19 +266,19 @@ func _process_move(stick: Vector2, delta: float) -> void:
 	_character_body.velocity = body_basis * local_velocity
 
 
-# Velocidad en el espacio de «adelante» (-Z) que pide el stick, con la zona muerta aplicada.
+# Velocity in the "forwards" (-Z) space the stick asks for, with the dead zone applied.
 func _desired_local_velocity(stick: Vector2) -> Vector3:
 	var length := stick.length()
 	if length <= move_dead_zone:
 		return Vector3.ZERO
-	# Reparte el recorrido que queda fuera de la zona muerta de 0 a 1.
+	# Spreads the travel left outside the dead zone from 0 to 1.
 	var scaled := stick / length * minf((length - move_dead_zone) / (1.0 - move_dead_zone), 1.0)
 	var factor := speed_multiplier * (crouch_speed_factor if crouched else 1.0)
 	var forward := scaled.y * (forward_speed if scaled.y > 0.0 else backward_speed)
 	return Vector3(scaled.x * strafe_speed, 0.0, -forward) * factor
 
 
-# Base de «adelante»: la del cuerpo, o la del mando de andar girada solo en el eje del cuerpo.
+# Basis of "forwards": the body's, or the walk controller's turned only about the body's axis.
 func _move_basis() -> Basis:
 	var body_basis := _character_body.global_basis
 	if move_direction == MoveDirection.CONTROLLER:
@@ -294,8 +294,8 @@ func _move_basis() -> Basis:
 	return body_basis.orthonormalized()
 
 
-# Giro: a pasos (un paso por empujón) o suave, alrededor del eje vertical del cuerpo. En el rig de
-# GXDK el cuerpo está bajo el cuello, así que se gira alrededor de la cabeza.
+# Turning: in steps (one per push) or smooth, around the body's vertical axis. In the GXDK rig the
+# body is under the neck, so it turns around the head.
 func _process_turn(x: float, delta: float) -> void:
 	match turn_mode:
 		TurnMode.SNAP:
@@ -316,7 +316,7 @@ func _rotate_body(angle: float) -> void:
 	_character_body.global_basis = body_basis.rotated(body_basis.y.normalized(), angle)
 
 
-# Salto (arriba) y agache (abajo, alterna), cada uno una vez por empujón.
+# Jump (up) and crouch (down, toggles), each once per push.
 func _process_jump_and_crouch(y: float) -> void:
 	if jump_enabled and y >= press_threshold and _jump_ready \
 			and _locomotion_handler.is_on_floor():
@@ -336,10 +336,10 @@ func _process_jump_and_crouch(y: float) -> void:
 		_crouch_ready = true
 
 
-# Mantiene la subida del salto mientras el handler aún nos da en el suelo. GXDKRaycastBody sujeta el
-# cuerpo al suelo con un PID que lo deja en reposo unos centímetros por debajo y que, en esa franja,
-# frena la subida: sin esto, 4 m/s solo suben 0,27 m en vez de 0,8. Hay que ir después de
-# GXDKRaycastBody en el árbol (en el prefab, cualquier hijo añadido lo está) para corregir su freno.
+# Keeps the jump rising while the handler still reports the floor. GXDKRaycastBody holds the body
+# to the floor with a PID that rests it a few centimetres below and that, in that band, brakes the
+# rise: without this, 4 m/s only rise 0.27 m instead of 0.8. It has to go after GXDKRaycastBody in
+# the tree (in the prefab, any added child does) to correct its brake.
 func _keep_jump(delta: float) -> void:
 	if _jump_speed <= 0.0:
 		return
@@ -354,7 +354,7 @@ func _keep_jump(delta: float) -> void:
 	_character_body.velocity = body_basis * local_velocity
 
 
-# Tracker del mando de esa mano ([code]left_hand[/code] o [code]right_hand[/code] en OpenXR).
+# Tracker of that hand's controller ([code]left_hand[/code] or [code]right_hand[/code] in OpenXR).
 func _get_tracker(hand: Hand) -> XRControllerTracker:
 	var wanted := XRPositionalTracker.TRACKER_HAND_LEFT if hand == Hand.LEFT \
 			else XRPositionalTracker.TRACKER_HAND_RIGHT

@@ -26,16 +26,16 @@
 
 extends Node3D
 
-## Prueba sin casco de una pose de agarre hecha con el calculador ([GXDKFingerPoseSolver], el de
-## la herramienta «GXDK Grab Pose») al coger con [GXDKDesktopSimulator] y el jugador de GXDK: una
-## caja con un [GXDKGrabPoint] para la mano derecha, colocado y con los dedos cerrados sobre su
-## cara de delante, se coge con [kbd]G[/kbd].[br]
-## Falla si no se coge; si la mano no aplica las poses del punto
-## ([method GXDKCollisionHand.get_current_finger_poses]); si las puntas de los dedos del esqueleto
-## de la mano, en el marco de su metacarpiano, quedan a más de 2 mm de donde dice el calculador en
-## el marco del punto; si el metacarpiano de la mano (donde va [GXDKPickup]) queda a más de 1 cm
-## del punto; o si al soltar la mano sigue con esas poses.
-## Uso: [code]res://tests/test_grab_pose_simulator.tscn[/code]
+## Headless test of a grab pose made with the solver ([GXDKFingerPoseSolver], the one of the
+## "GXDK Grab Pose" tool) when grabbing with [GXDKDesktopSimulator] and the GXDK player: a box with
+## a [GXDKGrabPoint] for the right hand, placed and with the fingers closed on its front face, is
+## grabbed with [kbd]G[/kbd].[br]
+## It fails if it is not grabbed; if the hand does not apply the point's poses
+## ([method GXDKCollisionHand.get_current_finger_poses]); if the finger tips of the hand's
+## skeleton, in the frame of its metacarpal, end up more than 2 mm from where the solver says in
+## the point's frame; if the hand's metacarpal (where [GXDKPickup] goes) ends up more than 1 cm
+## from the point; or if after releasing the hand keeps those poses.
+## Usage: [code]res://tests/test_grab_pose_simulator.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
 const PLAYER_SCENE := "res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn"
@@ -92,8 +92,8 @@ func _make_box() -> RigidBody3D:
 	return body
 
 
-## Punto de agarre de la mano derecha en la cara de delante de la caja, como lo dejaría la
-## herramienta: palma colocada y dedos cerrados.
+## Grab point of the right hand on the front face of the box, as the tool would leave it: palm
+## placed and fingers closed.
 func _make_grab_point() -> void:
 	var surface := GXDKGrabSurface.from_body(_box)
 	var solver := GXDKFingerPoseSolver.create(1)
@@ -109,9 +109,9 @@ func _make_grab_point() -> void:
 
 
 func _grab() -> void:
-	# El mando, donde la mano encaja en el punto de agarre (el GXDKPickup va en el metacarpiano
-	# de la mano); se acerca despacio. Si el mando entrara en la caja, la mano física se quedaría
-	# fuera y GXDKPickup guardaría esa diferencia al coger.
+	# The controller, where the hand fits on the grab point (GXDKPickup goes on the hand's
+	# metacarpal); it approaches slowly. If the controller went into the box, the physical hand
+	# would stay outside and GXDKPickup would keep that difference when grabbing.
 	var pickup := _hand.get_node("GXDKPickup") as Node3D
 	var near := _point.global_transform * pickup.transform.affine_inverse()
 	var far := Transform3D(near.basis, near.origin + Vector3(0, 0, 0.2))
@@ -125,15 +125,15 @@ func _grab() -> void:
 	_press_key(KEY_G)
 	await _physics(40)
 	var by := GXDKPickup.picked_up_by(_box)
-	print("cogida con G: %s" % (by != null))
+	print("grabbed with G: %s" % (by != null))
 	if by == null:
-		_failures.append("la caja no se coge con G")
+		_failures.append("the box is not grabbed with G")
 		return
 	if _hand.get_current_finger_poses() != _point.finger_poses:
-		_failures.append("la mano no aplica las poses del GXDKGrabPoint")
+		_failures.append("the hand does not apply the GXDKGrabPoint poses")
 	await _physics(5)
-	# Pose de los dedos: puntas en el marco del metacarpiano del esqueleto de la mano (donde
-	# GXDKPickup pone la mano), frente a las del calculador en el marco del punto de agarre.
+	# Finger pose: tips in the frame of the hand skeleton's metacarpal (where GXDKPickup puts the
+	# hand), against the solver's in the grab point's frame.
 	var skel := _hand.get("_hand_skeleton") as Skeleton3D
 	var orient := Basis.from_euler(Vector3(0.5 * PI, PI, 0.5 * PI))
 	var mm := skel.get_bone_global_pose(skel.find_bone("RightMiddleMetacarpal"))
@@ -147,23 +147,23 @@ func _grab() -> void:
 		var want := to_point * solver.get_bone_position(tip, _point.global_transform,
 			_point.finger_poses)
 		worst = maxf(worst, want.distance_to(got))
-	print("puntas respecto al metacarpiano: a %.1f mm del calculador como mucho" % (worst * 1000.0))
+	print("tips relative to the metacarpal: at most %.1f mm from the solver" % (worst * 1000.0))
 	if worst > TOLERANCE:
-		_failures.append("una punta queda a %.1f mm de la pose calculada" % (worst * 1000.0))
-	# La mano, en el punto de agarre respecto a la caja.
+		_failures.append("a tip ends up %.1f mm from the solved pose" % (worst * 1000.0))
+	# The hand, on the grab point relative to the box.
 	var off := frame.origin.distance_to(_point.global_position)
-	print("metacarpiano de la mano a %.1f mm del GXDKGrabPoint" % (off * 1000.0))
+	print("hand metacarpal %.1f mm from the GXDKGrabPoint" % (off * 1000.0))
 	if off > PLACE_TOLERANCE:
-		_failures.append("la mano queda a %.1f mm del punto de agarre" % (off * 1000.0))
+		_failures.append("the hand ends up %.1f mm from the grab point" % (off * 1000.0))
 
 
 func _release() -> void:
 	_press_key(KEY_G)
 	await _physics(15)
 	if GXDKPickup.picked_up_by(_box) != null:
-		_failures.append("la caja no se suelta con G")
+		_failures.append("the box is not released with G")
 	if _point.finger_poses and _hand.get_current_finger_poses() == _point.finger_poses:
-		_failures.append("al soltar, la mano sigue con las poses del punto")
+		_failures.append("after releasing, the hand keeps the point's poses")
 
 
 func _press_key(key: Key) -> void:

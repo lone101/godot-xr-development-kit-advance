@@ -27,26 +27,27 @@
 class_name GXDKFreeCamera
 extends Camera3D
 
-## Cámara de vuelo libre para mirar la escena sin casco.
+## Free flying camera to look at the scene without a headset.
 ##
-## La usa [GXDKDesktopSimulator] (tecla [kbd]F2[/kbd]) y el banco de testing para las capturas,
-## pero vale sola: se añade a la escena, se hace actual y se pilota con el teclado y el ratón o
-## desde código con [method place] y [method look_from]. Viene de [code]CamaraLibre[/code] del
-## juego [i]the game[/i].[br]
-## Controles: [kbd]W A S D[/kbd] mover, [kbd]Q E[/kbd] bajar y subir, [kbd]Shift[/kbd] ×4,
-## [kbd]Alt[/kbd] ×0,25, botón derecho mantenido para mirar (el cursor se captura solo mientras
-## está pulsado) y rueda para la velocidad. Solo responde si es la cámara actual.
+## [GXDKDesktopSimulator] uses it ([kbd]F2[/kbd] key) and so does the test bench for screenshots,
+## but it works alone: add it to the scene, make it current and drive it with keyboard and mouse
+## or from code with [method place] and [method look_from]. It comes from [code]CamaraLibre[/code]
+## of the game [i]the game[/i].[br]
+## Controls: [kbd]W A S D[/kbd] move, [kbd]Q E[/kbd] down and up, [kbd]Shift[/kbd] ×4,
+## [kbd]Alt[/kbd] ×0.25, right button held to look (the cursor is only captured while it is
+## pressed) and wheel for the speed. It only responds if it is the current camera.
 
-## Se emite al moverse o girar.
+## Emitted when it moves or turns.
 signal moved(position: Vector3, rotation_degrees: Vector3)
 
-## Velocidad base en m/s. La rueda del ratón la sube y la baja.
+## Base speed in m/s. The mouse wheel raises and lowers it.
 @export_range(0.1, 200.0, 0.1, "suffix:m/s") var speed: float = 6.0
 
-## Grados de giro por píxel de ratón.
+## Degrees of turn per mouse pixel.
 @export_range(0.01, 2.0, 0.01) var mouse_sensitivity: float = 0.25
 
-## Si es [code]false[/code], la cámara no lee el teclado ni el ratón (solo se mueve por código).
+## If [code]false[/code], the camera does not read the keyboard or the mouse (it only moves from
+## code).
 @export var input_enabled: bool = true
 
 var _looking: bool = false
@@ -103,7 +104,7 @@ func _process(delta: float) -> void:
 	moved.emit(global_position, rotation_degrees)
 
 
-## Coloca la cámara en [param at] y, si se da, con el giro [param rotation_deg] (grados).
+## Places the camera at [param at] and, if given, with the rotation [param rotation_deg] (degrees).
 func place(at: Vector3, rotation_deg := Vector3.INF) -> void:
 	global_position = at
 	if rotation_deg != Vector3.INF:
@@ -111,7 +112,7 @@ func place(at: Vector3, rotation_deg := Vector3.INF) -> void:
 	moved.emit(global_position, rotation_degrees)
 
 
-## Coloca la cámara en [param from] mirando a [param to] (también en vertical) y la hace actual.
+## Places the camera at [param from] looking at [param to] (also vertically) and makes it current.
 func look_from(from: Vector3, to: Vector3) -> void:
 	current = true
 	var dir := to - from
@@ -123,7 +124,7 @@ func look_from(from: Vector3, to: Vector3) -> void:
 	moved.emit(global_position, rotation_degrees)
 
 
-## Dónde está: [code]"x,y,z | pitch,yaw,roll"[/code] (metros y grados).
+## Where it is: [code]"x,y,z | pitch,yaw,roll"[/code] (metres and degrees).
 func where() -> String:
 	return "%.2f,%.2f,%.2f | %.1f,%.1f,%.1f" % [
 		global_position.x, global_position.y, global_position.z,

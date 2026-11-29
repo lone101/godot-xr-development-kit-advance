@@ -26,32 +26,34 @@
 
 extends Node3D
 
-## Prueba sin casco de [GXDKHandle] y [GXDKHandleJoint] con [GXDKDesktopSimulator]: una puerta
-## (bisagra), un cajón (raíl), una palanca con muelle y un pomo giratorio, hechos con primitivas.
-## En cada uno, la mano derecha se acerca al asa, la coge, mueve la pieza hasta su límite (o el
-## pomo con la muñeca) y la suelta. Comprueba que la pieza llega al límite y no lo pasa, que la mano
-## se queda en el asa mientras la pieza se mueve, que se suelta sola al alejarse
-## ([member GXDKHandle.release_distance]), que la palanca vuelve a su sitio y que el jugador no se
-## mueve: ni al tirar de un cajón bloqueado (GXDK lo cogería como agarradera para trepar) ni con
-## el resto. Se repite con el jugador de GXDK (manos de GXDK) y con el del avatar en
-## [code]IK_ARMS[/code] (encaje con [method GXDKAvatarCollisionHand.attach_palm_to]).
-## La puerta tiene además una manilla ([member GXDKHandle.turn_node]) que gira al cogerla y vuelve
-## al soltarla, y se abre y se cierra con el gatillo con la mano junto al asa
-## ([member GXDKHandle.press_action]); llegar con el gatillo apretado no cuenta.
-## Al final, como control, coge un [StaticBody3D] normal y mide cuánto mueve GXDK al jugador.
-## Uso: [code]res://tests/test_handles.tscn -- [modo -1|0|1] [carpeta][/code]
-## (modo 0: jugador de GXDK; 1: avatar con brazos; -1: los dos).
+## Headless test of [GXDKHandle] and [GXDKHandleJoint] with [GXDKDesktopSimulator]: a door
+## (hinge), a drawer (rail), a spring lever and a rotary knob, made with primitives.
+## For each one, the right hand approaches the handle, grabs it, moves the piece to its limit (or
+## the knob with the wrist) and releases it. It checks that the piece reaches the limit and does not
+## go past it, that the hand stays on the handle while the piece moves, that it lets go by itself
+## when moving away ([member GXDKHandle.release_distance]), that the lever springs back and that the
+## player does not move: neither when pulling a locked drawer (GXDK would take it as a handhold to
+## climb) nor with the rest. It is repeated with the GXDK player (GXDK hands) and with the avatar's
+## in [code]IK_ARMS[/code] (fitting with [method GXDKAvatarCollisionHand.attach_palm_to]).
+## The door also has a door handle ([member GXDKHandle.turn_node]) that turns when grabbed and
+## turns back when released, and it opens and closes with the trigger with the hand next to the
+## handle ([member GXDKHandle.press_action]); arriving with the trigger already pressed does not
+## count.
+## Finally, as a control, it grabs a plain [StaticBody3D] and measures how much GXDK moves the
+## player.
+## Usage: [code]res://tests/test_handles.tscn -- [mode -1|0|1] [folder][/code]
+## (mode 0: GXDK player; 1: avatar with arms; -1: both).
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
 const PLAYER_SCENE := "res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn"
 const RIGHT := GXDKDesktopSimulator.RIGHT
-## Capas 2 y 19 en el pickup, como un juego con asas.
+## Layers 2 and 19 on the pickup, like a game with handles.
 const PICKUP_MASK := GXDKPhysicsLayers.PICKUP_MASK
-## Del centro del asa (esfera de 4 cm) a donde se pone el mando para cogerla.
+## From the centre of the handle (4 cm sphere) to where the controller goes to grab it.
 const GRAB_GAP := 0.085
-## Error máximo de la palma respecto a su sitio sobre el asa.
+## Maximum error of the palm against its place on the handle.
 const MAX_PALM_ERROR := 0.02
-## Lo más que puede moverse el jugador al tirar de las asas.
+## The most the player can move when pulling the handles.
 const MAX_PLAYER_SHIFT := 0.03
 
 var _sim: GXDKDesktopSimulator
@@ -84,30 +86,30 @@ func _ready() -> void:
 	Bench.finish(get_tree(), "handles", _failures)
 
 
-#region Escenario
+#region Stage
 func _build_props() -> void:
-	# Puerta de 0,8 m con la bisagra a la izquierda; abre 90° hacia fuera (empujando).
+	# 0.8 m door with the hinge on the left; opens 90° outwards (pushing).
 	_door = _make_joint("Door", Vector3(-0.6, 0, -0.7), GXDKHandleJoint.Motion.HINGE,
 		Vector3.UP, 0.0, 90.0)
 	_add_panel(_door, Vector3(0.4, 1.0, 0), Vector3(0.8, 2.0, 0.04), Color(0.75, 0.7, 0.6))
 	var door_handle := _add_handle(_door, Vector3(0.72, 1.0, 0.05), Vector3.BACK, Vector3.UP)
-	# Manilla: la malla del asa gira 40° sobre Z al cogerla.
+	# Door handle: the handle mesh turns 40° about Z when grabbed.
 	door_handle.turn_node = door_handle.find_children("*", "MeshInstance3D", false, false)[0]
 	door_handle.turn_axis = Vector3.BACK
 	door_handle.turn_degrees = -40.0
 	door_handle.press_radius = 0.15
-	# Cajón que sale 35 cm hacia el jugador, con tirador de barra horizontal.
+	# Drawer that slides 35 cm towards the player, with a horizontal bar pull.
 	_drawer = _make_joint("Drawer", Vector3(0.7, 0.8, -0.55), GXDKHandleJoint.Motion.SLIDER,
 		Vector3.BACK, 0.0, 0.35)
 	_add_panel(_drawer, Vector3(0, 0, -0.2), Vector3(0.4, 0.15, 0.4), Color(0.55, 0.42, 0.3))
 	_add_handle(_drawer, Vector3(0, 0, 0.05), Vector3.BACK, Vector3.RIGHT)
-	# Palanca de 30 cm que gira ±45° hacia el jugador y vuelve sola a 0.
+	# 30 cm lever that turns ±45° towards the player and springs back to 0.
 	_lever = _make_joint("Lever", Vector3(-0.5, 0.9, -0.45), GXDKHandleJoint.Motion.HINGE,
 		Vector3.RIGHT, -45.0, 45.0)
 	_lever.return_speed = 120.0
 	_add_panel(_lever, Vector3(0, 0.15, 0), Vector3(0.03, 0.3, 0.03), Color(0.3, 0.3, 0.32))
 	_add_handle(_lever, Vector3(0, 0.3, 0), Vector3.BACK, Vector3.ZERO)
-	# Pomo giratorio en una pared, de 0 a 180° girando la muñeca.
+	# Rotary knob on a wall, from 0 to 180° turning the wrist.
 	_knob = _make_joint("Knob", Vector3(0.75, 1.3, -0.6), GXDKHandleJoint.Motion.TWIST,
 		Vector3.BACK, 0.0, 180.0)
 	_add_handle(_knob, Vector3(0, 0, 0.04), Vector3.BACK, Vector3.ZERO)
@@ -129,7 +131,7 @@ func _make_joint(joint_name: String, pos: Vector3, motion: GXDKHandleJoint.Motio
 	return j
 
 
-# Hoja, caja o brazo: un AnimatableBody3D en la capa 1 (no se coge) con su malla.
+# Leaf, box or arm: an AnimatableBody3D on layer 1 (not grabbable) with its mesh.
 func _add_panel(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
 	var body := AnimatableBody3D.new()
 	body.sync_to_physics = false
@@ -165,7 +167,7 @@ func _add_handle(parent: Node3D, pos: Vector3, normal: Vector3, bar: Vector3) ->
 #endregion
 
 
-#region Jugador
+#region Player
 func _run_with_player(mode: int) -> void:
 	_label = "gxdk" if mode == 0 else "avatar"
 	if mode == 0:
@@ -189,9 +191,9 @@ func _run_with_player(mode: int) -> void:
 	await _check_lever()
 	await _check_knob()
 	var shift := _player.global_position.distance_to(start)
-	print("%s: el jugador se ha movido %.3f m en total" % [_label, shift])
+	print("%s: the player moved %.3f m in total" % [_label, shift])
 	if shift > MAX_PLAYER_SHIFT:
-		_fail("el jugador se mueve %.3f m al usar las asas" % shift)
+		_fail("the player moves %.3f m when using the handles" % shift)
 	await _check_climb_locked()
 	for j: GXDKHandleJoint in [_door, _drawer, _lever, _knob]:
 		j.value = 0.0
@@ -200,7 +202,7 @@ func _run_with_player(mode: int) -> void:
 #endregion
 
 
-#region Comprobaciones
+#region Checks
 func _check_locked_drawer() -> void:
 	_drawer.locked = true
 	var handle := _handle_of(_drawer)
@@ -211,17 +213,17 @@ func _check_locked_drawer() -> void:
 	var p0 := _player.global_position
 	await _move_hand(pose, Transform3D(pose.basis, pose.origin + Vector3(0, 0, 0.2)), 25)
 	var shift := _player.global_position.distance_to(p0)
-	print("%s cajón bloqueado: valor %.3f, jugador movido %.3f m" % [_label, _drawer.value,
+	print("%s locked drawer: value %.3f, player moved %.3f m" % [_label, _drawer.value,
 		shift])
 	if not is_zero_approx(_drawer.value):
-		_fail("el cajón bloqueado se mueve (%.3f)" % _drawer.value)
+		_fail("the locked drawer moves (%.3f)" % _drawer.value)
 	if shift > 0.01:
-		_fail("tirar del cajón bloqueado mueve al jugador %.3f m (trepa)" % shift)
-	# Desbloqueado con la mano aún en el asa: no salta a donde está la mano.
+		_fail("pulling the locked drawer moves the player %.3f m (climbs)" % shift)
+	# Unlocked with the hand still on the handle: it does not jump to where the hand is.
 	_drawer.locked = false
 	await _physics(5)
 	if not is_zero_approx(_drawer.value):
-		_fail("el cajón salta a %.3f m al desbloquearlo con la mano en el asa" % _drawer.value)
+		_fail("the drawer jumps to %.3f m when unlocked with the hand on the handle" % _drawer.value)
 	await _release()
 	_drawer.value = 0.0
 
@@ -234,9 +236,9 @@ func _check_door() -> void:
 	_limits.clear()
 	var lever := absf(handle.turn_node.rotation_degrees.z)
 	if absf(lever - 40.0) > 1.0:
-		_fail("la manilla no gira 40° al coger la puerta (%.1f°)" % lever)
+		_fail("the door handle does not turn 40° when grabbing the door (%.1f°)" % lever)
 	var hinge := _door.global_position
-	# Empuja la puerta en arco alrededor de la bisagra hasta 105° (15° más que el límite).
+	# Pushes the door in an arc around the hinge up to 105° (15° past the limit).
 	var worst := 0.0
 	for i in 60:
 		var a := deg_to_rad(105.0 * (i + 1) / 60.0)
@@ -248,22 +250,23 @@ func _check_door() -> void:
 		if i == 25:
 			await _capture("door", handle.global_position)
 	await _physics(10)
-	print("%s puerta: %.1f° (máx. 90), palma a %.3f m de su sitio como mucho" % [_label,
+	print("%s door: %.1f° (max. 90), palm at most %.3f m from its place" % [_label,
 		_door.value, worst])
 	if not is_equal_approx(_door.value, 90.0):
-		_fail("la puerta no llega a 90° (%.1f)" % _door.value)
+		_fail("the door does not reach 90° (%.1f)" % _door.value)
 	if not _limits.has([_door, true]):
-		_fail("la puerta no avisa del límite")
+		_fail("the door does not report the limit")
 	if worst > MAX_PALM_ERROR:
-		_fail("la mano se separa %.3f m del asa de la puerta" % worst)
+		_fail("the hand comes off the door handle by %.3f m" % worst)
 	await _release()
 	await _physics(20)
 	if not is_equal_approx(_door.value, 90.0):
-		_fail("la puerta no se queda abierta al soltarla (%.1f)" % _door.value)
+		_fail("the door does not stay open when released (%.1f)" % _door.value)
 
 
-# Cajón bloqueado con climb_when_locked: el asa es una agarradera y GXDK mueve al jugador al tirar
-# (parche P15). Al desbloquearlo con la mano en el asa, vuelve a moverse la pieza, no el jugador.
+# Locked drawer with climb_when_locked: the handle is a handhold and GXDK moves the player when
+# pulling (patch P15). When unlocked with the hand on the handle, the piece moves again, not the
+# player.
 func _check_climb_locked() -> void:
 	var handle := _handle_of(_drawer)
 	_drawer.value = 0.0
@@ -277,51 +280,53 @@ func _check_climb_locked() -> void:
 		await _physics(30)
 		var drift := _player.global_position.distance_to(p0) - shift
 		print("  desplazamiento ", _player.global_position - p0)
-		print("%s después de parar la mano, el jugador sigue %.3f m" % [_label, drift])
-		print("%s cajón bloqueado para trepar: jugador movido %.3f m, valor %.3f" % [_label, shift,
+		print("%s after stopping the hand, the player keeps going %.3f m" % [_label, drift])
+		print("%s drawer locked for climbing: player moved %.3f m, value %.3f" % [_label, shift,
 			_drawer.value])
 		if shift < 0.1:
-			_fail("con climb_when_locked el jugador no trepa (%.3f m)" % shift)
+			_fail("with climb_when_locked the player does not climb (%.3f m)" % shift)
 		if not is_zero_approx(_drawer.value):
-			_fail("con climb_when_locked el cajón bloqueado se mueve (%.3f)" % _drawer.value)
+			_fail("with climb_when_locked the locked drawer moves (%.3f)" % _drawer.value)
 		await _release()
 	_drawer.locked = false
 	handle.climb_when_locked = false
 	_drawer.value = 0.0
 
 
-# Manilla al coger y soltar (ver _check_door) y puerta con el gatillo, sin cogerla.
+# Door handle when grabbing and releasing (see _check_door) and the door with the trigger, without
+# grabbing it.
 func _check_door_press() -> void:
 	var handle := _handle_of(_door)
 	if not is_equal_approx(handle.turn_node.rotation_degrees.z, 0.0):
-		_fail("la manilla no vuelve al soltar (%.1f°)" % handle.turn_node.rotation_degrees.z)
+		_fail("the door handle does not turn back on release (%.1f°)"
+				% handle.turn_node.rotation_degrees.z)
 	handle.press_action = "trigger"
 	var pressed: Array = []
 	var on_pressed := func(_p: GXDKPickup, opening: bool) -> void: pressed.append(opening)
 	handle.pressed.connect(on_pressed)
-	# Llega con el gatillo apretado: no cuenta.
+	# Arrives with the trigger pressed: it does not count.
 	_sim.set_hand_input(RIGHT, &"trigger", 1.0)
 	var pose := _approach_pose(handle.global_position, handle.global_basis * handle.palm_normal)
 	await _approach(pose)
 	await _physics(10)
 	if not pressed.is_empty():
-		_fail("llegar con el gatillo apretado cuenta como pulsar")
+		_fail("arriving with the trigger pressed counts as a press")
 	_sim.set_hand_input(RIGHT, &"trigger", 0.0)
 	await _physics(5)
-	# Pulsar: la puerta (abierta) se cierra y la manilla gira y vuelve.
+	# Press: the (open) door closes and the door handle turns and turns back.
 	_sim.set_hand_input(RIGHT, &"trigger", 1.0)
 	await _physics(5)
 	var turned := absf(handle.turn_node.rotation_degrees.z)
 	await _physics(45)
 	_sim.set_hand_input(RIGHT, &"trigger", 0.0)
 	await _physics(5)
-	print("%s puerta con el gatillo: %s, %.1f° (manilla %.1f°)" % [_label, pressed, _door.value,
+	print("%s door with the trigger: %s, %.1f° (door handle %.1f°)" % [_label, pressed, _door.value,
 		turned])
 	if pressed != [false] or not is_zero_approx(_door.value):
-		_fail("el gatillo no cierra la puerta (%s, %.1f°)" % [pressed, _door.value])
+		_fail("the trigger does not close the door (%s, %.1f°)" % [pressed, _door.value])
 	if turned < 5.0:
-		_fail("la manilla no gira al pulsar (%.1f°)" % turned)
-	# Otra vez, con la mano junto al asa en su sitio nuevo (la puerta se ha cerrado): se abre.
+		_fail("the door handle does not turn on press (%.1f°)" % turned)
+	# Again, with the hand next to the handle in its new place (the door has closed): it opens.
 	_sim.reset_hands()
 	await _physics(10)
 	await _approach(_approach_pose(handle.global_position,
@@ -331,7 +336,7 @@ func _check_door_press() -> void:
 	_sim.set_hand_input(RIGHT, &"trigger", 0.0)
 	await _physics(5)
 	if pressed != [false, true] or not is_equal_approx(_door.value, 90.0):
-		_fail("el gatillo no vuelve a abrir la puerta (%s, %.1f°)" % [pressed, _door.value])
+		_fail("the trigger does not open the door again (%s, %.1f°)" % [pressed, _door.value])
 	handle.pressed.disconnect(on_pressed)
 	handle.press_action = ""
 	_sim.clear_hand_inputs(RIGHT)
@@ -349,26 +354,26 @@ func _check_drawer() -> void:
 	await _move_hand(pose, Transform3D(pose.basis, pose.origin + Vector3(0, 0, 0.45)), 40)
 	await _capture("drawer", handle.global_position)
 	var held := handle.is_held()
-	print("%s cajón: %.3f m (máx. 0,35), cogido %s, palma a %.3f m" % [_label, _drawer.value,
+	print("%s drawer: %.3f m (max. 0.35), held %s, palm at %.3f m" % [_label, _drawer.value,
 		held, _palm_error(handle)])
 	if not is_equal_approx(_drawer.value, 0.35):
-		_fail("el cajón no llega a 0,35 m (%.3f)" % _drawer.value)
+		_fail("the drawer does not reach 0.35 m (%.3f)" % _drawer.value)
 	if not _limits.has([_drawer, true]):
-		_fail("el cajón no avisa del límite")
+		_fail("the drawer does not report the limit")
 	if not held:
-		_fail("el cajón se suelta antes de tiempo")
+		_fail("the drawer is released too early")
 	elif _palm_error(handle) > MAX_PALM_ERROR:
-		_fail("la mano se separa %.3f m del tirador del cajón" % _palm_error(handle))
-	# Sigue tirando: a más de release_distance del asa, la mano lo suelta sola.
+		_fail("the hand comes off the drawer pull by %.3f m" % _palm_error(handle))
+	# Keeps pulling: further than release_distance from the handle, the hand lets go by itself.
 	var far := Transform3D(pose.basis, pose.origin + Vector3(0, 0, 0.45))
 	await _move_hand(far, Transform3D(pose.basis, far.origin + Vector3(0, 0, 0.4)), 20)
-	print("%s cajón: tras alejar la mano, cogido %s" % [_label, handle.is_held()])
+	print("%s drawer: after moving the hand away, held %s" % [_label, handle.is_held()])
 	if handle.is_held() or GXDKPickup.picked_up_by(handle):
-		_fail("el cajón no se suelta al alejar la mano")
+		_fail("the drawer is not released when moving the hand away")
 	if not _released.has(_drawer):
-		_fail("el cajón no avisa de que se suelta")
+		_fail("the drawer does not report that it is released")
 	if not is_equal_approx(_drawer.value, 0.35):
-		_fail("el cajón se mueve al soltarse (%.3f)" % _drawer.value)
+		_fail("the drawer moves when released (%.3f)" % _drawer.value)
 	await _release()
 
 
@@ -385,14 +390,14 @@ func _check_lever() -> void:
 			Transform3D(rot * pose.basis, pivot + rot * (pose.origin - pivot)))
 		await _physics(1)
 	await _physics(5)
-	print("%s palanca: %.1f° (máx. 45)" % [_label, _lever.value])
+	print("%s lever: %.1f° (max. 45)" % [_label, _lever.value])
 	if not is_equal_approx(_lever.value, 45.0):
-		_fail("la palanca no llega a 45° (%.1f)" % _lever.value)
+		_fail("the lever does not reach 45° (%.1f)" % _lever.value)
 	await _release()
 	await _physics(60)
-	print("%s palanca: %.1f° un segundo después de soltarla" % [_label, _lever.value])
+	print("%s lever: %.1f° one second after releasing it" % [_label, _lever.value])
 	if absf(_lever.value) > 0.5:
-		_fail("la palanca no vuelve a 0 (%.1f)" % _lever.value)
+		_fail("the lever does not spring back to 0 (%.1f)" % _lever.value)
 
 
 func _check_knob() -> void:
@@ -405,14 +410,14 @@ func _check_knob() -> void:
 		_sim.set_hand_global_transform(RIGHT, Transform3D(rot * pose.basis, pose.origin))
 		await _physics(1)
 	await _physics(5)
-	print("%s pomo: %.1f° al girar la muñeca 150°" % [_label, _knob.value])
+	print("%s knob: %.1f° when turning the wrist 150°" % [_label, _knob.value])
 	if absf(_knob.value - 150.0) > 10.0:
-		_fail("el pomo no sigue a la muñeca (%.1f de 150)" % _knob.value)
+		_fail("the knob does not follow the wrist (%.1f of 150)" % _knob.value)
 	await _release()
 
 
-# Control: un StaticBody3D normal en la capa 19. GXDK lo coge como agarradera estática y mueve al
-# jugador al tirar, que es lo que GXDKHandle evita. Solo informa.
+# Control: a plain StaticBody3D on layer 19. GXDK grabs it as a static handhold and moves the player
+# when pulling, which is what GXDKHandle avoids. It only reports.
 func _check_static_control() -> void:
 	_player = (load(PLAYER_SCENE) as PackedScene).instantiate() as Node3D
 	_hand = _player.get_node("XROrigin3D/RightCollisionHand") as GXDKCollisionHand
@@ -439,25 +444,25 @@ func _check_static_control() -> void:
 	var p0 := _player.global_position
 	await _move_hand(pose, Transform3D(pose.basis, pose.origin + Vector3(0, 0, 0.2)), 25)
 	print("  control desplazamiento ", _player.global_position - p0)
-	print("control: con un StaticBody3D normal, cogido %s, GXDK mueve al jugador %.3f m" % [
+	print("control: with a plain StaticBody3D, held %s, GXDK moves the player %.3f m" % [
 		GXDKPickup.picked_up_by(bar) != null, _player.global_position.distance_to(p0)])
 	await _release()
 #endregion
 
 
-#region Utilidades
-# Captura desde los ojos del jugador mirando a [param target] (con carpeta y ventana).
+#region Utilities
+# Screenshot from the player's eyes looking at [param target] (with a folder and a window).
 func _capture(capture_name: String, target: Vector3) -> void:
 	if _folder == "" or not Bench.can_capture():
 		return
-	# Las manos del simulador van con la cabeza: se vuelven a poner donde estaban en el mundo.
+	# The simulator's hands go with the head: they are put back where they were in the world.
 	var hand_pose := _sim.get_hand_global_transform(RIGHT)
 	_sim.look_at_point(target)
 	_sim.set_hand_global_transform(RIGHT, hand_pose)
 	await _frames(5)
 	var path := await _sim.capture_screenshot(
 		_folder.path_join("handles_%s_%s.png" % [_label, capture_name]))
-	print("captura: ", path)
+	print("screenshot: ", path)
 	_sim.set_head_rotation(0.0, 0.0)
 	_sim.set_hand_global_transform(RIGHT, hand_pose)
 
@@ -466,7 +471,7 @@ func _handle_of(joint: GXDKHandleJoint) -> GXDKHandle:
 	return joint.find_children("*", "GXDKHandle", true, false)[0] as GXDKHandle
 
 
-# Mando delante del asa con la palma (su -X) hacia ella.
+# Controller in front of the handle with the palm (its -X) towards it.
 func _approach_pose(center: Vector3, normal: Vector3) -> Transform3D:
 	var x := normal.normalized()
 	var y := (Vector3.UP - x * x.dot(Vector3.UP)).normalized()
@@ -481,7 +486,7 @@ func _approach(pose: Transform3D) -> void:
 	await _physics(10)
 
 
-# Coge el asa y devuelve la pose del mando; Transform3D() si no la coge.
+# Grabs the handle and returns the controller pose; Transform3D() if it does not grab it.
 func _grab(handle: GXDKHandle) -> Transform3D:
 	var n := handle.global_basis * handle.palm_normal
 	var pose := _approach_pose(handle.global_position, n)
@@ -489,13 +494,13 @@ func _grab(handle: GXDKHandle) -> Transform3D:
 	_sim.set_grip_locked(RIGHT, true)
 	await _physics(25)
 	if GXDKPickup.picked_up_by(handle) != _pickup or not handle.is_held():
-		_fail("no se coge el asa de %s" % handle.get_parent().name)
+		_fail("the handle of %s is not grabbed" % handle.get_parent().name)
 		await _release()
 		return Transform3D()
 	var err := _palm_error(handle)
-	print("%s %s cogido, palma a %.3f m de su sitio" % [_label, handle.get_parent().name, err])
+	print("%s %s held, palm at %.3f m from its place" % [_label, handle.get_parent().name, err])
 	if err > MAX_PALM_ERROR:
-		_fail("la palma queda a %.3f m de su sitio en %s" % [err, handle.get_parent().name])
+		_fail("the palm ends up %.3f m from its place on %s" % [err, handle.get_parent().name])
 	return pose
 
 
@@ -506,7 +511,7 @@ func _release() -> void:
 	await _physics(20)
 
 
-# Distancia de la palma a donde debe estar sobre el asa (centro + normal × holgura).
+# Distance from the palm to where it should be on the handle (centre + normal × clearance).
 func _palm_error(handle: GXDKHandle) -> float:
 	var g := handle.global_transform.orthonormalized()
 	var target := g.origin + (g.basis * handle.palm_normal).normalized() * handle.palm_clearance

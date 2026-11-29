@@ -26,21 +26,22 @@
 
 extends Node3D
 
-## Medida (no prueba): activar las físicas de los agarrables por zonas (KIT-09).
+## Measurement (not a test): turning the physics of grabbables on and off by zones (KIT-09).
 ##
-## Reparte [code]n[/code] cajas en [code]zones[/code] zonas, cada una con un [Area3D] que detecta
-## al jugador. Al entrar el jugador, la zona pasa sus objetos del estado inactivo de la variante al
-## activo; al salir, al revés. Mide con su propio cronómetro el frame completo en reposo, el pico
-## del frame de activación y de desactivación, cuántos cuerpos quedan despiertos y si un
-## [GXDKPickup] real encuentra y levanta el objeto en el mismo frame. Añade una línea JSON a
-## [code]out[/code] y sale.
+## Spreads [code]n[/code] boxes over [code]zones[/code] zones, each with an [Area3D] that detects
+## the
+## player. When the player enters, the zone moves its objects from the variant's inactive state to
+## the active one; when it leaves, the other way round. With its own stopwatch it measures the full
+## frame at rest, the peak of the activation and deactivation frames, how many bodies stay awake and
+## whether a real [GXDKPickup] finds and lifts the object in the same frame. It appends a JSON line
+## to [code]out[/code] and exits.
 ##
-## Variantes (lejos → al entrar): [code]A[/code] dormido, [code]A0[/code] sin dormir,
-## [code]B1[/code] freeze estático, [code]B1s[/code] B1 y dormido al descongelar, [code]B2[/code]
-## freeze cinemático, [code]C1[/code] process_mode desactivado, [code]C2[/code] forma desactivada,
-## [code]C3[/code] fuera del árbol, [code]C4[/code] capa y máscara a 0, [code]D[/code]
-## StaticBody3D cambiado por RigidBody3D.
-## Uso (lo lanza [code]tests/bench/measure_physics_zones.py[/code]):
+## Variants (far → on entering): [code]A[/code] asleep, [code]A0[/code] not asleep,
+## [code]B1[/code] static freeze, [code]B1s[/code] B1 and asleep on unfreezing, [code]B2[/code]
+## kinematic freeze, [code]C1[/code] process_mode disabled, [code]C2[/code] shape disabled,
+## [code]C3[/code] out of the tree, [code]C4[/code] layer and mask at 0, [code]D[/code]
+## StaticBody3D swapped for a RigidBody3D.
+## Usage (launched by [code]tests/bench/measure_physics_zones.py[/code]):
 ## [code]--headless --fixed-fps 90 res://tests/bench/bench_physics_zones.tscn -- variant=A n=200
 ## zones=10 layout=loose seed=1 rest_frames=300 cycles=5 out=res.jsonl[/code]
 
@@ -149,7 +150,7 @@ func _build() -> void:
 	floor_body.position = Vector3(0, -0.5, 0)
 	add_child(floor_body)
 
-	# Jugador: cuerpo cinemático que no choca con los objetos, con un GXDKPickup de verdad.
+	# Player: kinematic body that does not collide with the objects, with a real GXDKPickup.
 	_player = CharacterBody3D.new()
 	_player.collision_layer = LAYER_PLAYER
 	_player.collision_mask = 0
@@ -170,7 +171,7 @@ func _build() -> void:
 	_pickup = GXDKPickup.new()
 	_pickup.collision_mask = LAYER_FLOOR | LAYER_OBJECT
 	_controller.add_child(_pickup)
-	# La normal de la mano derecha es +X: se gira para que apunte hacia arriba.
+	# The right hand's normal is +X: it is turned so that it points upwards.
 	_controller.rotation = Vector3(0, 0, PI / 2)
 
 	var per_zone := n / zones
@@ -255,7 +256,7 @@ func _make_inactive(zone: Node3D, p: Vector3) -> Node3D:
 			body.disable_mode = CollisionObject3D.DISABLE_MODE_REMOVE
 			body.process_mode = Node.PROCESS_MODE_DISABLED
 		"C3":
-			# Fuera del árbol: se guarda sin añadirlo.
+			# Out of the tree: it is kept without adding it.
 			return body
 	zone.add_child(body)
 	if variant == "C2":
@@ -269,8 +270,8 @@ func _make_inactive(zone: Node3D, p: Vector3) -> Node3D:
 
 #region Activation
 func _on_zone_body(body: Node3D, zone: int, entered: bool) -> void:
-	# Las señales llegan durante flush_queries: el cambio se hace en el siguiente _physics_process,
-	# en el mismo frame y antes del paso de física.
+	# The signals arrive during flush_queries: the change is made in the next _physics_process,
+	# in the same frame and before the physics step.
 	if body == _player:
 		_pending.append([zone, entered])
 
@@ -335,7 +336,7 @@ func _deactivate(zone: int) -> void:
 
 
 #region Clock
-## Primer nodo de física del frame: guarda la duración del frame anterior y aplica las zonas.
+## First physics node of the frame: stores the duration of the previous frame and applies the zones.
 func on_physics_start() -> void:
 	_t_physics = Time.get_ticks_usec()
 	if _t_physics_prev != 0:
@@ -352,17 +353,17 @@ func on_physics_start() -> void:
 			_deactivate(change[0])
 	_pending.clear()
 	_code_us = Time.get_ticks_usec() - t0
-	# ¿Ve la consulta del pickup el cuerpo recién activado antes del paso de física?
+	# Does the pickup's query see the body just activated before the physics step?
 	_closest_before_step = _pickup._get_closest()
 
 
-## Último nodo de física del frame.
+## Last physics node of the frame.
 func on_physics_end() -> void:
 	_t_physics_end = Time.get_ticks_usec()
 
 
-## Primer nodo de _process: lo que va desde el último nodo de física es sobre todo el paso del
-## motor. Hace dos consultas como las de [method GXDKPickup._get_closest] (dos manos).
+## First _process node: what goes from the last physics node is mostly the engine's step. It makes
+## two queries like those of [method GXDKPickup._get_closest] (two hands).
 func on_process_start() -> void:
 	var t := Time.get_ticks_usec()
 	_step_us.append(t - _t_physics_end)
@@ -395,7 +396,7 @@ static func _stats(values: PackedFloat64Array) -> Dictionary:
 	}
 
 
-## Cuerpos despiertos de una zona. Con Jolt, PhysicsServer3D.INFO_ACTIVE_OBJECTS da siempre 0.
+## Awake bodies of a zone. With Jolt, PhysicsServer3D.INFO_ACTIVE_OBJECTS always gives 0.
 func _awake(zone: int) -> int:
 	var count := 0
 	for body in _zone_objects[zone]:
@@ -424,7 +425,7 @@ func _closest_info(closest, zone: int) -> Dictionary:
 	}
 
 
-## Pone la mano justo encima del primer objeto de la zona.
+## Puts the hand just above the first object of the zone.
 func _hand_over(zone: int) -> void:
 	_controller.global_position = _zone_nodes[zone].position + _zone_rest[zone][0] \
 			+ Vector3(0, BOX_SIZE * 0.5 + 0.05, 0)
@@ -457,7 +458,8 @@ func _run() -> void:
 		results.append(await _cycle(c % zones, base))
 	_result["cycles"] = results
 
-	# Agarre con la zona inactiva y en el frame en que se activa (zonas que no usan los ciclos).
+	# Grab with the zone inactive and in the frame where it activates (zones that do not use the
+	# cycles).
 	_result["grab_inactive"] = await _grab_test(zones - 1, false)
 	_result["grab_activated"] = await _grab_test(zones - 2, true)
 
@@ -485,7 +487,7 @@ func _cycle(zone: int, base: float) -> Dictionary:
 	_player.global_position = _zone_nodes[zone].position
 	_hand_over(zone)
 
-	# El Area3D avisa en el flush_queries del frame siguiente al paso que detecta la entrada.
+	# The Area3D reports in the flush_queries of the frame after the step that detects the entry.
 	var k_act := -1
 	var found_same = null
 	var found_next = null
@@ -562,7 +564,7 @@ func _grab_test(zone: int, activate: bool) -> Dictionary:
 	if activate:
 		_player.global_position = _zone_nodes[zone].position
 		_hand_over(zone)
-		# Espera al frame en que se activa y consulta en ese mismo frame, tras el paso.
+		# Waits for the frame where it activates and queries in that same frame, after the step.
 		for f in range(10):
 			await get_tree().process_frame
 			if _zone_active[zone]:
@@ -583,7 +585,7 @@ func _grab_test(zone: int, activate: bool) -> Dictionary:
 	r["grabbed"] = _pickup.has_picked_up()
 	r["as_static"] = _pickup._grab_as_static_body
 	r["asleep_on_grab"] = body is RigidBody3D and body.sleeping
-	# Sube la mano 0,3 m en 10 frames.
+	# Lifts the hand 0.3 m in 10 frames.
 	var hand_start := _controller.global_position
 	for f in range(10):
 		_controller.global_position = hand_start + Vector3(0, 0.03 * (f + 1), 0)
@@ -592,8 +594,8 @@ func _grab_test(zone: int, activate: bool) -> Dictionary:
 		await get_tree().physics_frame
 	r["lift_m"] = body.global_position.y - y0
 	r["player_moved_m"] = _player.global_position.distance_to(player_start)
-	# Con un agarre estático GXDK mueve al jugador (le da velocidad): se anota y se limpia, para
-	# que no afecte a la prueba siguiente.
+	# With a static grab GXDK moves the player (gives it velocity): it is noted and cleared, so that
+	# it does not affect the next test.
 	r["player_speed"] = snappedf(_player.velocity.length(), 0.01)
 	_pickup.drop_held_object()
 	_player.velocity = Vector3.ZERO

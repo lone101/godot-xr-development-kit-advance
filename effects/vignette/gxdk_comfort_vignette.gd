@@ -27,40 +27,41 @@
 class_name GXDKComfortVignette
 extends Node3D
 
-## Viñeta de confort: oscurece la periferia de la vista mientras el jugador se mueve o gira
-## con locomoción artificial, para reducir el mareo.
+## Comfort vignette: darkens the edge of the view while the player moves or turns with
+## artificial locomotion, to reduce motion sickness.
 ##
-## Va como hijo de la [XRCamera3D]. No hace falta conectarla a ningún proveedor de movimiento:
-## mide cuánto se mueve y gira el [XROrigin3D] en cada frame de física (lo que mueven
-## [GXDKWalkMovement], [GXDKDirectMovement] o cualquier otro), no la cabeza. Andar de verdad por la
-## habitación no la enciende. Un giro brusco de un frame (giro a pasos) da un destello que se
-## apaga solo, y un salto de más de [member teleport_distance] (teletransporte) no cuenta.[br]
-## Pinta un cuadrado en espacio de recorte, como [GXDKEffectFade], así que cubre cada ojo; solo
-## está visible mientras [member intensity] es mayor que 0, para no costar nada en reposo.
+## It goes as a child of the [XRCamera3D]. It needs no wiring to any movement provider: it
+## measures how much the [XROrigin3D] moves and turns every physics frame (what
+## [GXDKWalkMovement], [GXDKDirectMovement] or any other moves), not the head. Walking for real
+## around the room does not turn it on. A sudden one-frame turn (snap turn) gives a flash that
+## fades by itself, and a jump of more than [member teleport_distance] (teleport) does not
+## count.[br]
+## It draws a quad in clip space, like [GXDKEffectFade], so it covers each eye; it is only
+## visible while [member intensity] is above 0, so it costs nothing at rest.
 
-## Se emite cuando cambia [member intensity].
+## Emitted when [member intensity] changes.
 signal intensity_changed(intensity: float)
 
-## Encender o apagar la viñeta. Apagada, se queda en 0.
+## Turns the vignette on or off. Off, it stays at 0.
 @export var enabled: bool = true:
 	set(value):
 		enabled = value
 		if not enabled:
 			_set_intensity(0.0)
 
-## Intensidad máxima (0-1) a la que llega con el movimiento y el giro.
+## Maximum intensity (0-1) it reaches with movement and turning.
 @export_range(0.0, 1.0, 0.01) var max_intensity: float = 0.8
 
-## Radio de la abertura sin oscurecer a intensidad 1 (1,0 es el borde de la vista, a media altura).
+## Radius of the clear opening at intensity 1 (1.0 is the edge of the view, at mid height).
 @export_range(0.0, 1.5, 0.01) var radius: float = 0.55
 
-## Anchura del degradado entre lo claro y lo oscuro.
+## Width of the gradient between clear and dark.
 @export_range(0.01, 1.0, 0.01) var softness: float = 0.3
 
-## Color de la viñeta.
+## Colour of the vignette.
 @export var color: Color = Color.BLACK
 
-## Capas de render del cuadrado (las mismas que [GXDKEffectFade], para que el espectador no la vea).
+## Render layers of the quad (the same as [GXDKEffectFade], so the spectator does not see it).
 @export_flags_3d_render var layers: int = 2:
 	set(value):
 		layers = value
@@ -69,43 +70,43 @@ signal intensity_changed(intensity: float)
 
 @export_group("Triggers")
 
-## Velocidad (m/s) por debajo de la cual no hay viñeta.
+## Speed (m/s) below which there is no vignette.
 @export_range(0.0, 10.0, 0.05, "suffix:m/s") var speed_start: float = 0.3
 
-## Velocidad (m/s) a la que llega a [member max_intensity].
+## Speed (m/s) at which it reaches [member max_intensity].
 @export_range(0.1, 20.0, 0.05, "suffix:m/s") var speed_full: float = 2.5
 
-## Giro continuo por debajo del cual no hay viñeta.
+## Continuous turn below which there is no vignette.
 @export_range(0.0, 360.0, 1.0, "radians_as_degrees", "suffix:°/s")
 var turn_start: float = deg_to_rad(20.0)
 
-## Giro continuo al que llega a [member max_intensity].
+## Continuous turn at which it reaches [member max_intensity].
 @export_range(1.0, 720.0, 1.0, "radians_as_degrees", "suffix:°/s")
 var turn_full: float = deg_to_rad(120.0)
 
-## Un giro mayor que este en un solo frame se trata como giro a pasos: destello de
+## A turn bigger than this in a single frame is treated as a snap turn: a flash of
 ## [member snap_flash].
 @export_range(1.0, 180.0, 1.0, "radians_as_degrees") var snap_angle: float = deg_to_rad(10.0)
 
-## Intensidad del destello de un giro a pasos (luego se apaga con [member release]).
+## Intensity of a snap turn's flash (then it fades with [member release]).
 @export_range(0.0, 1.0, 0.01) var snap_flash: float = 0.6
 
-## Un salto mayor que este (m) en un solo frame es un teletransporte y no cuenta.
+## A jump bigger than this (m) in a single frame is a teleport and does not count.
 @export_range(0.1, 10.0, 0.1, "suffix:m") var teleport_distance: float = 1.0
 
-## Cuánto sube la intensidad por segundo al empezar a moverse.
+## How much the intensity rises per second when starting to move.
 @export_range(0.1, 50.0, 0.1, "suffix:/s") var attack: float = 6.0
 
-## Cuánto baja la intensidad por segundo al parar.
+## How much the intensity falls per second when stopping.
 @export_range(0.1, 50.0, 0.1, "suffix:/s") var release: float = 2.0
 
 @export_group("")
 
-## [XROrigin3D] que se mide. Vacío: el primero que haya entre los padres.
+## [XROrigin3D] that is measured. Empty: the first one among the parents.
 @export var origin_path: NodePath
 
-## Intensidad actual (0-1). Normalmente la calcula el nodo; asignarla da un destello que se apaga
-## con [member release].
+## Current intensity (0-1). Normally the node computes it; assigning it gives a flash that fades
+## with [member release].
 var intensity: float:
 	get:
 		return _intensity
@@ -121,14 +122,14 @@ var _quad: MeshInstance3D
 var _material: ShaderMaterial
 
 
-## Destello puntual (por ejemplo, desde un movimiento propio del juego): la intensidad sube al
-## menos a [param amount] y luego se apaga con [member release].
+## One-off flash (for example, from a movement of the game's own): the intensity rises to at
+## least [param amount] and then fades with [member release].
 func add_impulse(amount: float) -> void:
 	if enabled:
 		_set_intensity(maxf(_intensity, clampf(amount, 0.0, 1.0)))
 
 
-## Velocidad (m/s) y giro (rad/s) artificiales medidos en el último frame de física.
+## Artificial speed (m/s) and turn (rad/s) measured in the last physics frame.
 func get_last_motion() -> Vector2:
 	return _last_motion
 
@@ -140,7 +141,7 @@ func _ready() -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = load(
 		"res://addons/godot-xr-development-kit/effects/vignette/gxdk_comfort_vignette.gdshader")
-	# Debajo del fundido de GXDKEffectFade (50).
+	# Below GXDKEffectFade's fade (50).
 	_material.render_priority = 40
 	_quad = MeshInstance3D.new()
 	_quad.mesh = mesh
@@ -148,7 +149,7 @@ func _ready() -> void:
 	_quad.position = Vector3(0.0, 0.0, -0.5)
 	_quad.layers = layers
 	_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# El cuadrado se dibuja en espacio de recorte: que la cámara no lo descarte nunca.
+	# The quad is drawn in clip space: the camera must never cull it.
 	_quad.extra_cull_margin = 16384.0
 	_quad.visible = false
 	add_child(_quad, false, Node.INTERNAL_MODE_BACK)
@@ -166,7 +167,7 @@ func _physics_process(delta: float) -> void:
 	var now := _origin.global_transform
 	var target := 0.0
 	if _has_previous and enabled:
-		# Lo que ha movido el origen, aplicado al punto de vista: la cabeza no cuenta.
+		# What the origin moved, applied to the point of view: the head does not count.
 		var change := now * _previous.affine_inverse()
 		var eye := global_position
 		var moved := (change * eye - eye).length()

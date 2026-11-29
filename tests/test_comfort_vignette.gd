@@ -26,19 +26,20 @@
 
 extends Node3D
 
-## Prueba sin casco de [GXDKComfortVignette] (issue #8 del fork), con un [XROrigin3D] movido a
-## mano como lo haría un proveedor de movimiento:[br]
-## 1. Quieto: intensidad 0 y el cuadrado oculto.[br]
-## 2. El origen avanza a 2,5 m/s: la intensidad llega a [member GXDKComfortVignette.max_intensity]
-## y el cuadrado se ve.[br]
-## 3. Al parar, vuelve a 0 y se oculta.[br]
-## 4. La cabeza se mueve a 2,5 m/s dentro del origen (andar de verdad): no se enciende.[br]
-## 5. Un giro de 30° en un frame (giro a pasos): destello de
-## [member GXDKComfortVignette.snap_flash] que se apaga solo.[br]
-## 6. Giro continuo a 120°/s: llega al máximo.[br]
-## 7. Un salto de 5 m en un frame (teletransporte): no se enciende.[br]
-## Con carpeta (y ventana), captura de la viñeta al máximo: [code]-- <carpeta>[/code].
-## Uso: [code]res://tests/test_comfort_vignette.tscn[/code]
+## Headless test of [GXDKComfortVignette] (fork issue #8), with an [XROrigin3D] moved by hand as a
+## movement provider would:[br]
+## 1. Still: intensity 0 and the quad hidden.[br]
+## 2. The origin moves forwards at 2.5 m/s: the intensity reaches
+## [member GXDKComfortVignette.max_intensity] and the quad is visible.[br]
+## 3. When stopping, it goes back to 0 and hides.[br]
+## 4. The head moves at 2.5 m/s inside the origin (real walking): it does not turn on.[br]
+## 5. A 30° turn in one frame (snap turn): a flash of
+## [member GXDKComfortVignette.snap_flash] that fades by itself.[br]
+## 6. Continuous turn at 120°/s: it reaches the maximum.[br]
+## 7. A 5 m jump in one frame (teleport): it does not turn on.[br]
+## With a folder (and a window), a screenshot of the vignette at its maximum: [code]--
+## <folder>[/code].
+## Usage: [code]res://tests/test_comfort_vignette.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
 
@@ -71,7 +72,7 @@ func _ready() -> void:
 		_origin.position.z -= step
 		await get_tree().physics_frame
 	_check(absf(_vignette.intensity - _vignette.max_intensity) < 0.01 and quad.visible,
-		"2. andando a 2,5 m/s: al máximo (%.2f)" % _vignette.intensity)
+		"2. walking at 2.5 m/s: at the maximum (%.2f)" % _vignette.intensity)
 	if Bench.can_capture() and Bench.arg_str(0, "") != "":
 		_vignette.enabled = false
 		_vignette.enabled = true
@@ -83,28 +84,28 @@ func _ready() -> void:
 
 	await _frames(90)
 	_check(is_zero_approx(_vignette.intensity) and not quad.visible,
-		"3. al parar se apaga (%.2f)" % _vignette.intensity)
+		"3. it turns off when stopping (%.2f)" % _vignette.intensity)
 
 	var peak := 0.0
 	for i in 60:
 		_camera.position.z -= step
 		await get_tree().physics_frame
 		peak = maxf(peak, _vignette.intensity)
-	_check(is_zero_approx(peak), "4. andar de verdad no la enciende (%.2f)" % peak)
+	_check(is_zero_approx(peak), "4. real walking does not turn it on (%.2f)" % peak)
 
 	_origin.rotate_y(deg_to_rad(30.0))
 	await get_tree().physics_frame
 	_check(absf(_vignette.intensity - _vignette.snap_flash) < 0.05,
 		"5. giro a pasos: destello (%.2f)" % _vignette.intensity)
 	await _frames(60)
-	_check(is_zero_approx(_vignette.intensity), "5. el destello se apaga")
+	_check(is_zero_approx(_vignette.intensity), "5. the flash fades")
 
 	var turn := deg_to_rad(120.0) / Engine.physics_ticks_per_second
 	for i in 60:
 		_origin.rotate_y(turn)
 		await get_tree().physics_frame
 	_check(absf(_vignette.intensity - _vignette.max_intensity) < 0.01,
-		"6. girando a 120°/s: al máximo (%.2f)" % _vignette.intensity)
+		"6. turning at 120°/s: at the maximum (%.2f)" % _vignette.intensity)
 	await _frames(90)
 
 	_origin.position.x += 5.0
@@ -112,7 +113,7 @@ func _ready() -> void:
 	peak = _vignette.intensity
 	await get_tree().physics_frame
 	peak = maxf(peak, _vignette.intensity)
-	_check(is_zero_approx(peak), "7. teletransporte: no se enciende (%.2f)" % peak)
+	_check(is_zero_approx(peak), "7. teleport: it does not turn on (%.2f)" % peak)
 
 	Bench.finish(get_tree(), "comfort_vignette", _failures)
 
@@ -123,6 +124,6 @@ func _frames(n: int) -> void:
 
 
 func _check(ok: bool, what: String) -> void:
-	print(("  ok    " if ok else "  FALLO ") + what)
+	print(("  ok    " if ok else "  FAIL  ") + what)
 	if not ok:
 		_failures.append(what)

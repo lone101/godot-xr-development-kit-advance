@@ -26,13 +26,13 @@
 
 extends Node3D
 
-## Prueba sin casco de [GXDKBodyCalibration] con [GXDKDesktopSimulator] y el jugador del avatar
-## (brazos con IK): pone la cabeza y los mandos en posiciones conocidas y comprueba las medidas
-## (altura de ojos, cada brazo, envergadura y ancho de hombros), el orden de las señales, que el
-## resultado llegue a [GXDKPlayerAvatar] y a [GXDKPhysicalMovementHandler], que el
-## [GXDKBodyMeasurements] se guarde y se lea, y los fallos: brazos caídos, agachado, moverse al
-## medir y cancelar.
-## Uso: [code]res://tests/test_body_calibration.tscn[/code]
+## Headless test of [GXDKBodyCalibration] with [GXDKDesktopSimulator] and the avatar's player
+## (IK arms): it puts the head and the controllers in known positions and checks the measurements
+## (eye height, each arm, wingspan and shoulder width), the order of the signals, that the result
+## reaches [GXDKPlayerAvatar] and [GXDKPhysicalMovementHandler], that the
+## [GXDKBodyMeasurements] is saved and loaded, and the failures: arms down, crouched, moving while
+## measuring and cancelling.
+## Usage: [code]res://tests/test_body_calibration.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
 const STEP := GXDKBodyCalibration.Step
@@ -61,12 +61,12 @@ var _wiggle := 0
 func _ready() -> void:
 	Bench.add_environment(self)
 	Bench.add_box(self, Vector3(0, -0.05, 0), Vector3(6, 0.1, 6), Color(0.35, 0.35, 0.38))
-	# Antes que el jugador, como un autoload: así el jugador encuentra el tracker de cabeza.
+	# Before the player, like an autoload: that way the player finds the head tracker.
 	_sim = GXDKDesktopSimulator.new()
 	_sim.head_height = HEAD_HEIGHT
 	add_child(_sim)
 	if not _sim.is_active():
-		_failures.append("el simulador no se activa sin XR")
+		_failures.append("the simulator does not activate without XR")
 		Bench.finish(get_tree(), "body_calibration", _failures)
 		return
 	_player = Bench.make_player(1)
@@ -103,8 +103,8 @@ func _ready() -> void:
 	Bench.finish(get_tree(), "body_calibration", _failures)
 
 
-## Mano [param hand] en la pose del paso [param step], en el espacio de la cabeza (mirando a −Z):
-## la palma a [code]largo + palm_to_wrist[/code] del hombro estimado.
+## Hand [param hand] in the pose of step [param step], in head space (looking at −Z): the palm at
+## [code]length + palm_to_wrist[/code] from the estimated shoulder.
 func _hand_pose(hand: int, step: GXDKBodyCalibration.Step) -> Transform3D:
 	var dir := -1.0 if hand == LEFT else 1.0
 	var shoulder := Vector3(dir * _cal.shoulder_half_width, -_cal.shoulder_drop,
@@ -112,7 +112,7 @@ func _hand_pose(hand: int, step: GXDKBodyCalibration.Step) -> Transform3D:
 	if step == STEP.ARMS_FORWARD:
 		var arm := LEFT_ARM if hand == LEFT else RIGHT_ARM
 		return Transform3D(Basis(), shoulder + Vector3(0, 0, -(arm + _cal.palm_to_wrist)))
-	# En cruz: muñeca a muñeca = SPAN.
+	# T pose: wrist to wrist = SPAN.
 	var reach := SPAN * 0.5 + _cal.palm_to_wrist - _cal.shoulder_half_width
 	return Transform3D(Basis(), shoulder + Vector3(dir * reach, 0, 0))
 
@@ -131,7 +131,7 @@ func _on_sample(step: GXDKBodyCalibration.Step, _sample: Dictionary) -> void:
 	if _events.is_empty() or not _events[-1].begins_with("sample %d" % step):
 		_events.append("sample %d" % step)
 	if _wiggle != 0:
-		# Mueve las dos manos ±8 cm a lo largo del brazo entre muestras.
+		# Moves both hands ±8 cm along the arm between samples.
 		_wiggle = -_wiggle
 		for h in 2:
 			var pose := _hand_pose(h, step)
@@ -139,7 +139,7 @@ func _on_sample(step: GXDKBodyCalibration.Step, _sample: Dictionary) -> void:
 			_sim.set_hand_transform(h, pose)
 
 
-## La medida pura, sin trackers: la misma pose con la cabeza girada 90° da lo mismo.
+## The pure measurement, without trackers: the same pose with the head turned 90° gives the same.
 func _check_evaluate() -> void:
 	var head := Transform3D(Basis(), Vector3(0, HEAD_HEIGHT, 0))
 	for yaw_deg in [0.0, 90.0]:
@@ -152,87 +152,87 @@ func _check_evaluate() -> void:
 		r = _cal.evaluate(STEP.ARMS_OUT, h, h * _hand_pose(LEFT, STEP.ARMS_OUT),
 			h * _hand_pose(RIGHT, STEP.ARMS_OUT))
 		_expect(r, "arm_span", SPAN, "evaluate %d°" % yaw_deg)
-	# Brazos al frente evaluados como en cruz: no vale.
+	# Arms forwards evaluated as a T pose: not valid.
 	var bad := _cal.evaluate(STEP.ARMS_OUT, head, head * _hand_pose(LEFT, STEP.ARMS_FORWARD),
 		head * _hand_pose(RIGHT, STEP.ARMS_FORWARD))
 	if bad.get("failure", FAILURE.NONE) != FAILURE.BAD_POSE:
-		_failures.append("brazos al frente aceptados como en cruz (%s)" % bad)
+		_failures.append("arms forwards accepted as a T pose (%s)" % bad)
 
 
 func _check_full_run() -> void:
 	var scale_before := _avatar.get_arms_scale()
 	_events.clear()
 	await _run()
-	print("señales: ", ", ".join(_events))
+	print("signals: ", ", ".join(_events))
 	if _reason != FAILURE.NONE:
-		_failures.append("la calibración se cancela (%s)" % FAILURE.keys()[_reason])
+		_failures.append("the calibration is cancelled (%s)" % FAILURE.keys()[_reason])
 		return
 	var m := _cal.measurements
 	print("medidas: ", m.to_dictionary())
-	_expect(m.to_dictionary(), "eye_height", HEAD_HEIGHT, "altura de ojos")
-	_expect(m.to_dictionary(), "left_arm_length", LEFT_ARM, "brazo izquierdo")
-	_expect(m.to_dictionary(), "right_arm_length", RIGHT_ARM, "brazo derecho")
-	_expect(m.to_dictionary(), "arm_length", (LEFT_ARM + RIGHT_ARM) * 0.5, "brazo medio")
+	_expect(m.to_dictionary(), "eye_height", HEAD_HEIGHT, "eye height")
+	_expect(m.to_dictionary(), "left_arm_length", LEFT_ARM, "left arm")
+	_expect(m.to_dictionary(), "right_arm_length", RIGHT_ARM, "right arm")
+	_expect(m.to_dictionary(), "arm_length", (LEFT_ARM + RIGHT_ARM) * 0.5, "average arm")
 	_expect(m.to_dictionary(), "arm_span", SPAN, "envergadura")
 	_expect(m.to_dictionary(), "shoulder_width", SPAN - LEFT_ARM - RIGHT_ARM, "hombros")
 	if not m.is_calibrated() or m.calibrated_at <= 0:
-		_failures.append("las medidas no quedan como calibradas")
+		_failures.append("the measurements are not marked as calibrated")
 	var order := ["started", "step 0", "countdown 0 1", "sample 0", "step 1", "countdown 1 1",
 		"sample 1", "finished"]
 	if _events != order:
-		_failures.append("señales en otro orden: %s" % ", ".join(_events))
-	# Conexión con body/: el avatar escala sus brazos al largo medido.
+		_failures.append("signals in another order: %s" % ", ".join(_events))
+	# Link with body/: the avatar scales its arms to the measured length.
 	await _frames(3)
 	var scale_after := _avatar.get_arms_scale()
-	print("avatar: player_arm_length %.3f, escala de brazos %.3f -> %.3f" % [
+	print("avatar: player_arm_length %.3f, arm scale %.3f -> %.3f" % [
 		_avatar.player_arm_length, scale_before, scale_after])
 	if not is_equal_approx(_avatar.player_arm_length, m.arm_length) \
 			or is_equal_approx(scale_after, scale_before):
-		_failures.append("el avatar no recibe el brazo medido")
+		_failures.append("the avatar does not get the measured arm")
 	if not is_equal_approx(_avatar.player_eye_height, HEAD_HEIGHT):
-		_failures.append("el avatar no recibe la altura de ojos")
+		_failures.append("the avatar does not get the eye height")
 	if _handler and not is_equal_approx(_handler.player_target_eye_height, HEAD_HEIGHT):
-		_failures.append("GXDKPhysicalMovementHandler no recibe la altura de ojos (%.3f)" %
+		_failures.append("GXDKPhysicalMovementHandler does not get the eye height (%.3f)" %
 			_handler.player_target_eye_height)
 
 
 func _check_saving() -> void:
 	var m := _cal.measurements
 	if ResourceSaver.save(m, SAVE_PATH) != OK:
-		_failures.append("no se guarda el recurso")
+		_failures.append("the resource is not saved")
 		return
 	var loaded := ResourceLoader.load(SAVE_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) \
 		as GXDKBodyMeasurements
 	if loaded == null or not _same(loaded.to_dictionary(), m.to_dictionary()):
-		_failures.append("el recurso guardado no se lee igual")
+		_failures.append("the saved resource does not load the same")
 	var copy := GXDKBodyMeasurements.new()
 	copy.from_dictionary(m.to_dictionary())
 	if not _same(copy.to_dictionary(), m.to_dictionary()):
-		_failures.append("to_dictionary/from_dictionary no dan lo mismo")
+		_failures.append("to_dictionary/from_dictionary do not give the same")
 
 
 func _check_failures() -> void:
 	if not _cal.measurements:
 		_cal.measurements = GXDKBodyMeasurements.new()
 	var before := _cal.measurements.to_dictionary()
-	# Brazos caídos a los lados.
+	# Arms down at the sides.
 	_cal.step_started.disconnect(_on_step_started)
 	_sim.set_hand_transform(LEFT, Transform3D(Basis(), Vector3(-0.25, -0.8, 0)))
 	_sim.set_hand_transform(RIGHT, Transform3D(Basis(), Vector3(0.25, -0.8, 0)))
 	await _run()
-	_expect_failure(FAILURE.BAD_POSE, "brazos caídos")
+	_expect_failure(FAILURE.BAD_POSE, "arms down")
 	_cal.step_started.connect(_on_step_started)
-	# Agachado: los ojos a 0,97 m.
+	# Crouched: the eyes at 0.97 m.
 	_sim.crouched = true
 	await _run()
 	_sim.crouched = false
 	_expect_failure(FAILURE.NOT_STANDING, "agachado")
-	# Moverse mientras se mide.
+	# Moving while measuring.
 	_wiggle = 1
 	await _run()
 	_wiggle = 0
-	_expect_failure(FAILURE.MOVED, "moverse al medir")
-	# Cancelar desde el juego.
+	_expect_failure(FAILURE.MOVED, "moving while measuring")
+	# Cancelling from the game.
 	_done = false
 	_reason = FAILURE.NONE
 	_cal.start()
@@ -240,9 +240,9 @@ func _check_failures() -> void:
 	_cal.cancel()
 	_expect_failure(FAILURE.CANCELLED, "cancel()")
 	if _cal.is_running():
-		_failures.append("sigue en marcha tras cancel()")
+		_failures.append("still running after cancel()")
 	if not _same(_cal.measurements.to_dictionary(), before):
-		_failures.append("un fallo cambia las medidas")
+		_failures.append("a failure changes the measurements")
 
 
 func _run() -> void:
@@ -254,15 +254,15 @@ func _run() -> void:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	if not _done:
-		_failures.append("la calibración no termina en 5 s")
+		_failures.append("the calibration does not finish in 5 s")
 		_cal.cancel()
 
 
 func _expect(result: Dictionary, key: String, expected: float, what: String) -> void:
 	if not result.has(key):
-		_failures.append("%s: sin %s (%s)" % [what, key, result])
+		_failures.append("%s: no %s (%s)" % [what, key, result])
 	elif absf(float(result[key]) - expected) > TOLERANCE:
-		_failures.append("%s: %s = %.4f, se esperaba %.4f" % [what, key, result[key], expected])
+		_failures.append("%s: %s = %.4f, expected %.4f" % [what, key, result[key], expected])
 
 
 func _expect_failure(reason: GXDKBodyCalibration.Failure, what: String) -> void:
@@ -272,7 +272,7 @@ func _expect_failure(reason: GXDKBodyCalibration.Failure, what: String) -> void:
 			FAILURE.keys()[reason]])
 
 
-# Mismas claves y valores (a 1e-5: el .tres guarda los float con menos cifras).
+# Same keys and values (to 1e-5: the .tres stores floats with fewer digits).
 func _same(a: Dictionary, b: Dictionary) -> bool:
 	if a.keys() != b.keys():
 		return false

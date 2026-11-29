@@ -26,16 +26,17 @@
 
 extends Node3D
 
-## Prueba sin casco de [GXDKForearmCollision] (de [code]poc/colision_manos/prueba_antebrazo[/code]
-## del juego): un murete entre el codo y la mano, y los mandos bajando por delante de él. La mano
-## no toca el murete; solo el antebrazo puede pararla. Se repite sin los antebrazos: con ellos, la
-## mano derecha tiene que quedarse claramente más arriba.
-## Uso: [code]res://tests/test_forearm_wall.tscn -- [modo 1|2|-1 los dos][/code]
+## Headless test of [GXDKForearmCollision] (from the game's
+## [code]poc/colision_manos/prueba_antebrazo[/code]): a low wall between the elbow and the hand, and
+## the controllers going down in front of it. The hand does not touch the wall; only the forearm can
+## stop it. It is repeated without the forearms: with them, the right hand has to stay clearly
+## higher.
+## Usage: [code]res://tests/test_forearm_wall.tscn -- [mode 1|2|-1 both][/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
-## Parte de arriba del murete.
+## Top of the low wall.
 const WALL_TOP := 1.03
-## Cuánto más arriba tiene que quedar la mano con antebrazos que sin ellos.
+## How much higher the hand has to stay with forearms than without them.
 const MIN_LIFT := 0.1
 
 var _failures: Array[String] = []
@@ -45,7 +46,7 @@ var _trackers: Array[XRControllerTracker] = []
 func _ready() -> void:
 	var only := Bench.arg_int(0, -1)
 	Bench.add_box(self, Vector3(0, -0.05, 0), Vector3(10, 0.1, 10))
-	# Murete: z de -0.40 a -0.50, arriba en WALL_TOP.
+	# Low wall: z from -0.40 to -0.50, top at WALL_TOP.
 	Bench.add_box(self, Vector3(0, WALL_TOP * 0.5, -0.45), Vector3(1.2, WALL_TOP, 0.1))
 	for side in 2:
 		_trackers.append(Bench.add_controller_tracker(side))
@@ -54,15 +55,16 @@ func _ready() -> void:
 			continue
 		var with_forearm: float = await _lower_hands(mode, true)
 		var without: float = await _lower_hands(mode, false)
-		print("%s: mano derecha en y=%.3f con antebrazos y y=%.3f sin ellos" % [
+		print("%s: right hand at y=%.3f with forearms and y=%.3f without them" % [
 			Bench.MODE_NAMES[mode], with_forearm, without])
 		if with_forearm < without + MIN_LIFT:
-			_failures.append("%s: el antebrazo no frena la mano (%.3f con, %.3f sin)" % [
+			_failures.append("%s: the forearm does not stop the hand (%.3f with, %.3f without)" % [
 				Bench.MODE_NAMES[mode], with_forearm, without])
 	Bench.finish(get_tree(), "forearm_wall", _failures)
 
 
-## Baja los mandos de y=1.35 a y=0.75 en z=-0.62 y devuelve la altura final de la mano derecha.
+## Lowers the controllers from y=1.35 to y=0.75 at z=-0.62 and returns the final height of the right
+## hand.
 func _lower_hands(mode: int, with_forearm: bool) -> float:
 	var player := Bench.make_player(mode)
 	if not with_forearm:
@@ -80,7 +82,7 @@ func _lower_hands(mode: int, with_forearm: bool) -> float:
 				Transform3D(palm_down, Vector3(-0.2 if side == 0 else 0.2, y, -0.62)))
 		await get_tree().physics_frame
 		if i % 30 == 29:
-			print("  t=%3d mando_y=%.2f mano_der=%s desvío=%s" % [i, y, hand.global_position,
+			print("  t=%3d controller_y=%.2f right_hand=%s offset=%s" % [i, y, hand.global_position,
 				forearm.call("get_offset") if forearm else "-"])
 	var final_y := hand.global_position.y
 	player.queue_free()

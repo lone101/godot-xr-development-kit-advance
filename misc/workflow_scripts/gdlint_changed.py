@@ -21,13 +21,13 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-"""gdlint de los .gd indicados, comparado con su versión en una referencia (GXDK Advance, KIT-20).
+"""gdlint of the given .gd files, compared with their version in a reference (GXDK Advance, P10).
 
-Uso: python misc/workflow_scripts/gdlint_changed.py [--base REF] fichero.gd ...
+Usage: python misc/workflow_scripts/gdlint_changed.py [--base REF] file.gd ...
 
-Un fichero falla si tiene más avisos que en REF (por defecto, godotvr/main), o alguno si en REF
-no existe. Así, los avisos heredados de upstream no ponen el CI en rojo y los nuevos sí. Si gdlint
-no puede analizar el fichero, falla salvo que tampoco pudiera analizar la versión de REF.
+A file fails if it has more warnings than in REF (godotvr/main by default), or any if it does not
+exist in REF. That way the warnings inherited from upstream do not turn CI red and new ones do. If
+gdlint can't parse the file, it fails unless it could not parse the REF version either.
 """
 
 import argparse
@@ -38,20 +38,20 @@ import subprocess
 import sys
 import tempfile
 
-AVISO = re.compile(r":\d+: Error: ")
+WARNING = re.compile(r":\d+: Error: ")
 
 
 def lint(gdlint, path):
-    """Devuelve (avisos, analizable, salida)."""
+    """Returns (warnings, parseable, output)."""
     r = subprocess.run([gdlint, path], capture_output=True, text=True, encoding="utf-8",
                        errors="replace")
     out = (r.stdout + r.stderr).strip()
-    avisos = sum(1 for line in out.splitlines() if AVISO.search(line))
-    analizable = avisos > 0 or r.returncode == 0 and "Success" in out
-    return avisos, analizable, out
+    warnings = sum(1 for line in out.splitlines() if WARNING.search(line))
+    parseable = warnings > 0 or r.returncode == 0 and "Success" in out
+    return warnings, parseable, out
 
 
-def version_base(base, path):
+def base_version(base, path):
     r = subprocess.run(["git", "show", f"{base}:{path}"], capture_output=True)
     return r.stdout if r.returncode == 0 else None
 
@@ -63,38 +63,38 @@ def main():
     args = parser.parse_args()
     gdlint = shutil.which("gdlint")
     if not gdlint:
-        print("gdlint no está instalado: python -m pip install 'gdtoolkit==4.*'")
+        print("gdlint is not installed: python -m pip install 'gdtoolkit==4.*'")
         return 1
     files = [f.replace("\\", "/") for f in args.files if f.endswith(".gd") and os.path.isfile(f)]
     if not files:
-        print("Nada que comprobar")
+        print("Nothing to check")
         return 0
-    fallos = 0
+    failures = 0
     with tempfile.TemporaryDirectory() as tmp:
         for f in files:
-            avisos, ok, out = lint(gdlint, f)
-            antes = version_base(args.base, f)
-            if antes is None:
-                base_avisos, base_ok = 0, True
+            warnings, ok, out = lint(gdlint, f)
+            before = base_version(args.base, f)
+            if before is None:
+                base_warnings, base_ok = 0, True
             else:
-                copia = os.path.join(tmp, os.path.basename(f))
-                with open(copia, "wb") as g:
-                    g.write(antes)
-                base_avisos, base_ok, _ = lint(gdlint, copia)
+                copy = os.path.join(tmp, os.path.basename(f))
+                with open(copy, "wb") as g:
+                    g.write(before)
+                base_warnings, base_ok, _ = lint(gdlint, copy)
             if not ok and base_ok:
-                estado = "FALLO (no se puede analizar)"
+                state = "FAIL (can't be parsed)"
             elif not ok:
-                estado = "aviso: no se puede analizar, como en la base"
-            elif avisos > base_avisos:
-                estado = f"FALLO ({avisos} avisos; {base_avisos} en {args.base})"
+                state = "warning: can't be parsed, like the base"
+            elif warnings > base_warnings:
+                state = f"FAIL ({warnings} warnings; {base_warnings} in {args.base})"
             else:
-                estado = f"OK ({avisos} avisos; {base_avisos} en {args.base})"
-            print(f"{f}: {estado}")
-            if estado.startswith("FALLO"):
-                fallos += 1
+                state = f"OK ({warnings} warnings; {base_warnings} in {args.base})"
+            print(f"{f}: {state}")
+            if state.startswith("FAIL"):
+                failures += 1
                 print("  " + out.replace("\n", "\n  "))
-    print(f"{len(files)} ficheros, {fallos} con avisos nuevos")
-    return 1 if fallos else 0
+    print(f"{len(files)} files, {failures} with new warnings")
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":

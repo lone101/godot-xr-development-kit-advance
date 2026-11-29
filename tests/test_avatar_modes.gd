@@ -26,13 +26,14 @@
 
 extends Node3D
 
-## Prueba sin casco de [GXDKPlayerAvatar] con el maniquí de ejemplo (de [code]poc/cuerpo_xr[/code]
-## del juego): monta el jugador en cada modo, lleva la cabeza a cuatro poses (de pie, agachado,
-## cabeza girada, andando) con los mandos delante del pecho y comprueba que hay modelo cuando
-## toca, que la palma del avatar cae sobre la de la mano física y, en cuerpo completo, que la
-## cabeza del modelo sigue a la cámara.
-## Uso: [code]res://tests/test_avatar_modes.tscn -- [modo 0|1|2|-1 todos] [carpeta][/code]
-## (con carpeta y sin [code]--headless[/code] guarda capturas desde fuera y desde los ojos).
+## Headless test of [GXDKPlayerAvatar] with the sample mannequin (from the game's
+## [code]poc/cuerpo_xr[/code]): it sets up the player in each mode, takes the head to four poses
+## (standing, crouched, head turned, walking) with the controllers in front of the chest and checks
+## that there is a model when there should be, that the avatar's palm lands on the physical hand's
+## and, in full body, that the model's head follows the camera.
+## Usage: [code]res://tests/test_avatar_modes.tscn -- [mode 0|1|2|-1 all] [folder][/code]
+## (with a folder and without [code]--headless[/code] it saves screenshots from outside and from the
+## eyes).
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
 const POSES := [
@@ -41,9 +42,9 @@ const POSES := [
 	["head_turned", Vector3(0, 1.6, 0), 60.0, -10.0],
 	["walking", Vector3(0, 1.6, -0.6), 0.0, -10.0],
 ]
-## Distancia máxima entre la palma del avatar y la de la mano física.
+## Maximum distance between the avatar's palm and the physical hand's.
 const MAX_PALM_GAP := 0.05
-## Distancia máxima entre la cabeza del modelo y la cámara en cuerpo completo.
+## Maximum distance between the model's head and the camera in full body.
 const MAX_HEAD_GAP := 0.25
 
 var _failures: Array[String] = []
@@ -92,36 +93,36 @@ func _check(mode: int, mode_name: String, pose_name: String) -> void:
 	var where := "%s/%s" % [mode_name, pose_name]
 	if mode == 0:
 		if _avatar.get_model() != null:
-			_failures.append("%s: hay modelo en GXDK_HANDS" % where)
+			_failures.append("%s: there is a model in GXDK_HANDS" % where)
 		return
 	if _avatar.get_model() == null or _avatar.get_skeleton() == null:
-		_failures.append("%s: sin modelo o sin esqueleto" % where)
+		_failures.append("%s: no model or no skeleton" % where)
 		return
 	for side in 2:
 		var frame: Variant = _avatar.get_hand_frame(side)
 		if frame == null:
-			_failures.append("%s: sin marco de mano %d" % [where, side])
+			_failures.append("%s: no hand frame %d" % [where, side])
 			continue
 		var gap := (frame as Transform3D).origin.distance_to(Bench.palm(_hands[side]).origin)
-		print("%s mano %d: palma del avatar a %.3f m de la física" % [where, side, gap])
+		print("%s hand %d: avatar palm %.3f m from the physical one" % [where, side, gap])
 		if gap > MAX_PALM_GAP:
-			_failures.append("%s: palma %d a %.3f m" % [where, side, gap])
+			_failures.append("%s: palm %d at %.3f m" % [where, side, gap])
 	if mode == 2:
 		var skel := _avatar.get_skeleton()
 		var head := GXDKBoneProfile.detect(skel).get("head", -1) as int
 		if head < 0:
-			_failures.append("%s: sin hueso de cabeza" % where)
+			_failures.append("%s: no head bone" % where)
 			return
 		var poses: Dictionary = await Bench.read_bones(get_tree(), skel, [head])
 		var pos: Vector3 = poses[head]
 		var gap := pos.distance_to(_xr_camera.global_position)
-		print("%s cabeza a %.3f m de la cámara" % [where, gap])
+		print("%s head %.3f m from the camera" % [where, gap])
 		if gap > MAX_HEAD_GAP:
-			_failures.append("%s: cabeza a %.3f m de la cámara" % [where, gap])
+			_failures.append("%s: head %.3f m from the camera" % [where, gap])
 
 
 func _pose(head: Vector3, yaw: float, pitch: float) -> void:
-	# En coordenadas del mundo: sin casco el cuerpo de GXDK se hunde unos centímetros.
+	# In world coordinates: without a headset the GXDK body sinks a few centimetres.
 	var start := _xr_camera.global_position
 	var rot := Basis.from_euler(Vector3(deg_to_rad(pitch), deg_to_rad(yaw), 0.0))
 	for i in 70:
@@ -131,7 +132,7 @@ func _pose(head: Vector3, yaw: float, pitch: float) -> void:
 		await get_tree().physics_frame
 
 
-## Mandos delante del pecho, con la palma hacia dentro y la punta hacia delante.
+## Controllers in front of the chest, palm inwards and tip forwards.
 func _place_controllers() -> void:
 	var cam := _xr_camera.global_transform
 	var turn := Basis(Vector3.UP, cam.basis.get_euler().y)

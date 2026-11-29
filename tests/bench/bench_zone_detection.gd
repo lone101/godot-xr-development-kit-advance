@@ -26,10 +26,10 @@
 
 extends Node3D
 
-## Medida (no prueba): coste de detectar zonas (KIT-09). [code]m[/code] esferas de 4 m con un
-## [Area3D] cada una (capa y máscara solo del jugador), o la misma comprobación por distancia en
-## GDScript, mientras el jugador recorre la cuadrícula a 10 m/s durante 900 frames.
-## Uso: [code]--headless --fixed-fps 90 res://tests/bench/bench_zone_detection.tscn -- m=100
+## Measurement (not a test): cost of detecting zones (KIT-09). [code]m[/code] spheres of 4 m with
+## an [Area3D] each (layer and mask only of the player), or the same check by distance in
+## GDScript, while the player crosses the grid at 10 m/s for 900 frames.
+## Usage: [code]--headless --fixed-fps 90 res://tests/bench/bench_zone_detection.tscn -- m=100
 ## mode=area|distance|none out=areas.jsonl[/code]
 
 const ZONE_SPACING := 12.0

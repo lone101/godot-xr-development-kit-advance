@@ -27,51 +27,51 @@
 class_name GXDKPhysicsMonitor
 extends Node
 
-## Cuenta los [RigidBody3D] despiertos de la escena, para vigilarlo en el casco (KIT-09).
+## Counts the scene's awake [RigidBody3D]s, to watch it on the headset (KIT-09).
 ##
-## Con Jolt, [code]PhysicsServer3D.get_process_info(INFO_ACTIVE_OBJECTS)[/code] siempre devuelve
-## 0, así que este nodo recorre la escena cada [member update_interval] segundos y cuenta los
-## cuerpos por estado. Los números salen en el depurador de Godot, pestaña [i]Monitores[/i], grupo
-## [code]GXDK[/code] (también con el juego en el Quest y el depurador remoto), con la señal
-## [signal counts_changed] y, si [member print_to_console] está activo, en la consola.[br]
-## Se añade a la escena o como autoload. Para contar a mano está [method count_bodies].[br]
-## También dice si el proyecto usa Jolt ([method is_jolt]); el plugin lo usa para avisar en el
-## editor.
+## With Jolt, [code]PhysicsServer3D.get_process_info(INFO_ACTIVE_OBJECTS)[/code] always returns 0,
+## so this node walks the scene every [member update_interval] seconds and counts the bodies by
+## state. The numbers show in Godot's debugger, [i]Monitors[/i] tab, [code]GXDK[/code] group
+## (also with the game on the Quest and the remote debugger), with the [signal counts_changed]
+## signal and, if [member print_to_console] is on, in the console.[br]
+## Add it to the scene or as an autoload. To count by hand there is [method count_bodies].[br]
+## It also says whether the project uses Jolt ([method is_jolt]); the plugin uses it to warn in
+## the editor.
 
-## Se emite cuando cambia algún número: [param counts] es lo de [method count_bodies].
+## Emitted when a number changes: [param counts] is what [method count_bodies] returns.
 signal counts_changed(counts: Dictionary)
 
-## Ajuste del motor de física 3D y valor que activa Jolt.
+## The 3D physics engine setting and the value that enables Jolt.
 const PHYSICS_ENGINE_SETTING := "physics/3d/physics_engine"
 const JOLT := "Jolt Physics"
-## Grupo de los monitores en el depurador.
+## Group of the monitors in the debugger.
 const MONITOR_PREFIX := "GXDK/"
 
-## Contar o no. Apagado, no recorre la escena ni actualiza los monitores.
+## Count or not. Off, it neither walks the scene nor updates the monitors.
 @export var enabled: bool = true
 
-## Segundos entre recuentos. Recorrer la escena cuesta, así que no conviene hacerlo en cada frame.
+## Seconds between counts. Walking the scene costs, so it is best not to do it every frame.
 @export_range(0.1, 10.0, 0.1, "suffix:s") var update_interval: float = 0.5
 
-## Nodo desde el que se cuenta. Vacío: la raíz del árbol (toda la escena, autoloads incluidos).
+## Node to count from. Empty: the tree's root (the whole scene, autoloads included).
 @export var root_path: NodePath
 
-## Imprimir los números en la consola cada vez que cambian.
+## Print the numbers to the console every time they change.
 @export var print_to_console: bool = false
 
-## Último recuento (ver [method count_bodies]).
+## Last count (see [method count_bodies]).
 var counts: Dictionary = _empty_counts()
 
 var _elapsed: float = 0.0
 
 
-## [code]true[/code] si el proyecto pide Jolt. Con [code]DEFAULT[/code], Godot 4.7 usa Godot
-## Physics, donde un cuerpo despierto cuesta el triple y las pilas no llegan a dormirse (KIT-09).
+## [code]true[/code] if the project asks for Jolt. With [code]DEFAULT[/code], Godot 4.7 uses Godot
+## Physics, where an awake body costs three times as much and stacks never sleep (KIT-09).
 static func is_jolt() -> bool:
 	return str(ProjectSettings.get_setting(PHYSICS_ENGINE_SETTING, "DEFAULT")) == JOLT
 
 
-## Texto del aviso cuando el proyecto no usa Jolt, o vacío si lo usa.
+## Text of the warning when the project does not use Jolt, or empty if it does.
 static func get_engine_warning() -> String:
 	if is_jolt():
 		return ""
@@ -80,10 +80,10 @@ static func get_engine_warning() -> String:
 		% ProjectSettings.get_setting(PHYSICS_ENGINE_SETTING, "DEFAULT")
 
 
-## Cuenta los [RigidBody3D] que cuelgan de [param root] (incluido) y devuelve un diccionario con
-## [code]total[/code], [code]awake[/code] (ni dormidos ni congelados), [code]sleeping[/code],
-## [code]frozen[/code] y [code]cannot_sleep[/code] (con [member RigidBody3D.can_sleep] apagado y
-## sin congelar). Los [PhysicalBone3D] no cuentan.
+## Counts the [RigidBody3D]s hanging from [param root] (included) and returns a dictionary with
+## [code]total[/code], [code]awake[/code] (neither sleeping nor frozen), [code]sleeping[/code],
+## [code]frozen[/code] and [code]cannot_sleep[/code] (with [member RigidBody3D.can_sleep] off and
+## not frozen). [PhysicalBone3D]s do not count.
 static func count_bodies(root: Node) -> Dictionary:
 	var result := _empty_counts()
 	if not root:
@@ -136,7 +136,7 @@ func _process(delta: float) -> void:
 		update_counts()
 
 
-## Cuenta ahora (sin esperar a [member update_interval]) y devuelve el recuento.
+## Counts now (without waiting for [member update_interval]) and returns the count.
 func update_counts() -> Dictionary:
 	var root: Node = get_node_or_null(root_path) if not root_path.is_empty() else get_tree().root
 	var new_counts := count_bodies(root)

@@ -26,33 +26,36 @@
 
 extends Node3D
 
-## Prueba sin casco de los dedos con mandos ([GXDKControllerFingersModifier3D]) con
-## [GXDKDesktopSimulator]: las manos delante del pecho, sin nada que coger, y el simulador manda
-## gatillo y agarre analógicos, proximidad y toques capacitivos ([member STATES]). En cada estado
-## comprueba:[br]
-## - el cierre de cada dedo (pulgar, índice y los otros tres) frente a la curva esperada con los
-##   valores por defecto, también el pulgar a medias y el índice que va al gatillo con el agarre
-##   si el mando aún no ha dado el toque;[br]
-## - que la punta del índice y la del corazón se acercan a la palma, paso a paso, al apretar el
-##   gatillo y el agarre, y que el pulgar se mueve al tocar y no más con el agarre;[br]
-## - que al cambiar de golpe la entrada el dedo pasa por valores intermedios (sin saltos);[br]
-## - que con el modelo del mando visible los dedos son los mismos que sin él;[br]
-## - con avatar, que su índice, su corazón y su pulgar se cierran también.[br]
-## Se repite en las manos de GXDK solas y con el avatar (brazos con IK), con el modelo del mando
-## oculto y visible. Con carpeta (y sin [code]--headless[/code]) guarda una foto de cada estado.
-## [code]DOS_MANOS=1[/code] pone también la izquierda delante y saca una foto de las dos desde
-## arriba. [code]MANO_DEL_MANDO=1[/code] añade la mano que el Quest saca del mando
-## ([XRHandTracker] con fuente [code]CONTROLLER[/code]): los dedos deben seguir al mando igual.
-## Uso: [code]res://tests/test_controller_fingers.tscn -- [modo 0|1|2|-1 = 0 y 1] [carpeta][/code]
+## Headless test of the controller-driven fingers ([GXDKControllerFingersModifier3D]) with
+## [GXDKDesktopSimulator]: the hands in front of the chest, with nothing to grab, and the simulator
+## sends analog trigger and grip, proximity and capacitive touches ([member STATES]). In each state
+## it checks:[br]
+## - the closure of each finger (thumb, index and the other three) against the expected curve with
+##   the default values, also the half-closed thumb and the index that follows the grip while the
+##   controller has not reported the touch yet;[br]
+## - that the tips of the index and middle get closer to the palm, step by step, when pressing the
+##   trigger and the grip, and that the thumb moves when touching and no further with the grip;[br]
+## - that on a sudden input change the finger goes through intermediate values (no jumps);[br]
+## - that with the controller model visible the fingers are the same as without it;[br]
+## - with an avatar, that its index, middle and thumb close too.[br]
+## It is repeated with the GXDK hands alone and with the avatar (IK arms), with the controller model
+## hidden and visible. With a folder (and without [code]--headless[/code]) it saves a picture of
+## each
+## state. [code]TWO_HANDS=1[/code] also puts the left hand in front and takes a picture of both from
+## above. [code]CONTROLLER_HAND=1[/code] adds the hand the Quest derives from the controller
+## ([XRHandTracker] with source [code]CONTROLLER[/code]): the fingers must follow the controller the
+## same.
+## Usage: [code]res://tests/test_controller_fingers.tscn -- [mode 0|1|2|-1 = 0 and 1]
+## [folder][/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
 const RIGHT := GXDKDesktopSimulator.RIGHT
 const REST := GXDKDesktopSimulator.FingerRest
-## Estados: nombre, entradas forzadas en el mando derecho
-## ([method GXDKDesktopSimulator.set_hand_input]), gatillo y agarre fijos
-## ([member GXDKDesktopSimulator.analog_levels]), dedos sobre el mando
-## ([member GXDKDesktopSimulator.finger_rest]), y cierre esperado de pulgar, índice y los otros
-## tres. El primero va antes de cualquier toque del gatillo.
+## States: name, forced inputs on the right controller
+## ([method GXDKDesktopSimulator.set_hand_input]), fixed trigger and grip
+## ([member GXDKDesktopSimulator.analog_levels]), fingers on the controller
+## ([member GXDKDesktopSimulator.finger_rest]), and expected closure of thumb, index and the other
+## three. The first one comes before any trigger touch.
 const STATES := [
 	["grip_no_touch", {}, Vector2(0.0, 1.0), REST.OFF, [0.25, 0.35, 1.0]],
 	["relaxed", {}, Vector2.ZERO, REST.OFF, [0.0, 0.0, 0.0]],
@@ -78,15 +81,15 @@ const STATES := [
 	["all", {"trigger_touch": true, "thumb_touch": true}, Vector2(1.0, 1.0), REST.OFF,
 		[0.5, 1.0, 1.0]],
 ]
-## Tiempo para que los dedos lleguen a su cierre (el pulgar va a 10/s).
+## Time for the fingers to reach their closure (the thumb goes at 10/s).
 const SETTLE := 0.55
-## Diferencia admitida entre el cierre medido y el esperado.
+## Allowed difference between the measured and the expected closure.
 const CLOSURE_TOLERANCE := 0.02
-## Diferencia admitida en las puntas de los dedos con el modelo del mando visible y oculto (m).
+## Allowed difference in the finger tips with the controller model visible and hidden (m).
 const MODEL_TOLERANCE := 0.002
-## Cuánto tiene que acercarse a la palma la punta del dedo del avatar al cerrarlo (m).
+## How much the avatar's finger tip has to get closer to the palm when closing it (m).
 const MIN_CLOSE := 0.01
-## Cuánto tiene que moverse la punta del pulgar de GXDK al tocar el mando (m).
+## How much the GXDK thumb tip has to move when touching the controller (m).
 const MIN_THUMB_MOVE := 0.005
 
 var _failures: Array[String] = []
@@ -99,7 +102,7 @@ var _avatar: GXDKPlayerAvatar
 var _mod: GXDKControllerFingersModifier3D
 var _model: XRController3D
 var _folder := ""
-# "modo/estado" -> {"gxdk": [puntas en el espacio de la muñeca], "avatar": [distancias]}
+# "mode/state" -> {"gxdk": [tips in wrist space], "avatar": [distances]}
 var _results := {}
 
 
@@ -108,16 +111,16 @@ func _ready() -> void:
 	_folder = Bench.arg_str(1, "")
 	Bench.add_environment(self)
 	Bench.add_box(self, Vector3(0, -0.05, 0), Vector3(6, 0.1, 6), Color(0.4, 0.4, 0.42))
-	# Antes que el jugador, como un autoload: así el jugador encuentra los trackers.
+	# Before the player, like an autoload: that way the player finds the trackers.
 	_sim = GXDKDesktopSimulator.new()
 	add_child(_sim)
 	if not _sim.is_active():
-		_failures.append("el simulador no se activa sin XR")
+		_failures.append("the simulator does not activate without XR")
 		Bench.finish(get_tree(), "controller_fingers", _failures)
 		return
 	_sim.view = GXDKDesktopSimulator.View.FREE
 	_sim.show_hud = false
-	if OS.has_environment("MANO_DEL_MANDO"):
+	if OS.has_environment("CONTROLLER_HAND"):
 		for side in 2:
 			var h := XRHandTracker.new()
 			h.name = &"/user/hand_tracker/left" if side == 0 else &"/user/hand_tracker/right"
@@ -135,9 +138,9 @@ func _ready() -> void:
 	Bench.finish(get_tree(), "controller_fingers", _failures)
 
 
-## Una pasada por todos los estados con un jugador nuevo.
+## One pass through all the states with a new player.
 func _run(mode: int, model_visible: bool) -> void:
-	var run := "%s/%s" % [Bench.MODE_NAMES[mode], "mando" if model_visible else "sin_mando"]
+	var run := "%s/%s" % [Bench.MODE_NAMES[mode], "model" if model_visible else "no_model"]
 	_player = Bench.make_player(mode)
 	add_child(_player)
 	_origin = _player.get_node("XROrigin3D") as XROrigin3D
@@ -149,7 +152,7 @@ func _run(mode: int, model_visible: bool) -> void:
 	await _wait(0.4)
 	_mod = _hand.get_controller_fingers_modifier()
 	if _mod == null:
-		_failures.append("%s: la mano no tiene GXDKControllerFingersModifier3D" % run)
+		_failures.append("%s: the hand has no GXDKControllerFingersModifier3D" % run)
 	else:
 		for s: Array in STATES:
 			_set_inputs(s[1], s[2], s[3])
@@ -165,8 +168,8 @@ func _run(mode: int, model_visible: bool) -> void:
 	await get_tree().physics_frame
 
 
-## Un modelo del mando de pega en la mano derecha (sin colisión, como el de OpenXR): no debe
-## cambiar los dedos.
+## A fake controller model on the right hand (without collision, like the OpenXR one): it must not
+## change the fingers.
 func _add_controller_model(model_visible: bool) -> XRController3D:
 	var c := XRController3D.new()
 	c.name = "ControllerModel"
@@ -184,10 +187,10 @@ func _add_controller_model(model_visible: bool) -> XRController3D:
 	return c
 
 
-## Las manos delante del pecho, como sujetando los mandos (la palma hacia dentro y los dedos
-## hacia delante y abajo). Sin [code]DOS_MANOS[/code], la izquierda queda apartada.
+## The hands in front of the chest, as if holding the controllers (palm inwards and fingers
+## forwards and down). Without [code]TWO_HANDS[/code], the left one is kept away.
 func _place_hands() -> void:
-	var both := OS.has_environment("DOS_MANOS")
+	var both := OS.has_environment("TWO_HANDS")
 	for side in 2:
 		var b := Basis.from_euler(Vector3(deg_to_rad(-25.0), 0.0, 0.0))
 		var x := 0.12 if side == 1 else (-0.12 if both else -0.6)
@@ -211,60 +214,60 @@ func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 
 
-## Cierres del modificador y puntas de los dedos de la mano de GXDK y del avatar.
+## Closures of the modifier and finger tips of the GXDK hand and of the avatar.
 func _measure(run: String, s: Array) -> void:
 	var state_name: String = s[0]
 	var expected: Array = s[4]
 	var got := [_mod.get_finger_closure("thumb"), _mod.get_finger_closure("index"),
 		_mod.get_finger_closure("middle")]
-	var labels := ["pulgar", "índice", "corazón"]
+	var labels := ["thumb", "index", "middle"]
 	for i in 3:
 		if absf(got[i] - expected[i]) > CLOSURE_TOLERANCE:
-			_failures.append("%s/%s: cierre del %s %.3f, se esperaba %.3f" % [
+			_failures.append("%s/%s: %s closure %.3f, expected %.3f" % [
 				run, state_name, labels[i], got[i], expected[i]])
 	for f: String in ["ring", "little"]:
 		if absf(_mod.get_finger_closure(f) - _mod.get_finger_closure("middle")) > 1e-4:
-			_failures.append("%s/%s: el %s no va con el corazón" % [run, state_name, f])
+			_failures.append("%s/%s: the %s does not go with the middle" % [run, state_name, f])
 	var r := {"closure": got, "gxdk": await _gxdk_tips()}
 	if _avatar.get_skeleton() != null:
 		r["avatar"] = await _avatar_tip_distances()
 	_results[run + "/" + state_name] = r
-	print("%-28s %-13s cierre pulgar %.2f índice %.2f corazón %.2f" % [run, state_name, got[0],
+	print("%-28s %-13s closure thumb %.2f index %.2f middle %.2f" % [run, state_name, got[0],
 		got[1], got[2]])
 
 
-## Curvas: el índice se acerca a la palma en cada paso del gatillo y el corazón en cada paso del
-## agarre; el pulgar se mueve al tocar, menos al acercarse, y el agarre no lo cierra más.
+## Curves: the index gets closer to the palm at each trigger step and the middle at each grip step;
+## the thumb moves when touching, less when near, and the grip does not close it further.
 func _check_curves(run: String) -> void:
 	var index := []
 	for n: String in ["trigger_0", "trigger_25", "trigger_50", "trigger_75", "trigger_100"]:
 		index.append(_palm_distance(run, n, 1))
-	_expect_decreasing(run, "índice con el gatillo", index)
+	_expect_decreasing(run, "index with the trigger", index)
 	var middle := []
 	for n: String in ["relaxed", "grip_25", "grip_50", "grip_75", "grip_100"]:
 		middle.append(_palm_distance(run, n, 2))
-	_expect_decreasing(run, "corazón con el agarre", middle)
+	_expect_decreasing(run, "middle with the grip", middle)
 	var touch := _thumb_move(run, "touching")
 	var near := _thumb_move(run, "near")
 	if touch < MIN_THUMB_MOVE:
-		_failures.append("%s: el pulgar solo se mueve %.4f m al tocar" % [run, touch])
+		_failures.append("%s: the thumb only moves %.4f m when touching" % [run, touch])
 	if near <= 0.0 or near >= touch:
-		_failures.append("%s: el pulgar cerca (%.4f m) no queda entre suelto y tocando (%.4f m)"
+		_failures.append("%s: the near thumb (%.4f m) is not between loose and touching (%.4f m)"
 			% [run, near, touch])
 	var tips_touch: Array = _results[run + "/thumb_touch"]["gxdk"]
 	var tips_grip: Array = _results[run + "/thumb_grip"]["gxdk"]
 	if (tips_touch[0] as Vector3).distance_to(tips_grip[0]) > MODEL_TOLERANCE:
-		_failures.append("%s: el agarre cierra más el pulgar que lo tocaba" % run)
+		_failures.append("%s: the grip closes further the thumb that was touching" % run)
 	if _results[run + "/relaxed"].has("avatar"):
-		_expect_avatar_closer(run, "trigger_100", 0, "índice")
-		_expect_avatar_closer(run, "grip_100", 1, "corazón")
+		_expect_avatar_closer(run, "trigger_100", 0, "index")
+		_expect_avatar_closer(run, "grip_100", 1, "middle")
 		_expect_avatar_closer(run, "touching", 2, "pulgar", 0.003)
 
 
 func _expect_decreasing(run: String, what: String, values: Array) -> void:
 	for i in range(1, values.size()):
 		if values[i] > values[i - 1] - 0.0005:
-			_failures.append("%s: %s no se cierra paso a paso (%s)" % [run, what,
+			_failures.append("%s: %s does not close step by step (%s)" % [run, what,
 				", ".join(values.map(func(v: float) -> String: return "%.4f" % v))])
 			return
 
@@ -274,7 +277,7 @@ func _expect_avatar_closer(run: String, state: String, finger: int, finger_name:
 	var closed: float = _results[run + "/relaxed"]["avatar"][finger] \
 		- _results[run + "/" + state]["avatar"][finger]
 	if closed < minimum:
-		_failures.append("%s/%s: el %s del avatar solo se cierra %.3f m" % [run, state,
+		_failures.append("%s/%s: the avatar's %s only closes %.3f m" % [run, state,
 			finger_name, closed])
 
 
@@ -287,8 +290,8 @@ func _thumb_move(run: String, state: String) -> float:
 		_results[run + "/relaxed"]["gxdk"][0])
 
 
-## Desde la mano suelta, cambia de golpe a [param inputs] y comprueba que el cierre de
-## [param finger] sube sin saltos: siempre hacia arriba y pasando por valores intermedios.
+## From the loose hand, switches suddenly to [param inputs] and checks that the closure of
+## [param finger] rises without jumps: always upwards and going through intermediate values.
 func _check_smooth(run: String, finger: String, inputs: Dictionary, analog: Vector2) -> void:
 	_set_inputs({}, Vector2.ZERO, REST.OFF)
 	await _wait(SETTLE)
@@ -306,7 +309,7 @@ func _check_smooth(run: String, finger: String, inputs: Dictionary, analog: Vect
 	var previous := start
 	for v in samples:
 		if v < previous - 1e-5:
-			_failures.append("%s: el cierre del %s baja al subir" % [run, finger])
+			_failures.append("%s: the %s closure goes down while rising" % [run, finger])
 			return
 		if first < 0.0 and absf(v - start) > 1e-5:
 			first = v
@@ -316,15 +319,15 @@ func _check_smooth(run: String, finger: String, inputs: Dictionary, analog: Vect
 		previous = v
 	if absf(gap) < 0.2 or middle < 2 or absf(first - start) > 0.9 * absf(gap) \
 			or absf(samples[-1] - target) > CLOSURE_TOLERANCE:
-		_failures.append("%s: el %s salta de %.2f a %.2f (%d intermedios en %d fotogramas)"
+		_failures.append("%s: the %s jumps from %.2f to %.2f (%d intermediate in %d frames)"
 			% [run, finger, start, target, middle, samples.size()])
 	_set_inputs({}, Vector2.ZERO, REST.OFF)
 
 
-## Con el modelo del mando visible, los cierres y las puntas deben ser los mismos.
+## With the controller model visible, the closures and the tips must be the same.
 func _compare_model(mode: int) -> void:
-	var a := "%s/sin_mando/" % Bench.MODE_NAMES[mode]
-	var b := "%s/mando/" % Bench.MODE_NAMES[mode]
+	var a := "%s/no_model/" % Bench.MODE_NAMES[mode]
+	var b := "%s/model/" % Bench.MODE_NAMES[mode]
 	for s: Array in STATES:
 		if not _results.has(a + s[0]) or not _results.has(b + s[0]):
 			continue
@@ -333,18 +336,18 @@ func _compare_model(mode: int) -> void:
 		for i in 3:
 			if absf(ra["closure"][i] - rb["closure"][i]) > CLOSURE_TOLERANCE * 0.5 \
 					or (ra["gxdk"][i] as Vector3).distance_to(rb["gxdk"][i]) > MODEL_TOLERANCE:
-				_failures.append("%s%s: los dedos cambian con el modelo del mando" % [b, s[0]])
+				_failures.append("%s%s: the fingers change with the controller model" % [b, s[0]])
 				break
 		if ra.has("avatar") and rb.has("avatar"):
 			for i in 3:
 				if absf(ra["avatar"][i] - rb["avatar"][i]) > MODEL_TOLERANCE:
-					_failures.append("%s%s: los dedos del avatar cambian con el modelo del mando"
+					_failures.append("%s%s: the avatar's fingers change with the controller model"
 						% [b, s[0]])
 					break
 
 
-## Puntas del pulgar, el índice y el corazón derechos de la mano de GXDK (su esqueleto fantasma,
-## el que mueve el modificador y se copia a la mano y al avatar), en el espacio de la muñeca.
+## Tips of the right thumb, index and middle of the GXDK hand (its ghost skeleton, the one the
+## modifier moves and that is copied to the hand and to the avatar), in wrist space.
 func _gxdk_tips() -> Array:
 	var skel := _hand.get("_ghost_skeleton") as Skeleton3D
 	var names := ["RightHand", "RightThumbTip", "RightIndexTip", "RightMiddleTip"]
@@ -352,7 +355,7 @@ func _gxdk_tips() -> Array:
 	for n: String in names:
 		ids.append(skel.find_bone(n) if skel else -1)
 	if ids.has(-1):
-		_failures.append("sin huesos de la mano de GXDK")
+		_failures.append("no GXDK hand bones")
 		return [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 	var out := []
 	var read := func() -> void:
@@ -367,8 +370,8 @@ func _gxdk_tips() -> Array:
 	return out if out.size() == 3 else [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 
 
-## Distancia de la punta del índice, el corazón y el pulgar derechos del avatar al centro de su
-## palma.
+## Distance from the avatar's right index, middle and thumb tips to the centre of its
+## palm.
 func _avatar_tip_distances() -> Array[float]:
 	var skel := _avatar.get_skeleton()
 	var bones := GXDKBoneProfile.detect(skel)
@@ -385,7 +388,7 @@ func _avatar_tip_distances() -> Array[float]:
 	return out
 
 
-## La mano derecha desde el lado del pulgar y desde arriba (y las dos con DOS_MANOS).
+## The right hand from the thumb side and from above (and both with TWO_HANDS).
 func _photos(run: String, state: String) -> void:
 	if _folder == "" or not Bench.can_capture():
 		return
@@ -396,6 +399,6 @@ func _photos(run: String, state: String) -> void:
 	await Bench.capture(get_tree(), _folder, prefix + "_side")
 	cam.look_from(center + Vector3(0.02, 0.24, 0.1), center)
 	await Bench.capture(get_tree(), _folder, prefix + "_back")
-	if OS.has_environment("DOS_MANOS"):
+	if OS.has_environment("TWO_HANDS"):
 		cam.look_from(Vector3(0.0, 1.45, -0.25), Vector3(0.0, 1.05, -0.43))
 		await Bench.capture(get_tree(), _folder, prefix + "_both")

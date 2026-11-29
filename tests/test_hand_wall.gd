@@ -26,15 +26,15 @@
 
 extends Node3D
 
-## Prueba sin casco de la colisión de las manos (de [code]poc/colision_manos[/code] del juego):
-## los dos mandos simulados atraviesan un muro estático a 1 m/s y la mano física tiene que
-## quedarse delante de su cara, en los tres modos del avatar.
-## Uso: [code]res://tests/test_hand_wall.tscn -- [modo 0|1|2|-1 todos] [capa_muro][/code]
+## Headless test of the hands' collision (from the game's [code]poc/colision_manos[/code]): both
+## simulated controllers go through a static wall at 1 m/s and the physical hand has to stay in
+## front of its face, in the three avatar modes.
+## Usage: [code]res://tests/test_hand_wall.tscn -- [mode 0|1|2|-1 all] [wall_layer][/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
-## z de la cara del muro (el muro va hacia -z).
+## z of the wall's face (the wall goes towards -z).
 const WALL_FACE := -0.6
-## Cuánto puede pasar el origen de la mano física de la cara del muro.
+## How far the physical hand's origin can go past the wall's face.
 const TOLERANCE := 0.02
 
 var _failures: Array[String] = []
@@ -62,7 +62,7 @@ func _test_mode(mode: int) -> void:
 	var origin := player.get_node("XROrigin3D") as Node3D
 	var hands: Array[Node3D] = [player.get_node("XROrigin3D/LeftCollisionHand"),
 		player.get_node("XROrigin3D/RightCollisionHand")]
-	# Mandos de z=-0.2 a z=-1.0 en 60 frames, y 60 más empujando.
+	# Controllers from z=-0.2 to z=-1.0 in 60 frames, and 60 more pushing.
 	for i in 120:
 		var z := lerpf(-0.2, -1.0, minf(i / 60.0, 1.0))
 		for side in 2:
@@ -71,10 +71,10 @@ func _test_mode(mode: int) -> void:
 		await get_tree().physics_frame
 	for side in 2:
 		var z := hands[side].global_position.z
-		print("%s mano %d: z=%.3f (cara del muro en %.2f)" % [Bench.MODE_NAMES[mode], side, z,
+		print("%s hand %d: z=%.3f (wall face at %.2f)" % [Bench.MODE_NAMES[mode], side, z,
 			WALL_FACE])
 		if z < WALL_FACE - TOLERANCE:
-			_failures.append("%s: la mano %d atraviesa el muro (z=%.3f)" % [
+			_failures.append("%s: hand %d goes through the wall (z=%.3f)" % [
 				Bench.MODE_NAMES[mode], side, z])
 	player.queue_free()
 	await get_tree().physics_frame

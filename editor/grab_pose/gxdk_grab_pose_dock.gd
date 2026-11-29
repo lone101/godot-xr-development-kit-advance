@@ -27,32 +27,32 @@
 @tool
 extends VBoxContainer
 
-## Panel «GXDK Agarre» del editor: decide cómo coge la mano un objeto.
+## The editor's "GXDK Grab Pose" dock: decides how the hand grabs an object.
 ##
-## Trabaja sobre los [GXDKGrabPoint] hijos de un objeto agarrable ([PhysicsBody3D], también
-## [GXDKHandle]) en la escena donde está: se marca con un clic el punto de la superficie donde se
-## apoya la palma, [GXDKFingerPoseSolver] coloca la mano por la normal y cierra los dedos hasta
-## tocar, y luego se afina la mano (gizmo de Godot o botones) y cada dedo (deslizadores). Todo se
-## guarda en el [GXDKGrabPoint] (su transform y sus [member GXDKGrabPoint.finger_poses]) al guardar
-## la escena, con deshacer y rehacer.[br]
-## Lo crea y lo registra [code]plugin.gd[/code] (parche P9), que le pasa [method handles] y
-## [method forward_3d_gui_input]. No tiene [code]class_name[/code]: solo existe en el editor.
+## It works on the [GXDKGrabPoint] children of a grabbable object ([PhysicsBody3D], also
+## [GXDKHandle]) in the scene where it is: one click marks the point of the surface where the palm
+## rests, [GXDKFingerPoseSolver] places the hand along the normal and closes the fingers until
+## they touch, and then the hand (Godot's gizmo or buttons) and each finger (sliders) are fine
+## tuned. Everything is stored in the [GXDKGrabPoint] (its transform and its
+## [member GXDKGrabPoint.finger_poses]) when the scene is saved, with undo and redo.[br]
+## [code]plugin.gd[/code] creates and registers it (patch P9), passing it [method handles] and
+## [method forward_3d_gui_input]. It has no [code]class_name[/code]: it only exists in the editor.
 
 
 #region Constants
 const HAND_NAMES: Array[String] = ["Left", "Right", "Both (left hand pose)"]
 const FINGER_LABELS: Array[String] = ["Thumb", "Index", "Middle", "Ring", "Little"]
-## Nombre de cada deslizador de un dedo: separación y las tres articulaciones.
+## Name of each finger slider: spread and the three joints.
 const SLIDER_LABELS: Array = [
 	["Spread (flex)", "Towards fingers", "Base", "Tip"],
 	["Spread", "Base", "Middle", "Tip"],
 ]
-## Límites (grados) de los deslizadores, los mismos que los de [GXDKFingerPoses].
+## Limits (degrees) of the sliders, the same as [GXDKFingerPoses]'.
 const SLIDER_RANGES: Array = [
 	[Vector2(-20, 20), Vector2(-10, 90), Vector2(0, 90), Vector2(0, 90)],
 	[Vector2(-20, 20), Vector2(-10, 90), Vector2(0, 90), Vector2(0, 90)],
 ]
-## Cada cuánto (s) se mira si la mano se ha movido para actualizar los contactos.
+## How often (s) it checks whether the hand moved to update the contacts.
 const REFRESH_TIME := 0.25
 #endregion
 
@@ -75,13 +75,13 @@ var _palm_gap: EditorSpinSlider
 var _finger_gap: EditorSpinSlider
 var _report: RichTextLabel
 var _content: Control
-# Por dedo: [CheckBox, separación, base, medio, punta].
+# Per finger: [CheckBox, spread, base, middle, tip].
 var _finger_controls: Array = []
 #endregion
 
 
 #region Public functions
-## Monta el panel en el editor: lo añade como dock y escucha la selección.
+## Sets up the dock in the editor: adds it as a dock and listens to the selection.
 func setup(plugin: EditorPlugin) -> void:
 	_plugin = plugin
 	name = "GXDK Grab Pose"
@@ -92,7 +92,7 @@ func setup(plugin: EditorPlugin) -> void:
 	_on_selection_changed()
 
 
-## Quita el panel del editor y lo libera.
+## Removes the dock from the editor and frees it.
 func cleanup() -> void:
 	var selection := EditorInterface.get_selection()
 	if selection.selection_changed.is_connected(_on_selection_changed):
@@ -105,13 +105,13 @@ func cleanup() -> void:
 	queue_free()
 
 
-## Para [method EditorPlugin._handles]: puntos de agarre y cuerpos.
+## For [method EditorPlugin._handles]: grab points and bodies.
 func handles(object: Object) -> bool:
 	return object is GXDKGrabPoint or object is CollisionObject3D
 
 
-## Para [method EditorPlugin._forward_3d_gui_input]: con «Pick point» activo, el clic izquierdo
-## en el visor coloca la mano donde toca el objeto y Escape lo cancela.
+## For [method EditorPlugin._forward_3d_gui_input]: with "Pick point" active, the left click in
+## the viewport places the hand where it hits the object and Escape cancels it.
 func forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
 	if not _picking:
 		return EditorPlugin.AFTER_GUI_INPUT_PASS
@@ -125,16 +125,16 @@ func forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
 	return EditorPlugin.AFTER_GUI_INPUT_PASS
 
 
-## Objeto y punto de agarre con los que trabaja el panel.
+## Object and grab point the dock works with.
 func edit(body: CollisionObject3D, point: GXDKGrabPoint) -> void:
 	_body = body
 	_point = point
 	_sync()
 
 
-## Marca el punto de la superficie bajo [param screen_position] del visor de [param camera]:
-## coloca la mano y cierra los dedos (crea un punto de agarre si no hay). Devuelve
-## [code]true[/code] si el rayo tocó el objeto.
+## Marks the point of the surface under [param screen_position] of [param camera]'s viewport:
+## places the hand and closes the fingers (it creates a grab point if there is none). Returns
+## [code]true[/code] if the ray hit the object.
 func pick_at(camera: Camera3D, screen_position: Vector2) -> bool:
 	_set_picking(false)
 	if not _is_valid_body():
@@ -151,8 +151,8 @@ func pick_at(camera: Camera3D, screen_position: Vector2) -> bool:
 	return true
 
 
-## Coloca la mano en [param point] (global) contra [param normal] y cierra los dedos, como un clic
-## con «Pick point». [param reference] decide el giro (el pulgar, hacia su Y).
+## Places the hand at [param point] (global) against [param normal] and closes the fingers, like
+## a click with "Pick point". [param reference] decides the turn (the thumb, towards its Y).
 func place_hand(point: Vector3, normal: Vector3, reference: Basis) -> void:
 	if not _is_valid_body():
 		return
@@ -175,7 +175,7 @@ func place_hand(point: Vector3, normal: Vector3, reference: Basis) -> void:
 	_show_report(solver.get_report())
 
 
-## Recalcula los dedos con la mano donde está.
+## Solves the fingers again with the hand where it is.
 func solve_fingers() -> void:
 	if not _point or not _is_valid_body():
 		return
@@ -189,7 +189,7 @@ func solve_fingers() -> void:
 	_show_report(solver.get_report())
 
 
-## Crea, para la otra mano, el punto de agarre en espejo (plano X = 0 del objeto), con las mismas
+## Creates, for the other hand, the mirrored grab point (the object's X = 0 plane), with the same
 ## poses.
 func mirror_point() -> void:
 	if not _point or not _is_valid_body() or _point.get_parent() != _body:
@@ -207,8 +207,8 @@ func mirror_point() -> void:
 	_select(other)
 
 
-## Cambia la mano del punto de agarre; la palma se queda donde estaba, mirando igual, y los dedos
-## se recalculan. [param hand]: 0 izquierda, 1 derecha, 2 las dos.
+## Changes the grab point's hand; the palm stays where it was, facing the same way, and the
+## fingers are solved again. [param hand]: 0 left, 1 right, 2 both.
 func set_hand(hand: int) -> void:
 	if not _point:
 		return
@@ -221,7 +221,7 @@ func set_hand(hand: int) -> void:
 	undo.add_undo_property(_point, "right_hand", _point.right_hand)
 	var after := 0 if hand != 1 else 1
 	if after != before and _is_valid_body():
-		# Media vuelta sobre los nudillos: la palma de la otra mano mira hacia el mismo lado.
+		# Half a turn about the knuckles: the other hand's palm faces the same side.
 		var old_solver := _make_solver(before)
 		var solver := _make_solver(after)
 		var g := _point.global_transform
@@ -234,7 +234,7 @@ func set_hand(hand: int) -> void:
 	undo.commit_action()
 
 
-## Gira la mano [param degrees] grados sobre la normal de la palma, alrededor de su centro.
+## Turns the hand [param degrees] degrees about the palm's normal, around its centre.
 func rotate_hand(degrees: float) -> void:
 	if not _point:
 		return
@@ -250,7 +250,7 @@ func rotate_hand(degrees: float) -> void:
 	undo.commit_action()
 
 
-## Acerca (negativo) o aleja la palma [param meters] por su normal.
+## Brings the palm closer (negative) or further [param meters] along its normal.
 func move_hand(meters: float) -> void:
 	if not _point:
 		return
@@ -263,8 +263,8 @@ func move_hand(meters: float) -> void:
 	undo.commit_action()
 
 
-## Pone un valor (radianes, o bool para [code]*_enabled[/code]) en las poses del punto de agarre;
-## si las poses son un fichero compartido, antes las copia en la escena.
+## Sets a value (radians, or bool for [code]*_enabled[/code]) in the grab point's poses; if the
+## poses are a shared file, it copies them into the scene first.
 func set_pose_value(property: String, value: Variant) -> void:
 	if not _point:
 		return
@@ -282,12 +282,12 @@ func set_pose_value(property: String, value: Variant) -> void:
 	undo.commit_action()
 
 
-## Punto de agarre con el que trabaja el panel.
+## Grab point the dock works with.
 func get_point() -> GXDKGrabPoint:
 	return _point
 
 
-## Texto del informe de contactos (sin formato).
+## Text of the contacts report (without formatting).
 func get_report_text() -> String:
 	return _report.get_parsed_text() if _report else ""
 #endregion

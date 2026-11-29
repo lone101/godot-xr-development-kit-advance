@@ -26,17 +26,16 @@
 
 extends RefCounted
 
-## Utilidades del banco de testing sin casco del kit (KIT-05).
+## Utilities of the kit's headless test bench (KIT-05).
 ##
-## Las testing viven en [code]tests/[/code] (con [code].gdignore[/code], fuera del addon) y se
-## ejecutan en un proyecto anfitrión donde el kit está en
-## [code]res://addons/godot-xr-development-kit/[/code] y las testing en [code]res://tests/[/code]
-## ([code]check.py --pruebas[/code]). Cada prueba imprime [code]OK[/code] o
-## [code]FALLO <motivo>[/code] y sale con código 0 o 1.[br]
-## Sin casco no hay tracking: los mandos se simulan con [XRControllerTracker] falsos y la cámara
-## del jugador se coloca a mano. Para las capturas, [method desktop_camera] da una
-## [GXDKFreeCamera] sin teclado y [method capture] usa
-## [method GXDKDesktopSimulator.capture_viewport] (el simulador de escritorio entero se prueba en
+## The tests live in [code]tests/[/code] (with [code].gdignore[/code], out of the addon) and run in
+## a host project where the kit is in [code]res://addons/godot-xr-development-kit/[/code] and the
+## tests in [code]res://tests/[/code] ([code]check.py --tests[/code]). Each test prints
+## [code]OK[/code] or [code]FAIL <reason>[/code] and exits with code 0 or 1.[br]
+## Without a headset there is no tracking: the controllers are simulated with fake
+## [XRControllerTracker]s and the player's camera is placed by hand. For screenshots,
+## [method desktop_camera] gives a [GXDKFreeCamera] without keyboard and [method capture] uses
+## [method GXDKDesktopSimulator.capture_viewport] (the whole desktop simulator is tested in
 ## [code]test_desktop_simulator[/code]).
 
 
@@ -47,30 +46,30 @@ const BODY_MODEL := "res://tests/models/gxdk_test_mannequin_body.glb"
 const MODE_NAMES := ["GXDK_HANDS", "IK_ARMS", "FULL_BODY"]
 
 
-## Argumentos de la prueba (lo que va tras [code]--[/code] en la línea de órdenes).
+## Test arguments (what comes after [code]--[/code] on the command line).
 static func args() -> PackedStringArray:
 	return OS.get_cmdline_user_args()
 
 
-## Argumento [param i] como entero, o [param default] si no está.
+## Argument [param i] as an integer, or [param default] if missing.
 static func arg_int(i: int, default: int) -> int:
 	var a := args()
 	return int(a[i]) if a.size() > i and a[i] != "" else default
 
 
-## Argumento [param i] como texto, o [param default] si no está.
+## Argument [param i] as text, or [param default] if missing.
 static func arg_str(i: int, default: String) -> String:
 	var a := args()
 	return a[i] if a.size() > i and a[i] != "" else default
 
 
-## True si hay ventana (se pueden hacer capturas).
+## True if there is a window (screenshots can be taken).
 static func can_capture() -> bool:
 	return DisplayServer.get_name() != "headless"
 
 
-## Jugador de [code]body/gxdk_avatar_character_body_3d.tscn[/code] con el maniquí de ejemplo, en
-## el modo [param mode] (0 manos de GXDK, 1 brazos con IK, 2 cuerpo completo). Sin añadir al árbol.
+## Player of [code]body/gxdk_avatar_character_body_3d.tscn[/code] with the sample mannequin, in
+## mode [param mode] (0 GXDK hands, 1 IK arms, 2 full body). Not added to the tree.
 static func make_player(mode: int) -> Node3D:
 	var player := (load(AVATAR_SCENE) as PackedScene).instantiate() as Node3D
 	var avatar := player.get_node("XROrigin3D/GXDKPlayerAvatar")
@@ -80,7 +79,7 @@ static func make_player(mode: int) -> Node3D:
 	return player
 
 
-## Tracker falso del mando [param side] (0 izquierdo, 1 derecho), registrado en el [XRServer].
+## Fake tracker of controller [param side] (0 left, 1 right), registered in the [XRServer].
 static func add_controller_tracker(side: int) -> XRControllerTracker:
 	var t := XRControllerTracker.new()
 	t.name = &"left_hand" if side == 0 else &"right_hand"
@@ -90,13 +89,13 @@ static func add_controller_tracker(side: int) -> XRControllerTracker:
 	return t
 
 
-## Pone el mando en [param pose] (en el mundo; se pasa al espacio de [param origin]).
+## Puts the controller at [param pose] (in the world; converted to [param origin]'s space).
 static func set_grip_pose(tracker: XRControllerTracker, origin: Node3D, pose: Transform3D) -> void:
 	tracker.set_pose(&"grip", origin.global_transform.affine_inverse() * pose, Vector3(),
 		Vector3(), XRPose.XR_TRACKING_CONFIDENCE_HIGH)
 
 
-## Caja estática (con malla si [param color] no es transparente).
+## Static box (with a mesh if [param color] is not transparent).
 static func add_box(parent: Node, pos: Vector3, size: Vector3,
 		color := Color.TRANSPARENT) -> StaticBody3D:
 	var body := StaticBody3D.new()
@@ -112,7 +111,7 @@ static func add_box(parent: Node, pos: Vector3, size: Vector3,
 	return body
 
 
-## Malla de caja de color liso.
+## Box mesh of a flat colour.
 static func box_mesh(size: Vector3, color: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
@@ -124,7 +123,7 @@ static func box_mesh(size: Vector3, color: Color) -> MeshInstance3D:
 	return mi
 
 
-## Luz y fondo neutros para las capturas.
+## Neutral light and background for the screenshots.
 static func add_environment(parent: Node) -> void:
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-50, 30, 0)
@@ -139,9 +138,9 @@ static func add_environment(parent: Node) -> void:
 	parent.add_child(we)
 
 
-## Cámara de escritorio para las capturas: sin sesión XR nadie hace actual la [XRCamera3D] y la
-## ventana sale en negro. Es una [GXDKFreeCamera] sin teclado ni ratón, que se hace actual y se
-## coloca con [method look_from].
+## Desktop camera for the screenshots: without an XR session nobody makes the [XRCamera3D]
+## current and the window is black. It is a [GXDKFreeCamera] without keyboard or mouse, made
+## current and placed with [method look_from].
 static func desktop_camera(parent: Node) -> GXDKFreeCamera:
 	var cam := GXDKFreeCamera.new()
 	cam.name = "DesktopCamera"
@@ -152,12 +151,12 @@ static func desktop_camera(parent: Node) -> GXDKFreeCamera:
 	return cam
 
 
-## Coloca [param cam] en [param from] mirando a [param to].
+## Places [param cam] at [param from] looking at [param to].
 static func look_from(cam: GXDKFreeCamera, from: Vector3, to: Vector3) -> void:
 	cam.look_from(from, to)
 
 
-## Guarda una captura de la ventana en [param folder]/[param file_name].png (si hay ventana).
+## Saves a screenshot of the window to [param folder]/[param file_name].png (if there is a window).
 static func capture(tree: SceneTree, folder: String, file_name: String) -> void:
 	if folder == "" or not can_capture():
 		return
@@ -167,14 +166,14 @@ static func capture(tree: SceneTree, folder: String, file_name: String) -> void:
 		folder.path_join(file_name + ".png"))
 
 
-## Palma de la mano física [param hand] en el mundo.
+## Palm of the physical hand [param hand] in the world.
 static func palm(hand: Node3D) -> Transform3D:
 	return hand.global_transform * (hand.call("get_palm_frame") as Transform3D)
 
 
-## Posición en el mundo de los huesos [param bones] de [param skel] tal como quedan tras los
-## modificadores (índice -> [Vector3]). Fuera del paso de los modificadores el esqueleto da la
-## pose sin IK, así que se leen al emitir [signal Skeleton3D.skeleton_updated].
+## World position of the bones [param bones] of [param skel] as they end up after the modifiers
+## (index -> [Vector3]). Outside the modifiers' pass the skeleton gives the pose without IK, so
+## they are read when [signal Skeleton3D.skeleton_updated] is emitted.
 static func read_bones(tree: SceneTree, skel: Skeleton3D, bones: Array) -> Dictionary:
 	var out := {}
 	var read := func() -> void:
@@ -188,8 +187,8 @@ static func read_bones(tree: SceneTree, skel: Skeleton3D, bones: Array) -> Dicti
 	return out
 
 
-## Imprime el resultado y sale: [code]OK <name>[/code] sin fallos, si no
-## [code]FALLO <name>: ...[/code].
+## Prints the result and exits: [code]OK <name>[/code] without failures, otherwise
+## [code]FAIL <name>: ...[/code].
 static func finish(tree: SceneTree, test_name: String, failures: Array[String]) -> void:
 	if failures.is_empty():
 		print("OK %s" % test_name)

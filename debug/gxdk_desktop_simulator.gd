@@ -27,110 +27,111 @@
 class_name GXDKDesktopSimulator
 extends Node
 
-## Simulador de escritorio: jugar sin casco con cualquier escena que use el rig de GXDK.
+## Desktop simulator: play without a headset with any scene that uses the GXDK rig.
 ##
-## Registra en el [XRServer] un tracker de cabeza ([code]head[/code]) y dos de mando
-## ([code]left_hand[/code], [code]right_hand[/code]) y los mueve con el teclado y el ratón, así que
-## todo lo de GXDK que lee trackers (la [XRCamera3D], los [XRController3D], las
-## [GXDKCollisionHand], [GXDKPickup], [GXDKPointer], [GXDKDirectMovement],
-## [GXDKPhysicalMovementHandler]…) funciona como con el visor. Hace actual la [XRCamera3D] del
-## [XROrigin3D] actual, ofrece una [GXDKFreeCamera] ([kbd]F2[/kbd]) y guarda capturas
-## ([kbd]F12[/kbd]). Viene de [code]ModoSinCasco[/code] del juego [i]the game[/i],
-## que solo ponía una cámara libre; los mandos simulados son nuevos.[br][br]
-## [b]Uso:[/b] como autoload (recomendado; sigue a la escena aunque cambie) o como nodo en
-## cualquier parte de la escena. Con [member activation] en [constant AUTO] se activa al entrar en
-## el árbol si no hay ninguna interfaz XR inicializada, y se apaga solo si una arranca después.
-## En la línea de órdenes, [code]--gxdk-desktop[/code] lo fuerza y [code]--gxdk-no-desktop[/code]
-## lo apaga.[br]
-## [b]Mandos:[/b] la mano activa sigue al cursor a [member hand_distance_default] de los ojos y
-## apunta hacia él; las poses van en el espacio de la cabeza, así que las manos acompañan a la
-## mirada. Los controles están en la ayuda ([kbd]F1[/kbd]) y en
+## It registers in the [XRServer] a head tracker ([code]head[/code]) and two controller trackers
+## ([code]left_hand[/code], [code]right_hand[/code]) and moves them with keyboard and mouse, so
+## everything in GXDK that reads trackers (the [XRCamera3D], the [XRController3D]s, the
+## [GXDKCollisionHand]s, [GXDKPickup], [GXDKPointer], [GXDKDirectMovement],
+## [GXDKPhysicalMovementHandler]…) works as with the headset. It makes the [XRCamera3D] of the
+## current [XROrigin3D] current, offers a [GXDKFreeCamera] ([kbd]F2[/kbd]) and saves screenshots
+## ([kbd]F12[/kbd]). It comes from [code]ModoSinCasco[/code] of the game
+## [i]the game[/i], which only set up a free camera; the simulated controllers are
+## new.[br][br]
+## [b]Usage:[/b] as an autoload (recommended; it follows the scene when it changes) or as a node
+## anywhere in the scene. With [member activation] at [constant AUTO] it activates on entering the
+## tree if no XR interface is initialised, and turns off by itself if one starts later. On the
+## command line, [code]--gxdk-desktop[/code] forces it and [code]--gxdk-no-desktop[/code] turns it
+## off.[br]
+## [b]Controllers:[/b] the active hand follows the cursor at [member hand_distance_default] from
+## the eyes and points at it; the poses are in the head's space, so the hands go along with the
+## gaze. The controls are in the help ([kbd]F1[/kbd]) and in
 ## [code]DOC/features/desktop-simulator.md[/code].
 
-## Se emite al activarse (trackers registrados y cámara puesta).
+## Emitted when it activates (trackers registered and camera set).
 signal activated
-## Se emite al desactivarse.
+## Emitted when it deactivates.
 signal deactivated
-## Se emite al guardar una captura, con su ruta.
+## Emitted when a screenshot is saved, with its path.
 signal screenshot_saved(path: String)
 
-## Cuándo se activa.
+## When it activates.
 enum Activation {
-	## Solo si no hay ninguna interfaz XR inicializada.
+	## Only if no XR interface is initialised.
 	AUTO,
-	## Siempre. Con una interfaz XR en marcha, sustituye sus trackers y la ventana deja de ser XR.
+	## Always. With an XR interface running, it replaces its trackers and the window stops being XR.
 	ALWAYS,
-	## Nunca.
+	## Never.
 	NEVER,
 }
 
-## Dedos de una mano sobre el mando, para los sensores capacitivos y de proximidad ([kbd]T[/kbd]).
+## Fingers of a hand on the controller, for the capacitive and proximity sensors ([kbd]T[/kbd]).
 enum FingerRest {
-	## Los dedos lejos del mando: solo tocan lo que se pulse.
+	## Fingers away from the controller: they only touch what is pressed.
 	OFF,
-	## Índice y pulgar cerca del gatillo y de la cara del mando: proximidad sin toque.
+	## Index and thumb near the trigger and the controller's face: proximity without touch.
 	NEAR,
-	## Índice sobre el gatillo y pulgar sobre el reposapulgar: toque.
+	## Index on the trigger and thumb on the thumb rest: touch.
 	TOUCHING,
 }
 
-## Qué cámara se ve.
+## Which camera is seen.
 enum View {
-	## La [XRCamera3D] del jugador, movida por el tracker de cabeza.
+	## The player's [XRCamera3D], moved by the head tracker.
 	PLAYER,
-	## La [GXDKFreeCamera], separada del jugador.
+	## The [GXDKFreeCamera], separate from the player.
 	FREE,
 }
 
-## Mano izquierda.
+## Left hand.
 const LEFT := 0
-## Mano derecha.
+## Right hand.
 const RIGHT := 1
-## Argumento que fuerza el simulador.
+## Argument that forces the simulator.
 const ARG_FORCE := "--gxdk-desktop"
-## Argumento que lo apaga.
+## Argument that turns it off.
 const ARG_DISABLE := "--gxdk-no-desktop"
-## Nombres de los trackers de mando, por mano.
+## Names of the controller trackers, per hand.
 const CONTROLLER_TRACKERS: Array[StringName] = [&"left_hand", &"right_hand"]
-## Poses que se publican en cada mando (todas iguales).
+## Poses published on each controller (all equal).
 const CONTROLLER_POSES: Array[StringName] = [&"default", &"aim", &"grip"]
-## Posición de reposo de cada mano en el espacio de la cabeza.
+## Rest position of each hand in the head's space.
 const REST_POSITIONS: Array[Vector3] = [Vector3(-0.18, -0.3, -0.45), Vector3(0.18, -0.3, -0.45)]
-## Texto de la ayuda ([kbd]F1[/kbd]).
+## Help text ([kbd]F1[/kbd]).
 const HELP: Array[String] = [
-	"Ratón: la mano activa sigue al cursor · rueda: más cerca o más lejos",
-	"Botón derecho mantenido: mirar · Ctrl + ratón: girar la mano · Ctrl + rueda: muñeca",
-	"Clic izquierdo: gatillo · G: agarre fijo (otra vez, soltar) · botón central: agarre",
-	"Shift + rueda: gatillo fijo · Alt + rueda: agarre fijo (de 0,1 en 0,1)",
-	"T: dedos sobre el mando (lejos, cerca, tocando) · 5: tocar el reposapulgar",
-	"1: A/X · 2: B/Y · 3: clic del stick · 4: menú · Tab: cambiar de mano · R: reposo",
-	"W A S D: stick izquierdo · flechas: stick derecho · C: agacharse",
-	"F2: cámara libre (W A S D, Q E, Shift, Alt, botón derecho) · F12: captura · F1: ayuda",
+	"Mouse: the active hand follows the cursor · wheel: closer or further",
+	"Right button held: look · Ctrl + mouse: rotate the hand · Ctrl + wheel: wrist",
+	"Left click: trigger · G: locked grip (again, release) · middle button: grip",
+	"Shift + wheel: locked trigger · Alt + wheel: locked grip (in steps of 0.1)",
+	"T: fingers on the controller (away, near, touching) · 5: touch the thumb rest",
+	"1: A/X · 2: B/Y · 3: stick click · 4: menu · Tab: switch hands · R: rest",
+	"W A S D: left stick · arrows: right stick · C: crouch",
+	"F2: free camera (W A S D, Q E, Shift, Alt, right button) · F12: screenshot · F1: help",
 ]
 
 #region Export variables
-## Cuándo se activa. La línea de órdenes manda sobre esto.
+## When it activates. The command line wins over this.
 @export var activation: Activation = Activation.AUTO
 
-## Altura de los ojos sobre el [XROrigin3D], de pie.
+## Eye height above the [XROrigin3D], standing.
 @export_range(0.5, 2.5, 0.01, "suffix:m") var head_height: float = 1.7
 
-## Fracción de [member head_height] al agacharse ([kbd]C[/kbd]).
+## Fraction of [member head_height] when crouching ([kbd]C[/kbd]).
 @export_range(0.2, 1.0, 0.01) var crouch_factor: float = 0.6
 
-## Radianes de giro por píxel de ratón, al mirar y al girar la mano.
+## Radians of turn per mouse pixel, when looking and rotating the hand.
 @export_range(0.0005, 0.02, 0.0005) var mouse_sensitivity: float = 0.004
 
-## Distancia inicial de la mano activa a los ojos al seguir al cursor.
+## Initial distance of the active hand to the eyes when following the cursor.
 @export_range(0.1, 1.5, 0.01, "suffix:m") var hand_distance_default: float = 0.5
 
-## Distancia mínima y máxima de una mano a los ojos (rueda del ratón).
+## Minimum and maximum distance of a hand to the eyes (mouse wheel).
 @export var hand_distance_range: Vector2 = Vector2(0.15, 1.2)
 
-## Carpeta de las capturas ([kbd]F12[/kbd]).
+## Screenshots folder ([kbd]F12[/kbd]).
 @export var screenshot_folder: String = "user://screenshots"
 
-## Enseña la línea de estado y la ayuda en pantalla.
+## Shows the status line and the on-screen help.
 @export var show_hud: bool = true:
 	set(value):
 		show_hud = value
@@ -139,31 +140,31 @@ const HELP: Array[String] = [
 #endregion
 
 #region Public variables
-## Vista actual. Al pasar a [constant FREE], la cámara libre empieza donde está la cabeza.
+## Current view. When switching to [constant FREE], the free camera starts where the head is.
 var view: View = View.PLAYER:
 	set(value):
 		view = value
 		_apply_view()
 
-## Mano que mueven el ratón y los botones ([constant LEFT] o [constant RIGHT]). Al cambiarla, el
-## cursor va a ella.
+## Hand moved by the mouse and the buttons ([constant LEFT] or [constant RIGHT]). When it
+## changes, the cursor goes to it.
 var active_hand: int = RIGHT:
 	set(value):
 		active_hand = clampi(value, LEFT, RIGHT)
 		_warp_to_hand(active_hand)
 
-## Gatillo ([code]x[/code]) y agarre ([code]y[/code]) fijos de cada mano (0..1), los de
-## [kbd]Shift[/kbd]/[kbd]Alt[/kbd] + rueda. El ratón y [kbd]G[/kbd] los suben a 1 mientras se
-## pulsan. Se publican en el siguiente fotograma (o al llamar a [method set_hand_input]).
+## Locked trigger ([code]x[/code]) and grip ([code]y[/code]) of each hand (0..1), those of
+## [kbd]Shift[/kbd]/[kbd]Alt[/kbd] + wheel. The mouse and [kbd]G[/kbd] raise them to 1 while
+## pressed. They are published on the next frame (or when calling [method set_hand_input]).
 var analog_levels: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 
-## Dedos de cada mano sobre el mando ([kbd]T[/kbd]): desde [constant FingerRest.NEAR] el mando da
-## [code]trigger_proximity[/code] y [code]thumb_proximity[/code], y con
-## [constant FingerRest.TOUCHING] también [code]trigger_touch[/code] y
-## [code]thumbrest_touch[/code]. Se publican como [member analog_levels].
+## Fingers of each hand on the controller ([kbd]T[/kbd]): from [constant FingerRest.NEAR] the
+## controller gives [code]trigger_proximity[/code] and [code]thumb_proximity[/code], and with
+## [constant FingerRest.TOUCHING] also [code]trigger_touch[/code] and
+## [code]thumbrest_touch[/code]. They are published like [member analog_levels].
 var finger_rest: Array[FingerRest] = [FingerRest.OFF, FingerRest.OFF]
 
-## Cabeza agachada ([kbd]C[/kbd]): a [member crouch_factor] de [member head_height].
+## Crouched head ([kbd]C[/kbd]): at [member crouch_factor] of [member head_height].
 var crouched: bool = false:
 	set(value):
 		crouched = value
@@ -176,7 +177,7 @@ var _mode: Activation = Activation.AUTO
 var _viewport_was_xr: bool = false
 var _head_yaw: float = 0.0
 var _head_pitch: float = 0.0
-# Poses de las manos en el espacio de la cabeza.
+# Hand poses in the head's space.
 var _hands: Array[Transform3D] = [Transform3D(), Transform3D()]
 var _hand_distance: Array[float] = [0.5, 0.5]
 var _hand_rotation: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -193,15 +194,15 @@ var _free_camera: GXDKFreeCamera
 var _hud: CanvasLayer
 var _hud_label: Label
 var _help_visible: bool = false
-# "" (el ratón mueve la mano), "look" (mirar) o "rotate" (girar la mano).
+# "" (the mouse moves the hand), "look" (looking) or "rotate" (rotating the hand).
 var _mouse_grab: String = ""
 var _mouse_before := Vector2.ZERO
 #endregion
 
 
 #region Public functions
-## Guarda una captura de [param viewport] en [param path] (PNG). Espera al siguiente dibujado.
-## Sin ventana ([code]--headless[/code]) devuelve [constant ERR_UNAVAILABLE].
+## Saves a screenshot of [param viewport] to [param path] (PNG). It waits for the next draw.
+## Without a window ([code]--headless[/code]) it returns [constant ERR_UNAVAILABLE].
 static func capture_viewport(viewport: Viewport, path: String) -> Error:
 	if DisplayServer.get_name() == "headless":
 		return ERR_UNAVAILABLE
@@ -213,13 +214,13 @@ static func capture_viewport(viewport: Viewport, path: String) -> Error:
 	return img.save_png(path)
 
 
-## [code]true[/code] si el simulador está activo.
+## [code]true[/code] if the simulator is active.
 func is_active() -> bool:
 	return _active
 
 
-## Activa el simulador ya, sin mirar [member activation] (si hay una interfaz XR en marcha, como
-## [constant ALWAYS]).
+## Activates the simulator now, without looking at [member activation] (if an XR interface is
+## running, like [constant ALWAYS]).
 func activate() -> void:
 	if _active or not is_inside_tree():
 		return
@@ -242,11 +243,11 @@ func activate() -> void:
 	set_process(true)
 	set_process_unhandled_input(true)
 	_update()
-	print("GXDKDesktopSimulator: activo (F1 ayuda, F2 cámara libre, F12 captura)")
+	print("GXDKDesktopSimulator: active (F1 help, F2 free camera, F12 screenshot)")
 	activated.emit()
 
 
-## Desactiva el simulador: quita sus trackers y devuelve los que hubiera sustituido.
+## Deactivates the simulator: removes its trackers and gives back those it replaced.
 func deactivate() -> void:
 	if not _active:
 		return
@@ -278,12 +279,12 @@ func deactivate() -> void:
 	deactivated.emit()
 
 
-## [XROrigin3D] que sigue el simulador: el actual de la ventana.
+## [XROrigin3D] the simulator follows: the window's current one.
 func get_origin() -> XROrigin3D:
 	return _origin
 
 
-## [XRCamera3D] del [XROrigin3D] que sigue el simulador.
+## [XRCamera3D] of the [XROrigin3D] the simulator follows.
 func get_xr_camera() -> XRCamera3D:
 	if not _origin:
 		return null
@@ -293,25 +294,25 @@ func get_xr_camera() -> XRCamera3D:
 	return null
 
 
-## Cámara libre ([kbd]F2[/kbd]); [code]null[/code] si el simulador no está activo.
+## Free camera ([kbd]F2[/kbd]); [code]null[/code] if the simulator is not active.
 func get_free_camera() -> GXDKFreeCamera:
 	return _free_camera
 
 
-## Pose de la cabeza en el espacio del [XROrigin3D] (la que recibe el tracker [code]head[/code]).
+## Head pose in the [XROrigin3D]'s space (the one the [code]head[/code] tracker receives).
 func get_head_transform() -> Transform3D:
 	var h := head_height * (crouch_factor if crouched else 1.0)
 	return Transform3D(Basis.from_euler(Vector3(_head_pitch, _head_yaw, 0.0)), Vector3(0, h, 0))
 
 
-## Gira la cabeza: [param yaw_deg] hacia la izquierda y [param pitch_deg] hacia arriba.
+## Turns the head: [param yaw_deg] to the left and [param pitch_deg] up.
 func set_head_rotation(yaw_deg: float, pitch_deg: float) -> void:
 	_head_yaw = deg_to_rad(yaw_deg)
 	_head_pitch = clampf(deg_to_rad(pitch_deg), -1.45, 1.45)
 	_update()
 
 
-## Gira la cabeza para mirar a [param target] (en el mundo).
+## Turns the head to look at [param target] (in the world).
 func look_at_point(target: Vector3) -> void:
 	var local := _origin_global().affine_inverse() * target - get_head_transform().origin
 	if local.length() < 0.001:
@@ -321,12 +322,12 @@ func look_at_point(target: Vector3) -> void:
 	_update()
 
 
-## Pose de la mano [param hand] en el espacio de la cabeza.
+## Pose of hand [param hand] in the head's space.
 func get_hand_transform(hand: int) -> Transform3D:
 	return _hands[hand]
 
 
-## Pone la mano [param hand] en [param pose], en el espacio de la cabeza (se queda ahí al mirar).
+## Puts hand [param hand] at [param pose], in the head's space (it stays there when looking).
 func set_hand_transform(hand: int, pose: Transform3D) -> void:
 	_hands[hand] = pose
 	_hand_distance[hand] = clampf(pose.origin.length(), hand_distance_range.x,
@@ -334,18 +335,18 @@ func set_hand_transform(hand: int, pose: Transform3D) -> void:
 	_update()
 
 
-## Pose de la mano [param hand] en el mundo.
+## Pose of hand [param hand] in the world.
 func get_hand_global_transform(hand: int) -> Transform3D:
 	return _origin_global() * get_head_transform() * _hands[hand]
 
 
-## Pone la mano [param hand] en [param pose], en el mundo.
+## Puts hand [param hand] at [param pose], in the world.
 func set_hand_global_transform(hand: int, pose: Transform3D) -> void:
 	set_hand_transform(hand,
 		(_origin_global() * get_head_transform()).affine_inverse() * pose)
 
 
-## Devuelve las dos manos a su reposo, sin giros.
+## Puts both hands back to rest, without rotations.
 func reset_hands() -> void:
 	for h in 2:
 		_hand_rotation[h] = Vector3.ZERO
@@ -355,33 +356,33 @@ func reset_hands() -> void:
 	_update()
 
 
-## Fija o suelta el agarre de [param hand] (lo que hace [kbd]G[/kbd]).
+## Locks or releases the grip of [param hand] (what [kbd]G[/kbd] does).
 func set_grip_locked(hand: int, locked: bool) -> void:
 	_grip_locked[hand] = locked
 	_update()
 
 
-## [code]true[/code] si el agarre de [param hand] está fijo.
+## [code]true[/code] if the grip of [param hand] is locked.
 func is_grip_locked(hand: int) -> bool:
 	return _grip_locked[hand]
 
 
-## Fuerza la entrada [param input_name] del mando [param hand] a [param value] (gana al teclado)
-## hasta [method clear_hand_inputs]. Los nombres son los del action map de GXDK
+## Forces input [param input_name] of controller [param hand] to [param value] (it wins over the
+## keyboard) until [method clear_hand_inputs]. The names are those of GXDK's action map
 ## ([code]trigger[/code], [code]grip[/code], [code]primary[/code], [code]ax_button[/code]…).
 func set_hand_input(hand: int, input_name: StringName, value: Variant) -> void:
 	_input_overrides[hand][input_name] = value
 	_update()
 
 
-## Quita las entradas forzadas con [method set_hand_input].
+## Removes the inputs forced with [method set_hand_input].
 func clear_hand_inputs(hand: int) -> void:
 	_input_overrides[hand].clear()
 	_update()
 
 
-## Guarda una captura de la ventana, sin la línea de estado. Sin [param path], en
-## [member screenshot_folder] con la fecha. Devuelve la ruta, o [code]""[/code] si no se pudo.
+## Saves a screenshot of the window, without the status line. Without [param path], in
+## [member screenshot_folder] with the date. Returns the path, or [code]""[/code] if it failed.
 func capture_screenshot(path: String = "") -> String:
 	if path == "":
 		var stamp := Time.get_datetime_string_from_system().replace(":", "-")
@@ -394,10 +395,10 @@ func capture_screenshot(path: String = "") -> String:
 	if _hud:
 		_hud.visible = hud_visible
 	if err != OK:
-		push_warning("GXDKDesktopSimulator: no se pudo guardar la captura (%s)" %
+		push_warning("GXDKDesktopSimulator: could not save the screenshot (%s)" %
 			error_string(err))
 		return ""
-	print("GXDKDesktopSimulator: captura en ", ProjectSettings.globalize_path(path))
+	print("GXDKDesktopSimulator: screenshot at ", ProjectSettings.globalize_path(path))
 	screenshot_saved.emit(path)
 	return path
 #endregion
@@ -412,11 +413,11 @@ func _ready() -> void:
 	_mode = _requested_activation()
 	if _mode == Activation.NEVER:
 		return
-	# Godot arranca OpenXR antes que los scripts (si está activado en el proyecto), así que aquí ya
-	# se sabe. Como autoload, esto pasa antes que la escena: el jugador encuentra los trackers en
-	# su _ready(). Si después arranca una interfaz (GXDKStartXR), _process() lo apaga.
+	# Godot starts OpenXR before the scripts (if enabled in the project), so here it is already
+	# known. As an autoload, this happens before the scene: the player finds the trackers in its
+	# _ready(). If an interface starts later (GXDKStartXR), _process() turns it off.
 	if _mode == Activation.AUTO and _xr_running():
-		print_verbose("GXDKDesktopSimulator: hay una interfaz XR en marcha, no se activa")
+		print_verbose("GXDKDesktopSimulator: an XR interface is running, not activating")
 		return
 	activate()
 
@@ -501,8 +502,8 @@ func _on_node_added(node: Node) -> void:
 func _refresh_origin() -> void:
 	if _origin and is_instance_valid(_origin) and _origin.is_inside_tree() and _origin.current:
 		return
-	# Sin tipo en el parámetro: un origen liberado ya no es un XROrigin3D. assign() conserva el
-	# tipo del array (filter() devuelve uno sin tipo).
+	# Untyped parameter: a freed origin is no longer an XROrigin3D. assign() keeps the array's
+	# type (filter() returns an untyped one).
 	_origins.assign(_origins.filter(func(o: Variant) -> bool:
 		return is_instance_valid(o) and (o as Node).is_inside_tree()))
 	_origin = null
@@ -530,7 +531,7 @@ func _place_hand(hand: int, position_in_head: Vector3) -> void:
 
 func _process(delta: float) -> void:
 	if _mode == Activation.AUTO and _xr_running():
-		print("GXDKDesktopSimulator: ha arrancado una interfaz XR, se desactiva")
+		print("GXDKDesktopSimulator: an XR interface started, deactivating")
 		deactivate()
 		return
 	_refresh_origin()
@@ -543,7 +544,7 @@ func _process(delta: float) -> void:
 	_update(delta)
 
 
-# Publica las poses y las entradas en los trackers y pone al día la línea de estado.
+# Publishes the poses and inputs on the trackers and updates the status line.
 func _update(delta: float = 0.0) -> void:
 	if not _active:
 		return
@@ -567,7 +568,7 @@ func _send_inputs(hand: int) -> void:
 	var inputs := _read_inputs(hand)
 	inputs.merge(_input_overrides[hand], true)
 	var sent := _sent_inputs[hand]
-	# Una entrada forzada que ya no está (y que el teclado no da) vuelve a su valor en reposo.
+	# A forced input that is gone (and the keyboard does not give) returns to its rest value.
 	for k: StringName in sent:
 		if not inputs.has(k):
 			inputs[k] = type_convert(null, typeof(sent[k]))
@@ -750,17 +751,17 @@ func _create_hud() -> void:
 func _update_hud() -> void:
 	if not _hud_label:
 		return
-	var text := "GXDK sin casco · vista: %s · mano activa: %s · agarre fijo: %s · F1 ayuda" % [
-		"jugador" if view == View.PLAYER else "cámara libre",
-		"izquierda" if active_hand == LEFT else "derecha",
-		"/".join([("I" if _grip_locked[LEFT] else "-"), ("D" if _grip_locked[RIGHT] else "-")])]
+	var text := "GXDK without headset · view: %s · active hand: %s · locked grip: %s · F1 help" % [
+		"player" if view == View.PLAYER else "free camera",
+		"left" if active_hand == LEFT else "right",
+		"/".join([("L" if _grip_locked[LEFT] else "-"), ("R" if _grip_locked[RIGHT] else "-")])]
 	var h := active_hand
 	if analog_levels[h] != Vector2.ZERO:
-		text += " · gatillo %.1f, agarre %.1f" % [analog_levels[h].x, analog_levels[h].y]
+		text += " · trigger %.1f, grip %.1f" % [analog_levels[h].x, analog_levels[h].y]
 	if finger_rest[h] != FingerRest.OFF:
-		text += " · dedos %s" % ("cerca" if finger_rest[h] == FingerRest.NEAR else "tocando")
+		text += " · fingers %s" % ("near" if finger_rest[h] == FingerRest.NEAR else "touching")
 	if crouched:
-		text += " · agachado"
+		text += " · crouched"
 	if _help_visible:
 		text += "\n" + "\n".join(HELP)
 	if _hud_label.text != text:

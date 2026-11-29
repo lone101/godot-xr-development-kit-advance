@@ -26,20 +26,20 @@
 
 extends Node3D
 
-## Prueba sin casco de la colisión de la mano que se ve (de
-## [code]poc/colision_manos/prueba_dedos_avatar[/code] del juego): empuja el mando derecho 40 cm
-## más allá de la cara de un muro en tres posturas (dedos al muro, palma al muro y canto) y mide
-## la mano física y el punto más metido de los dedos del avatar (punta incluida), sin y con las
-## formas del avatar ([member GXDKArmsModifier3D.avatar_shapes]). Con ellas, ningún dedo puede
-## entrar más de [constant MAX_FINGER_DEPTH].
-## Uso: [code]res://tests/test_finger_wall.tscn -- [modo 1|2] [caja|malla|malla2][/code]
-## ([code]malla[/code]: muro como [ConcavePolygonShape3D] de una cara; [code]malla2[/code], la misma
-## con [member ConcavePolygonShape3D.backface_collision]).
+## Headless test of the collision of the visible hand (from the game's
+## [code]poc/colision_manos/prueba_dedos_avatar[/code]): it pushes the right controller 40 cm
+## beyond the face of a wall in three postures (fingers to the wall, palm to the wall and edge) and
+## measures the physical hand and the deepest point of the avatar's fingers (tip included), without
+## and with the avatar's shapes ([member GXDKArmsModifier3D.avatar_shapes]). With them, no finger
+## can go in more than [constant MAX_FINGER_DEPTH].
+## Usage: [code]res://tests/test_finger_wall.tscn -- [mode 1|2] [box|mesh|mesh2][/code]
+## ([code]mesh[/code]: the wall as a one-sided [ConcavePolygonShape3D]; [code]mesh2[/code], the
+## same with [member ConcavePolygonShape3D.backface_collision]).
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
-## z de la cara del muro (el muro va hacia -z).
+## z of the wall's face (the wall goes towards -z).
 const WALL_FACE := -0.5
-## Lo más que puede entrar un dedo del avatar en el muro con las formas del avatar.
+## The most an avatar finger can go into the wall with the avatar's shapes.
 const MAX_FINGER_DEPTH := 0.02
 const STEPS := 50
 
@@ -49,7 +49,7 @@ var _tracker: XRControllerTracker
 
 func _ready() -> void:
 	var mode := Bench.arg_int(0, 1)
-	var wall_type := Bench.arg_str(1, "caja")
+	var wall_type := Bench.arg_str(1, "box")
 	var player := Bench.make_player(mode)
 	add_child(player)
 	Bench.add_box(self, Vector3(0, -0.05, 0), Vector3(6, 0.1, 6))
@@ -60,16 +60,16 @@ func _ready() -> void:
 	await _hold(30, Transform3D(Basis(), Vector3(0.2, 1.1, -0.1)))
 	var skel := avatar.get_skeleton()
 	if skel == null:
-		Bench.finish(get_tree(), "finger_wall", ["sin esqueleto en el modo %d" % mode])
+		Bench.finish(get_tree(), "finger_wall", ["no skeleton in mode %d" % mode])
 		return
 	var mod := skel.get_node("GXDKArmsModifier3D") as GXDKArmsModifier3D
 	var chains := _finger_chains(skel)
-	print("%s muro=%s escala_manos=%.2f" % [Bench.MODE_NAMES[mode], wall_type,
+	print("%s wall=%s hands_scale=%.2f" % [Bench.MODE_NAMES[mode], wall_type,
 		avatar.get_hands_scale()])
 	var postures := {
-		"dedos al muro": Basis(),
-		"palma al muro": Basis(Vector3.RIGHT, -PI / 2.0),
-		"canto": Basis(Vector3.FORWARD, PI / 2.0),
+		"fingers to the wall": Basis(),
+		"palm to the wall": Basis(Vector3.RIGHT, -PI / 2.0),
+		"edge": Basis(Vector3.FORWARD, PI / 2.0),
 	}
 	for shapes in [false, true]:
 		mod.avatar_shapes = shapes
@@ -80,10 +80,10 @@ func _ready() -> void:
 				var z := lerpf(-0.1, WALL_FACE - 0.4, minf(float(i) / STEPS, 1.0))
 				await _hold(1, Transform3D(b, Vector3(0.2, 1.1, z)))
 			var worst: Array = await _deepest_finger(skel, mod.tip_length, chains)
-			print("formas_avatar=%s %-14s mano %.3f m tras la cara | dedos %.3f m (%s)" % [
+			print("avatar_shapes=%s %-19s hand %.3f m past the face | fingers %.3f m (%s)" % [
 				shapes, posture, WALL_FACE - hand.global_position.z, worst[0], worst[1]])
 			if shapes and worst[0] > MAX_FINGER_DEPTH:
-				_failures.append("%s: %s entra %.3f m" % [posture, worst[1], worst[0]])
+				_failures.append("%s: %s goes in %.3f m" % [posture, worst[1], worst[0]])
 	Bench.finish(get_tree(), "finger_wall", _failures)
 
 
@@ -93,7 +93,7 @@ func _hold(frames: int, pose: Transform3D) -> void:
 		await get_tree().physics_frame
 
 
-## Por dedo, los huesos de la base a la punta de la mano derecha.
+## Per finger, the bones from the base to the tip of the right hand.
 func _finger_chains(skel: Skeleton3D) -> Array:
 	var bones := GXDKBoneProfile.detect(skel)
 	var out := []
@@ -107,8 +107,8 @@ func _finger_chains(skel: Skeleton3D) -> Array:
 	return out
 
 
-## [lo que entra en el muro el punto más metido de los dedos (positivo = dentro), hueso]. La punta
-## se alarga desde el último hueso como hace [GXDKArmsModifier3D].
+## [how far the deepest point of the fingers goes into the wall (positive = inside), bone]. The tip
+## is extended from the last bone as [GXDKArmsModifier3D] does.
 func _deepest_finger(skel: Skeleton3D, tip_length: float, chains: Array) -> Array:
 	var bones := []
 	for c: Array in chains:
@@ -125,7 +125,7 @@ func _deepest_finger(skel: Skeleton3D, tip_length: float, chains: Array) -> Arra
 
 
 func _add_wall(pos: Vector3, size: Vector3, wall_type: String) -> void:
-	if wall_type == "caja":
+	if wall_type == "box":
 		Bench.add_box(self, pos, size)
 		return
 	var body := StaticBody3D.new()
@@ -133,7 +133,7 @@ func _add_wall(pos: Vector3, size: Vector3, wall_type: String) -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	var shape := mesh.create_trimesh_shape() as ConcavePolygonShape3D
-	shape.backface_collision = wall_type == "malla2"
+	shape.backface_collision = wall_type == "mesh2"
 	cs.shape = shape
 	body.add_child(cs)
 	body.position = pos

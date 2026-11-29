@@ -26,19 +26,21 @@
 
 extends Node3D
 
-## Prueba sin casco de [GXDKFingerPoseSolver] y [GXDKGrabSurface] (la herramienta «GXDK Grab Pose»):
-## para una caja, una esfera, un cilindro, una cápsula y una forma convexa (esta, por consultas de
-## física), con las dos manos, se dispara un rayo al objeto, se coloca la palma con
-## [method GXDKFingerPoseSolver.place_on_surface] y se cierran los dedos con
+## Headless test of [GXDKFingerPoseSolver] and [GXDKGrabSurface] (the "GXDK Grab Pose" tool):
+## for a box, a sphere, a cylinder, a capsule and a convex shape (this one through physics
+## queries), with both hands, a ray is cast at the object, the palm is placed with
+## [method GXDKFingerPoseSolver.place_on_surface] and the fingers are closed with
 ## [method GXDKFingerPoseSolver.solve].[br]
-## Falla si el rayo no toca el objeto; si en las formas exactas algún vértice de la piel de la mano
-## (palma y dedos) entra más de 0,5 mm, tocan menos de 4 dedos o un dedo queda a más de 2 mm sin
-## haber llegado a su cierre máximo; si en la convexa algún dedo atraviesa; si la mano de GXDK con
-## [GXDKFingerPosesModifier3D] y esas poses no pone las puntas de los dedos a menos de 1 mm de donde
-## dice el calculador; si la mano derecha en el punto reflejado no es el espejo de la izquierda; o
-## si un [GXDKGrabPoint] guardado en una escena no se carga con el mismo transform y poses.[br]
-## Con carpeta (y sin [code]--headless[/code]) guarda capturas de las manos sobre los objetos.
-## Uso: [code]res://tests/test_finger_pose_solver.tscn -- [carpeta][/code]
+## It fails if the ray does not hit the object; if on the exact shapes any skin vertex of the hand
+## (palm and fingers) goes in more than 0.5 mm, fewer than 4 fingers touch or a finger stays more
+## than 2 mm away without having reached its maximum closure; if on the convex one any finger goes
+## through; if the GXDK hand with [GXDKFingerPosesModifier3D] and those poses does not put the
+## finger tips within 1 mm of where the solver says; if the right hand on the mirrored point is not
+## the mirror of the left one; or if a [GXDKGrabPoint] saved in a scene does not load with the same
+## transform and poses.[br]
+## With a folder (and without [code]--headless[/code]) it saves screenshots of the hands on the
+## objects.
+## Usage: [code]res://tests/test_finger_pose_solver.tscn -- [folder][/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
 const TIPS: Array[String] = ["ThumbTip", "IndexTip", "MiddleTip", "RingTip", "LittleTip"]
@@ -96,8 +98,8 @@ func _shapes() -> Dictionary:
 	mesh.height = 0.2
 	mesh.radial_segments = 12
 	convex.points = mesh.get_faces()
-	return { "caja": box, "esfera": sphere, "cilindro": cylinder, "cápsula": capsule,
-		"convexa": convex }
+	return { "box": box, "sphere": sphere, "cylinder": cylinder, "capsule": capsule,
+		"convex": convex }
 
 
 func _make_body(shape: Shape3D, pos: Vector3) -> RigidBody3D:
@@ -135,19 +137,19 @@ func _make_body(shape: Shape3D, pos: Vector3) -> RigidBody3D:
 	body.add_child(mi)
 	add_child(body)
 	body.global_position = pos
-	# Un poco girado, para no probar solo con los ejes del mundo.
+	# Turned a little, so as not to test only with the world axes.
 	body.rotate_y(deg_to_rad(20.0))
 	return body
 
 
-## Coloca y calcula; devuelve [code]{ "transform", "poses" }[/code] o vacío si falla.
+## Places and solves; returns [code]{ "transform", "poses" }[/code] or empty if it fails.
 func _check_shape(body: RigidBody3D, hand: int, label: String, physics: bool) -> Dictionary:
 	var surface := GXDKGrabSurface.from_body(body)
 	var solver := GXDKFingerPoseSolver.create(hand)
 	var from := body.global_position + Vector3(0.0, 0.01, 1.0)
 	var hit := surface.intersect_ray(from, body.global_position + Vector3(0.0, 0.01, -1.0))
 	if hit.is_empty():
-		_failures.append("%s: el rayo no toca el objeto" % label)
+		_failures.append("%s: the ray does not hit the object" % label)
 		return {}
 	var t0 := Time.get_ticks_usec()
 	var xform := solver.place_on_surface(surface, hit["position"], hit["normal"], Basis())
@@ -163,22 +165,22 @@ func _check_shape(body: RigidBody3D, hand: int, label: String, physics: bool) ->
 			touching += 1
 		text.append("%s %.1f" % [TIPS[f].left(2), float(r["distance"]) * 1000.0])
 		if r["penetrating"]:
-			_failures.append("%s: el dedo %d atraviesa ya abierto" % [label, f])
-	print("%-20s %.0f ms, %d dedos tocan, huecos (mm) %s" % [label, ms, touching,
+			_failures.append("%s: finger %d goes through while still open" % [label, f])
+	print("%-20s %.0f ms, %d fingers touch, gaps (mm) %s" % [label, ms, touching,
 		" ".join(text)])
 	if not physics:
 		var skin := solver.get_skin(xform, poses)
 		var worst := surface.get_min_distance(skin)
 		if worst < -0.0005:
-			_failures.append("%s: la piel entra %.1f mm" % [label, -worst * 1000.0])
+			_failures.append("%s: the skin goes in %.1f mm" % [label, -worst * 1000.0])
 		if touching < 4:
-			_failures.append("%s: solo tocan %d dedos" % [label, touching])
+			_failures.append("%s: only %d fingers touch" % [label, touching])
 	await _check_modifier(hand, xform, poses, solver, label)
 	_add_hand_mesh(hand, xform, poses)
 	return { "transform": xform, "poses": poses, "hit": hit }
 
 
-## Las puntas de la mano de GXDK con [GXDKFingerPosesModifier3D] deben ir donde dice el
+## The tips of the GXDK hand with [GXDKFingerPosesModifier3D] must go where the
 ## calculador.
 func _check_modifier(hand: int, xform: Transform3D, poses: GXDKFingerPoses,
 		solver: GXDKFingerPoseSolver, label: String) -> void:
@@ -195,11 +197,11 @@ func _check_modifier(hand: int, xform: Transform3D, poses: GXDKFingerPoses,
 		worst = maxf(worst, (read[bones[i]] as Vector3).distance_to(want))
 	h.queue_free()
 	if worst > 0.001:
-		_failures.append("%s: el modificador pone una punta a %.1f mm del calculador" % [label,
+		_failures.append("%s: the modifier puts a tip %.1f mm from the solver" % [label,
 			worst * 1000.0])
 
 
-## La derecha sobre el punto reflejado (plano X = 0 del objeto) es el espejo de la izquierda.
+## The right hand on the mirrored point (the object's X = 0 plane) is the mirror of the left one.
 func _check_mirror(body: RigidBody3D, left: Dictionary, label: String) -> void:
 	var to_body := body.global_transform.affine_inverse()
 	var local: Transform3D = to_body * (left["transform"] as Transform3D)
@@ -214,10 +216,10 @@ func _check_mirror(body: RigidBody3D, left: Dictionary, label: String) -> void:
 		var b := to_body * solver.get_bone_position(tip, mirrored, poses)
 		worst = maxf(worst, (s * a).distance_to(b))
 	if worst > 0.0005:
-		_failures.append("%s: el espejo se aparta %.1f mm" % [label, worst * 1000.0])
+		_failures.append("%s: the mirror is off by %.1f mm" % [label, worst * 1000.0])
 
 
-## Un [GXDKGrabPoint] con el resultado, guardado en una escena y cargado de nuevo.
+## A [GXDKGrabPoint] with the result, saved in a scene and loaded again.
 func _check_save(body: RigidBody3D, r: Dictionary) -> void:
 	var point := GXDKGrabPoint.new()
 	point.name = "GrabPoint"
@@ -239,9 +241,9 @@ func _check_save(body: RigidBody3D, r: Dictionary) -> void:
 		for f in 5:
 			for p: String in GXDKFingerPoseSolver.CURL_PROPERTIES[f]:
 				ok = ok and is_equal_approx(loaded.finger_poses.get(p), point.finger_poses.get(p))
-	print("guardado y cargado en un GXDKGrabPoint: %s" % ok)
+	print("saved and loaded in a GXDKGrabPoint: %s" % ok)
 	if not ok:
-		_failures.append("el GXDKGrabPoint guardado no se carga igual")
+		_failures.append("the saved GXDKGrabPoint does not load the same")
 	copy.free()
 	point.queue_free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))

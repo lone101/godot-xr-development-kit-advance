@@ -30,47 +30,48 @@ extends RefCounted
 
 ## GXDK Grab Surface
 ##
-## Superficie de un objeto agarrable para [GXDKFingerPoseSolver]: las formas de colisión
-## ([CollisionShape3D]) de un [CollisionObject3D], con su transform global en el momento de
-## crearla. Si el cuerpo se mueve, crea otra con [method from_body].[br]
-## Caja, esfera, cilindro y cápsula se miden con su distancia con signo (exacta y sin física, sirve
-## en el editor y sin ventana). Las demás formas (convexas, de triángulos, de alturas…) se consultan
-## al motor de física con [method PhysicsDirectSpaceState3D.intersect_shape] y
-## [method PhysicsDirectSpaceState3D.intersect_ray], filtrando por este cuerpo: solo dicen si un
-## punto toca o no, y necesitan que el cuerpo esté en un mundo.
+## Surface of a grabbable object for [GXDKFingerPoseSolver]: the collision shapes
+## ([CollisionShape3D]) of a [CollisionObject3D], with their global transform at the moment it is
+## created. If the body moves, create another one with [method from_body].[br]
+## Box, sphere, cylinder and capsule are measured with their signed distance (exact and without
+## physics, it works in the editor and headless). The other shapes (convex, triangles, height
+## maps…) are queried from the physics engine with
+## [method PhysicsDirectSpaceState3D.intersect_shape] and
+## [method PhysicsDirectSpaceState3D.intersect_ray], filtering by this body: they only say whether
+## a point touches or not, and need the body to be in a world.
 
 
 #region Enums
-## Tipo de forma.
+## Shape kind.
 enum ShapeKind { BOX, SPHERE, CYLINDER, CAPSULE, OTHER }
 #endregion
 
 
 #region Constants
-## Distancia que devuelve [method get_distance] para un punto lejos de las formas que solo se
-## pueden consultar a la física.
+## Distance [method get_distance] returns for a point far from the shapes that can only be
+## queried through physics.
 const FAR := 1.0
-## Radio de la esfera con la que se consulta a la física un punto.
+## Radius of the sphere a point is queried with through physics.
 const PROBE_RADIUS := 0.001
 #endregion
 
 
 #region Public variables
-## Cuerpo del que salen las formas.
+## Body the shapes come from.
 var body: CollisionObject3D
 #endregion
 
 
 #region Private variables
-# Cada forma: [ShapeKind, transform global, inversa, medidas, escala, Shape3D].
+# Each shape: [ShapeKind, global transform, inverse, sizes, scale, Shape3D].
 var _shapes: Array = []
 var _probe: PhysicsShapeQueryParameters3D
 #endregion
 
 
 #region Public functions
-## Crea la superficie con las [CollisionShape3D] activas de [param p_body] (también las que están
-## dentro de nodos hijos, salvo las de otros [CollisionObject3D]).
+## Creates the surface with the active [CollisionShape3D]s of [param p_body] (also those inside
+## child nodes, except those of other [CollisionObject3D]s).
 static func from_body(p_body: CollisionObject3D) -> GXDKGrabSurface:
 	var s := GXDKGrabSurface.new()
 	s.body = p_body
@@ -79,12 +80,12 @@ static func from_body(p_body: CollisionObject3D) -> GXDKGrabSurface:
 	return s
 
 
-## Devuelve [code]true[/code] si no hay ninguna forma.
+## Returns [code]true[/code] if there is no shape.
 func is_empty() -> bool:
 	return _shapes.is_empty()
 
 
-## Devuelve [code]true[/code] si alguna forma solo se puede consultar a la física.
+## Returns [code]true[/code] if a shape can only be queried through physics.
 func needs_physics() -> bool:
 	for s: Array in _shapes:
 		if s[0] == ShapeKind.OTHER:
@@ -92,8 +93,9 @@ func needs_physics() -> bool:
 	return false
 
 
-## Distancia con signo (m) de [param point] (global) a la superficie: negativa dentro. Con formas
-## que solo consulta a la física, da [code]-PROBE_RADIUS[/code] si toca y [constant FAR] si no.
+## Signed distance (m) from [param point] (global) to the surface: negative inside. With shapes
+## only queried through physics, it gives [code]-PROBE_RADIUS[/code] if it touches and
+## [constant FAR] if not.
 func get_distance(point: Vector3) -> float:
 	var d := INF
 	for s: Array in _shapes:
@@ -109,8 +111,8 @@ func get_distance(point: Vector3) -> float:
 	return d
 
 
-## Devuelve [code]true[/code] si algún punto de [param points] (globales) queda a menos de
-## [param margin] de la superficie (o dentro).
+## Returns [code]true[/code] if a point of [param points] (global) is closer than [param margin]
+## to the surface (or inside).
 func touches(points: PackedVector3Array, margin: float) -> bool:
 	for s: Array in _shapes:
 		var kind: int = s[0]
@@ -128,7 +130,7 @@ func touches(points: PackedVector3Array, margin: float) -> bool:
 	return false
 
 
-## Distancia mínima con signo de [param points] (globales) a la superficie.
+## Minimum signed distance from [param points] (global) to the surface.
 func get_min_distance(points: PackedVector3Array) -> float:
 	var d := INF
 	for point in points:
@@ -136,8 +138,8 @@ func get_min_distance(points: PackedVector3Array) -> float:
 	return d
 
 
-## Normal hacia fuera en [param point] (global), cerca de la superficie. Con formas que solo
-## consulta a la física, da [constant Vector3.ZERO]: usa la de [method intersect_ray].
+## Outward normal at [param point] (global), near the surface. With shapes only queried through
+## physics, it gives [constant Vector3.ZERO]: use [method intersect_ray]'s.
 func get_normal(point: Vector3) -> Vector3:
 	var h := 0.0001
 	var g := Vector3(
@@ -149,8 +151,8 @@ func get_normal(point: Vector3) -> Vector3:
 	return g.normalized()
 
 
-## Primer punto de la superficie en el segmento de [param from] a [param to] (globales):
-## [code]{ "position": Vector3, "normal": Vector3 }[/code], o vacío si no lo corta.
+## First point of the surface on the segment from [param from] to [param to] (global):
+## [code]{ "position": Vector3, "normal": Vector3 }[/code], or empty if it does not cross it.
 func intersect_ray(from: Vector3, to: Vector3) -> Dictionary:
 	var best := {}
 	var best_t := INF
@@ -175,7 +177,7 @@ func intersect_ray(from: Vector3, to: Vector3) -> Dictionary:
 	return best
 
 
-## Caja que envuelve las formas, en el espacio de [member body].
+## Box that wraps the shapes, in [member body]'s space.
 func get_local_aabb() -> AABB:
 	var aabb := AABB()
 	var first := true
@@ -243,7 +245,7 @@ static func _sdf(kind: int, p: Vector3, dims: Vector3) -> float:
 	return INF
 
 
-# Avance por la distancia con signo (sphere tracing) en una forma; INF si no la corta.
+# March by the signed distance (sphere tracing) in a shape; INF if it does not cross it.
 static func _trace(kind: int, inv: Transform3D, dims: Vector3, scale: float, from: Vector3,
 		dir: Vector3, length: float) -> float:
 	var t := 0.0

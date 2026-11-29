@@ -26,25 +26,27 @@
 
 extends Node3D
 
-## Prueba sin casco de lo que [GXDKPickup] hace con los cuerpos que coge, con la mano de GXDK
-## ([code]GXDK_HANDS[/code]) y un mando falso:[br]
-## - [b]Excepción de colisión de un objeto liberado[/b] (parche P6): se coge una caja, se suelta
-##   junto a la mano (sigue siendo excepción de colisión del jugador) y se libera, con
-##   [method Node.queue_free] y con [method Object.free]. Falla si el [CharacterBody3D] o la mano se
-##   quedan con una excepción nula o si el motor avisa de un cuerpo nulo
-##   ([code]body_get_object_instance_id[/code]) con [method Node.queue_free].[br]
-## - [b]Giro de lo que se coge[/b] (parche P7): se coge una caja rígida y un [PhysicalBone3D]
-##   (un hueso con su [PhysicalBoneSimulator3D], simulando), se levantan y el mando gira 60° sobre
-##   la vertical. Falla si alguno no se coge o si gira menos de 45° o más de 75°; antes de P7 el
-##   [PhysicalBone3D] no giraba.
-## - [b]Poses de dedos en los overrides de destino[/b] (parche P8): con poses propias en la mano,
-##   se coge una caja con un [GXDKGrabPoint] que trae las suyas, se actualiza el override del objeto
-##   sin poses, se añade otro de más prioridad con otras y se quita, y se suelta. Falla si las poses
-##   que aplica la mano ([method GXDKCollisionHand.get_current_finger_poses] y su
-##   [GXDKFingerPosesModifier3D]) no son las esperadas en cada paso o si cambian las propias.
-## Uso: [code]res://tests/test_pickup_bodies.tscn[/code]
+## Headless test of what [GXDKPickup] does with the bodies it grabs, with the GXDK hand
+## ([code]GXDK_HANDS[/code]) and a fake controller:[br]
+## - [b]Collision exception of a freed object[/b] (patch P6): a box is grabbed, dropped next to the
+##   hand (it is still a collision exception of the player) and freed, with
+##   [method Node.queue_free] and with [method Object.free]. It fails if the [CharacterBody3D] or
+## the
+##   hand keep a null exception or if the engine warns about a null body
+##   ([code]body_get_object_instance_id[/code]) with [method Node.queue_free].[br]
+## - [b]Turning what is grabbed[/b] (patch P7): a rigid box and a [PhysicalBone3D] (a bone with its
+##   [PhysicalBoneSimulator3D], simulating) are grabbed, lifted and the controller turns 60° about
+##   the vertical. It fails if either is not grabbed or turns less than 45° or more than 75°; before
+##   P7 the [PhysicalBone3D] did not turn.
+## - [b]Finger poses in the destination overrides[/b] (patch P8): with the hand's own poses, a box
+##   with a [GXDKGrabPoint] that brings its own is grabbed, the object's override is updated without
+##   poses, another one of higher priority with other poses is added and removed, and it is
+##   released. It fails if the poses the hand applies
+##   ([method GXDKCollisionHand.get_current_finger_poses] and its [GXDKFingerPosesModifier3D]) are
+##   not the expected ones at each step or if its own change.
+## Usage: [code]res://tests/test_pickup_bodies.tscn[/code]
 
-## Cuenta los errores del motor que hablan de un cuerpo nulo.
+## Counts the engine errors that talk about a null body.
 class NullBodyLogger extends Logger:
 	var count: int = 0
 
@@ -58,11 +60,11 @@ class NullBodyLogger extends Logger:
 
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
-## Centro de la cara de arriba de la mesa.
+## Centre of the table's top face.
 const TABLE := Vector3(0.2, 0.75, -0.45)
 const IDLE := Vector3(0.2, 1.0, -0.1)
 const BOX := Vector3(0.1, 0.12, 0.1)
-## Giro del mando con lo cogido, y lo que se admite de diferencia.
+## Controller turn with the grabbed object, and the allowed difference.
 const TURN_DEG := 60.0
 const TURN_TOLERANCE_DEG := 15.0
 const POSES := "res://addons/godot-xr-development-kit/body/poses/"
@@ -106,8 +108,8 @@ func _ready() -> void:
 	Bench.finish(get_tree(), "pickup_bodies", _failures)
 
 
-## Coge una caja, la suelta junto a la mano y la libera mientras sigue siendo excepción de
-## colisión del jugador; con [param direct], con [method Object.free].
+## Grabs a box, drops it next to the hand and frees it while it is still a collision exception of
+## the player; with [param direct], with [method Object.free].
 func _test_freed_exception(direct: bool) -> void:
 	var label := "free()" if direct else "queue_free()"
 	var obj := _make_box()
@@ -116,14 +118,14 @@ func _test_freed_exception(direct: bool) -> void:
 	await _hold(20, Transform3D(Basis(), IDLE), 0.0)
 	var pose := await _grab(obj.global_position + Vector3(0, BOX.y * 0.5, 0))
 	if GXDKPickup.picked_up_by(obj) == null:
-		_failures.append("%s: no se coge la caja" % label)
+		_failures.append("%s: the box is not grabbed" % label)
 		obj.queue_free()
 		return
-	# Suelta la caja sin apartar la mano: GXDK espera a que deje de tocarla para quitar la
-	# excepción.
+	# Drops the box without moving the hand away: GXDK waits for it to stop touching to remove the
+	# exception.
 	await _hold(5, pose, 0.0)
 	if not _player.get_collision_exceptions().has(obj):
-		_failures.append("%s: la caja ya no es excepción del jugador al soltarla" % label)
+		_failures.append("%s: the box is no longer an exception of the player when dropped" % label)
 	var errors := _logger.count
 	if direct:
 		obj.free()
@@ -136,20 +138,20 @@ func _test_freed_exception(direct: bool) -> void:
 		for e in body.get_collision_exceptions():
 			if e == null:
 				nulls += 1
-	print("%-13s excepciones nulas: %d | errores de cuerpo nulo: %d" % [label, nulls, errors])
+	print("%-13s null exceptions: %d | null body errors: %d" % [label, nulls, errors])
 	if nulls > 0:
 		_failures.append("%s: quedan %d excepciones nulas" % [label, nulls])
 	if not direct and errors > 0:
-		_failures.append("%s: %d errores de cuerpo nulo" % [label, errors])
+		_failures.append("%s: %d null body errors" % [label, errors])
 
 
-## Poses de dedos que aplica la mano según sus overrides de destino (parche P8).
+## Finger poses the hand applies according to its destination overrides (patch P8).
 func _test_finger_poses() -> void:
 	var own := load(POSES + "gxdk_fingers_relaxed.tres") as GXDKFingerPoses
 	var grab := load(POSES + "gxdk_fingers_grab.tres") as GXDKFingerPoses
 	var other := load(POSES + "gxdk_fingers_closed.tres") as GXDKFingerPoses
 	_hand.finger_poses = own
-	_check_poses("con poses propias", own)
+	_check_poses("with its own poses", own)
 	var box := _make_box()
 	var point := GXDKGrabPoint.new()
 	point.name = "GrabPoint"
@@ -162,32 +164,32 @@ func _test_finger_poses() -> void:
 	await _hold(20, Transform3D(Basis(), IDLE), 0.0)
 	var pose := await _grab(box.global_position + Vector3(0, BOX.y * 0.5, 0))
 	if GXDKPickup.picked_up_by(box) == null:
-		_failures.append("poses: no se coge la caja")
+		_failures.append("poses: the box is not grabbed")
 	else:
-		_check_poses("cogida por el GXDKGrabPoint", grab)
-		# Como hacen GXDKHandle y body/: mover el override del objeto sin pasar poses.
+		_check_poses("grabbed by the GXDKGrabPoint", grab)
+		# As GXDKHandle and body/ do: move the object's override without passing poses.
 		_hand.add_target_override(box, 1, _hand.get("_target_offset") as Transform3D)
-		_check_poses("override del objeto actualizado sin poses", grab)
+		_check_poses("object override updated without poses", grab)
 		var anchor := Node3D.new()
 		add_child(anchor)
 		anchor.global_transform = _hand.global_transform
 		_hand.add_target_override(anchor, 2, Transform3D(), other)
-		_check_poses("override de más prioridad con otras poses", other)
+		_check_poses("higher priority override with other poses", other)
 		_hand.remove_target_override(anchor)
 		anchor.queue_free()
-		_check_poses("sin el override de más prioridad", grab)
+		_check_poses("without the higher priority override", grab)
 		await _hold(10, pose, 0.0)
 		_check_poses("soltada", own)
 	if _hand.finger_poses != own:
-		_failures.append("poses: cambian las poses propias de la mano")
+		_failures.append("poses: the hand's own poses change")
 	_hand.finger_poses = null
 	await _hold(30, Transform3D(Basis(), IDLE), 0.0)
 	box.queue_free()
 	await get_tree().physics_frame
 
 
-## Comprueba que la mano aplica [param expected] (en [method
-## GXDKCollisionHand.get_current_finger_poses] y en su [GXDKFingerPosesModifier3D]).
+## Checks that the hand applies [param expected] (in [method
+## GXDKCollisionHand.get_current_finger_poses] and in its [GXDKFingerPosesModifier3D]).
 func _check_poses(step: String, expected: GXDKFingerPoses) -> void:
 	var current := _hand.get_current_finger_poses()
 	var modifier := _hand.get("_finger_pose_modifier") as GXDKFingerPosesModifier3D
@@ -195,21 +197,21 @@ func _check_poses(step: String, expected: GXDKFingerPoses) -> void:
 	print("poses %-44s %s / modificador %s" % [step + ":", _pose_name(current),
 		_pose_name(applied)])
 	if current != expected or applied != expected:
-		_failures.append("poses %s: %s y %s en vez de %s" % [step, _pose_name(current),
+		_failures.append("poses %s: %s and %s instead of %s" % [step, _pose_name(current),
 			_pose_name(applied), _pose_name(expected)])
 
 
 func _pose_name(poses: GXDKFingerPoses) -> String:
-	return poses.resource_path.get_file().get_basename() if poses else "ninguna"
+	return poses.resource_path.get_file().get_basename() if poses else "none"
 
 
-## Coge [param body], lo levanta y gira el mando [constant TURN_DEG] grados sobre la vertical;
-## luego lo suelta y libera [param root].
+## Grabs [param body], lifts it and turns the controller [constant TURN_DEG] degrees about the
+## vertical; then releases it and frees [param root].
 func _test_turn(body: PhysicsBody3D, root: Node, label: String) -> void:
 	await _hold(20, Transform3D(Basis(), IDLE), 0.0)
 	var pose := await _grab((body.get_child(0) as Node3D).global_position)
 	if GXDKPickup.picked_up_by(body) == null:
-		_failures.append("%s: no se coge" % label)
+		_failures.append("%s: not grabbed" % label)
 		root.queue_free()
 		return
 	var lifted := Transform3D(pose.basis, pose.origin + Vector3(0, 0.15, 0))
@@ -226,18 +228,18 @@ func _test_turn(body: PhysicsBody3D, root: Node, label: String) -> void:
 	var delta := body.global_basis.orthonormalized() * b0.inverse()
 	var angle := rad_to_deg(delta.get_rotation_quaternion().get_angle())
 	var up := rad_to_deg(delta.get_rotation_quaternion().get_axis().angle_to(Vector3.UP))
-	print("%-14s giro %.1f° de %.0f° (eje a %.0f° de la vertical), subió %.3f m" % [label, angle,
+	print("%-14s turn %.1f° of %.0f° (axis %.0f° from the vertical), rose %.3f m" % [label, angle,
 		TURN_DEG, up, body.global_position.y - p0.y + 0.15])
 	if absf(angle - TURN_DEG) > TURN_TOLERANCE_DEG:
-		_failures.append("%s: gira %.1f° con el mando a %.0f°" % [label, angle, TURN_DEG])
+		_failures.append("%s: turns %.1f° with the controller at %.0f°" % [label, angle, TURN_DEG])
 	await _hold(10, turned, 0.0)
 	await _hold(30, Transform3D(Basis(), IDLE), 0.0)
 	root.queue_free()
 	await get_tree().physics_frame
 
 
-## [Skeleton3D] de un hueso con un [PhysicalBone3D] de [constant BOX] ya simulando, sobre la
-## mesa. Devuelve el esqueleto (hijo 0: el simulador; su hijo 0: el hueso físico).
+## [Skeleton3D] of one bone with a [PhysicalBone3D] of [constant BOX] already simulating, on the
+## table. Returns the skeleton (child 0: the simulator; its child 0: the physical bone).
 func _make_physical_bone() -> Skeleton3D:
 	var skel := Skeleton3D.new()
 	skel.name = "Ragdoll"
@@ -265,7 +267,7 @@ func _make_physical_bone() -> Skeleton3D:
 	return skel
 
 
-## Caja rígida cogible de [constant BOX], apoyada por su base.
+## Grabbable rigid box of [constant BOX], resting on its base.
 func _make_box() -> RigidBody3D:
 	var body := RigidBody3D.new()
 	body.name = "Box"
@@ -284,12 +286,12 @@ func _make_box() -> RigidBody3D:
 	return body
 
 
-## Lleva la mano por delante de la caja de centro [param center] (palma hacia ella) y aprieta el
-## agarre. Devuelve la pose del mando al cogerla.
+## Takes the hand in front of the box centred at [param center] (palm towards it) and presses the
+## grip. Returns the controller pose when it grabs it.
 func _grab(center: Vector3) -> Transform3D:
 	var pose := Transform3D(_palm_toward(Vector3.FORWARD, Vector3.UP),
 		center + Vector3(0, 0, BOX.z * 0.5 + 0.045))
-	# Se acerca despacio desde 15 cm (de golpe, la mano física empuja el objeto).
+	# It approaches slowly from 15 cm (all at once, the physical hand pushes the object).
 	var far := Transform3D(pose.basis, pose.origin + Vector3(0, 0, 0.15))
 	await _hold(20, far, 0.0)
 	for i in 20:
@@ -299,7 +301,7 @@ func _grab(center: Vector3) -> Transform3D:
 	return pose
 
 
-## Giro del mando derecho con la palma (su -X) mirando a [param dir] y los dedos hacia
+## Turn of the right controller with the palm (its -X) facing [param dir] and the fingers towards
 ## [param up].
 func _palm_toward(dir: Vector3, up: Vector3) -> Basis:
 	var x := -dir.normalized()
@@ -307,7 +309,7 @@ func _palm_toward(dir: Vector3, up: Vector3) -> Basis:
 	return Basis(x, y, x.cross(y))
 
 
-## [param pose] del mando en el mundo y [param grip] durante [param frames] frames de física.
+## [param pose] of the controller in the world and [param grip] for [param frames] physics frames.
 func _hold(frames: int, pose: Transform3D, grip: float) -> void:
 	for i in frames:
 		Bench.set_grip_pose(_tracker, _origin, pose)

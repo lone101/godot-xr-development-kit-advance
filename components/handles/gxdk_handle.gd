@@ -28,84 +28,86 @@
 class_name GXDKHandle
 extends StaticBody3D
 
-## Asa, pomo o tirador que se coge con [GXDKPickup] y mueve un [GXDKHandleJoint].
+## Handle, knob or pull that [GXDKPickup] grabs and that moves a [GXDKHandleJoint].
 ##
-## Es un cuerpo pequeño con su [CollisionShape3D] sobre el asa, dentro de la pieza que mueve (la
-## hoja de una puerta, el frente de un cajón, el brazo de una palanca). Al cogerlo, la mano se
-## queda en el asa y sigue a la pieza mientras se mueve; el [GXDKHandleJoint] más cercano entre
-## sus ancestros (o [member joint]) sigue al mando dentro de sus límites. Sin articulación es un
-## asidero fijo que solo avisa con sus señales.[br][br]
-## [b]No hace trepar ni lanza al jugador[/b], salvo con [member climb_when_locked]. GXDK coge los
-## [StaticBody3D] y los cuerpos congelados como agarraderas estáticas: mueve al jugador en vez del
-## objeto. Este cuerpo resuelve el agarre él mismo ([code]_xr_custom_pickup_handler[/code] devuelve
-## true), así que GXDK no aplica esa lógica, ni en un límite ni, por defecto, con la pieza
-## bloqueada ([member GXDKHandleJoint.locked]). Con [member climb_when_locked] y la pieza bloqueada
-## (o sin articulación), devuelve false y GXDK hace del asa una agarradera para trepar (una puerta
-## con llave, un peldaño articulado); necesita el parche P15 de [GXDKPickup].[br][br]
-## [b]Dónde se pone la mano.[/b] Si el asa tiene un [GXDKGrabPoint] hijo, manda él (con sus poses
-## de dedos), como en cualquier objeto de GXDK. Si no, y [member palm_normal] no es cero, la palma
-## se coloca sobre el asa: mirando hacia ella, a [member palm_clearance] de su centro y, si es una
-## barra, con los nudillos a lo largo de [member bar_axis]. Con la mano del avatar de
-## [code]body/[/code] ([GXDKAvatarCollisionHand]) usa su
-## [method GXDKAvatarCollisionHand.attach_palm_to], que conoce la palma del modelo; con la mano de
-## GXDK, el mismo cálculo que GXDK hace al coger por la superficie. Con las dos a cero, la mano se
-## queda donde la pone GXDK.[br][br]
-## Va en la capa 19 ([constant DEFAULT_LAYER]) y no choca con nada: fuera de las capas 1-8 con las
-## que choca el cuerpo del jugador, que si no tropezaría con el asa al cruzar una puerta. Añade la
-## capa 19 a la [member GXDKPickup.collision_mask] de las manos.[br][br]
-## [b]Manilla y pulsación.[/b] Con [member turn_node], esa pieza (la manilla o el pomo) gira
-## [member turn_degrees] al coger el asa y vuelve al soltarla. Con [member press_action], la acción
-## del mando (por ejemplo [code]"trigger"[/code]) alterna la pieza entre abierta y cerrada con la
-## mano junto al asa, a menos de [member press_radius] y sin cogerla; la manilla gira y vuelve.
-## Viene de
-## [code]TiradorAgarrable[/code], [code]PuertaTirador[/code] y [code]PulsacionMano[/code] del juego
-## [i]the game[/i].
+## It is a small body with its [CollisionShape3D] on the handle, inside the piece it moves (a
+## door's leaf, a drawer's front, a lever's arm). When grabbed, the hand stays on the handle and
+## follows the piece while it moves; the closest [GXDKHandleJoint] among its ancestors (or
+## [member joint]) follows the controller within its limits. Without a joint it is a fixed
+## handhold that only reports with its signals.[br][br]
+## [b]It does not make the player climb or throw them[/b], except with
+## [member climb_when_locked]. GXDK grabs [StaticBody3D]s and frozen bodies as static handholds:
+## it moves the player instead of the object. This body solves the grab itself
+## ([code]_xr_custom_pickup_handler[/code] returns true), so GXDK does not apply that logic,
+## neither at a limit nor, by default, with the piece locked ([member GXDKHandleJoint.locked]).
+## With [member climb_when_locked] and the piece locked (or no joint), it returns false and GXDK
+## turns the handle into a handhold to climb (a locked door, an articulated rung); it needs patch
+## P15 of [GXDKPickup].[br][br]
+## [b]Where the hand goes.[/b] If the handle has a [GXDKGrabPoint] child, it rules (with its
+## finger poses), as on any GXDK object. If not, and [member palm_normal] is not zero, the palm is
+## placed on the handle: facing it, at [member palm_clearance] from its centre and, if it is a
+## bar, with the knuckles along [member bar_axis]. With the avatar's hand from
+## [code]body/[/code] ([GXDKAvatarCollisionHand]) it uses its
+## [method GXDKAvatarCollisionHand.attach_palm_to], which knows the model's palm; with the GXDK
+## hand, the same computation GXDK does when grabbing by the surface. With both at zero, the hand
+## stays where GXDK puts it.[br][br]
+## It goes on layer 19 ([constant DEFAULT_LAYER]) and collides with nothing: outside layers 1-8,
+## which the player's body collides with, or it would trip over the handle when crossing a
+## doorway. Add layer 19 to the hands' [member GXDKPickup.collision_mask].[br][br]
+## [b]Lever and press.[/b] With [member turn_node], that piece (the lever or the knob) turns
+## [member turn_degrees] when the handle is grabbed and turns back on release. With
+## [member press_action], the controller action (for example [code]"trigger"[/code]) toggles the
+## piece between open and closed with the hand next to the handle, within [member press_radius]
+## and without grabbing it; the lever turns and comes back. It comes from
+## [code]TiradorAgarrable[/code], [code]PuertaTirador[/code] and [code]PulsacionMano[/code] of the
+## game [i]the game[/i].
 
-## Se emite al coger el asa.
+## Emitted when the handle is grabbed.
 signal grabbed(pickup: GXDKPickup)
-## Se emite al soltar el asa (también si se suelta por alejarse, ver [member release_distance]).
+## Emitted when the handle is released (also when it lets go by moving away, see
+## [member release_distance]).
 signal released(pickup: GXDKPickup)
-## Se emite al pulsar [member press_action] con la mano junto al asa; [param opening] dice hacia
-## dónde va la pieza (true, hacia [member GXDKHandleJoint.max_value]).
+## Emitted when [member press_action] is pressed with the hand next to the handle; [param opening]
+## says where the piece goes (true, towards [member GXDKHandleJoint.max_value]).
 signal pressed(pickup: GXDKPickup, opening: bool)
 
-## Capa de física por defecto de las asas (la 19, [constant GXDKPhysicsLayers.HANDLE]).
+## Default physics layer of handles (19, [constant GXDKPhysicsLayers.HANDLE]).
 const DEFAULT_LAYER := GXDKPhysicsLayers.HANDLE
-## Umbrales de una acción analógica: cuenta como pulsada por encima de [constant PRESS_ON] y como
-## suelta por debajo de [constant PRESS_OFF] (histéresis, como [code]PulsacionMano[/code]).
+## Thresholds of an analog action: it counts as pressed above [constant PRESS_ON] and as released
+## below [constant PRESS_OFF] (hysteresis, like [code]PulsacionMano[/code]).
 const PRESS_ON := 0.8
 const PRESS_OFF := 0.6
 
 #region Export variables
-## Articulación que mueve el asa. Vacío = el [GXDKHandleJoint] más cercano entre los ancestros.
+## Joint the handle moves. Empty = the closest [GXDKHandleJoint] among the ancestors.
 @export var joint: GXDKHandleJoint:
 	set(new_value):
 		joint = new_value
 		update_configuration_warnings()
 
-## Hacia dónde sale el asa de su superficie, en el espacio de este cuerpo (la palma mira al revés).
-## Cero = la mano se queda donde la pone GXDK.
+## Where the handle comes out of its surface, in this body's space (the palm faces the other way).
+## Zero = the hand stays where GXDK puts it.
 @export var palm_normal: Vector3 = Vector3.ZERO
 
-## Eje de la barra en el espacio de este cuerpo: los nudillos (del índice al meñique) corren por
-## él. Cero en un pomo: se mantiene el giro que traía la mano.
+## Axis of the bar in this body's space: the knuckles (from index to little) run along it. Zero on
+## a knob: the turn the hand came with is kept.
 @export var bar_axis: Vector3 = Vector3.ZERO
 
-## Distancia (m) del centro del asa al centro de la palma, a lo largo de [member palm_normal].
+## Distance (m) from the handle's centre to the palm's centre, along [member palm_normal].
 @export_range(0.0, 0.2, 0.001, "or_greater") var palm_clearance: float = 0.03
 
-## Si el mando se aleja más que esto (m) de donde está la mano en el asa (la pieza llegó a su
-## límite o está bloqueada y el jugador sigue tirando), se suelta. 0 = nunca.
+## If the controller gets further than this (m) from where the hand is on the handle (the piece
+## reached its limit or is locked and the player keeps pulling), it lets go. 0 = never.
 @export_range(0.0, 2.0, 0.01, "or_greater") var release_distance: float = 0.35
 
-## Con la pieza bloqueada ([member GXDKHandleJoint.locked]) o sin articulación, el asa es una
-## agarradera estática: GXDK mueve al jugador al tirar (trepar), como con un [StaticBody3D].
-## Apagado (por defecto), nunca mueve al jugador.
+## With the piece locked ([member GXDKHandleJoint.locked]) or no joint, the handle is a static
+## handhold: GXDK moves the player when pulling (climbing), like with a [StaticBody3D].
+## Off (default), it never moves the player.
 @export var climb_when_locked: bool = false
 
 @export_group("Lever turn")
-## Pieza que gira al coger el asa: la manilla o el pomo (no tiene por qué ser este cuerpo). Gira
-## sobre su propio origen. Vacío = no gira nada.
+## Piece that turns when the handle is grabbed: the lever or the knob (it need not be this body).
+## It turns about its own origin. Empty = nothing turns.
 @export var turn_node: Node3D:
 	set(new_value):
 		if turn_node and _has_turn_rest:
@@ -113,30 +115,32 @@ const PRESS_OFF := 0.6
 		turn_node = new_value
 		_has_turn_rest = false
 
-## Eje de giro en el espacio de [member turn_node].
+## Turn axis in the space of [member turn_node].
 @export var turn_axis: Vector3 = Vector3.FORWARD
 
-## Grados que gira [member turn_node] al coger el asa (el signo da el sentido). 0 = no gira.
+## Degrees [member turn_node] turns when the handle is grabbed (the sign gives the direction).
+## 0 = no turn.
 @export_range(-180.0, 180.0, 0.5, "suffix:°") var turn_degrees: float = 0.0
 
-## Segundos que tarda en girar al coger y en volver al soltar.
+## Seconds it takes to turn when grabbed and to turn back when released.
 @export_range(0.0, 2.0, 0.01, "suffix:s") var turn_time: float = 0.15
 @export_range(0.0, 2.0, 0.01, "suffix:s") var turn_return_time: float = 0.25
 
 @export_group("Press")
-## Acción del mando que, con la mano junto al asa y sin cogerla, alterna la pieza entre abierta
-## ([member GXDKHandleJoint.max_value]) y cerrada ([member GXDKHandleJoint.min_value]). Analógica
-## (con histéresis) o botón. Vacía = no se puede pulsar.
+## Controller action that, with the hand next to the handle and not holding it, toggles the piece
+## between open ([member GXDKHandleJoint.max_value]) and closed
+## ([member GXDKHandleJoint.min_value]). Analog (with hysteresis) or a button. Empty = it can't be
+## pressed.
 @export var press_action: String = "":
 	set(new_value):
 		press_action = new_value
 		if is_inside_tree():
 			set_physics_process(not press_action.is_empty() and not Engine.is_editor_hint())
 
-## Distancia (m) de la mano al centro del asa para poder pulsar.
+## Distance (m) from the hand to the handle's centre to be able to press.
 @export_range(0.01, 0.5, 0.005, "or_greater", "suffix:m") var press_radius: float = 0.08
 
-## Segundos que tarda la pieza en abrirse o cerrarse al pulsar.
+## Seconds the piece takes to open or close when pressed.
 @export_range(0.0, 5.0, 0.01, "suffix:s") var press_time: float = 0.5
 @export_group("")
 #endregion
@@ -148,14 +152,14 @@ var _turn_rest: Transform3D
 var _has_turn_rest: bool = false
 var _turn: float = 0.0
 var _turn_tween: Tween
-# Por pickup: true si su acción de pulsar está apretada (no vuelve a contar hasta soltarla).
+# Per pickup: true if its press action is held (it does not count again until released).
 var _press_state: Dictionary = {}
 #endregion
 
 
 #region Public functions
-## Cuerpo del jugador al que pertenece la mano de [param pickup] (el [CollisionObject3D] padre de
-## su [GXDKCollisionHand] o de su [XRController3D]); null si no hay.
+## The player's body the hand of [param pickup] belongs to (the [CollisionObject3D] parent of its
+## [GXDKCollisionHand] or its [XRController3D]); null if there is none.
 static func get_player_body(pickup: GXDKPickup) -> PhysicsBody3D:
 	var hand := pickup.get_xr_collision_hand()
 	var body: CollisionObject3D
@@ -168,8 +172,8 @@ static func get_player_body(pickup: GXDKPickup) -> PhysicsBody3D:
 	return body as PhysicsBody3D
 
 
-## Alterna la pieza entre abierta y cerrada, como al pulsar [member press_action]. Devuelve
-## true si la pieza se mueve (no lo hace bloqueada, sujeta o sin articulación).
+## Toggles the piece between open and closed, like pressing [member press_action]. Returns true if
+## the piece moves (it does not when locked, held or without a joint).
 func toggle(pickup: GXDKPickup = null) -> bool:
 	var j := get_joint()
 	if not j or j.locked or j.is_held():
@@ -181,8 +185,8 @@ func toggle(pickup: GXDKPickup = null) -> bool:
 	return true
 
 
-## true si ahora mismo el asa hace trepar: [member climb_when_locked] y la pieza bloqueada o sin
-## articulación.
+## true if the handle makes the player climb right now: [member climb_when_locked] and the piece
+## locked or without a joint.
 func is_climbable() -> bool:
 	if not climb_when_locked:
 		return false
@@ -190,7 +194,7 @@ func is_climbable() -> bool:
 	return j == null or j.locked
 
 
-## Articulación que mueve el asa ([member joint] o el ancestro más cercano); null si no hay.
+## Joint the handle moves ([member joint] or the closest ancestor); null if there is none.
 func get_joint() -> GXDKHandleJoint:
 	if joint:
 		return joint
@@ -202,15 +206,15 @@ func get_joint() -> GXDKHandleJoint:
 	return null
 
 
-## true si alguna mano sujeta el asa.
+## true if a hand holds the handle.
 func is_held() -> bool:
 	return not _pickups.is_empty()
 
 
-## Pose global de la mano sobre el asa para [param pickup], como la calcula GXDK al coger por la
-## superficie pero en el centro del asa y con [member palm_normal] y [member bar_axis]. Es la pose
-## del nodo [GXDKPickup], no la de la mano. [code]Transform3D()[/code] si [member palm_normal] es
-## cero.
+## Global pose of the hand on the handle for [param pickup], as GXDK computes it when grabbing by
+## the surface but at the handle's centre and with [member palm_normal] and [member bar_axis]. It
+## is the pose of the [GXDKPickup] node, not the hand's. [code]Transform3D()[/code] if
+## [member palm_normal] is zero.
 func get_pickup_pose_on_handle(pickup: GXDKPickup) -> Transform3D:
 	var g := global_transform.orthonormalized()
 	var n := (g.basis * palm_normal).normalized()
@@ -224,8 +228,8 @@ func get_pickup_pose_on_handle(pickup: GXDKPickup) -> Transform3D:
 		var controller := GXDK.get_xr_controller(pickup)
 		is_left = controller and \
 			controller.get_tracker_hand() == XRPositionalTracker.TRACKER_HAND_LEFT
-	# Mismos ejes que GXDKPickup al coger por la superficie: X hacia fuera de la palma en la
-	# derecha (al revés en la izquierda) y Z por la línea de los nudillos.
+	# Same axes as GXDKPickup when grabbing by the surface: X out of the palm on the right hand
+	# (the other way on the left) and Z along the knuckles' line.
 	var x := -n if is_left else n
 	var current := pickup.global_basis
 	var z := (g.basis * bar_axis).normalized()
@@ -243,7 +247,7 @@ func get_pickup_pose_on_handle(pickup: GXDKPickup) -> Transform3D:
 
 
 #region GXDKPickup hooks
-## Lo llama [GXDKPickup] al coger el asa.
+## Called by [GXDKPickup] when the handle is grabbed.
 func picked_up(pickup: GXDKPickup) -> void:
 	if pickup in _pickups:
 		return
@@ -256,15 +260,15 @@ func picked_up(pickup: GXDKPickup) -> void:
 	grabbed.emit(pickup)
 
 
-## Lo llama [GXDKPickup] en cada frame de física mientras sujeta el asa. Devuelve true: el agarre
-## lo resuelve el asa y GXDK no mueve al jugador (no trepa) ni empuja nada. Con
-## [method is_climbable], devuelve false y GXDK lo trata como una agarradera estática.
+## Called by [GXDKPickup] every physics frame while it holds the handle. Returns true: the handle
+## solves the grab and GXDK does not move the player (no climbing) or push anything. With
+## [method is_climbable], it returns false and GXDK treats it as a static handhold.
 func _xr_custom_pickup_handler(pickup: GXDKPickup, _delta: float,
 		controller_target: Transform3D, _global_target: Transform3D) -> bool:
 	var j := get_joint()
 	if is_climbable():
-		# Agarradera estática: que GXDK mueva al jugador (parche P15). La pieza no se arrastra,
-		# así que el jugador vuelve a chocar con ella.
+		# Static handhold: let GXDK move the player (patch P15). The piece is not dragged, so the
+		# player collides with it again.
 		if j:
 			j.end_drag(pickup)
 		return false
@@ -275,14 +279,14 @@ func _xr_custom_pickup_handler(pickup: GXDKPickup, _delta: float,
 			pickup.drop_held_object()
 			return true
 	if j:
-		# Por si se desbloqueó con la mano en el asa: empieza a arrastrar desde donde está.
+		# In case it was unlocked with the hand on the handle: start dragging from where it is.
 		j.begin_drag(self, pickup)
 		j.drag(pickup, controller_target)
 	return true
 
 
-## Lo llama [GXDKPickup] al soltar el asa. GXDK quita él solo la pose de la mano, que está puesta
-## sobre este cuerpo.
+## Called by [GXDKPickup] when the handle is released. GXDK removes the hand's pose by itself,
+## which is set on this body.
 func dropped(pickup: GXDKPickup) -> void:
 	if pickup not in _pickups:
 		return
@@ -306,7 +310,7 @@ func _ready() -> void:
 	set_physics_process(not press_action.is_empty() and not Engine.is_editor_hint())
 
 
-# Pulsación con la mano junto al asa (ver [member press_action]).
+# Press with the hand next to the handle (see [member press_action]).
 func _physics_process(_delta: float) -> void:
 	if press_action.is_empty():
 		return
@@ -321,7 +325,7 @@ func _physics_process(_delta: float) -> void:
 			continue
 		var value := _input_value(hand.get_input(press_action))
 		if not _press_state.has(pickup):
-			# Si la mano llega ya apretando, no cuenta hasta que suelte.
+			# If the hand arrives already pressing, it does not count until it releases.
 			_press_state[pickup] = value > PRESS_OFF
 			continue
 		if not _press_state[pickup] and value > PRESS_ON:
@@ -339,8 +343,8 @@ static func _input_value(v: Variant) -> float:
 	return 0.0
 
 
-# Gira [member turn_node] hasta [param t] (0 reposo, 1 girada) en [param duration] segundos; con
-# [param and_back], vuelve después.
+# Turns [member turn_node] to [param t] (0 rest, 1 turned) in [param duration] seconds; with
+# [param and_back], it comes back afterwards.
 func _turn_to(t: float, duration: float, and_back: bool = false) -> void:
 	if not turn_node or is_zero_approx(turn_degrees) or turn_axis.is_zero_approx():
 		return
@@ -384,8 +388,8 @@ func _exit_tree() -> void:
 			dropped(pickup)
 
 
-# Coloca la mano en el asa (ver la descripción de la clase). GXDK ya ha puesto su pose sobre este
-# cuerpo; añadir otra sobre el mismo cuerpo la sustituye, y GXDK la quita al soltar.
+# Places the hand on the handle (see the class description). GXDK already set its pose on this
+# body; adding another one on the same body replaces it, and GXDK removes it on release.
 func _fit_hand(pickup: GXDKPickup) -> void:
 	if palm_normal.is_zero_approx() or pickup.get_picked_up_grab_point():
 		return
@@ -400,8 +404,8 @@ func _fit_hand(pickup: GXDKPickup) -> void:
 	var pose := get_pickup_pose_on_handle(pickup)
 	if pose == Transform3D():
 		return
-	# La mano, donde deja al pickup en la pose. Se usa la posición del pickup en la mano y no su
-	# pose global: GXDK ya ha movido la mano a su propio agarre.
+	# The hand, where it leaves the pickup in the pose. The pickup's position in the hand is used
+	# and not its global pose: GXDK has already moved the hand to its own grab.
 	var pickup_in_hand := hand.global_transform.affine_inverse() * pickup.global_transform
 	var offset := global_transform.affine_inverse() * pose * pickup_in_hand.affine_inverse()
 	hand.add_target_override(self, 1, offset)

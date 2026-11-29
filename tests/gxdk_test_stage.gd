@@ -26,11 +26,11 @@
 
 extends GXDKStageBase
 
-## Stage mínima para [code]test_staging_loading_screen[/code]: un [XROrigin3D] con su
-## [XRCamera3D] y nada más. Guarda cuándo se instanció, para saber si fue con la pantalla de
-## carga a la vista o con la vista en negro.
+## Minimal stage for [code]test_staging_loading_screen[/code]: an [XROrigin3D] with its
+## [XRCamera3D] and nothing else. It records when it was instanced, to know whether it was with
+## the loading screen in view or with a black view.
 
-## [method Time.get_ticks_msec] de la última instancia creada.
+## [method Time.get_ticks_msec] of the last instance created.
 static var created_msec: int = 0
 
 

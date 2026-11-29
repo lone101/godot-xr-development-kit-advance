@@ -26,23 +26,23 @@
 
 extends Node3D
 
-## Prueba sin casco de cómo queda la mano del avatar al coger cosas (de
-## [code]poc/colision_manos/prueba_dedos_agarre[/code] del juego, con objetos genéricos en vez de
-## los de la casa): sobre una mesa, uno a uno, cajas, cilindros y una esfera con
-## [GXDKShapeGrabPoint]; el mando derecho llega por delante (palma al objeto) o por arriba,
-## aprieta el agarre y se mide la palma frente a la cara del objeto, cuántas falanges del avatar
-## lo tocan y cuánto entra la que más, y si el objeto sigue a la mano. Falla si no se coge, si la
-## palma entra en el objeto o si el objeto no sigue a la mano.
-## Con carpeta (y sin [code]--headless[/code]) guarda fotos de cada agarre.
-## [code]MANO_DEL_MANDO=1[/code] añade la mano que el Quest saca del mando con la palma 5 cm más
-## allá y girada 90°: el resultado debe ser el mismo que sin ella.
-## Uso: [code]res://tests/test_finger_grab.tscn -- [modo 1|2] [con|sin_contacto|sin_gxdk]
-## [carpeta][/code]
+## Headless test of how the avatar's hand ends up when grabbing things (from the game's
+## [code]poc/colision_manos/prueba_dedos_agarre[/code], with generic objects instead of the house
+## ones): on a table, one by one, boxes, cylinders and a sphere with [GXDKShapeGrabPoint]; the right
+## controller arrives from the front (palm to the object) or from above, presses the grip and it
+## measures the palm against the object's face, how many of the avatar's phalanges touch it and
+## how far the deepest one goes in, and whether the object follows the hand. It fails if it is not
+## grabbed, if the palm goes into the object or if the object does not follow the hand.
+## With a folder (and without [code]--headless[/code]) it saves pictures of each grab.
+## [code]CONTROLLER_HAND=1[/code] adds the hand the Quest derives from the controller, with the
+## palm 5 cm further and turned 90°: the result must be the same as without it.
+## Usage: [code]res://tests/test_finger_grab.tscn -- [mode 1|2] [contact|no_contact|no_gxdk]
+## [folder][/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
-## Centro de la cara de arriba de la mesa.
+## Centre of the table's top face.
 const TABLE := Vector3(0.2, 0.75, -0.45)
-## Nombre, forma de agarre (0 caja, 1 cilindro, 2 esfera), tamaño, caras y masa.
+## Name, grab shape (0 box, 1 cylinder, 2 sphere), size, faces and mass.
 const OBJECTS := [
 	["jar", 1, Vector3(0.10, 0.135, 0.10), 63, 0.45],
 	["ball", 2, Vector3(0.056, 0.066, 0.056), 63, 0.18],
@@ -51,9 +51,9 @@ const OBJECTS := [
 	["book", 0, Vector3(0.145, 0.031, 0.226), 51, 0.5],
 	["plush", 0, Vector3(0.21, 0.29, 0.15), 63, 0.5],
 ]
-## Lo más que puede entrar la palma en la caja del objeto.
+## The most the palm can go into the object's box.
 const MAX_PALM_DEPTH := 0.005
-## Lo menos que tiene que moverse el objeto cuando la mano sube 20 cm.
+## The least the object has to move when the hand rises 20 cm.
 const MIN_FOLLOW := 0.15
 const IDLE := Vector3(0.2, 1.0, -0.1)
 
@@ -69,7 +69,7 @@ var _failures: Array[String] = []
 
 func _ready() -> void:
 	var mode := Bench.arg_int(0, 1)
-	var fingers := Bench.arg_str(1, "con")
+	var fingers := Bench.arg_str(1, "contact")
 	_folder = Bench.arg_str(2, "")
 	Bench.add_environment(self)
 	Bench.add_box(self, Vector3(0, -0.05, 0), Vector3(6, 0.1, 6), Color(0.35, 0.35, 0.38))
@@ -78,7 +78,7 @@ func _ready() -> void:
 	_camera = Bench.desktop_camera(self)
 	var player := Bench.make_player(mode)
 	_hand = player.get_node("XROrigin3D/RightCollisionHand") as GXDKAvatarCollisionHand
-	# GXDKPickup en la mano, como lo pondría un juego (capas 2 y 19, PICKUP_MASK).
+	# GXDKPickup on the hand, as a game would set it up (layers 2 and 19, PICKUP_MASK).
 	var pickup := GXDKPickup.new()
 	pickup.name = "GXDKPickup"
 	pickup.collision_mask = GXDKPhysicsLayers.PICKUP_MASK
@@ -86,7 +86,7 @@ func _ready() -> void:
 	add_child(player)
 	_origin = player.get_node("XROrigin3D")
 	_tracker = Bench.add_controller_tracker(1)
-	if OS.has_environment("MANO_DEL_MANDO"):
+	if OS.has_environment("CONTROLLER_HAND"):
 		_controller_hand = XRHandTracker.new()
 		_controller_hand.name = &"/user/hand_tracker/right"
 		_controller_hand.hand = XRPositionalTracker.TRACKER_HAND_RIGHT
@@ -96,19 +96,19 @@ func _ready() -> void:
 	await _hold(30, Transform3D(Basis(), IDLE), 0.0)
 	var avatar := player.get_node("XROrigin3D/GXDKPlayerAvatar") as GXDKPlayerAvatar
 	if avatar.get_skeleton() == null:
-		Bench.finish(get_tree(), "finger_grab", ["sin esqueleto en el modo %d" % mode])
+		Bench.finish(get_tree(), "finger_grab", ["no skeleton in mode %d" % mode])
 		return
 	_mod = avatar.get_skeleton().get_node("GXDKArmsModifier3D") as GXDKArmsModifier3D
-	_mod.fingers_touch = fingers == "con"
-	_mod.copy_gxdk_fingers = fingers != "sin_gxdk"
-	print("%s dedos=%s" % [Bench.MODE_NAMES[mode], fingers])
+	_mod.fingers_touch = fingers == "contact"
+	_mod.copy_gxdk_fingers = fingers != "no_gxdk"
+	print("%s fingers=%s" % [Bench.MODE_NAMES[mode], fingers])
 	for o: Array in OBJECTS:
 		for from in ["front", "top"]:
 			await _try_object(o, from)
 	Bench.finish(get_tree(), "finger_grab", _failures)
 
 
-## Cuerpo rígido cogible de [param o] (ver [constant OBJECTS]) con su forma y su punto de agarre.
+## Grabbable rigid body of [param o] (see [constant OBJECTS]) with its shape and its grab point.
 func _make_object(o: Array) -> RigidBody3D:
 	var size: Vector3 = o[2]
 	var body := RigidBody3D.new()
@@ -145,8 +145,8 @@ func _try_object(o: Array, from: String) -> void:
 	var shape := obj.get_node("Shape") as CollisionShape3D
 	var box := (shape.shape as BoxShape3D).size
 	var center := shape.global_position
-	# Delante: la mano a la altura del centro, por +z, con la palma hacia el objeto. Arriba: la
-	# palma hacia abajo, sobre la tapa.
+	# Front: the hand at the height of the centre, from +z, with the palm towards the object. Top:
+	# the palm downwards, on the lid.
 	var toward := Vector3.FORWARD if from == "front" else Vector3.DOWN
 	var pose: Transform3D
 	if from == "front":
@@ -155,7 +155,7 @@ func _try_object(o: Array, from: String) -> void:
 	else:
 		pose = Transform3D(_palm_toward(Vector3.DOWN, Vector3.FORWARD),
 			center + Vector3(0, box.y * 0.5 + 0.045, 0))
-	# Se acerca despacio desde 15 cm (de golpe, la mano física empuja el objeto).
+	# It approaches slowly from 15 cm (all at once, the physical hand pushes the object).
 	var far := Transform3D(pose.basis, pose.origin - toward * 0.15)
 	await _hold(20, far, 0.0)
 	for i in 20:
@@ -169,13 +169,13 @@ func _try_object(o: Array, from: String) -> void:
 	var depth: float = minf(rest.x, minf(rest.y, rest.z))
 	var f := _measure_fingers(shape)
 	var label := "%s %s" % [o[0], from]
-	print("%-14s cogido=%s palma %s %.3f m | dedos tocan %d/%d, entra %.3f m (%s) | %d us" % [
-		label, held, "DENTRO" if depth > 0.0 else "fuera", absf(depth), f[0], f[1], f[2], f[3],
+	print("%-14s held=%s palm %s %.3f m | fingers touching %d/%d, in %.3f m (%s) | %d us" % [
+		label, held, "INSIDE" if depth > 0.0 else "outside", absf(depth), f[0], f[1], f[2], f[3],
 		_mod.contact_cost_us[1]])
 	if not held:
-		_failures.append("%s: no se coge" % label)
+		_failures.append("%s: not grabbed" % label)
 	if depth > MAX_PALM_DEPTH:
-		_failures.append("%s: la palma entra %.3f m" % [label, depth])
+		_failures.append("%s: the palm goes in %.3f m" % [label, depth])
 	if _folder != "" and Bench.can_capture():
 		Bench.look_from(_camera, palm.origin + Vector3(0.05, 0.1, 0.3), palm.origin)
 		await Bench.capture(get_tree(), _folder, "%s_%s_front" % [o[0], from])
@@ -184,17 +184,17 @@ func _try_object(o: Array, from: String) -> void:
 	var p0 := obj.global_position
 	await _hold(30, Transform3D(pose.basis, pose.origin + Vector3(0, 0.2, 0.05)), 1.0)
 	var moved := obj.global_position.distance_to(p0)
-	print("  el objeto se movió %.3f m con la mano (la mano 0.206 m)" % moved)
+	print("  the object moved %.3f m with the hand (the hand 0.206 m)" % moved)
 	if held and moved < MIN_FOLLOW:
-		_failures.append("%s: el objeto no sigue a la mano (%.3f m)" % [label, moved])
+		_failures.append("%s: the object does not follow the hand (%.3f m)" % [label, moved])
 	await _hold(20, Transform3D(Basis(), IDLE), 0.0)
 	await _free_object(obj)
 
 
-## Suelta y libera [param obj] sin dejarlo como excepción de colisión del jugador: GXDK quita la
-## excepción del objeto soltado cuando deja de tocar la mano, y si se libera antes, el
-## [CharacterBody3D] se queda con una excepción nula y [GXDKPhysicalMovementHandler] y
-## [GXDKRaycastBody] fallan en cada frame (fallo del núcleo, ver el backlog).
+## Drops and frees [param obj] without leaving it as a collision exception of the player: GXDK
+## removes the exception of the dropped object when it stops touching the hand, and if it is freed
+## before, the [CharacterBody3D] keeps a null exception and [GXDKPhysicalMovementHandler] and
+## [GXDKRaycastBody] fail every frame (core bug, see the backlog).
 func _free_object(obj: RigidBody3D) -> void:
 	var player := _origin.get_parent() as PhysicsBody3D
 	var bodies: Array[Node] = [player]
@@ -206,15 +206,15 @@ func _free_object(obj: RigidBody3D) -> void:
 		await _hold(1, Transform3D(Basis(), IDLE), 0.0)
 	for b: Node in bodies:
 		if (b as PhysicsBody3D).get_collision_exceptions().has(obj):
-			print("  %s sigue con %s como excepción de colisión: se quita a mano" % [b.name,
+			print("  %s still has %s as a collision exception: removed by hand" % [b.name,
 				obj.name])
 			(b as PhysicsBody3D).remove_collision_exception_with(obj)
 	obj.queue_free()
 	await get_tree().physics_frame
 
 
-## Falanges del avatar (las formas que lleva la mano) frente a la caja del objeto: cuántas la
-## tocan (a menos de 1 cm), de cuántas, cuánto entra la que más y cuál es.
+## The avatar's phalanges (the shapes the hand carries) against the object's box: how many touch
+## it (closer than 1 cm), out of how many, how far the deepest goes in and which one it is.
 func _measure_fingers(shape: CollisionShape3D) -> Array:
 	var half := (shape.shape as BoxShape3D).size * 0.5
 	var to_box := shape.global_transform.affine_inverse()
@@ -239,13 +239,13 @@ func _measure_fingers(shape: CollisionShape3D) -> Array:
 		if d < worst:
 			worst = d
 			which = n - 1
-	# Falanges en orden: pulgar, índice, corazón, anular, meñique; tres por dedo.
-	var names := ["pulgar", "índice", "corazón", "anular", "meñique"]
+	# Phalanges in order: thumb, index, middle, ring, little; three per finger.
+	var names := ["thumb", "index", "middle", "ring", "little"]
 	var phalanx := "%s%d" % [names[which / 3], which % 3 + 1] if which >= 0 else "-"
 	return [touching, n, maxf(-worst, 0.0), phalanx]
 
 
-## Giro del mando derecho con la palma (su -X) mirando a [param dir] y los dedos hacia
+## Turn of the right controller with the palm (its -X) facing [param dir] and the fingers towards
 ## [param up].
 func _palm_toward(dir: Vector3, up: Vector3) -> Basis:
 	var x := -dir.normalized()
@@ -253,7 +253,7 @@ func _palm_toward(dir: Vector3, up: Vector3) -> Basis:
 	return Basis(x, y, x.cross(y))
 
 
-## [param pose] en el mundo; se pasa al espacio del [XROrigin3D] en cada frame.
+## [param pose] in the world; it is converted to the [XROrigin3D]'s space every frame.
 func _hold(frames: int, pose: Transform3D, grip: float) -> void:
 	for i in frames:
 		Bench.set_grip_pose(_tracker, _origin, pose)

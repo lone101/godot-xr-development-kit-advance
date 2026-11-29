@@ -26,24 +26,24 @@
 
 extends Node3D
 
-## Prueba sin casco de [GXDKDesktopSimulator] con el jugador de GXDK
-## ([code]prefabs/gxdk_character_body_3d.tscn[/code], sin avatar): que se active solo sin XR,
-## que la [XRCamera3D] sea la actual y siga al tracker de cabeza, que el ratón mueva el mando
-## activo y el clic izquierdo dé el gatillo, que el mando derecho coja una caja de una mesa con
-## [kbd]G[/kbd], la levante y la suelte, que [kbd]S[/kbd] haga andar hacia atrás con
-## [GXDKDirectMovement] y que [kbd]F2[/kbd] cambie a la cámara libre y vuelva.
-## Las teclas y el ratón se mandan con [method Input.parse_input_event], como si se pulsaran.
-## Con carpeta (y sin [code]--headless[/code]) guarda una captura con el simulador.
-## Uso: [code]res://tests/test_desktop_simulator.tscn -- [carpeta][/code]
+## Headless test of [GXDKDesktopSimulator] with the GXDK player
+## ([code]prefabs/gxdk_character_body_3d.tscn[/code], without avatar): that it activates by itself
+## without XR, that the [XRCamera3D] is current and follows the head tracker, that the mouse moves
+## the active controller and the left click gives the trigger, that the right controller grabs a
+## box from a table with [kbd]G[/kbd], lifts it and drops it, that [kbd]S[/kbd] walks backwards with
+## [GXDKDirectMovement] and that [kbd]F2[/kbd] switches to the free camera and back.
+## The keys and the mouse are sent with [method Input.parse_input_event], as if they were pressed.
+## With a folder (and without [code]--headless[/code]) it saves a screenshot with the simulator.
+## Usage: [code]res://tests/test_desktop_simulator.tscn -- [folder][/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
 const PLAYER_SCENE := "res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn"
-## Centro de la cara de arriba de la mesa (delante del jugador).
+## Centre of the table's top face (in front of the player).
 const TABLE := Vector3(0.15, 0.75, -0.55)
 const BOX_SIZE := 0.08
-## Lo menos que tiene que subir la caja cuando la mano sube 25 cm.
+## The least the box has to rise when the hand rises 25 cm.
 const MIN_LIFT := 0.15
-## Lo menos que tiene que retroceder el jugador con S en un segundo.
+## The least the player has to move back with S in one second.
 const MIN_WALK := 0.3
 
 var _sim: GXDKDesktopSimulator
@@ -61,15 +61,15 @@ func _ready() -> void:
 	_box = _make_box()
 	add_child(_box)
 	_box.global_position = TABLE + Vector3(0, BOX_SIZE * 0.5, 0)
-	# Antes que el jugador, como un autoload: así el jugador encuentra el tracker de cabeza.
+	# Before the player, like an autoload: that way the player finds the head tracker.
 	_sim = GXDKDesktopSimulator.new()
 	add_child(_sim)
 	if not _sim.is_active():
-		_failures.append("no se activa al entrar en el árbol sin XR (activation = AUTO)")
+		_failures.append("it does not activate on entering the tree without XR (activation = AUTO)")
 		Bench.finish(get_tree(), "desktop_simulator", _failures)
 		return
 	_player = (load(PLAYER_SCENE) as PackedScene).instantiate() as CharacterBody3D
-	# GXDKPickup en la mano derecha y GXDKDirectMovement en la izquierda, como lo pondría un juego.
+	# GXDKPickup on the right hand and GXDKDirectMovement on the left, as a game would set it up.
 	var pickup := GXDKPickup.new()
 	pickup.name = "GXDKPickup"
 	pickup.collision_mask = GXDKPhysicsLayers.PICKUP_MASK
@@ -88,13 +88,13 @@ func _ready() -> void:
 		_sim.look_at_point(TABLE)
 		await _frames(10)
 		var path := await _sim.capture_screenshot(folder.path_join("desktop_simulator.png"))
-		print("captura: ", path)
+		print("screenshot: ", path)
 		if path == "":
-			_failures.append("no se guardó la captura")
+			_failures.append("the screenshot was not saved")
 	Bench.finish(get_tree(), "desktop_simulator", _failures)
 
 
-## Caja cogible con [GXDKGrabPoint], en las capas 1 y 2 (como en [code]test_finger_grab[/code]).
+## Grabbable box with [GXDKGrabPoint], on layers 1 and 2 (as in [code]test_finger_grab[/code]).
 func _make_box() -> RigidBody3D:
 	var body := RigidBody3D.new()
 	body.name = "Box"
@@ -118,20 +118,20 @@ func _check_activation() -> void:
 	await _frames(5)
 	var head := XRServer.get_tracker(&"head") as XRPositionalTracker
 	if head == null or head.get_pose(&"default") == null:
-		_failures.append("no hay tracker de cabeza con pose")
+		_failures.append("there is no head tracker with a pose")
 	var cam := _sim.get_xr_camera()
 	if cam == null or not cam.current:
-		_failures.append("la XRCamera3D del jugador no es la actual")
+		_failures.append("the player's XRCamera3D is not the current one")
 	elif absf(cam.position.y - _sim.head_height) > 0.01:
-		_failures.append("la XRCamera3D está a %.2f m, no a %.2f" % [cam.position.y,
+		_failures.append("the XRCamera3D is at %.2f m, not at %.2f" % [cam.position.y,
 			_sim.head_height])
-	print("activo; cámara a %.2f m sobre el origen" % (cam.position.y if cam else -1.0))
+	print("active; camera %.2f m above the origin" % (cam.position.y if cam else -1.0))
 
 
 func _check_mouse() -> void:
 	var size := get_viewport().get_visible_rect().size
 	if size.x < 1.0 or size.y < 1.0:
-		print("ventana sin tamaño: se salta el ratón")
+		print("window without size: the mouse is skipped")
 		return
 	var motion := InputEventMouseMotion.new()
 	motion.position = size * 0.5
@@ -139,9 +139,9 @@ func _check_mouse() -> void:
 	await _frames(3)
 	var local := _sim.get_hand_transform(GXDKDesktopSimulator.RIGHT).origin
 	var expected := Vector3(0, 0, -_sim.hand_distance_default)
-	print("mano derecha con el cursor en el centro: %s" % local)
+	print("right hand with the cursor in the centre: %s" % local)
 	if local.distance_to(expected) > 0.01:
-		_failures.append("el ratón no lleva la mano al centro (%s)" % local)
+		_failures.append("the mouse does not take the hand to the centre (%s)" % local)
 	var tracker := XRServer.get_tracker(&"right_hand") as XRControllerTracker
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
@@ -150,18 +150,18 @@ func _check_mouse() -> void:
 	Input.parse_input_event(click)
 	await _frames(3)
 	if float(tracker.get_input(&"trigger")) < 1.0:
-		_failures.append("el clic izquierdo no aprieta el gatillo")
+		_failures.append("the left click does not press the trigger")
 	click = click.duplicate()
 	click.pressed = false
 	Input.parse_input_event(click)
 	await _frames(3)
 	if float(tracker.get_input(&"trigger")) > 0.0:
-		_failures.append("el gatillo no se suelta")
+		_failures.append("the trigger is not released")
 
 
 func _check_grab() -> void:
 	var top := _box.global_position + Vector3(0, BOX_SIZE * 0.5, 0)
-	# Mano encima de la caja, con la palma (su -X) hacia abajo; baja despacio desde 20 cm.
+	# Hand above the box, with the palm (its -X) downwards; goes down slowly from 20 cm.
 	var palm_down := Basis(Vector3.UP, Vector3.BACK.cross(Vector3.UP), Vector3.BACK)
 	var near := Transform3D(palm_down, top + Vector3(0, 0.06, 0))
 	var far := Transform3D(palm_down, near.origin + Vector3(0, 0.2, 0))
@@ -175,22 +175,22 @@ func _check_grab() -> void:
 	_press_key(KEY_G)
 	await _physics(25)
 	var by := GXDKPickup.picked_up_by(_box)
-	print("cogida con G: %s" % (by != null))
+	print("grabbed with G: %s" % (by != null))
 	if by == null:
-		_failures.append("la caja no se coge con G")
+		_failures.append("the box is not grabbed with G")
 		return
 	var y0 := _box.global_position.y
 	_sim.set_hand_global_transform(GXDKDesktopSimulator.RIGHT,
 		Transform3D(palm_down, near.origin + Vector3(0, 0.25, 0)))
 	await _physics(30)
 	var lift := _box.global_position.y - y0
-	print("la caja sube %.3f m (la mano 0.25 m)" % lift)
+	print("the box rises %.3f m (the hand 0.25 m)" % lift)
 	if lift < MIN_LIFT:
-		_failures.append("la caja no sigue a la mano (%.3f m)" % lift)
+		_failures.append("the box does not follow the hand (%.3f m)" % lift)
 	_press_key(KEY_G)
 	await _physics(10)
 	if GXDKPickup.picked_up_by(_box) != null:
-		_failures.append("la caja no se suelta con G")
+		_failures.append("the box is not released with G")
 	_sim.reset_hands()
 	await _physics(60)
 
@@ -202,9 +202,9 @@ func _check_walk() -> void:
 	_hold_key(KEY_S, false)
 	await _physics(20)
 	var walked := _player.global_position.z - z0
-	print("con S el jugador retrocede %.2f m" % walked)
+	print("with S the player moves back %.2f m" % walked)
 	if walked < MIN_WALK:
-		_failures.append("S no hace retroceder al jugador (%.2f m)" % walked)
+		_failures.append("S does not move the player back (%.2f m)" % walked)
 
 
 func _check_free_camera() -> void:
@@ -212,11 +212,11 @@ func _check_free_camera() -> void:
 	await _frames(3)
 	var free_cam := _sim.get_free_camera()
 	if _sim.view != GXDKDesktopSimulator.View.FREE or not free_cam.current:
-		_failures.append("F2 no pasa a la cámara libre")
+		_failures.append("F2 does not switch to the free camera")
 	_press_key(KEY_F2)
 	await _frames(3)
 	if _sim.view != GXDKDesktopSimulator.View.PLAYER or not _sim.get_xr_camera().current:
-		_failures.append("F2 no vuelve a la vista del jugador")
+		_failures.append("F2 does not go back to the player's view")
 
 
 func _press_key(key: Key) -> void:

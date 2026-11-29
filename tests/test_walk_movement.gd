@@ -26,31 +26,32 @@
 
 extends Node3D
 
-## Prueba sin casco de [GXDKWalkMovement] con el jugador de GXDK
-## ([code]prefabs/gxdk_character_body_3d.tscn[/code]) y el [GXDKDesktopSimulator]: los sticks se
-## mueven con las teclas del simulador ([kbd]W A S D[/kbd] y flechas), como un jugador sin casco.
-## Comprueba que se anda adelante, atrás y de lado a la velocidad configurada y sin deriva, que
-## se para al soltar, que agachado va más despacio, que el giro a pasos gira un paso por empujón
-## y el suave a su velocidad, que el salto sube una vez por empujón y vuelve al suelo, y que andar
-## contra una pared no la atraviesa (ni el cuerpo ni la cámara).
-## Uso: [code]res://tests/test_walk_movement.tscn -- [carpeta][/code] (con carpeta y sin
-## [code]--headless[/code], guarda una captura delante de la pared).
+## Headless test of [GXDKWalkMovement] with the GXDK player
+## ([code]prefabs/gxdk_character_body_3d.tscn[/code]) and the [GXDKDesktopSimulator]: the sticks
+## are moved with the simulator's keys ([kbd]W A S D[/kbd] and arrows), like a player without a
+## headset. It checks that it walks forwards, backwards and sideways at the configured speed and
+## without drift, that it stops on release, that crouched it goes slower, that the snap turn turns
+## one step per push and the smooth one at its speed, that the jump rises once per push and comes
+## back to the floor, and that walking against a wall does not go through it (neither the body nor
+## the camera).
+## Usage: [code]res://tests/test_walk_movement.tscn -- [folder][/code] (with a folder and without
+## [code]--headless[/code], it saves a screenshot in front of the wall).
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
 const PLAYER_SCENE := "res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn"
-## Cara de la pared que mira al jugador (z); el jugador empieza en z = 0 mirando a -Z.
+## Face of the wall that looks at the player (z); the player starts at z = 0 looking at -Z.
 const WALL_FACE := -4.0
 const WALL_THICKNESS := 0.4
-## Fotogramas de física de cada tramo de andar (medio segundo a 60 Hz).
+## Physics frames of each walking stretch (half a second at 60 Hz).
 const WALK_FRAMES := 30
-## Margen sobre la distancia esperada al andar (fracción).
+## Margin over the expected distance when walking (fraction).
 const SPEED_TOLERANCE := 0.15
-## Lo más que se puede desviar el jugador del eje por el que anda.
+## The most the player can drift from the axis it walks along.
 const MAX_DRIFT := 0.05
-## Lo más que puede seguir andando tras soltar el stick (el stick simulado tarda un par de
-## fotogramas en volver a cero).
+## The most it can keep walking after releasing the stick (the simulated stick takes a couple of
+## frames to return to zero).
 const MAX_STOP := 0.1
-## Margen de los giros.
+## Margin of the turns.
 const TURN_TOLERANCE := deg_to_rad(1.0)
 const SMOOTH_TOLERANCE := deg_to_rad(10.0)
 
@@ -69,15 +70,15 @@ func _ready() -> void:
 	Bench.add_box(self, Vector3(0, -0.05, -2), Vector3(12, 0.1, 14), Color(0.35, 0.35, 0.38))
 	Bench.add_box(self, Vector3(0, 1.5, WALL_FACE - WALL_THICKNESS * 0.5),
 		Vector3(8, 3, WALL_THICKNESS), Color(0.6, 0.45, 0.35))
-	# Antes que el jugador, como un autoload: así el jugador encuentra el tracker de cabeza.
+	# Before the player, like an autoload: that way the player finds the head tracker.
 	_sim = GXDKDesktopSimulator.new()
 	add_child(_sim)
 	if not _sim.is_active():
-		_failures.append("el simulador no se activa sin XR")
+		_failures.append("the simulator does not activate without XR")
 		Bench.finish(get_tree(), "walk_movement", _failures)
 		return
 	_player = (load(PLAYER_SCENE) as PackedScene).instantiate() as CharacterBody3D
-	# Como lo pondría un juego: hijo del CharacterBody3D, junto al GXDKLocomotionHandler.
+	# As a game would set it up: child of the CharacterBody3D, next to the GXDKLocomotionHandler.
 	_walk = GXDKWalkMovement.new()
 	_walk.name = "GXDKWalkMovement"
 	_walk.jump_enabled = true
@@ -89,9 +90,9 @@ func _ready() -> void:
 	_camera = _player.get_node("XROrigin3D/XRCamera3D") as XRCamera3D
 	await _physics(60)
 
-	await _check_walk(KEY_W, Vector3.FORWARD, _walk.forward_speed, "adelante")
-	await _check_walk(KEY_S, Vector3.BACK, _walk.backward_speed, "atrás")
-	await _check_walk(KEY_D, Vector3.RIGHT, _walk.strafe_speed, "a la derecha")
+	await _check_walk(KEY_W, Vector3.FORWARD, _walk.forward_speed, "forwards")
+	await _check_walk(KEY_S, Vector3.BACK, _walk.backward_speed, "backwards")
+	await _check_walk(KEY_D, Vector3.RIGHT, _walk.strafe_speed, "to the right")
 	await _check_crouch()
 	await _check_snap_turn()
 	await _check_jump()
@@ -99,12 +100,12 @@ func _ready() -> void:
 	if folder != "" and Bench.can_capture():
 		await _frames(10)
 		var path := await _sim.capture_screenshot(folder.path_join("walk_movement.png"))
-		print("captura: ", path)
+		print("screenshot: ", path)
 	await _check_smooth_turn()
 	Bench.finish(get_tree(), "walk_movement", _failures)
 
 
-## Anda [constant WALK_FRAMES] con la tecla y comprueba distancia, deriva y parada.
+## Walks [constant WALK_FRAMES] with the key and checks distance, drift and stop.
 func _check_walk(key: Key, direction: Vector3, speed: float, label: String,
 		factor := 1.0) -> void:
 	var start := _player.global_position
@@ -117,29 +118,29 @@ func _check_walk(key: Key, direction: Vector3, speed: float, label: String,
 	var expected := speed * factor * WALK_FRAMES / float(Engine.physics_ticks_per_second)
 	var along := moved.dot(direction)
 	var drift := (moved - direction * along).length()
-	print("%s: %.3f m (esperado %.3f), deriva %.3f m, tras soltar %.3f m" % [label, along,
+	print("%s: %.3f m (expected %.3f), drift %.3f m, after release %.3f m" % [label, along,
 		expected, drift, (after - moved).length()])
 	if absf(along - expected) > expected * SPEED_TOLERANCE:
-		_failures.append("%s anda %.3f m en vez de %.3f" % [label, along, expected])
+		_failures.append("%s walks %.3f m instead of %.3f" % [label, along, expected])
 	if drift > MAX_DRIFT:
-		_failures.append("%s se desvía %.3f m" % [label, drift])
+		_failures.append("%s drifts %.3f m" % [label, drift])
 	if (after - moved).length() > MAX_STOP:
-		_failures.append("%s no se para al soltar (%.3f m)" % [label, (after - moved).length()])
+		_failures.append("%s does not stop on release (%.3f m)" % [label, (after - moved).length()])
 
 
 func _check_crouch() -> void:
 	await _tap_key(KEY_DOWN)
 	if not _walk.crouched:
-		_failures.append("la flecha abajo no agacha")
+		_failures.append("the down arrow does not crouch")
 		return
 	await _check_walk(KEY_W, Vector3.FORWARD, _walk.forward_speed, "agachado",
 		_walk.crouch_speed_factor)
 	await _tap_key(KEY_DOWN)
 	if _walk.crouched:
-		_failures.append("la flecha abajo no levanta")
+		_failures.append("the down arrow does not stand up")
 
 
-## Mantiene la flecha derecha: un solo paso aunque siga empujada; la izquierda lo deshace.
+## Holds the right arrow: a single step even if it stays pushed; the left one undoes it.
 func _check_snap_turn() -> void:
 	var yaw0 := _yaw()
 	_hold_key(KEY_RIGHT, true)
@@ -147,15 +148,15 @@ func _check_snap_turn() -> void:
 	_hold_key(KEY_RIGHT, false)
 	await _physics(10)
 	var turned := wrapf(_yaw() - yaw0, -PI, PI)
-	print("giro a pasos con la flecha mantenida: %.1f° en %d pasos" % [rad_to_deg(turned),
+	print("snap turn with the arrow held: %.1f° in %d steps" % [rad_to_deg(turned),
 		_snap_turns])
 	if _snap_turns != 1 or absf(turned + _walk.snap_turn_angle) > TURN_TOLERANCE:
-		_failures.append("la flecha derecha mantenida gira %.1f° en %d pasos (un paso de -%.0f°)"
+		_failures.append("the held right arrow turns %.1f° in %d steps (one step of -%.0f°)"
 			% [rad_to_deg(turned), _snap_turns, rad_to_deg(_walk.snap_turn_angle)])
 	await _tap_key(KEY_LEFT)
 	turned = wrapf(_yaw() - yaw0, -PI, PI)
 	if absf(turned) > TURN_TOLERANCE:
-		_failures.append("la flecha izquierda no deshace el paso (queda %.1f°)"
+		_failures.append("the left arrow does not undo the step (%.1f° left)"
 			% rad_to_deg(turned))
 
 
@@ -170,16 +171,16 @@ func _check_jump() -> void:
 	await _physics(30)
 	var rise := top - y0
 	var landed := _player.global_position.y - y0
-	print("salto: sube %.3f m, %d saltos, vuelve a %.3f m" % [rise, _jumps, landed])
+	print("jump: rises %.3f m, %d jumps, comes back to %.3f m" % [rise, _jumps, landed])
 	if _jumps != 1:
-		_failures.append("la flecha arriba mantenida salta %d veces" % _jumps)
+		_failures.append("the held up arrow jumps %d times" % _jumps)
 	if rise < 0.6 or rise > 1.0:
-		_failures.append("el salto sube %.3f m (entre 0,6 y 1,0)" % rise)
+		_failures.append("the jump rises %.3f m (between 0.6 and 1.0)" % rise)
 	if absf(landed) > 0.05:
-		_failures.append("tras el salto no vuelve al suelo (%.3f m)" % landed)
+		_failures.append("after the jump it does not come back to the floor (%.3f m)" % landed)
 
 
-## Anda tres segundos hacia la pared: tiene que llegar a ella y no pasarla.
+## Walks three seconds towards the wall: it has to reach it and not go through.
 func _check_wall() -> void:
 	var nearest_body := INF
 	var nearest_camera := INF
@@ -190,12 +191,12 @@ func _check_wall() -> void:
 		nearest_camera = minf(nearest_camera, _camera.global_position.z - WALL_FACE)
 	_hold_key(KEY_W, false)
 	await _physics(10)
-	print("contra la pared: cuerpo a %.3f m de la cara, cámara a %.3f m" % [nearest_body,
+	print("against the wall: body %.3f m from the face, camera %.3f m" % [nearest_body,
 		nearest_camera])
 	if nearest_body > 0.6:
-		_failures.append("no llega a la pared (se queda a %.3f m)" % nearest_body)
+		_failures.append("it does not reach the wall (stays %.3f m away)" % nearest_body)
 	if nearest_body < 0.0 or nearest_camera < 0.0:
-		_failures.append("atraviesa la pared (cuerpo %.3f m, cámara %.3f m)" % [nearest_body,
+		_failures.append("it goes through the wall (body %.3f m, camera %.3f m)" % [nearest_body,
 			nearest_camera])
 
 
@@ -207,13 +208,13 @@ func _check_smooth_turn() -> void:
 	_hold_key(KEY_LEFT, false)
 	await _physics(5)
 	var turned := wrapf(_yaw() - yaw0, -PI, PI)
-	print("giro suave en un segundo: %.1f°" % rad_to_deg(turned))
+	print("smooth turn in one second: %.1f°" % rad_to_deg(turned))
 	if absf(turned - _walk.smooth_turn_speed) > SMOOTH_TOLERANCE:
-		_failures.append("el giro suave gira %.1f° en un segundo, no %.0f°" % [
+		_failures.append("the smooth turn turns %.1f° in one second, not %.0f°" % [
 			rad_to_deg(turned), rad_to_deg(_walk.smooth_turn_speed)])
 
 
-## Guiñada de la cámara en el mundo (0 = mirando a -Z; positiva, a la izquierda).
+## Camera yaw in the world (0 = looking at -Z; positive, to the left).
 func _yaw() -> float:
 	var back := _camera.global_basis.z
 	return atan2(back.x, back.z)

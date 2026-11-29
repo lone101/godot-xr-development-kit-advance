@@ -30,35 +30,37 @@ extends RefCounted
 
 ## GXDK Finger Pose Solver
 ##
-## Calculador de la pose de agarre de una mano de GXDK (los glTF de [code]hands/gltf/[/code])
-## sobre un objeto ([GXDKGrabSurface]). Trabaja en el espacio de un [GXDKGrabPoint]: el del hueso
-## [code]MiddleMetacarpal[/code] orientado a Godot, que es donde [GXDKPickup] pone la mano al coger.
-## Ahí la palma mira a +X en la mano izquierda y a -X en la derecha, y los dedos van hacia -Z.[br]
-## - [method place_on_surface]: coloca la palma sobre un punto de la superficie, alineada con su
-##   normal y con los nudillos a lo largo de lo más largo del objeto, sin que la palma lo atraviese.
-## - [method solve]: cierra cada dedo desde abierto, falange a falange, hasta que su piel toca la
-##   superficie (a [member contact_margin]); la falange que toca se para y las siguientes siguen
-##   cerrando. Devuelve un [GXDKFingerPoses] con los cinco dedos activos, que aplica tal cual
-##   [GXDKFingerPosesModifier3D] (misma cuenta de giros).[br]
-## Las testing usan la piel de la malla de la mano (vértices con sus pesos), así que «tocar» es que
-## la malla visible llega a la superficie, no una cápsula aproximada.
+## Solver of the grab pose of a GXDK hand (the glTFs of [code]hands/gltf/[/code]) on an object
+## ([GXDKGrabSurface]). It works in a [GXDKGrabPoint]'s space: that of the
+## [code]MiddleMetacarpal[/code] bone oriented to Godot, which is where [GXDKPickup] puts the hand
+## when grabbing. There the palm faces +X on the left hand and -X on the right one, and the
+## fingers go towards -Z.[br]
+## - [method place_on_surface]: places the palm on a point of the surface, aligned with its
+##   normal and with the knuckles along the object's longest side, without the palm going through
+##   it.
+## - [method solve]: closes each finger from open, phalanx by phalanx, until its skin touches the
+##   surface (at [member contact_margin]); the phalanx that touches stops and the next ones keep
+##   closing. Returns a [GXDKFingerPoses] with the five fingers enabled, which
+##   [GXDKFingerPosesModifier3D] applies as is (same rotation maths).[br]
+## The checks use the skin of the hand's mesh (vertices with their weights), so "touching" means
+## the visible mesh reaches the surface, not an approximate capsule.
 
 
 #region Enums
-## Dedo.
+## Finger.
 enum Finger { THUMB, INDEX, MIDDLE, RING, LITTLE }
 #endregion
 
 
 #region Constants
-## Escena de la mano izquierda de GXDK.
+## Scene of the GXDK left hand.
 const LEFT_HAND_SCENE := "res://addons/godot-xr-development-kit/hands/gltf/LeftHandHumanoid.gltf"
-## Escena de la mano derecha de GXDK.
+## Scene of the GXDK right hand.
 const RIGHT_HAND_SCENE := \
 	"res://addons/godot-xr-development-kit/hands/gltf/RightHandHumanoid.gltf"
-## Nombre de cada dedo en los huesos.
+## Name of each finger in the bones.
 const FINGER_NAMES: Array[String] = ["Thumb", "Index", "Middle", "Ring", "Little"]
-## Huesos de cada dedo que se giran, de la base a la punta.
+## Bones of each finger that are turned, from the base to the tip.
 const CHAIN_BONES: Array = [
 	["ThumbMetacarpal", "ThumbProximal", "ThumbDistal"],
 	["IndexProximal", "IndexIntermediate", "IndexDistal"],
@@ -66,7 +68,7 @@ const CHAIN_BONES: Array = [
 	["RingProximal", "RingIntermediate", "RingDistal"],
 	["LittleProximal", "LittleIntermediate", "LittleDistal"],
 ]
-## Propiedades de [GXDKFingerPoses] con el cierre de cada falange (de la base a la punta).
+## [GXDKFingerPoses] properties with the curl of each phalanx (from the base to the tip).
 const CURL_PROPERTIES: Array = [
 	["thumb_metacarpal_curl", "thumb_proximal_curl", "thumb_distal_curl"],
 	["index_proximal_curl", "index_intermediate_curl", "index_distal_curl"],
@@ -74,55 +76,55 @@ const CURL_PROPERTIES: Array = [
 	["ring_proximal_curl", "ring_intermediate_curl", "ring_distal_curl"],
 	["little_proximal_curl", "little_intermediate_curl", "little_distal_curl"],
 ]
-## Propiedades de [GXDKFingerPoses] con la separación de cada dedo.
+## [GXDKFingerPoses] properties with each finger's spread.
 const SPREAD_PROPERTIES: Array[String] = [
 	"thumb_spread", "index_spread", "middle_spread", "ring_spread", "little_spread"]
-## Propiedades de [GXDKFingerPoses] que activan cada dedo.
+## [GXDKFingerPoses] properties that enable each finger.
 const ENABLED_PROPERTIES: Array[String] = [
 	"thumb_enabled", "index_enabled", "middle_enabled", "ring_enabled", "little_enabled"]
-## Distancia (m) del metacarpiano a la parte de la palma que se apoya en el objeto, hacia los
-## dedos.
+## Distance (m) from the metacarpal to the part of the palm that rests on the object, towards the
+## fingers.
 const GRIP_DEPTH := 0.055
-## Huesos de la palma (no se giran).
+## Palm bones (they are not turned).
 const PALM_BONES: Array[String] = [
 	"Hand", "IndexMetacarpal", "MiddleMetacarpal", "RingMetacarpal", "LittleMetacarpal"]
 #endregion
 
 
 #region Static variables
-# Datos de la malla de cada mano, leídos una vez.
+# Mesh data of each hand, read once.
 static var _cache: Dictionary = {}
 #endregion
 
 
 #region Public variables
-## Mano: 0 izquierda, 1 derecha.
+## Hand: 0 left, 1 right.
 var hand: int = 0
-## Hueco (m) que queda entre la piel de cada falange y la superficie al pararse. Negativo, se hunde
-## (objetos blandos).
+## Gap (m) left between each phalanx's skin and the surface when it stops. Negative, it sinks
+## (soft objects).
 var contact_margin: float = 0.001
-## Hueco (m) entre la palma y la superficie al colocarla con [method place_on_surface].
+## Gap (m) between the palm and the surface when placing it with [method place_on_surface].
 var palm_clearance: float = 0.004
-## Paso (radianes) con el que se cierra cada articulación antes de afinar el contacto.
+## Step (radians) each joint closes with before refining the contact.
 var step: float = deg_to_rad(2.0)
-## Cierre mínimo (abierto) de cada articulación, en radianes. Índice 0 para el pulgar y 1 para
-## los demás dedos. En los dedos: x base, y medio, z punta. En el pulgar: x su separación
-## ([code]thumb_spread[/code], que en las manos de GXDK lo dobla hacia la palma), y base
-## ([code]thumb_proximal_curl[/code]) y z punta ([code]thumb_distal_curl[/code]); su
-## [code]thumb_metacarpal_curl[/code] (lo lleva hacia los dedos) no se calcula: ver
+## Minimum (open) curl of each joint, in radians. Index 0 for the thumb and 1 for the other
+## fingers. On the fingers: x base, y middle, z tip. On the thumb: x its spread
+## ([code]thumb_spread[/code], which on the GXDK hands bends it towards the palm), y base
+## ([code]thumb_proximal_curl[/code]) and z tip ([code]thumb_distal_curl[/code]); its
+## [code]thumb_metacarpal_curl[/code] (which brings it towards the fingers) is not solved: see
 ## [member thumb_opposition].
 var min_curl: Array[Vector3] = [Vector3(deg_to_rad(-20.0), 0.0, 0.0),
 	Vector3(deg_to_rad(-10.0), 0.0, 0.0)]
-## Cierre máximo de cada articulación (como [member min_curl]).
+## Maximum curl of each joint (like [member min_curl]).
 var max_curl: Array[Vector3] = [
 	Vector3(deg_to_rad(20.0), deg_to_rad(60.0), deg_to_rad(80.0)),
 	Vector3(deg_to_rad(90.0), deg_to_rad(90.0), deg_to_rad(80.0))]
-## Desde dónde empieza a cerrar cada dedo (como [member min_curl]): el pulgar, del todo abierto.
+## Where each finger starts closing from (like [member min_curl]): the thumb, fully open.
 var start_curl: Array[Vector3] = [Vector3(deg_to_rad(-20.0), 0.0, 0.0), Vector3.ZERO]
-## Cuánto cierra cada articulación por paso, relativo (como [member min_curl]).
+## How much each joint closes per step, relative (like [member min_curl]).
 var curl_rate: Array[Vector3] = [Vector3(1.0, 1.0, 1.0), Vector3(1.0, 1.0, 0.75)]
-## Giro del pulgar hacia los dedos ([code]thumb_metacarpal_curl[/code]) con el que cierra, si las
-## poses de partida de [method solve] no traen el pulgar.
+## Turn of the thumb towards the fingers ([code]thumb_metacarpal_curl[/code]) it closes with, if
+## the starting poses of [method solve] do not bring the thumb.
 var thumb_opposition: float = deg_to_rad(20.0)
 #endregion
 
@@ -131,15 +133,15 @@ var thumb_opposition: float = deg_to_rad(20.0)
 var _names: PackedStringArray = []
 var _parents: PackedInt32Array = []
 var _rests: Array[Transform3D] = []
-# Poses globales actuales (espacio del punto de agarre) de cada hueso.
+# Current global poses (grab point space) of each bone.
 var _globals: Array[Transform3D] = []
 var _rest_globals: Array[Transform3D] = []
 var _chains: Array = []
-# Piel: por vértice, 4 influencias (hueso, peso y vértice en el espacio del hueso).
+# Skin: per vertex, 4 influences (bone, weight and vertex in the bone's space).
 var _skin_bones: PackedInt32Array = []
 var _skin_weights: PackedFloat32Array = []
 var _skin_points: PackedVector3Array = []
-# Vértices de cada falange (dedo * 3 + falange) y de la palma.
+# Vertices of each phalanx (finger * 3 + phalanx) and of the palm.
 var _segments: Array[PackedInt32Array] = []
 var _palm: PackedInt32Array = []
 var _palm_point: Vector3
@@ -148,8 +150,8 @@ var _report: Array[Dictionary] = []
 
 
 #region Public functions
-## Crea un calculador para la mano [param p_hand] (0 izquierda, 1 derecha). Los datos de la malla
-## se leen una vez por mano.
+## Creates a solver for hand [param p_hand] (0 left, 1 right). The mesh data is read once per
+## hand.
 static func create(p_hand: int) -> GXDKFingerPoseSolver:
 	var s := GXDKFingerPoseSolver.new()
 	s.hand = p_hand
@@ -159,26 +161,26 @@ static func create(p_hand: int) -> GXDKFingerPoseSolver:
 	return s
 
 
-## Devuelve [code]true[/code] si se pudo leer la malla de la mano.
+## Returns [code]true[/code] if the hand's mesh could be read.
 func is_valid() -> bool:
 	return not _skin_points.is_empty()
 
 
-## Dirección hacia la que mira la palma, en el espacio del punto de agarre.
+## Direction the palm faces, in the grab point's space.
 func get_palm_normal() -> Vector3:
 	return Vector3(1.0 if hand == 0 else -1.0, 0.0, 0.0)
 
 
-## Centro de la piel de la palma, en el espacio del punto de agarre.
+## Centre of the palm's skin, in the grab point's space.
 func get_palm_point() -> Vector3:
 	return _palm_point
 
 
-## Transform global del punto de agarre que apoya la palma en [param point] (global) de
-## [param surface], mirando contra [param normal]. Los nudillos van a lo largo de lo más largo del
-## objeto en ese plano; si no hay un lado claramente más largo, se conserva el giro de
-## [param reference] (por ejemplo, el del punto de agarre actual). El pulgar queda hacia donde
-## apunta la Y de [param reference]. Si la palma atraviesa el objeto, se aparta por la normal.
+## Global transform of the grab point that rests the palm on [param point] (global) of
+## [param surface], facing against [param normal]. The knuckles go along the object's longest side
+## in that plane; if no side is clearly longer, the turn of [param reference] is kept (for
+## example, the current grab point's). The thumb points where [param reference]'s Y points. If the
+## palm goes through the object, it is moved out along the normal.
 func place_on_surface(surface: GXDKGrabSurface, point: Vector3, normal: Vector3,
 		reference: Basis) -> Transform3D:
 	var n := normal.normalized()
@@ -195,9 +197,9 @@ func place_on_surface(surface: GXDKGrabSurface, point: Vector3, normal: Vector3,
 	return t
 
 
-## Cierra los dedos sobre [param surface] con la mano en [param hand_transform] (global, el del
-## punto de agarre). Conserva la separación de [param base] (si hay) y devuelve unas poses nuevas
-## con los cinco dedos activos. [method get_report] dice qué tocó cada dedo.
+## Closes the fingers on [param surface] with the hand at [param hand_transform] (global, the grab
+## point's). It keeps the spread of [param base] (if any) and returns new poses with the five
+## fingers enabled. [method get_report] says what each finger touched.
 func solve(surface: GXDKGrabSurface, hand_transform: Transform3D,
 		base: GXDKFingerPoses = null) -> GXDKFingerPoses:
 	var poses := GXDKFingerPoses.new()
@@ -215,18 +217,18 @@ func solve(surface: GXDKGrabSurface, hand_transform: Transform3D,
 	return poses
 
 
-## Resultado del último [method solve], un diccionario por dedo: [code]curl[/code] (Vector3, como
+## Result of the last [method solve], one dictionary per finger: [code]curl[/code] (Vector3, like
 ## [member min_curl]),
-## [code]touching[/code] (falanges que tocan, de la base a la punta),
-## [code]penetrating[/code] ([code]true[/code] si ya atravesaba el objeto abierto) y
-## [code]distance[/code] (hueco mínimo final, m).
+## [code]touching[/code] (phalanges that touch, from the base to the tip),
+## [code]penetrating[/code] ([code]true[/code] if it already went through the object when open)
+## and [code]distance[/code] (final minimum gap, m).
 func get_report() -> Array[Dictionary]:
 	return _report
 
 
-## Hueco mínimo (m, negativo si atraviesa) de cada dedo y de la palma (índice 5) con la mano en
-## [param hand_transform] y las poses [param poses] (sin poses, en reposo). Con formas que solo
-## consulta a la física, [constant GXDKGrabSurface.FAR] o [code]-PROBE_RADIUS[/code].
+## Minimum gap (m, negative if it goes through) of each finger and of the palm (index 5) with the
+## hand at [param hand_transform] and the poses [param poses] (without poses, at rest). With shapes
+## only queried through physics, [constant GXDKGrabSurface.FAR] or [code]-PROBE_RADIUS[/code].
 func get_distances(surface: GXDKGrabSurface, hand_transform: Transform3D,
 		poses: GXDKFingerPoses = null) -> PackedFloat32Array:
 	_set_pose(poses)
@@ -240,7 +242,7 @@ func get_distances(surface: GXDKGrabSurface, hand_transform: Transform3D,
 	return out
 
 
-## Piel de la mano entera (vértices globales) con la mano en [param hand_transform] y las poses
+## Skin of the whole hand (global vertices) with the hand at [param hand_transform] and the poses
 ## [param poses].
 func get_skin(hand_transform: Transform3D, poses: GXDKFingerPoses = null) -> PackedVector3Array:
 	_set_pose(poses)
@@ -251,8 +253,8 @@ func get_skin(hand_transform: Transform3D, poses: GXDKFingerPoses = null) -> Pac
 	return _points(idx, hand_transform)
 
 
-## Posición global de un hueso (por ejemplo [code]"IndexTip"[/code], sin el prefijo de la mano)
-## con la mano en [param hand_transform] y las poses [param poses].
+## Global position of a bone (for example [code]"IndexTip"[/code], without the hand's prefix)
+## with the hand at [param hand_transform] and the poses [param poses].
 func get_bone_position(bone: String, hand_transform: Transform3D,
 		poses: GXDKFingerPoses = null) -> Vector3:
 	_set_pose(poses)
@@ -260,9 +262,9 @@ func get_bone_position(bone: String, hand_transform: Transform3D,
 	return hand_transform * _globals[i].origin if i >= 0 else hand_transform.origin
 
 
-## Transform del punto de agarre de la otra mano que coge el objeto en espejo: refleja
-## [param grab_transform] (en el espacio del objeto) en el plano X = 0 del objeto. Las manos de
-## GXDK son simétricas en la X del punto de agarre, así que las mismas poses valen.
+## Transform of the grab point of the other hand that grabs the object mirrored: reflects
+## [param grab_transform] (in the object's space) in the object's X = 0 plane. The GXDK hands are
+## symmetric in the grab point's X, so the same poses work.
 static func mirror_transform(grab_transform: Transform3D) -> Transform3D:
 	var s := Basis.from_scale(Vector3(-1, 1, 1))
 	return Transform3D(s * grab_transform.basis * s, s * grab_transform.origin)
@@ -318,7 +320,7 @@ func _read_hand(path: String) -> Dictionary:
 	var sw := PackedFloat32Array()
 	var sp := PackedVector3Array()
 	for v in verts.size():
-		# Las 4 influencias de más peso.
+		# The 4 heaviest influences.
 		for k in 4:
 			if k < per:
 				var bind := bones[v * per + k]
@@ -347,7 +349,7 @@ func _apply_data(data: Dictionary) -> void:
 	_skin_points = data["skin_points"]
 	var to_frame: Transform3D = data["to_frame"]
 	var prefix := "Left" if hand == 0 else "Right"
-	# Poses globales de reposo, ya en el espacio del punto de agarre.
+	# Global rest poses, already in the grab point's space.
 	_rest_globals.clear()
 	for i in _rests.size():
 		var p := _parents[i]
@@ -359,7 +361,7 @@ func _apply_data(data: Dictionary) -> void:
 		for b: String in CHAIN_BONES[f]:
 			chain.append(_names.find(prefix + b))
 		_chains.append(chain)
-	# Cada vértice va con el hueso que más pesa en él; la punta, con la última falange.
+	# Each vertex goes with the bone that weighs most on it; the tip, with the last phalanx.
 	var owner_of := {}
 	for f in 5:
 		for j in 3:
@@ -387,9 +389,9 @@ func _apply_data(data: Dictionary) -> void:
 	_palm_point = _find_palm_point()
 
 
-# Punto de la palma que se apoya en el objeto: en la línea del corazón, a [constant GRIP_DEPTH]
-# del metacarpiano (cerca de la base de los dedos, como el detection_offset de GXDKPickup), sobre
-# la piel que más sale hacia donde mira la palma en esa franja.
+# Point of the palm that rests on the object: on the middle finger's line, [constant GRIP_DEPTH]
+# from the metacarpal (near the base of the fingers, like GXDKPickup's detection_offset), on the
+# skin that protrudes most where the palm faces in that band.
 func _find_palm_point() -> Vector3:
 	var side := get_palm_normal().x
 	var top := -INF
@@ -410,7 +412,7 @@ func _knuckle_axis(surface: GXDKGrabSurface, n: Vector3, ref: Basis) -> Vector3:
 	if surface.body:
 		var aabb := surface.get_local_aabb()
 		var b := (surface.body as Node3D).global_basis.orthonormalized()
-		# Medida de cada eje del objeto en el plano de la palma.
+		# Size of each axis of the object in the palm's plane.
 		var best := -1.0
 		var second := -1.0
 		var best_axis := Vector3.ZERO
@@ -454,7 +456,7 @@ func _set_pose(poses: GXDKFingerPoses) -> void:
 			_pose_finger(f, c, spread)
 
 
-# Guarda en poses los grados de libertad a de un dedo (ver min_curl) y su valor fijo.
+# Stores in poses the degrees of freedom a of a finger (see min_curl) and its fixed value.
 func _store(poses: GXDKFingerPoses, f: int, a: Vector3, fixed: float) -> void:
 	poses.set(ENABLED_PROPERTIES[f], true)
 	if f == Finger.THUMB:
@@ -468,9 +470,9 @@ func _store(poses: GXDKFingerPoses, f: int, a: Vector3, fixed: float) -> void:
 		poses.set(CURL_PROPERTIES[f][j], a[j])
 
 
-# Gira las falanges de un dedo como GXDKFingerPosesModifier3D y recalcula sus poses globales
-# (y las de su punta). a son sus grados de libertad (ver min_curl) y fixed, la separación en los
-# dedos o el giro hacia los dedos en el pulgar.
+# Turns a finger's phalanges like GXDKFingerPosesModifier3D and recomputes their global poses
+# (and those of its tip). a are its degrees of freedom (see min_curl) and fixed, the spread on the
+# fingers or the turn towards the fingers on the thumb.
 func _pose_finger(f: int, a: Vector3, fixed: float) -> void:
 	var side := 1.0 if hand == 1 else -1.0
 	var chain: PackedInt32Array = _chains[f]
@@ -489,7 +491,7 @@ func _pose_finger(f: int, a: Vector3, fixed: float) -> void:
 		else:
 			basis = basis.rotated(Vector3(1.0, 0.0, 0.0), curl[j])
 		_globals[bone] = _globals[_parents[bone]] * Transform3D(basis, rest.origin)
-	# Hijos de la última falange (la punta).
+	# Children of the last phalanx (the tip).
 	for i in _globals.size():
 		if _parents[i] == chain[2]:
 			_globals[i] = _globals[chain[2]] * _rests[i]
@@ -509,7 +511,7 @@ func _points(idx: PackedInt32Array, xform: Transform3D) -> PackedVector3Array:
 	return out
 
 
-# Primera falange (desde from_segment) que toca la superficie, o -1.
+# First phalanx (from from_segment) that touches the surface, or -1.
 func _first_hit(f: int, surface: GXDKGrabSurface, xform: Transform3D, a: Vector3,
 		fixed: float, from_segment: int) -> int:
 	_pose_finger(f, a, fixed)
@@ -552,7 +554,7 @@ func _close_finger(f: int, surface: GXDKGrabSurface, xform: Transform3D,
 				if active[j] and a[j] >= hi[j] - 1e-6:
 					active[j] = false
 			continue
-		# Afina el contacto entre la pose libre y la que toca.
+		# Refines the contact between the free pose and the touching one.
 		var t0 := 0.0
 		var t1 := 1.0
 		for i in 8:

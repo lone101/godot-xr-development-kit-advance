@@ -26,20 +26,20 @@
 
 extends Node3D
 
-## Prueba sin casco del brazo de [code]IK_ARMS[/code] junto al hombro con el maniquí en T.[br]
-## Con los mandos delante del pecho, el brazo baja casi 90° desde la T. Mide, con la piel calculada
-## a mano (como la GPU) sobre la pose tras los modificadores, la sección del brazo entre el 10 % y
-## el 40 % de su largo: si el giro o la piel lo aplastaran, su anchura y su grosor cambiarían
-## respecto al reposo. Comprueba también que el modelo de brazos no tiene bordes abiertos (el
-## corte del hombro va tapado, [code]tests/models/cap_arms.py[/code]) y que
-## [member GXDKArmsModifier3D.twist_share] no mueve el brazo (solo gira el antebrazo).[br]
-## Uso: [code]res://tests/test_arm_shoulder.tscn -- [carpeta][/code] (con carpeta y sin
-## [code]--headless[/code] guarda capturas de cada hombro).
+## Headless test of the [code]IK_ARMS[/code] arm next to the shoulder with the mannequin in T.[br]
+## With the controllers in front of the chest, the arm drops almost 90° from the T. With the skin
+## computed by hand (like the GPU) on the pose after the modifiers, it measures the arm's cross
+## section between 10 % and 40 % of its length: if the twist or the skin squashed it, its width and
+## thickness would change against the rest pose. It also checks that the arms model has no open
+## edges (the shoulder cut is capped, [code]tests/models/cap_arms.py[/code]) and that
+## [member GXDKArmsModifier3D.twist_share] does not move the arm (it only twists the forearm).[br]
+## Usage: [code]res://tests/test_arm_shoulder.tscn -- [folder][/code] (with a folder and without
+## [code]--headless[/code] it saves screenshots of each shoulder).
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
-## Cambio máximo de anchura o grosor de la sección del brazo respecto al reposo.
+## Maximum change of width or thickness of the arm's section against the rest pose.
 const MAX_SECTION_CHANGE := 0.15
-## Tramo del brazo medido (fracción del hombro al codo).
+## Measured stretch of the arm (fraction from the shoulder to the elbow).
 const SPAN := Vector2(0.1, 0.4)
 
 var _failures: Array[String] = []
@@ -68,9 +68,9 @@ func _ready() -> void:
 	var mi: MeshInstance3D = _avatar.get_model().find_children("*", "MeshInstance3D", true,
 		false)[0]
 	var open := _open_edges(mi.mesh)
-	print("bordes abiertos en el modelo de brazos: %d" % open)
+	print("open edges in the arms model: %d" % open)
 	if open > 0:
-		_failures.append("%d bordes abiertos (corte del hombro sin tapar)" % open)
+		_failures.append("%d open edges (shoulder cut not capped)" % open)
 	var bones := GXDKBoneProfile.detect(skel)
 	var arms := skel.get_node("GXDKArmsModifier3D") as GXDKArmsModifier3D
 	var first := await _measure(skel, mi, bones)
@@ -81,12 +81,12 @@ func _ready() -> void:
 		var moved: float = absf((first[s] as Vector3).x - (second[s] as Vector3).x) \
 			+ absf((first[s] as Vector3).y - (second[s] as Vector3).y)
 		if moved > 0.002:
-			_failures.append("twist_share cambia la sección del brazo %d (%.4f m)" % [s, moved])
+			_failures.append("twist_share changes the section of arm %d (%.4f m)" % [s, moved])
 	await _capture()
 	Bench.finish(get_tree(), "arm_shoulder", _failures)
 
 
-## Por lado: Vector3(anchura, grosor, cambio relativo máximo) de la sección del brazo en la pose.
+## Per side: Vector3(width, thickness, maximum relative change) of the arm's section in the pose.
 func _measure(skel: Skeleton3D, mi: MeshInstance3D, bones: Dictionary) -> Array:
 	var pose := {}
 	var grab := func() -> void:
@@ -105,18 +105,19 @@ func _measure(skel: Skeleton3D, mi: MeshInstance3D, bones: Dictionary) -> Array:
 		var rest := _section(mi, skel, upper, lower, {})
 		var posed := _section(mi, skel, upper, lower, pose)
 		var change := maxf(absf(posed.x / rest.x - 1.0), absf(posed.y / rest.y - 1.0))
-		print("brazo %d: sección en reposo %.1f x %.1f cm, en la pose %.1f x %.1f cm (%.1f %%)"
+		print("arm %d: rest section %.1f x %.1f cm, posed %.1f x %.1f cm (%.1f %%)"
 			% [s, rest.x * 100.0, rest.y * 100.0, posed.x * 100.0, posed.y * 100.0,
 			change * 100.0])
 		if change > MAX_SECTION_CHANGE:
-			_failures.append("brazo %d aplastado junto al hombro (%.0f %%)" % [s, change * 100.0])
+			_failures.append("arm %d squashed next to the shoulder (%.0f %%)" % [s, change * 100.0])
 		out.append(Vector3(posed.x, posed.y, change))
 	return out
 
 
-## Anchura y grosor (2 desviaciones típicas por eje principal, en m del esqueleto) de los
-## vértices del brazo [param upper] entre [constant SPAN] del hombro al codo. Con [param pose]
-## vacío, en reposo; si no, con la piel calculada sobre esa pose (hueso -> Transform3D).
+## Width and thickness (2 standard deviations per principal axis, in skeleton metres) of the
+## vertices of arm [param upper] within [constant SPAN] from the shoulder to the elbow. With an
+## empty [param pose], at rest; otherwise, with the skin computed on that pose (bone ->
+## Transform3D).
 func _section(mi: MeshInstance3D, skel: Skeleton3D, upper: int, lower: int,
 		pose: Dictionary) -> Vector2:
 	var arr := mi.mesh.surface_get_arrays(0)
@@ -152,7 +153,7 @@ func _section(mi: MeshInstance3D, skel: Skeleton3D, upper: int, lower: int,
 			points.append((p - joint) - axis * (p - joint).dot(axis))
 	if points.size() < 10:
 		return Vector2(1e-6, 1e-6)
-	# Ejes principales de la sección (covarianza 2D en un plano perpendicular al brazo).
+	# Principal axes of the section (2D covariance in a plane perpendicular to the arm).
 	var e1 := axis.cross(Vector3.UP if absf(axis.y) < 0.9 else Vector3.RIGHT).normalized()
 	var e2 := axis.cross(e1)
 	var mean := Vector2()
@@ -175,7 +176,7 @@ func _section(mi: MeshInstance3D, skel: Skeleton3D, upper: int, lower: int,
 	return Vector2(2.0 * sqrt(tr / 2.0 + disc), 2.0 * sqrt(maxf(tr / 2.0 - disc, 0.0)))
 
 
-## Aristas de un solo triángulo, con los vértices soldados por posición.
+## Edges of a single triangle, with the vertices welded by position.
 func _open_edges(mesh: Mesh) -> int:
 	var arr := mesh.surface_get_arrays(0)
 	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -201,7 +202,7 @@ func _open_edges(mesh: Mesh) -> int:
 	return open
 
 
-## Cabeza a 1,6 m y mandos delante del pecho durante [param frames] frames de física.
+## Head at 1.6 m and controllers in front of the chest for [param frames] physics frames.
 func _hold(frames: int) -> void:
 	for i in frames:
 		_xr_camera.global_transform = Transform3D(

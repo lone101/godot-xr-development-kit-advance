@@ -26,23 +26,23 @@
 
 extends Node3D
 
-## Prueba sin casco de que los agarrables de GXDK se duermen (KIT-09, issues #6 y #7 del fork),
-## con la mano de GXDK ([code]GXDK_HANDS[/code]) y un mando falso. Una caja con [GXDKGrabPoint]
-## tiene que dormirse:[br]
-## 1. después de cogerla y soltarla;[br]
-## 2. después de que la suelte un [GXDKSnapZone];[br]
-## 3. con la mano quieta a 2 cm, sin cogerla.[br]
-## También comprueba el aviso de configuración de [GXDKGrabPoint] y de [GXDKRigidBodyBehaviour]
-## con [member RigidBody3D.can_sleep] apagado, y que [GXDKPhysicsMonitor] cuenta bien los cuerpos
-## despiertos, dormidos, congelados y que no se pueden dormir.
-## Uso: [code]res://tests/test_physics_sleep.tscn[/code]
+## Headless test that GXDK grabbables fall asleep (KIT-09, fork issues #6 and #7), with the GXDK
+## hand ([code]GXDK_HANDS[/code]) and a fake controller. A box with [GXDKGrabPoint] has to fall
+## asleep:[br]
+## 1. after grabbing and releasing it;[br]
+## 2. after a [GXDKSnapZone] releases it;[br]
+## 3. with the hand still 2 cm away, without grabbing it.[br]
+## It also checks the configuration warning of [GXDKGrabPoint] and [GXDKRigidBodyBehaviour] with
+## [member RigidBody3D.can_sleep] off, and that [GXDKPhysicsMonitor] counts the awake, asleep,
+## frozen and unable-to-sleep bodies correctly.
+## Usage: [code]res://tests/test_physics_sleep.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
-## Centro de la cara de arriba de la mesa.
+## Centre of the table's top face.
 const TABLE := Vector3(0.2, 0.75, -0.45)
 const IDLE := Vector3(0.2, 1.0, -0.1)
 const BOX := Vector3(0.1, 0.12, 0.1)
-## Frames de física que se espera a que un cuerpo se duerma (6 s a 60 Hz).
+## Physics frames to wait for a body to fall asleep (6 s at 60 Hz).
 const SLEEP_FRAMES := 360
 
 var _tracker: XRControllerTracker
@@ -75,7 +75,7 @@ func _ready() -> void:
 	Bench.finish(get_tree(), "physics_sleep", _failures)
 
 
-# Aviso de configuración con can_sleep apagado.
+# Configuration warning with can_sleep off.
 func _test_warnings() -> void:
 	var body := RigidBody3D.new()
 	var point := GXDKGrabPoint.new()
@@ -84,33 +84,33 @@ func _test_warnings() -> void:
 	body.add_child(behaviour)
 	if not point._get_configuration_warnings().is_empty() \
 			or not behaviour._get_configuration_warnings().is_empty():
-		_failures.append("avisos con can_sleep encendido")
+		_failures.append("warnings with can_sleep on")
 	body.can_sleep = false
 	if point._get_configuration_warnings().is_empty():
-		_failures.append("GXDKGrabPoint no avisa de can_sleep apagado")
+		_failures.append("GXDKGrabPoint does not warn about can_sleep off")
 	if behaviour._get_configuration_warnings().is_empty():
-		_failures.append("GXDKRigidBodyBehaviour no avisa de can_sleep apagado")
+		_failures.append("GXDKRigidBodyBehaviour does not warn about can_sleep off")
 	body.free()
 
 
-# 1. Coger y soltar.
+# 1. Grab and release.
 func _test_released() -> void:
 	var box := _make_box()
 	box.global_position = TABLE
 	await _hold(20, Transform3D(Basis(), IDLE), 0.0)
 	var pose := await _grab(box.global_position + Vector3(0, BOX.y * 0.5, 0))
 	if GXDKPickup.picked_up_by(box) == null:
-		_failures.append("soltar: no se coge la caja")
-	# La levanta 5 cm, la suelta y aparta la mano.
+		_failures.append("release: the box is not grabbed")
+	# Lifts it 5 cm, releases it and moves the hand away.
 	var lifted := Transform3D(pose.basis, pose.origin + Vector3(0, 0.05, 0))
 	await _hold(20, lifted, 1.0)
 	await _hold(5, lifted, 0.0)
 	await _hold(20, Transform3D(Basis(), IDLE), 0.0)
-	await _expect_sleep(box, "tras soltarla")
+	await _expect_sleep(box, "after releasing it")
 	box.queue_free()
 
 
-# 2. Salir de un GXDKSnapZone.
+# 2. Leaving a GXDKSnapZone.
 func _test_snap_zone() -> void:
 	var box := _make_box()
 	box.global_position = TABLE + Vector3(0, 0.2, 0)
@@ -121,15 +121,15 @@ func _test_snap_zone() -> void:
 	zone.capture_node(box)
 	await _hold(30, Transform3D(Basis(), IDLE), 0.0)
 	if not box.freeze:
-		_failures.append("snap: la zona no congela la caja")
+		_failures.append("snap: the zone does not freeze the box")
 	zone.release_captured_body()
 	zone.enabled = false
-	await _expect_sleep(box, "tras salir de un GXDKSnapZone")
+	await _expect_sleep(box, "after leaving a GXDKSnapZone")
 	zone.queue_free()
 	box.queue_free()
 
 
-# 3. Mano quieta al lado, sin cogerla.
+# 3. Hand still next to it, without grabbing it.
 func _test_hand_nearby() -> void:
 	var box := _make_box()
 	box.global_position = TABLE
@@ -141,12 +141,12 @@ func _test_hand_nearby() -> void:
 	await _hold(20, far, 0.0)
 	for i in 20:
 		await _hold(1, far.interpolate_with(pose, (i + 1) / 20.0), 0.0)
-	await _expect_sleep(box, "con la mano quieta al lado", pose)
+	await _expect_sleep(box, "with the hand still next to it", pose)
 	await _hold(20, Transform3D(Basis(), IDLE), 0.0)
 	box.queue_free()
 
 
-# GXDKPhysicsMonitor: un cuerpo de cada tipo.
+# GXDKPhysicsMonitor: one body of each kind.
 func _test_monitor() -> void:
 	await _hold(5, Transform3D(Basis(), IDLE), 0.0)
 	var root := Node3D.new()
@@ -157,7 +157,8 @@ func _test_monitor() -> void:
 	frozen.freeze = true
 	frozen.global_position = TABLE + Vector3(-0.2, 0.3, 0)
 	await _expect_sleep(asleep, "monitor")
-	# La que no se puede dormir, después: con Godot Physics no deja dormir a las que comparten mesa.
+	# The one that cannot sleep, afterwards: with Godot Physics it keeps the others on the table
+	# awake.
 	var awake := _make_box(root)
 	awake.can_sleep = false
 	awake.global_position = TABLE + Vector3(0.25, 0, 0)
@@ -167,9 +168,9 @@ func _test_monitor() -> void:
 	var counts := monitor.update_counts()
 	var expected := {"total": 3, "awake": 1, "sleeping": 1, "frozen": 1, "cannot_sleep": 1}
 	if counts != expected:
-		_failures.append("monitor: %s (se esperaba %s)" % [counts, expected])
+		_failures.append("monitor: %s (expected %s)" % [counts, expected])
 	if Performance.get_custom_monitor(&"GXDK/rigid_bodies_awake") != 1:
-		_failures.append("monitor: el monitor de rendimiento no da 1 despierto")
+		_failures.append("monitor: the performance monitor does not give 1 awake")
 	print("monitor: ", counts)
 	monitor.queue_free()
 	root.queue_free()
@@ -178,10 +179,10 @@ func _test_monitor() -> void:
 func _expect_sleep(body: RigidBody3D, label: String, pose := Transform3D(Basis(), IDLE)) -> void:
 	for i in SLEEP_FRAMES:
 		if body.sleeping:
-			print("%s: dormida en %d frames" % [label, i])
+			print("%s: asleep in %d frames" % [label, i])
 			return
 		await _hold(1, pose, 0.0)
-	_failures.append("%s: la caja no se duerme en %d frames (velocidad %.4f m/s)"
+	_failures.append("%s: the box does not fall asleep in %d frames (speed %.4f m/s)"
 		% [label, SLEEP_FRAMES, body.linear_velocity.length()])
 
 
@@ -210,8 +211,8 @@ func _make_box(parent: Node = self) -> RigidBody3D:
 	return body
 
 
-## Lleva la mano por delante de la caja de centro [param center] (palma hacia ella) y aprieta el
-## agarre. Devuelve la pose del mando al cogerla.
+## Takes the hand in front of the box centred at [param center] (palm towards it) and presses the
+## grip. Returns the controller pose when it grabs it.
 func _grab(center: Vector3) -> Transform3D:
 	var pose := Transform3D(_palm_toward(Vector3.FORWARD, Vector3.UP),
 		center + Vector3(0, 0, BOX.z * 0.5 + 0.045))
