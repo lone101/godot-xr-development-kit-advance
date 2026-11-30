@@ -72,7 +72,9 @@ Also look for:
 
 The full [gxdk-check](../gxdk-check/SKILL.md), with Godot and `--tests`. Upstream works with 4.6;
 if 4.7 re-saves resources when importing, that happens in the temporary host and does not dirty the
-repository.
+repository. Exception: the `.import` files are kept in Godot 4.7.2's format (KIT-22). If upstream
+brings a `.import` without the 4.7 keys, take the host's version instead (but not the
+`.png.import` ETC2/ASTC lines the host drops: those depend on the project, not on the version).
 
 ## 5. Documenting and closing
 

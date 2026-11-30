@@ -51,3 +51,5 @@ we are taking it. It is organised so that an AI loads only the context of its ta
 - 2026-11-29: the whole repository is in English, with English file names (KIT-21).
 - 2026-11-29: release `1.0.0-dev3-advance.3`: held action, cues, fingertip touch and press
   buttons, hand focus, patches P16-P18 ([releases](changes/releases.md)).
+- 2026-11-30: release `1.0.0-dev3-advance.4`: skill frontmatter checked as YAML, hand `.import`
+  files in Godot 4.7.2's format (KIT-22).
