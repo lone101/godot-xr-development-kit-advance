@@ -170,6 +170,27 @@
   `GXDKPhysicsMonitor` in `debug/`, with its own monitors in the debugger's *Monitors* tab
   ([debugging](../features/debug-and-spectator.md)).
 
+**Found while installing advance.3 in a game (2026-11-30)**, in this order: bugs first, then the
+gaps that make games repeat code.
+
+- [ ] **Simulator autoload name** ([#42](https://github.com/lone101/godot-xr-development-kit-advance/issues/42)):
+  the suggested name `GXDKDesktopSimulator` clashes with the `class_name`; docs and skill only.
+- [ ] **Simulator takes the camera** ([#43](https://github.com/lone101/godot-xr-development-kit-advance/issues/43))
+  from any other camera every frame.
+- [ ] **Simulator status line in captures** ([#44](https://github.com/lone101/godot-xr-development-kit-advance/issues/44)).
+- [ ] **Simulator off for one scene** ([#45](https://github.com/lone101/godot-xr-development-kit-advance/issues/45)):
+  a marker on the scene root, for tests that move the camera or the controllers by hand.
+- [ ] **`load_scene()` without staging** ([#46](https://github.com/lone101/godot-xr-development-kit-advance/issues/46)):
+  a stage run on its own (F6, tests) changes scene by itself; `is_staged()`. Core patch.
+- [ ] **Simulator action aliases** ([#48](https://github.com/lone101/godot-xr-development-kit-advance/issues/48))
+  for a game's own action map.
+- [ ] **Custom cue events** ([#50](https://github.com/lone101/godot-xr-development-kit-advance/issues/50)):
+  `GXDKCues` plays a game's named events.
+- [ ] **Game functions in the hand focus** ([#47](https://github.com/lone101/godot-xr-development-kit-advance/issues/47)):
+  a weapon, tool or hand menu asks for and gives up the focus.
+- [ ] **`GXDKHandZone`** ([#49](https://github.com/lone101/godot-xr-development-kit-advance/issues/49)):
+  hand within a radius, rest or hold, with cues; plus a wall press button example.
+
 ## P3 · Quality and maintenance
 
 - [~] Own CI: upstream's checks (`static_checks.yml`, headers, UIDs) and, later, headless tests.

@@ -35,10 +35,13 @@ pre-release while upstream's is. `plugin.cfg` is not touched (it belongs to the 
    ```
 
 4. The addon's zip, already with Godot's path (without `.claude/`, `.github/` or `CLAUDE.md`, which
-   are for maintaining the kit):
+   are for maintaining the kit). `core.autocrlf=false` keeps every file as committed (LF): on
+   Windows, without it, `git archive` writes the `.md` files, `LICENSE` and `.gitignore` with CRLF
+   (`.gitattributes` only pins the Godot files). Do the same when a game copies a tag with
+   `git archive`.
 
    ```powershell
-   git archive --format=zip --prefix=addons/godot-xr-development-kit/ -o "$env:TEMP\gxdk-advance-<tag>.zip" <tag> -- . ':!.claude' ':!.github' ':!CLAUDE.md' ':!.pre-commit-config.yaml'
+   git -c core.autocrlf=false archive --format=zip --prefix=addons/godot-xr-development-kit/ -o "$env:TEMP\gxdk-advance-<tag>.zip" <tag> -- . ':!.claude' ':!.github' ':!CLAUDE.md' ':!.pre-commit-config.yaml'
    ```
 
 5. The release, with English notes (changes against upstream and what is pending validation):
