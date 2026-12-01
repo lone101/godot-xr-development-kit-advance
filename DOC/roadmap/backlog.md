@@ -281,8 +281,9 @@ one has its issue in the fork, with the proposal and what "done" means.
 - [x] 2026-12-01 · **One movement at a time** ([#30](https://github.com/lone101/godot-xr-development-kit-advance/issues/30)):
   movement providers that yield to each other: priorities and `request_control()` in
   `GXDKLocomotionHandler`, climbing and teleport take control, `locomotion_enabled` (patch P20).
-- [ ] **Hand inspector** ([#31](https://github.com/lone101/godot-xr-development-kit-advance/issues/31)):
-  what each hand points at, holds and snaps, in the debugger and the headset.
+- [x] 2026-12-01 · **Hand inspector** ([#31](https://github.com/lone101/godot-xr-development-kit-advance/issues/31)):
+  what each hand points at, holds and snaps, in the debugger and the headset: `GXDKHandInspector`,
+  a "GXDK Hands" debugger tab and monitors (patch P23).
 - [ ] **Simulated hand tracking** in the desktop simulator ([#32](https://github.com/lone101/godot-xr-development-kit-advance/issues/32)).
 - [ ] **Showroom scene** with every component wired ([#33](https://github.com/lone101/godot-xr-development-kit-advance/issues/33)).
 

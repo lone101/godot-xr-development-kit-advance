@@ -108,6 +108,14 @@ frame. `GXDKGrabPoint` and `GXDKRigidBodyBehaviour` warn in the editor if the bo
 off. To watch it on the headset, add a `GXDKPhysicsMonitor` and look at the GXDK group of the
 debugger's *Monitors* tab. Measurements: `<kit>/DOC/testing/physics-zones-measurements.md`.
 
+## Seeing what each hand does
+
+Add a `GXDKHandInspector` (to the scene or as an autoload) and run the game from the editor: the
+debugger's **GXDK Hands** tab shows, per hand, what the pointer aims at, what the grip would grab,
+what it holds and by which `GXDKGrabPoint`, and its target overrides; and what each snap zone holds.
+`show_overlay = true` puts the same text in front of the camera, on the headset. Details:
+`<kit>/DOC/features/debug-and-spectator.md#what-the-hands-do-gxdkhandinspector`.
+
 ## Usual mistakes
 
 - **It is not grabbed:** the `GXDKPickup`'s mask does not include the object's layer, or the

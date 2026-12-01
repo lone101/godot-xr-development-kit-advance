@@ -490,6 +490,17 @@ func remove_target_override(target : Node3D) -> void:
 		_update_target()
 
 
+## Returns the target overrides of this hand as dictionaries with [code]target[/code] and
+## [code]priority[/code], from the highest priority (the active one) to the lowest.
+## GXDK Advance (P23).
+func get_target_overrides() -> Array[Dictionary]:
+	var result : Array[Dictionary] = []
+	for o in _target_overrides:
+		if is_instance_valid(o.target):
+			result.push_back({ "target": o.target, "priority": o.priority })
+	return result
+
+
 ## Returns the finger poses applied to the hand: those of the highest priority
 ## target override that has finger poses, or [member finger_poses].
 func get_current_finger_poses() -> GXDKFingerPoses:

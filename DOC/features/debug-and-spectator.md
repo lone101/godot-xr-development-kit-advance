@@ -1,7 +1,8 @@
 # Debugging and spectator
 
 > **When to read:** you need to see information inside the headset or record from the PC.
-> **Sources:** `debug/`, `spectator/`.
+> **Sources:** `debug/`, `spectator/`, `editor/hand_inspector/`, `tests/test_hand_inspector.gd`;
+> patch [P23](../changes/core-patches.md).
 
 ## Debugging
 
@@ -11,6 +12,7 @@
 | `debug/gxdk_log.tscn` | `Node3D`, no `class_name` | 3D panel that shows the logger's messages in the headset. |
 | `GXDKBoneVisualiser` | `Node3D` | Draws a skeleton (hands) to debug poses. |
 | `GXDKPhysicsMonitor` | `Node` | Counts awake, sleeping, frozen and unable-to-sleep `RigidBody3D`s (see below). |
+| `GXDKHandInspector` | `Node` | What each hand points at, would grab, holds and snaps, and its target overrides (see below). |
 | `debug/gxdk_axis.tscn` | no `class_name` | Axes of a transform. |
 | `debug/gxdk_vector.tscn` | no `class_name` | A vector (`place_vector`; fixed in `b29a1fa`). |
 | `debug/gxdk_bone.tscn` | scene | Piece used by the bone visualiser. |
@@ -37,6 +39,52 @@ game on the Quest and the remote debugger.
 If `awake` does not go down when the scene is left still, look for grabbables with
 `can_sleep = false` (`GXDKGrabPoint` and `GXDKRigidBodyBehaviour` warn about it in the editor,
 P14) or moved from a script every frame. `tests/test_physics_sleep` checks it.
+
+### What the hands do: `GXDKHandInspector`
+
+`debug/gxdk_hand_inspector.gd` (fork issue
+[#31](https://github.com/lone101/godot-xr-development-kit-advance/issues/31), 2026-12-01, patch
+P23). Add it to the scene or as an autoload. Every `update_interval` seconds it walks the scene and
+builds a report: per `GXDKCollisionHand`, what its `GXDKPointer` has in focus, the body its
+`GXDKPickup` would grab now (the highlighted one), the body it holds with its `GXDKGrabPoint` and
+whether it climbs, and the hand's target overrides with their priority (the active one first); and
+every `GXDKSnapZone` with what it holds. It shows it in three places:
+
+- **Debugger, "GXDK Hands" tab** (next to *Monitors*): a tree with a branch per hand and one for
+  the snap zones, while the game runs from the editor, also on the Quest with the remote debugger.
+  The plugin registers the tab (`editor/hand_inspector/`, patch P23).
+- **Debugger, *Monitors* tab, GXDK group** (next to `GXDKPhysicsMonitor`'s): `hands_pointing`,
+  `hands_near`, `hands_holding`, `snap_zones_total` and `snap_zones_filled`.
+- **In the headset**, with `show_overlay`: a text in front of the camera, one line per hand.
+
+```
+Left hand: points at - · near - · holds Box by Handle · overrides Lever [5], Box [1]
+Right hand: points at Panel · near - · holds - · overrides -
+Snap zones: Slot: Battery, EmptySlot: -
+```
+
+| Property / method | Use |
+|---|---|
+| `enabled`, `update_interval` (0.25 s) | Walking the scene costs: it reports four times a second. |
+| `root_path` | Where to inspect from; empty, the whole tree. |
+| `send_to_debugger` (true) | Sends the report to the "GXDK Hands" tab while the debugger is attached (only when it changes). |
+| Overlay group: `show_overlay` (false), `overlay_offset` ((0, −0.22, −0.6)), `overlay_pixel_size` (0.0007), `overlay_layers` (1) | The text in the headset, under the `XRCamera3D`, always on top. |
+| `report_changed(report)` | Signal when the report changes. |
+| `get_report()`, `get_text()`, `update_report()` | The last report (dictionary), as text, or inspect now. |
+| `inspect(root)`, `report_numbers(report)`, `report_to_text(report)` (static) | The same from other code. |
+
+The report is a dictionary: `hands` (per hand `side`, `hand`, `pointing_at`, `near`, `holding`,
+`grab_point`, `climbing` and `overrides`, an array of `{target, priority}`) and `snap_zones`
+(`{zone, holding}`); nodes go as their names and an empty string is nothing. It only sees hands
+that are `GXDKCollisionHand`s (the prefab's and the avatar's), and the first pointer and pickup of
+each one.
+
+Tested with `tests/test_hand_inspector` (2026-12-01, without a headset): the right pointer aims at a
+panel, the left hand is next to a box with a `GXDKGrabPoint` and then grabs it, the game adds an
+override with priority 5, and a snap zone holds a battery; the report, the numbers, the
+`GXDK/hands_holding` monitor, the text, the overlay under the camera and the debugger view fed
+with the report give all that. **Pending:** the "GXDK Hands" tab inside the editor with a running
+game (it is not tested headless) and the overlay on the Quest.
 
 ## Spectator
 

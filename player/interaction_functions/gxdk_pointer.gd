@@ -134,6 +134,16 @@ var _interacting_pressed: bool = false
 #endregion
 
 
+#region Public functions
+## Returns the object the pointer has in focus (what its ray hits now), or null.
+## GXDK Advance (P23).
+func get_focused() -> CollisionObject3D:
+	if is_instance_valid(_focus_on):
+		return _focus_on
+	return null
+#endregion
+
+
 #region Private functions
 func _update_laser() -> void:
 	var length = _override_laser_distance if _override_laser_distance > 0.0 else cast_distance

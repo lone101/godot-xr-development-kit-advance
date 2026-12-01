@@ -69,6 +69,6 @@ that the extension and the patches now have their own repository and documentati
 | `editor/` | The fork's "GXDK Grab Pose" dock. |
 | `misc/` | Linear PID and CI scripts (copyright headers, UIDs, gdlint against upstream); the fork's `GXDKPhysicsLayers`. |
 | `gxdk.gd` | Static class `GXDK` (utilities). |
-| `plugin.gd`, `plugin.cfg` | Editor plugin (snap zone gizmo, grab pose dock, Jolt warning). |
+| `plugin.gd`, `plugin.cfg` | Editor plugin (snap zone gizmo, grab pose dock, Jolt warning, "GXDK Hands" debugger tab). |
 
 Upstream's core has about 9,000 lines of GDScript; the body extension, about 2,900.

@@ -32,6 +32,7 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | P20 | `GXDKLocomotionHandler`: one movement at a time. Priorities and `request_control()`; climbing and teleport pause the other providers, and `locomotion_enabled` stops them all. |
 | P21 | `GXDKSnapZone`: ghost preview of where the held object will snap, an initial body and a delay before recapture. |
 | P22 | `GXDKTeleport`: fixed spots with a facing (`GXDKTeleportSpot`), no-go areas by group or layer, a straight line instead of the arc, and the spot of the last teleport. |
+| P23 | Hand inspector: `GXDKPointer.get_focused()`, `GXDKCollisionHand.get_target_overrides()` and the debugger's "GXDK Hands" tab in `plugin.gd`. |
 
 **New components** (English API with the `GXDK` prefix):
 
@@ -48,7 +49,7 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | `player/interaction_functions/`, `components/decorators/` | Long reach: aim at a grabbable and take it from afar, flying to the hand or held at range (`GXDKLongReach`, `GXDKReachable`). |
 | `player/interaction_functions/` | One function per hand at a time: grabbing wins over the pointer, the fingertip over a button or a panel wins over grabbing, no pointer or teleport while holding, the laser only on UI, and a lock for menus (`GXDKHandFocus`). |
 | `effects/vignette/` | Comfort vignette while moving or turning with artificial locomotion, without wiring (`GXDKComfortVignette`). |
-| `debug/` | Desktop simulator to play without a headset: free camera, simulated controllers, analog triggers, capacitive touches and screenshots (`GXDKDesktopSimulator`, `GXDKFreeCamera`). Awake body counter in the debugger's monitors, also on the Quest (`GXDKPhysicsMonitor`). |
+| `debug/` | Desktop simulator to play without a headset: free camera, simulated controllers, analog triggers, capacitive touches and screenshots (`GXDKDesktopSimulator`, `GXDKFreeCamera`). Awake body counter in the debugger's monitors, also on the Quest (`GXDKPhysicsMonitor`). What each hand points at, would grab, holds and snaps, in a "GXDK Hands" debugger tab and in the headset (`GXDKHandInspector`). |
 | `editor/grab_pose/`, `hands/poses/` | Grab pose tool in the editor: one click rests the palm on the object, the fingers close by themselves until they touch it (`GXDKFingerPoseSolver`, `GXDKGrabSurface`) and are tuned by hand. Stored in the `GXDKGrabPoint` ([grab pose tool](DOC/features/grab-pose-tool.md)). |
 | `misc/` | Physics layer convention with constants (`GXDKPhysicsLayers`). |
 | `tests/` | Headless test bench (`check.py --tests`) with a sample mannequin generated with Meshy, and performance measurements in `tests/bench/`. Godot does not import it (`.gdignore`). |

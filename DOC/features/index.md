@@ -14,7 +14,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | [hand-zone.md](hand-zone.md) | A spot that reacts to a hand coming close, resting or holding there, and leaving (`GXDKHandZone`). |
 | [ui-and-pointer.md](ui-and-pointer.md) | Laser pointer, 2D UI in 3D, virtual keyboard and number pad (`GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`), hold button, fingertip touch on panels and physical press buttons (`GXDKFingertipTouch`, `GXDKPressButton`), a panel on the wrist (`GXDKWristPanel`). |
 | [staging-and-loading.md](staging-and-loading.md) | Start-up, scene switching, loading screen, fade. |
-| [debug-and-spectator.md](debug-and-spectator.md) | In-headset log, axes, vectors, bones, awake body counter, spectator cameras. |
+| [debug-and-spectator.md](debug-and-spectator.md) | In-headset log, axes, vectors, bones, awake body counter, what each hand points at, holds and snaps (`GXDKHandInspector`), spectator cameras. |
 | [desktop-simulator.md](desktop-simulator.md) | Playing without a headset: head and controllers driven by keyboard and mouse (analog trigger and grip, proximity and capacitive touches), free camera and screenshots; controls and API. |
 
 ## Quick decision map
@@ -49,6 +49,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | To watch the game on the PC | `GXDKStabilizedCamera` or the spectator scene |
 | To play or test without a headset | `GXDKDesktopSimulator` (autoload); free camera `GXDKFreeCamera` |
 | To watch how many bodies are awake (performance) | `GXDKPhysicsMonitor` ([debugging](debug-and-spectator.md)) |
+| To see what each hand points at, would grab, holds and snaps (debugging interactions) | `GXDKHandInspector` ([debugging](debug-and-spectator.md#what-the-hands-do-gxdkhandinspector)) |
 
 ## Public classes (`class_name`)
 
@@ -56,7 +57,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 `GXDKDesktopSimulator`, `GXDKDirectMovement`, `GXDKEffectFade`, `GXDKFingerPoses`,
 `GXDKFingerPoseSolver`, `GXDKFingertipTouch`, `GXDKFingerPosesModifier3D`,
 `GXDKFrameLimitedSubViewport`, `GXDKFreeCamera`, `GXDKGrabPoint`, `GXDKGrabSurface`,
-`GXDKHandAttachment`, `GXDKHandFocus`, `GXDKHandZone`, `GXDKHandle`, `GXDKHandleJoint`, `GXDKHandModifier3D`, `GXDKHandPose`,
+`GXDKHandAttachment`, `GXDKHandFocus`, `GXDKHandInspector`, `GXDKHandZone`, `GXDKHandle`, `GXDKHandleJoint`, `GXDKHandModifier3D`, `GXDKHandPose`,
 `GXDKHeldAction`, `GXDKHoldButton`, `GXDKLinearPIDController`, `GXDKLoadingScreen`,
 `GXDKLongReach`,
 `GXDKLocomotionHandler`, `GXDKLogger`, `GXDKMantleMovement`, `GXDKMovementProvider`, `GXDKPhysicalMovementHandler`,
@@ -76,4 +77,5 @@ From the body extension (`body/`, see [body](../body/index.md)):
 **Without `class_name`** (instanced by path, not used as a type): `debug/gxdk_log.gd`,
 `debug/gxdk_axis.gd`, `debug/gxdk_vector.gd`, `spectator/gxdk_spectator_camera.gd`,
 `components/ui/gxdk_ui_2d_in_3d_area.gd`, `editor/grab_pose/gxdk_grab_pose_dock.gd` (editor only,
-created by `plugin.gd`).
+created by `plugin.gd`), `editor/hand_inspector/gxdk_hand_inspector_debugger.gd` and
+`gxdk_hand_inspector_view.gd` (the debugger's "GXDK Hands" tab, created by `plugin.gd`).

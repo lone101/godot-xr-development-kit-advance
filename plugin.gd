@@ -31,9 +31,12 @@ const GRAB_POSE_DOCK := \
 	"res://addons/godot-xr-development-kit/editor/grab_pose/gxdk_grab_pose_dock.gd"
 const PHYSICS_MONITOR := \
 	"res://addons/godot-xr-development-kit/debug/gxdk_physics_monitor.gd"
+const HAND_INSPECTOR_DEBUGGER := \
+	"res://addons/godot-xr-development-kit/editor/hand_inspector/gxdk_hand_inspector_debugger.gd"
 
 var snap_zone_gizmo: EditorNode3DGizmoPlugin
 var grab_pose_dock: Control
+var hand_inspector_debugger: EditorDebuggerPlugin
 
 func _enable_plugin():
 	# Add autoloads here.
@@ -56,6 +59,10 @@ func _enter_tree():
 	grab_pose_dock = load(GRAB_POSE_DOCK).new()
 	grab_pose_dock.setup(self)
 
+	# Hand inspector: "GXDK Hands" tab of the debugger, fed by GXDKHandInspector in the game.
+	hand_inspector_debugger = load(HAND_INSPECTOR_DEBUGGER).new()
+	add_debugger_plugin(hand_inspector_debugger)
+
 	# GXDK is tuned for Jolt: warn if the project uses another 3D physics engine.
 	var engine_warning: String = load(PHYSICS_MONITOR).get_engine_warning()
 	if not engine_warning.is_empty():
@@ -72,6 +79,10 @@ func _exit_tree():
 	if grab_pose_dock:
 		grab_pose_dock.cleanup()
 		grab_pose_dock = null
+
+	if hand_inspector_debugger:
+		remove_debugger_plugin(hand_inspector_debugger)
+		hand_inspector_debugger = null
 
 
 func _handles(object: Object) -> bool:

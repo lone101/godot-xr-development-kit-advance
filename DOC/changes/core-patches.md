@@ -16,7 +16,10 @@ hand the grab back to GXDK. P16 stops a plain `Node` under the `XROrigin3D` from
 `GXDKPickup`'s scan. P17 and P18 open what `GXDKHandFocus` needs: a disabled teleport that forgets
 its button, and the body a pickup would grab. P19 lets a stage run on its own (F6, tests) change
 scene with `load_scene()`. P20 lets one movement at a time move the player: priorities and
-control in `GXDKLocomotionHandler`.
+control in `GXDKLocomotionHandler`. P21 gives `GXDKSnapZone` a preview, an initial body and a
+recapture delay. P22 gives `GXDKTeleport` spots, no-go areas and a straight line. P23 opens
+what the hand inspector reads (the pointer's focus and the hand's target overrides) and
+registers its debugger tab.
 
 ## P1 · `GXDKRaycastBody`: CSG floor
 
@@ -474,6 +477,29 @@ control in `GXDKLocomotionHandler`.
   2026-12-01. `teleport_done` keeps no arguments (KIT-24).
 - **Checked (without a headset):** `tests/test_teleport_targets`; `tests/test_hand_focus`,
   `tests/test_comfort_vignette` and `tests/test_locomotion_control` still pass.
+- **State in this repository:** applied (2026-12-01).
+- **Upstream:** not sent (KIT-20).
+
+## P23 · Hand inspector: the pointer's focus, the hand's overrides and a debugger tab
+
+- **Files:** `player/interaction_functions/gxdk_pointer.gd` (new public `get_focused()`, in a new
+  "Public functions" region); `hands/gxdk_collision_hand.gd` (new public
+  `get_target_overrides()` after `remove_target_override()`); `plugin.gd` (constant
+  `HAND_INSPECTOR_DEBUGGER`, variable `hand_inspector_debugger`, `add_debugger_plugin()` in
+  `_enter_tree()` and `remove_debugger_plugin()` in `_exit_tree()`).
+- **Change:** `get_focused()` returns `_focus_on` (what the pointer's ray has in focus) or null;
+  `get_target_overrides()` returns the `_target_overrides` stack as `{target, priority}`
+  dictionaries, from the active one down, skipping freed targets. The plugin adds the
+  `EditorDebuggerPlugin` of `editor/hand_inspector/`, which shows a "GXDK Hands" tab. Nothing else
+  changes.
+- **Reason:** `GXDKHandInspector` shows what each hand points at and its target overrides, and
+  both were private; a text report needs its own debugger tab (the *Monitors* tab only plots
+  numbers).
+- **Origin:** fork issue [#31](https://github.com/lone101/godot-xr-development-kit-advance/issues/31),
+  2026-12-01.
+- **Checked (without a headset):** `tests/test_hand_inspector` (the right pointer's focus, the
+  left hand's overrides `Lever [5]` and `Box [1]`, and the debugger view fed with the report). The
+  tab inside the editor while a game runs is not tested headless.
 - **State in this repository:** applied (2026-12-01).
 - **Upstream:** not sent (KIT-20).
 
