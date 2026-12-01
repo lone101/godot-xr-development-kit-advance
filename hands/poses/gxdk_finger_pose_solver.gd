@@ -43,7 +43,11 @@ extends RefCounted
 ##   closing. Returns a [GXDKFingerPoses] with the five fingers enabled, which
 ##   [GXDKFingerPosesModifier3D] applies as is (same rotation maths).[br]
 ## The checks use the skin of the hand's mesh (vertices with their weights), so "touching" means
-## the visible mesh reaches the surface, not an approximate capsule.
+## the visible mesh reaches the surface, not an approximate capsule.[br][br]
+## [b]By script[/b] (an [EditorScript], a tool or a headless test), without the "GXDK Grab Pose"
+## dock: [method solve_grab_point] places the hand at a point and normal of a body, closes the
+## fingers and leaves the [GXDKGrabPoint] added to the body, ready to save;
+## [method solve_grab_pose] only computes it. The dock uses the same computation.
 
 
 #region Enums
@@ -260,6 +264,64 @@ func get_bone_position(bone: String, hand_transform: Transform3D,
 	_set_pose(poses)
 	var i := _names.find(("Left" if hand == 0 else "Right") + bone)
 	return hand_transform * _globals[i].origin if i >= 0 else hand_transform.origin
+
+
+## Places the hand of hand [param p_hand] (0 left, 1 right) on [param body] at [param point]
+## (global, on or next to its collision shapes) against [param normal], closes the fingers on its
+## shapes and adds the resulting [GXDKGrabPoint] (transform and [member GXDKGrabPoint.finger_poses])
+## as a child of [param body], named [code]GrabPoint<n>[/code] and owned by the body's scene
+## ([member Node.owner] of the body, or the body if it is the root), so saving the scene keeps it.
+## [param reference] decides the turn as in [method place_on_surface]; with
+## [param both_hands] the point serves both hands (with the pose of [param p_hand]). The body must
+## be inside the tree. Returns the new point, or null if the hand's mesh could not be read or the
+## body has no shapes. Example from an [EditorScript]:
+## [codeblock]
+## var body := get_scene().get_node("Mug") as CollisionObject3D
+## var point := GXDKFingerPoseSolver.solve_grab_point(body, body.global_position
+##         + Vector3(0, 0, 0.04), Vector3.BACK, 1)
+## [/codeblock]
+static func solve_grab_point(body: CollisionObject3D, point: Vector3, normal: Vector3,
+		p_hand := 1, reference := Basis(), both_hands := false) -> GXDKGrabPoint:
+	return create(p_hand).add_grab_point(body, point, normal, reference, both_hands)
+
+
+## Computes, with this solver's hand and settings, the grab point that rests the palm on
+## [param point] (global) of [param body] against [param normal] and closes the fingers (see
+## [method place_on_surface] and [method solve]; [param base] keeps its spread). Returns
+## [code]{ "transform": Transform3D (global), "finger_poses": GXDKFingerPoses,
+## "report": Array[Dictionary] }[/code], or an empty dictionary if the hand's mesh could not be
+## read or the body has no shapes. It adds nothing to the scene.
+func solve_grab_pose(body: CollisionObject3D, point: Vector3, normal: Vector3,
+		reference := Basis(), base: GXDKFingerPoses = null) -> Dictionary:
+	if not is_valid() or not body:
+		return {}
+	var surface := GXDKGrabSurface.from_body(body)
+	if surface.is_empty():
+		return {}
+	var xform := place_on_surface(surface, point, normal, reference)
+	var poses := solve(surface, xform, base)
+	return { "transform": xform, "finger_poses": poses, "report": get_report().duplicate() }
+
+
+## Like [method solve_grab_point], with this solver's hand and settings
+## ([member palm_clearance], [member contact_margin]...).
+func add_grab_point(body: CollisionObject3D, point: Vector3, normal: Vector3,
+		reference := Basis(), both_hands := false) -> GXDKGrabPoint:
+	var pose := solve_grab_pose(body, point, normal, reference)
+	if pose.is_empty():
+		return null
+	var grab_point := GXDKGrabPoint.new()
+	var n := 1
+	while body.has_node("GrabPoint%d" % n):
+		n += 1
+	grab_point.name = "GrabPoint%d" % n
+	grab_point.left_hand = both_hands or hand == 0
+	grab_point.right_hand = both_hands or hand == 1
+	grab_point.finger_poses = pose["finger_poses"]
+	body.add_child(grab_point, true)
+	grab_point.owner = body.owner if body.owner else body
+	grab_point.global_transform = pose["transform"]
+	return grab_point
 
 
 ## Transform of the grab point of the other hand that grabs the object mirrored: reflects

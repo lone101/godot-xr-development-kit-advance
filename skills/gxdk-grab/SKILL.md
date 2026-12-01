@@ -85,8 +85,11 @@ The palm rests there and the fingers close until they touch the collision shapes
 the gizmo, the buttons and the sliders, and save the scene: it is stored in the `GXDKGrabPoint`
 (transform + `finger_poses`), which works in game without the tool. One point per hand is needed
 (**Mirror** creates the other hand's). Step by step and limits:
-`<kit>/DOC/features/grab-pose-tool.md`. From code there is `GXDKFingerPoseSolver`
-(`create(hand)`, `place_on_surface()`, `solve()`) with `GXDKGrabSurface.from_body(body)`.
+`<kit>/DOC/features/grab-pose-tool.md`. **Without the mouse** (an `EditorScript`, a generator, an
+agent): `GXDKFingerPoseSolver.solve_grab_point(body, point, normal, hand)` places the hand at that
+point and normal, closes the fingers and adds the `GXDKGrabPoint` to the body, ready to save. Lower
+level: `GXDKFingerPoseSolver` (`create(hand)`, `place_on_surface()`, `solve()`,
+`solve_grab_pose()`) with `GXDKGrabSurface.from_body(body)`.
 
 ## Handles, doors, drawers, levers and knobs
 
