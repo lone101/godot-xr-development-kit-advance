@@ -70,7 +70,11 @@ its footprint.
 | `stop_layer` | `WORLD` | |
 
 Signals: `pressed(by)`, `released(by)`, `toggled(on)`. API: `get_offset()`, `press(by)` (from
-code). A tip that arrives from the side or from below never presses it: it has to be in the column
+code), `is_armed_by(tip, hover = 0.03)` (the tip came from above inside the footprint and is at
+most `hover` above the top, or pushes the cap), `get_pusher()` (the tip that pushes the cap now),
+and the static `get_button_under(tip, hover = 0.03)` and `get_button_pushed_by(tip)`. A
+[`GXDKHandFocus`](hand-focus.md) uses them: the fingertip is ready over a button and busy while it
+pushes one (fork issue #53). A tip only counts while it is enabled. A tip that arrives from the side or from below never presses it: it has to be in the column
 above the top first. With a [`GXDKCues`](cues.md#named-cues-fork-issues-50-and-52) child it plays
 `button_pressed` and `button_released` on the hand that pressed it.
 

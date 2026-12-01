@@ -34,15 +34,19 @@ extends Node
 ## functions below that hand ([GXDKPickup], [GXDKTeleport], [GXDKFingertipTouch] and
 ## [GXDKPointer]) and switches their [code]enabled[/code] so that they do not act together:[br]
 ## - a function that is [b]busy[/b] (the pickup holds something, the teleport is aiming or fading,
-##   the pointer or the fingertip presses on a target) owns the hand: every other function of
+##   the pointer or the fingertip presses on a target, the fingertip pushes a [GXDKPressButton])
+##   owns the hand: every other function of
 ##   that hand is off until it finishes. So while the hand holds something, the pointer, the
 ##   fingertip and the teleport are off, and the trigger only reaches the held object
 ##   ([GXDKHeldAction]);[br]
 ## - otherwise, a function that is [b]ready[/b] (the pickup has something within reach, the
-##   pointer aims at something pointable, the fingertip is in front of a panel) takes the focus:
-##   the functions after it in [member order] are off, the ones before it can still take over. By
-##   default reaching for a grabbable hides the laser, and touching a panel with the finger turns
-##   off the ray of that hand;[br]
+##   pointer aims at something pointable, the fingertip is within its
+##   [member GXDKFingertipTouch.hover_distance] in front of a panel or over a [GXDKPressButton])
+##   takes the focus: the functions after it in [member order] are off, the ones before it can
+##   still take over. By default the fingertip comes before the pickup: with the finger over a
+##   panel or a button the pickup is off (pressing a switch next to a door handle does not grab the
+##   handle), and a grabbable nearby no longer turns the fingertip off. Reaching for a grabbable
+##   hides the laser, and touching a panel with the finger turns off the ray of that hand;[br]
 ## - with [member laser_on_target_only], the [GXDKPointer]'s laser only shows while it aims at
 ##   something pointable (a collider with [code]_xr_pointer_input[/code], like a
 ##   [GXDKUI2Din3D]).[br][br]
@@ -93,9 +97,12 @@ static var _instances: Array[GXDKHandFocus] = []
 			_restore()
 
 ## Priority of the functions, first wins. A ready function turns off the ones after it; functions
-## left out of the list are not touched.
+## left out of the list are not touched. [constant TOUCH] goes before [constant GRAB] by default
+## (fork issue #53): the fingertip is only ready a few centimetres in front of a panel or a button,
+## while the pickup is ready with anything grabbable within its
+## [member GXDKPickup.detection_radius].
 @export var order: Array[Function] = [
-	Function.TELEPORT, Function.GRAB, Function.CUSTOM, Function.TOUCH, Function.POINTER]
+	Function.TELEPORT, Function.TOUCH, Function.GRAB, Function.CUSTOM, Function.POINTER]
 
 ## The [GXDKPointer]'s laser only shows while it aims at something pointable.
 @export var laser_on_target_only: bool = true:
@@ -283,8 +290,9 @@ func _state_of(function: Function) -> FocusState:
 		Function.TELEPORT:
 			busy = _teleporting
 		Function.TOUCH:
-			busy = node.is_touch_pressed()
-			ready = node.get_touching() != null
+			busy = node.is_touch_pressed() or GXDKPressButton.get_button_pushed_by(node) != null
+			ready = (node.get_touching() != null
+				or GXDKPressButton.get_button_under(node, node.hover_distance) != null)
 		Function.POINTER:
 			ready = _pointer_target(node) != null
 			# Busy from a press that starts on a target until it is released.

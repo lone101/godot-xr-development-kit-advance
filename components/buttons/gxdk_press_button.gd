@@ -39,7 +39,9 @@ extends Node3D
 ## With [member stop_collision], a small static pad ([member stop_size]) at the bottom of the
 ## travel stops the physical hand, so the finger can't go through the button. A tip that arrives
 ## from the side or from below does not press it: it must have been above the top, inside the
-## footprint, first.
+## footprint, first.[br][br]
+## [method get_button_under] and [method get_button_pushed_by] tell which button a tip is over or
+## pushes ([GXDKHandFocus] uses them to give the hand to the fingertip).
 
 ## Emitted when the button goes down past [member press_ratio], with the tip that pressed it.
 signal pressed(by: Node3D)
@@ -50,6 +52,9 @@ signal toggled(on: bool)
 
 ## How far below the bottom of the travel a tip still counts (m).
 const BELOW := 0.03
+
+# Every GXDKPressButton in the tree.
+static var _instances: Array[GXDKPressButton] = []
 
 @export var enabled: bool = true
 ## Node moved down with the press (usually the cap's mesh); it can be empty.
@@ -103,8 +108,42 @@ var _cap_rest: Transform3D
 var _has_cap_rest := false
 # Tips that came from above, inside the footprint.
 var _armed: Dictionary = {}
+# The tip that pushes the cap down now.
+var _pusher: Node3D
 var _stop: StaticBody3D
 var _stop_shape: BoxShape3D
+
+
+## The enabled button [param tip] is over (it came from above inside the footprint and is at most
+## [param hover] above the top) or pushes, or null. A tip is only seen while it is enabled.
+static func get_button_under(tip: Node3D, hover: float = 0.03) -> GXDKPressButton:
+	for button in _instances:
+		if button.is_armed_by(tip, hover):
+			return button
+	return null
+
+
+## The enabled button whose cap [param tip] pushes down now, or null.
+static func get_button_pushed_by(tip: Node3D) -> GXDKPressButton:
+	if not tip:
+		return null
+	for button in _instances:
+		if button.enabled and button._pusher == tip:
+			return button
+	return null
+
+
+## True while [param tip] is over this button: it came from above inside the footprint, it is at
+## most [param hover] above the top, or it pushes the cap.
+func is_armed_by(tip: Node3D, hover: float = 0.03) -> bool:
+	if not enabled or not is_instance_valid(tip) or not _armed.has(tip):
+		return false
+	return (global_transform.affine_inverse() * tip.global_position).y <= hover
+
+
+## The tip that pushes the cap down now, or null.
+func get_pusher() -> Node3D:
+	return _pusher if is_instance_valid(_pusher) else null
 
 
 ## How far the cap is pushed now (0 to [member travel]).
@@ -118,6 +157,15 @@ func press(by: Node3D = null) -> void:
 	_set_down(false, by)
 
 
+func _enter_tree() -> void:
+	if not Engine.is_editor_hint() and not _instances.has(self):
+		_instances.push_back(self)
+
+
+func _exit_tree() -> void:
+	_instances.erase(self)
+
+
 func _ready() -> void:
 	_update_stop()
 	set_physics_process(not Engine.is_editor_hint())
@@ -126,6 +174,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not enabled:
 		_armed.clear()
+		_pusher = null
 		_move_cap(maxf(_offset - return_speed * delta, 0.0))
 		_set_down(false, null)
 		return
@@ -149,6 +198,7 @@ func _physics_process(delta: float) -> void:
 	for tip: Variant in _armed.keys():
 		if not seen.has(tip):
 			_armed.erase(tip)
+	_pusher = by
 	var target := minf(depth, travel)
 	if target < _offset:
 		target = maxf(target, _offset - return_speed * delta)

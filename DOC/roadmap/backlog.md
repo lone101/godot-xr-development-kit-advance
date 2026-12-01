@@ -197,8 +197,10 @@ Then, found with the fingertip and walking on 2026-12-01:
   with `body/`, touch with the visible index tip, or respect `position_offset`.
 - [x] 2026-12-01 · **Cues on press buttons** ([#52](https://github.com/lone101/godot-xr-development-kit-advance/issues/52)):
   `PRESSED` / `RELEASED` for `GXDKPressButton`, without the warning.
-- [?] **TOUCH before GRAB by default** ([#53](https://github.com/lone101/godot-xr-development-kit-advance/issues/53))
-  in `GXDKHandFocus.order`: a handle next to a switch turns the fingertip off.
+- [x] 2026-12-01 · **TOUCH before GRAB by default** ([#53](https://github.com/lone101/godot-xr-development-kit-advance/issues/53))
+  in `GXDKHandFocus.order`: a handle next to a switch turned the fingertip off. Default
+  `[TELEPORT, TOUCH, GRAB, CUSTOM, POINTER]`, and the fingertip is also ready over a
+  `GXDKPressButton` ([KIT-23](../changes/decisions.md#the-forks-own-decisions-kit-n)).
 - [ ] **Avatar bones after the IK** ([#54](https://github.com/lone101/godot-xr-development-kit-advance/issues/54)):
   document reading them in `skeleton_updated`.
 - [ ] **Jump height** ([#55](https://github.com/lone101/godot-xr-development-kit-advance/issues/55)):

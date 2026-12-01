@@ -27,7 +27,8 @@
 extends Node3D
 
 ## Headless test of [GXDKHandFocus] (fork issue #22) with the GXDK right hand, a fake controller
-## and a [GXDKPickup], a [GXDKPointer] and a [GXDKTeleport] on that hand:[br]
+## and a [GXDKPickup], a [GXDKPointer], a [GXDKTeleport] and a [GXDKFingertipTouch] on that hand:
+## [br]
 ## 1. The laser only shows while the pointer aims at a [GXDKUI2Din3D]; a trigger press on it
 ## clicks its [Button] once and, while pressed, the pickup and the teleport are off.[br]
 ## 2. Reaching a box turns the pointer off although it aims at the panel; holding the box turns
@@ -42,7 +43,11 @@ extends Node3D
 ## takes the focus from the pointer; a busy one turns off the pickup, the teleport, the pointer and
 ## the other game function; [method GXDKHandFocus.lock_to] with [constant Function.CUSTOM] keeps
 ## only them.[br]
-## 6. A pointer the game turns off stays off (no laser, no focus) until the game turns it on.
+## 6. A pointer the game turns off stays off (no laser, no focus) until the game turns it on.[br]
+## 7. The fingertip before the pickup (fork issue #53): with a box within reach the fingertip
+## stays on; over a [GXDKPressButton] next to the box, or in front of a panel, the fingertip has
+## the focus and the pickup is off (the grip does not grab the box), and the button is pressed;
+## holding the box turns the fingertip off and the button is not pressed.
 ## Usage: [code]res://tests/test_hand_focus.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
@@ -52,12 +57,15 @@ const TABLE := Vector3(0.3, 0.75, -0.45)
 const BOX := Vector3(0.1, 0.12, 0.1)
 const IDLE := Vector3(0.25, 1.0, -0.1)
 const F := GXDKHandFocus.Function
+## Top of the button of test 7, next to its box.
+const BUTTON := TABLE + Vector3(-0.1, 0.06, 0.05)
 
 var _tracker: XRControllerTracker
 var _origin: Node3D
 var _pickup: GXDKPickup
 var _pointer: GXDKPointer
 var _teleport: GXDKTeleport
+var _tip: GXDKFingertipTouch
 var _focus: GXDKHandFocus
 var _panel: GXDKUI2Din3D
 var _hand: Node
@@ -86,6 +94,8 @@ func _ready() -> void:
 	# Nothing to land on: a second click cancels instead of moving the player.
 	_teleport.collision_mask = 1 << 31
 	hand.add_child(_teleport)
+	_tip = GXDKFingertipTouch.new()
+	hand.add_child(_tip)
 	_focus = GXDKHandFocus.new()
 	hand.add_child(_focus)
 	add_child(player)
@@ -110,6 +120,7 @@ func _ready() -> void:
 	await _test_teleport()
 	await _test_lock()
 	await _test_custom()
+	await _test_touch_first()
 	await _test_game_switch()
 	Bench.finish(get_tree(), "hand_focus", _failures)
 
@@ -295,6 +306,112 @@ func _test_custom() -> void:
 	await _frames(5)
 
 
+# 7. The fingertip goes before the pickup: a button and a panel next to a grabbable box.
+func _test_touch_first() -> void:
+	_hide_panel()
+	var box := _make_box(TABLE + Vector3(0.08, 0, 0.05))
+	var button := GXDKPressButton.new()
+	add_child(button)
+	button.global_position = BUTTON
+	var events: Array[String] = []
+	button.pressed.connect(func(_by: Node3D) -> void: events.append("pressed"))
+	button.released.connect(func(_by: Node3D) -> void: events.append("released"))
+	# Above the button, out of its hover distance: the box is within reach.
+	await _move_tip(BUTTON + Vector3(0, 0.08, 0), Vector3.DOWN, Vector3.BACK, 40)
+	var near := [_pickup.get_closest_body() == box, _focus.get_focus(), _tip.enabled,
+		_pointer.enabled]
+	await _move_tip(BUTTON + Vector3(0, 0.02, 0), Vector3.DOWN, Vector3.BACK, 20)
+	var over := [_focus.get_focus(), _tip.enabled, _pickup.enabled]
+	# The grip points the index (like test_fingertip_touch): it does not grab the box.
+	_input[1] = 1.0
+	await _move_tip(BUTTON + Vector3(0, 0.02, 0), Vector3.DOWN, Vector3.BACK, 20)
+	var grip_over := [_pickup.has_picked_up(), _focus.get_focus()]
+	var deepest := 0.0
+	for i in 20:
+		await _move_tip(BUTTON + Vector3(0, 0.02 - 0.04 * (i + 1) / 20.0, 0), Vector3.DOWN,
+			Vector3.BACK, 1)
+		deepest = maxf(deepest, button.get_offset())
+	var pushing := [_focus.get_focus(), _pickup.enabled, button.get_pusher() == _tip,
+		events.duplicate()]
+	await _move_tip(BUTTON + Vector3(0, 0.08, 0), Vector3.DOWN, Vector3.BACK, 30)
+	# The grip was pressed while the pickup was off: no grab until it is pressed again.
+	var away := [_focus.get_focus(), _tip.enabled, _pickup.enabled, events.duplicate(),
+		_pickup.has_picked_up()]
+	_input[1] = 0.0
+	await _frames(10)
+	print("touch first: near the box [closest, focus, tip, pointer] %s; over the button [focus, "
+		% [near] + "tip, pickup] %s; grip over it [held, focus] %s; pushing [focus, pickup, "
+		% [over, grip_over] + "pusher, events] %s (cap %.4f m); away %s" % [pushing, deepest,
+		away])
+	if near != [true, F.GRAB, true, false]:
+		_failures.append("touch first: near the box gives closest %s, focus %s, tip %s, pointer %s"
+			% [near[0], _name(near[1]), near[2], near[3]])
+	if over != [F.TOUCH, true, false]:
+		_failures.append("touch first: over the button gives focus %s, tip %s, pickup %s"
+			% [_name(over[0]), over[1], over[2]])
+	if grip_over != [false, F.TOUCH]:
+		_failures.append("touch first: the grip over the button gives held %s, focus %s"
+			% [grip_over[0], _name(grip_over[1])])
+	if pushing != [F.TOUCH, false, true, ["pressed"]]:
+		_failures.append("touch first: pushing the button gives focus %s, pickup %s, pusher %s, %s"
+			% [_name(pushing[0]), pushing[1], pushing[2], pushing[3]])
+	if away != [F.GRAB, true, true, ["pressed", "released"], false]:
+		_failures.append("touch first: back near the box gives focus %s, tip %s, pickup %s, %s, "
+			% [_name(away[0]), away[1], away[2], away[3]] + "held %s" % away[4])
+	events.clear()
+	# Holding the box: the fingertip is off and the button is not pressed.
+	var pose := _grab_pose(box)
+	_input[0] = Transform3D(pose.basis, pose.origin + Vector3(0, 0, 0.2))
+	await _frames(20)
+	for i in 20:
+		_input[0] = Transform3D(pose.basis, pose.origin + Vector3(0, 0, 0.2 * (1.0 - (i + 1) / 20.0)))
+		await _frames(1)
+	_input[1] = 1.0
+	await _frames(25)
+	_input[0] = Transform3D(pose.basis, pose.origin + Vector3(0, 0.1, 0))
+	await _frames(15)
+	var holding := [_pickup.get_picked_up() == box, _focus.get_focus(), _tip.enabled]
+	await _move_tip(BUTTON + Vector3(0, 0.03, 0), Vector3.DOWN, Vector3.BACK, 30)
+	await _move_tip(BUTTON + Vector3(0, -0.02, 0), Vector3.DOWN, Vector3.BACK, 20)
+	var held_press := [_pickup.has_picked_up(), _tip.enabled, events.duplicate(),
+		button.get_offset()]
+	await _move_tip(BUTTON + Vector3(0, 0.08, 0), Vector3.DOWN, Vector3.BACK, 20)
+	_input[1] = 0.0
+	await _frames(10)
+	print("touch first: holding [held, focus, tip] %s; pressing while holding [held, tip, events, "
+		% [holding] + "cap] %s" % [held_press])
+	if holding != [true, F.GRAB, false]:
+		_failures.append("touch first: holding the box gives held %s, focus %s, tip %s"
+			% [holding[0], _name(holding[1]), holding[2]])
+	if held_press.slice(0, 3) != [true, false, []] or held_press[3] > 0.0001:
+		_failures.append("touch first: pressing while holding gives held %s, tip %s, %s, cap %.4f m"
+			% held_press)
+	button.queue_free()
+	# A panel next to the box: in front of it the fingertip has the focus.
+	box.global_position = TABLE + Vector3(0.08, 0, 0.05)
+	box.linear_velocity = Vector3.ZERO
+	var panel_at := TABLE + Vector3(-0.1, 0.2, 0.0)
+	_panel.global_transform = Transform3D(Basis(), panel_at)
+	await _move_tip(panel_at + Vector3(0, 0, 0.1), Vector3.FORWARD, Vector3.DOWN, 40)
+	var before := [_pickup.get_closest_body() == box, _focus.get_focus(), _tip.get_touching()]
+	await _move_tip(panel_at + Vector3(0, 0, 0.02), Vector3.FORWARD, Vector3.DOWN, 20)
+	var front := [_tip.get_touching() != null, _focus.get_focus(), _pickup.enabled]
+	await _move_tip(panel_at + Vector3(0, 0, 0.1), Vector3.FORWARD, Vector3.DOWN, 20)
+	print("touch first: panel [closest, focus, touching] 10 cm away %s; 2 cm away [touching, "
+		% [before] + "focus, pickup] %s" % [front])
+	if before != [true, F.GRAB, null]:
+		_failures.append("touch first: 10 cm from the panel gives closest %s, focus %s, touching %s"
+			% [before[0], _name(before[1]), before[2]])
+	if front != [true, F.TOUCH, false]:
+		_failures.append("touch first: 2 cm from the panel gives touching %s, focus %s, pickup %s"
+			% [front[0], _name(front[1]), front[2]])
+	_hide_panel()
+	_clicks[0] = 0
+	_input[0] = _forward_pose(IDLE)
+	box.queue_free()
+	await _frames(20)
+
+
 # 6. The game turns the pointer off and on.
 func _test_game_switch() -> void:
 	await _aim_panel()
@@ -392,6 +509,23 @@ func _palm_forward() -> Basis:
 
 func _forward_pose(at: Vector3) -> Transform3D:
 	return Transform3D(Basis.looking_at(Vector3.FORWARD, Vector3.UP), at)
+
+
+# Moves the controller so that the index tip goes to [param target], the fingers towards
+# [param dir] and the back of the hand (+Y) towards [param up], for [param frames] physics frames.
+func _move_tip(target: Vector3, dir: Vector3, up: Vector3, frames: int) -> void:
+	var basis := Basis.looking_at(dir, up)
+	var hand := _tip.get_xr_collision_hand()
+	for i in frames:
+		# Tip in the controller's frame: tip in the physical hand's frame (rigid), taken to the
+		# tracked hand, which follows the controller without lag.
+		var pose: Transform3D = _input[0]
+		pose.basis = basis
+		var in_hand := hand.global_transform.affine_inverse() * _tip.global_position
+		var offset := pose.affine_inverse() * (hand.get_tracked_transform() * in_hand)
+		pose.origin = target - basis * offset
+		_input[0] = pose
+		await _frames(1)
 
 
 func _name(function: int) -> String:

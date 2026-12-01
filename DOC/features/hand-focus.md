@@ -2,8 +2,9 @@
 
 > **When to read:** one hand points, grabs and teleports at the same time, the laser shows when
 > it should not, or a menu must keep the hands on the pointer.
-> **Sources:** `player/interaction_functions/gxdk_hand_focus.gd`, patches P17 (`GXDKTeleport`)
-> and P18 (`GXDKPickup.get_closest_body()`), fork issues #22 and #47.
+> **Sources:** `player/interaction_functions/gxdk_hand_focus.gd`,
+> `components/buttons/gxdk_press_button.gd`, patches P17 (`GXDKTeleport`) and P18
+> (`GXDKPickup.get_closest_body()`), fork issues #22, #47 and #53, KIT-23.
 
 ## `GXDKHandFocus` (`Node`, fork issue #22)
 
@@ -18,8 +19,8 @@ Each frame, every function is in one of three states:
 
 | State | `GRAB` | `TELEPORT` | `TOUCH` | `POINTER` |
 |---|---|---|---|---|
-| **Busy** | holds something | aims or fades (between `teleport_started` and `teleport_cancelled`/`teleport_done`) | presses a panel | its press started on a target and is still held |
-| **Ready** | has something within reach (the highlighted body) | (never) | the tip is in front of a panel | aims at something pointable |
+| **Busy** | holds something | aims or fades (between `teleport_started` and `teleport_cancelled`/`teleport_done`) | presses a panel, or pushes the cap of a `GXDKPressButton` | its press started on a target and is still held |
+| **Ready** | has something within reach (the highlighted body) | (never) | the tip is within its `hover_distance` (3 cm) in front of a panel, or over a `GXDKPressButton` (it came from above inside the footprint) | aims at something pointable |
 | Idle | anything else | anything else | anything else | anything else |
 
 "Pointable" means a collider with `_xr_pointer_input()`, such as a `GXDKUI2Din3D` panel. The node
@@ -39,15 +40,26 @@ The rules:
 - A pointer that is turned back on waits until its `press_action` is released, so a trigger held
   while holding an object, or pressed on something else, never clicks a panel.
 
-With the default `order` (`TELEPORT`, `GRAB`, `CUSTOM`, `TOUCH`, `POINTER`): reaching for a grabbable
-hides the laser, touching a panel with the finger turns off the ray of that hand, and starting a
-teleport turns off the pickup and the pointer. The teleport is first so that a nearby grabbable or
-a panel under the ray does not block it; it never takes the focus before it is busy.
+With the default `order` (`TELEPORT`, `TOUCH`, `GRAB`, `CUSTOM`, `POINTER`): a grabbable nearby
+does **not** turn the fingertip off; with the fingertip over a panel or a button the pickup is off
+(the grip does not grab the door handle next to the light switch being pressed); reaching for a
+grabbable hides the laser; touching a panel with the finger turns off the ray of that hand; and
+starting a teleport turns off the pickup and the pointer. Holding something still turns the
+fingertip off, and pressing a button or a panel still blocks the grab (both are busy). The
+teleport is first so that a nearby grabbable or a panel under the ray does not block it; it never
+takes the focus before it is busy.
+
+`TOUCH` goes before `GRAB` since fork issue #53 (KIT-23). `GXDKPickup`'s detection sphere has a
+radius of 0.3 m, so with `GRAB` first any grabbable that close made the pickup ready and turned the
+fingertip off; and since `GXDKPressButton` only listens to enabled tips, near a door handle
+neither the panels nor the physical buttons worked. The fingertip is only ready a few centimetres
+in front of a panel or over a button, so putting it first rarely gets in the way of a grab. Scenes
+saved with their own `order` keep it.
 
 | Property | Default | Note |
 |---|---|---|
 | `enabled` | true | Off: every function goes back to what the game wants, and the laser to its `show_laser`. |
-| `order` | `[TELEPORT, GRAB, CUSTOM, TOUCH, POINTER]` | Priority, first wins. Functions left out are only touched by a lock. A scene saved with its own `order` keeps it: add `CUSTOM` to manage game functions. |
+| `order` | `[TELEPORT, TOUCH, GRAB, CUSTOM, POINTER]` | Priority, first wins. Functions left out are only touched by a lock. A scene saved with its own `order` keeps it: add `CUSTOM` to manage game functions. |
 | `laser_on_target_only` | true | The laser only shows on something pointable. |
 
 API:
@@ -91,7 +103,7 @@ func _xr_focus_ready() -> bool:  # about to act: it takes the focus from the poi
 
 All the game functions of a hand share the place of `CUSTOM` in `order` and the same rules as the
 built-in ones: a busy one turns off every other function of the hand, **the other game functions
-included**; a ready one turns off the functions after `CUSTOM` (by default `TOUCH` and `POINTER`).
+included**; a ready one turns off the functions after `CUSTOM` (by default `POINTER`).
 With several ready, the first in tree order has the focus (`get_focus_node()`). `lock_to(CUSTOM)`
 keeps only the game functions on. A node in the group without `enabled` is skipped with a warning.
 
@@ -116,13 +128,17 @@ See [core patches](../changes/core-patches.md#p17--gxdkteleport-a-disabled-telep
 
 ## Tested without a headset
 
-`tests/test_hand_focus` (GXDK right hand with a pickup, a pointer and a teleport): the laser only
-on a panel, a click on it once with the pickup and the teleport off while pressing; reaching a box
-turns the pointer off although it aims at the panel; holding turns the pointer and the teleport
-off, the teleport button does nothing (also after the drop, P17) and dropping with the trigger
+`tests/test_hand_focus` (GXDK right hand with a pickup, a pointer, a teleport and a fingertip):
+the laser only on a panel, a click on it once with the pickup and the teleport off while pressing;
+reaching a box turns the pointer off although it aims at the panel; holding turns the pointer
+and the teleport off, the teleport button does nothing (also after the drop, P17) and dropping with the trigger
 pressed does not click until it is released; the teleport owns the hand while it aims;
 `lock_to(POINTER)` and `unlock()`; two game functions: a ready one takes the focus from the
 pointer, a busy one turns off the pickup, the teleport, the pointer and the other one, and
-`lock_to(CUSTOM)` keeps only them; a pointer the game turns off stays off. Without P17 the test
-fails (the teleport starts after the drop). Pending validation in VR: whether the laser hiding
-near grabbables feels right on the Quest.
+`lock_to(CUSTOM)` keeps only them; a pointer the game turns off stays off; with a box within
+reach the fingertip stays on, over a `GXDKPressButton` next to the box (or 2 cm in front of a
+panel) the fingertip has the focus, the pickup is off and the grip does not grab the box, the
+button is pressed, and holding the box turns the fingertip off so the button is not pressed
+(#53). Without P17 the test fails (the teleport starts after the drop). Pending validation in
+VR: whether the laser hiding near grabbables feels right on the Quest, and pressing a
+switch next to a door handle with real hands.

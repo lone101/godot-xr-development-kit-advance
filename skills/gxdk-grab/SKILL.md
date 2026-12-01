@@ -32,7 +32,10 @@ Read `<kit>/DOC/features/grab-and-snap.md` and, depending on the case,
 6. **One function per hand** (recommended with a pointer or a teleport): a `GXDKHandFocus` child
    of each `GXDKCollisionHand`. While the hand holds something the pointer, the fingertip and the
    teleport of that hand are off (the trigger only reaches the held object); reaching for a
-   grabbable hides the laser; the laser only shows on UI (`laser_on_target_only`). For a menu,
+   grabbable hides the laser; the laser only shows on UI (`laser_on_target_only`). The default
+   `order` is `[TELEPORT, TOUCH, GRAB, CUSTOM, POINTER]`: a grabbable nearby does not turn the
+   fingertip off, and with the fingertip over a panel or a `GXDKPressButton` the pickup is off (a
+   switch next to a door handle). For a menu,
    `lock_to(GXDKHandFocus.Function.POINTER)` on each `GXDKHandFocus.get_all()` and `unlock()` when
    it closes (a held object is dropped). The game can still switch the functions' `enabled`.
    A game tool or hand menu under the hand joins with the group `gxdk_hand_function`, an
