@@ -156,17 +156,21 @@ func pick_at(camera: Camera3D, screen_position: Vector2) -> bool:
 func place_hand(point: Vector3, normal: Vector3, reference: Basis) -> void:
 	if not _is_valid_body():
 		return
-	var surface := GXDKGrabSurface.from_body(_body)
+	var hand := _hand_of(_point) if _point else (_hand.selected if _hand.selected < 2 else 0)
+	var solver := _make_solver(hand)
+	# The same computation as GXDKFingerPoseSolver.solve_grab_point(), with undo and redo.
+	var pose := solver.solve_grab_pose(_body, point, normal, reference,
+		_point.finger_poses if _point else null)
+	if pose.is_empty():
+		_set_status("%s has no collision shapes to grab." % _body.name, true)
+		return
 	var target := _point
 	var undo := _plugin.get_undo_redo()
 	undo.create_action("GXDK: Place hand", UndoRedo.MERGE_DISABLE, _body)
 	if not target:
 		target = _new_point(undo, _hand.selected if _hand.selected < 2 else 0)
-	var solver := _make_solver(_hand_of(target))
-	var xform := solver.place_on_surface(surface, point, normal, reference)
-	var poses := solver.solve(surface, xform, target.finger_poses)
-	_do_transform(undo, target, xform)
-	_do_poses(undo, target, poses)
+	_do_transform(undo, target, pose["transform"])
+	_do_poses(undo, target, pose["finger_poses"])
 	undo.add_do_property(target, "show_hand", true)
 	undo.add_undo_property(target, "show_hand", target.show_hand)
 	undo.commit_action()

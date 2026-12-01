@@ -79,6 +79,28 @@ grab_point.global_transform = xform
 grab_point.finger_poses = poses
 ```
 
+**In one call** (#57), for an `EditorScript`, an asset generator or an agent, without the dock:
+
+```gdscript
+@tool
+extends EditorScript
+
+func _run() -> void:
+	var body := get_scene().get_node("Mug") as CollisionObject3D
+	var front := body.global_basis * Vector3.BACK
+	# Right hand on the front face; the GrabPoint<n> is added to the body, owned by its scene.
+	var point := GXDKFingerPoseSolver.solve_grab_point(body,
+		body.global_position + front * 0.04, front, 1)
+	print(point.name, " ", point.finger_poses)
+	# Save the scene (Ctrl+S) to keep it.
+```
+
+`solve_grab_point()` places the hand, closes the fingers on the body's collision shapes and leaves
+the `GXDKGrabPoint` (transform, `finger_poses`, hand flags) as a child of the body, named
+`GrabPoint<n>`, with `owner` = the body's owner (or the body if it is the scene's root), so saving
+the scene keeps it. It needs the body inside the tree. The dock's **Pick point** uses the same
+computation (`solve_grab_pose()`), with undo and redo.
+
 | `GXDKFingerPoseSolver` | What it does |
 |---|---|
 | `create(hand)` (static) | Solver for one hand. It reads the GXDK hand's glTF mesh once. |
@@ -88,6 +110,9 @@ grab_point.finger_poses = poses
 | `get_distances(surface, hand_transform, poses)` | Minimum gap of each finger and of the palm (index 5). |
 | `get_skin(...)`, `get_bone_position(bone, ...)` | Hand vertices or a bone's position (`"IndexTip"`) with that pose. |
 | `mirror_transform(t)` (static) | The mirrored point for the other hand (the object's X = 0 plane). |
+| `solve_grab_point(body, point, normal, hand = 1, reference = Basis(), both_hands = false) -> GXDKGrabPoint` (static) | Places the hand, closes the fingers and adds the `GXDKGrabPoint` to `body` (null if the body has no shapes). |
+| `solve_grab_pose(body, point, normal, reference = Basis(), base = null) -> Dictionary` | The same without adding anything: `{ transform, finger_poses, report }`, or empty. What the dock uses. |
+| `add_grab_point(body, point, normal, reference, both_hands) -> GXDKGrabPoint` | `solve_grab_point()` with this solver's settings (`palm_clearance`, `contact_margin`…). |
 
 | Property | Default | What it is |
 |---|---|---|
@@ -150,6 +175,8 @@ three times slower.
   real modifier, mirroring and saving and loading.
 - `tests/test_grab_pose_simulator`: grabbing with the simulator; the hand reaches the point and the
   fingers reproduce the pose.
+- `tests/test_grab_pose_api`: `solve_grab_point()` on a box and a cylinder with each hand and both;
+  the point is added with its owner, the fingers touch and the packed scene keeps it.
 - `tests/editor/gxdk_test_grab_pose`: the dock inside the headless editor.
 
 All pass with `check.py --tests` ([test bench](../testing/test-bench.md)).

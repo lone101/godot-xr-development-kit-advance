@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/test_grab_pose_api.gd" id="1"]
+
+[node name="TestGrabPoseApi" type="Node3D"]
+script = ExtResource("1")
