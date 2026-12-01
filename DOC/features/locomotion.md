@@ -78,7 +78,8 @@ it works without `XRController3D` nodes and with the [desktop simulator](desktop
 | | `snap_turn_angle` | 30° | Only with `SNAP`. |
 | | `smooth_turn_speed` | 90°/s | Only with `SMOOTH`, with the stick fully pushed. |
 | Jump and crouch | `jump_enabled` | false | |
-| | `jump_velocity` | 4 m/s | About a 0.8 m jump with Earth gravity (0.78 m measured with the prefab). |
+| | `jump_velocity` | 4 m/s | Height v² / 2g: about 0.8 m with Earth gravity (0.78 m measured with the prefab); 3.1 m/s ≈ 0.5 m, 2.4 m/s ≈ 0.3 m (0.28 measured). For a height h, v = √(2gh). |
+| | `keep_jump_impulse` | true | Keeps the impulse while `GXDKRaycastBody` still reports the floor (see below). Off, the raycast body brakes the jump: 4 m/s rise only 0.27 m. |
 | | `crouch_enabled` | false | Turning it off stands the player up. |
 | | `crouch_speed_factor` | 0.5 | |
 
@@ -93,7 +94,8 @@ rests it a few centimetres below and brakes the rise while the body is still in 
 handler still reports "on floor"): with the impulse alone, 4 m/s rose 0.27 m. `GXDKWalkMovement`
 keeps the jump velocity without braking (ballistic, subtracting gravity) until the handler stops
 reporting floor or there is a ceiling. For that it must go **after** `GXDKRaycastBody` among the
-body's children; in the prefab, any added node already is.
+body's children; in the prefab, any added node already is. With `keep_jump_impulse` off it does
+not, for a game whose jump was tuned against the braked height (#55).
 
 ### Defaults and comfort
 
@@ -115,7 +117,8 @@ the `gxdk_character_body_3d.tscn` prefab): with the simulator keys, in half a se
 1.21 m forwards (1.25 expected), 0.97 backwards and 0.97 sideways (1.0 expected), with no drift
 (2 mm) and stops within a couple of frames on release; crouched, 0.60 m (0.625). The held right
 arrow gives a single −30° step and the left one undoes it; smooth turning turns 90.0° in one
-second. The jump rises 0.78 m only once with the arrow held and comes back to the floor. Walking
+second. The jump rises 0.78 m only once with the arrow held and comes back to the floor; at
+2.4 m/s it rises 0.28 m, and without `keep_jump_impulse` 4 m/s rise 0.27 m. Walking
 three seconds against a wall, the body stays 0.30 m from its face and the camera 0.20 m: they do
 not go through. **Pending validation on the headset:** the comfort of the speeds and the turn,
 jumping with the GXDK body and how stopping dead feels.

@@ -32,7 +32,8 @@ extends Node3D
 ## headset. It checks that it walks forwards, backwards and sideways at the configured speed and
 ## without drift, that it stops on release, that crouched it goes slower, that the snap turn turns
 ## one step per push and the smooth one at its speed, that the jump rises once per push and comes
-## back to the floor, and that walking against a wall does not go through it (neither the body nor
+## back to the floor (at 4 and 2.4 m/s, and without [member GXDKWalkMovement.keep_jump_impulse]),
+## and that walking against a wall does not go through it (neither the body nor
 ## the camera).
 ## Usage: [code]res://tests/test_walk_movement.tscn -- [folder][/code] (with a folder and without
 ## [code]--headless[/code], it saves a screenshot in front of the wall).
@@ -95,7 +96,13 @@ func _ready() -> void:
 	await _check_walk(KEY_D, Vector3.RIGHT, _walk.strafe_speed, "to the right")
 	await _check_crouch()
 	await _check_snap_turn()
-	await _check_jump()
+	await _check_jump(4.0, true, 0.6, 1.0)
+	# v² / 2g: 2.4 m/s rise about 0.3 m.
+	await _check_jump(2.4, true, 0.22, 0.38)
+	# Without keeping the impulse, the raycast body brakes the jump (about 0.27 m at 4 m/s).
+	await _check_jump(4.0, false, 0.1, 0.45)
+	_walk.jump_velocity = 4.0
+	_walk.keep_jump_impulse = true
 	await _check_wall()
 	if folder != "" and Bench.can_capture():
 		await _frames(10)
@@ -160,7 +167,11 @@ func _check_snap_turn() -> void:
 			% rad_to_deg(turned))
 
 
-func _check_jump() -> void:
+func _check_jump(velocity: float, keep: bool, lo: float, hi: float) -> void:
+	_walk.jump_velocity = velocity
+	_walk.keep_jump_impulse = keep
+	_jumps = 0
+	var label := "jump %.1f m/s%s" % [velocity, "" if keep else " without keep_jump_impulse"]
 	var y0 := _player.global_position.y
 	var top := y0
 	_hold_key(KEY_UP, true)
@@ -171,13 +182,15 @@ func _check_jump() -> void:
 	await _physics(30)
 	var rise := top - y0
 	var landed := _player.global_position.y - y0
-	print("jump: rises %.3f m, %d jumps, comes back to %.3f m" % [rise, _jumps, landed])
+	print("%s: rises %.3f m, %d jumps, comes back to %.3f m" % [label, rise, _jumps, landed])
 	if _jumps != 1:
-		_failures.append("the held up arrow jumps %d times" % _jumps)
-	if rise < 0.6 or rise > 1.0:
-		_failures.append("the jump rises %.3f m (between 0.6 and 1.0)" % rise)
+		_failures.append("%s: the held up arrow jumps %d times" % [label, _jumps])
+	if rise < lo or rise > hi:
+		_failures.append("%s: the jump rises %.3f m (between %.2f and %.2f)" % [label, rise, lo,
+			hi])
 	if absf(landed) > 0.05:
-		_failures.append("after the jump it does not come back to the floor (%.3f m)" % landed)
+		_failures.append("%s: after the jump it does not come back to the floor (%.3f m)"
+			% [label, landed])
 
 
 ## Walks three seconds towards the wall: it has to reach it and not go through.
