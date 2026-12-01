@@ -110,22 +110,68 @@ func pose_recentered():
 	pass
 
 
-## Call this to exit back to main menu
+## Call this to exit back to main menu. Without anything listening (the stage runs on its own, see
+## [method is_staged]) it loads the project's main scene.
 func exit_to_main_menu() -> void:
+	if _runs_unstaged(request_exit_to_main_menu):
+		var main_scene : String = ProjectSettings.get_setting("application/run/main_scene", "")
+		_change_scene_unstaged(main_scene, "exit_to_main_menu()", null)
+		return
 	request_exit_to_main_menu.emit()
 
 
-## Call this to queue loading a new scene
+## Call this to queue loading a new scene. Without anything listening (the stage runs on its own,
+## see [method is_staged]) it changes scene with [method SceneTree.change_scene_to_file].
 func load_scene(p_scene_path : String, user_data = null) -> void:
+	if _runs_unstaged(request_load_scene):
+		_change_scene_unstaged(p_scene_path, "load_scene()", user_data)
+		return
 	request_load_scene.emit(p_scene_path, user_data)
 
 
-## Call this to reset the current scene
+## Call this to reset the current scene. Without anything listening (the stage runs on its own,
+## see [method is_staged]) it reloads the current scene.
 func reset_scene(user_data = null) -> void:
+	if _runs_unstaged(request_reset_scene):
+		_warn_unstaged("reset_scene()", user_data)
+		get_tree().reload_current_scene()
+		return
 	request_reset_scene.emit(user_data)
+
+
+## [code]true[/code] if this stage hangs from a [GXDKStaging], which handles its requests (also in
+## its [code]_ready()[/code], before the staging connects the signals). [code]false[/code] when the
+## stage runs on its own (F6, a test).
+func is_staged() -> bool:
+	var parent := get_parent()
+	while parent:
+		if parent is GXDKStaging:
+			return true
+		parent = parent.get_parent()
+	return false
 #endregion
 
 #region Private functions
+# True if nothing will handle the request: no GXDKStaging above and nothing connected to it.
+func _runs_unstaged(request : Signal) -> bool:
+	return not is_staged() and request.get_connections().is_empty()
+
+
+# Without staging: changes scene directly (patch P19).
+func _change_scene_unstaged(p_scene_path : String, what : String, user_data) -> void:
+	_warn_unstaged(what, user_data)
+	if p_scene_path.is_empty():
+		push_warning("GXDKStageBase: %s without staging and without a scene to load" % what)
+		return
+	get_tree().change_scene_to_file(p_scene_path)
+
+
+func _warn_unstaged(what : String, user_data) -> void:
+	print("GXDKStageBase: %s without staging, handling it here" % what)
+	if user_data != null:
+		push_warning("GXDKStageBase: %s without staging, user_data is lost" % what)
+
+
 # Find our XROrigin3D node
 func _find_xr_origin(node : Node3D) -> XROrigin3D:
 	for child in node.get_children():

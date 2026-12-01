@@ -20,7 +20,9 @@ goes on the instance (inspector properties) or in a game subclass.
    `scene_exiting(user_data)` and `pose_recentered()`. Always call `super()`.
 3. **Switching levels:** from the stage, `load_scene("res://...", user_data)` (or the
    `request_load_scene` signal). Do not use `get_tree().change_scene_to_file()`: you skip the
-   loading screen and the fade.
+   loading screen and the fade. A stage run on its own (F6, a test) has no staging: then
+   `load_scene()`, `reset_scene()` and `exit_to_main_menu()` change scene directly (patch P19), and
+   `is_staged()` is `false`.
 4. **Player:** one instance per stage of
    `res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn` (GXDK hands), or of
    `res://addons/godot-xr-development-kit/body/gxdk_avatar_character_body_3d.tscn` if you want arms

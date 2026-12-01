@@ -67,7 +67,10 @@ shows configuration warnings if they are missing).
 Requests: `load_scene()`, `reset_scene()`, `exit_to_main_menu()`; the matching signals are
 `request_load_scene`, `request_reset_scene` and `request_exit_to_main_menu`. A stage never
 handles the `$Scene` container directly. `user_data` passes data between stages without global
-state.
+state. A stage that does not hang from a `GXDKStaging` (`is_staged()` false: run with F6 or from a
+test) and whose signal nobody listens to handles the request itself: `change_scene_to_file()`,
+`reload_current_scene()` or the project's main scene, without fade and losing `user_data` (patch
+P19).
 
 ## Without a headset (desktop)
 

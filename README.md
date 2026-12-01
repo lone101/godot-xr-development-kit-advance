@@ -28,6 +28,7 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | P16 | `GXDKPickup` no longer breaks when a plain `Node` sits under the `XROrigin3D`. |
 | P17 | `GXDKTeleport` ignores its button while disabled, so it no longer starts by itself when enabled again. |
 | P18 | `GXDKPickup.get_closest_body()`: what the hand would grab now. |
+| P19 | `GXDKStageBase`: a stage run without staging (F6, tests) changes scene with `load_scene()`; `is_staged()`. |
 
 **New components** (English API with the `GXDK` prefix):
 

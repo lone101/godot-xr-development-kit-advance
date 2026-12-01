@@ -3,7 +3,7 @@
 > **When to read:** you want to play or test a scene of the kit without a headset, with keyboard
 > and mouse, or drive the controllers from a script.
 > **Sources:** `debug/gxdk_desktop_simulator.gd`, `debug/gxdk_free_camera.gd`,
-> `tests/test_desktop_simulator.gd`; decision
+> `tests/test_desktop_simulator.gd`, `tests/test_simulator_scenes.gd`; decision
 > [KIT-07](../changes/decisions.md#the-forks-own-decisions-kit-n) (2026-11-28).
 
 ## What it does
@@ -32,7 +32,8 @@ with the gaze. The player moves with the simulated sticks, through the scene's m
 **As an autoload** (recommended: it follows the scene when it changes, and is created before the
 player): Project → Project Settings → Autoload, path
 `res://addons/godot-xr-development-kit/debug/gxdk_desktop_simulator.gd`, name
-`GXDKDesktopSimulator`. **As a node**: add it anywhere in the scene; if it comes after the player,
+`DesktopSimulator` (any name except `GXDKDesktopSimulator`: Godot refuses an autoload named like a
+`class_name`, "Autoload name conflicts with a script class"). **As a node**: add it anywhere in the scene; if it comes after the player,
 the player does not find the head tracker in its `_ready()` and warns once.
 
 | `activation` | What it does |
@@ -44,6 +45,17 @@ the player does not find the head tracker in its `_ready()` and warns once.
 On the command line, `--gxdk-desktop` forces it (`ALWAYS`) and `--gxdk-no-desktop` turns it off;
 they win over `activation`. As a script autoload `activation` can't be changed in the inspector:
 use the arguments or a `.tscn` with the node configured.
+
+**Off for one scene:** a scene whose root has the metadata `gxdk_no_desktop_simulator` = `true`
+(or is in that group; constant `DISABLE_MARK`) turns the simulator off while it is the current
+scene, and the next scene without the mark turns it on again. For tests that move the
+`XRCamera3D` or the controllers by hand. `activate()` called inside a marked scene stays on.
+
+**Camera:** it makes its camera current (the player's `XRCamera3D`, or the free camera) when it
+activates and when the player changes. Afterwards it only takes it back if there is no current
+camera, or the current one is another `XRCamera3D` or its free camera: a scene can switch to its
+own `Camera3D` (a cutscene, a capture camera) and keep it. The status line only shows while its
+camera is the current one.
 
 To keep the OpenXR runtime from showing its "headset not connected" warning on every start,
 launch Godot with `--xr-mode off` or turn off `xr/openxr/enabled`: they are settings separate
@@ -117,7 +129,7 @@ tracking or haptics.
 | `hand_distance_default` | 0.5 m | |
 | `hand_distance_range` | (0.15, 1.2) m | |
 | `screenshot_folder` | `user://screenshots` | |
-| `show_hud` | true | |
+| `show_hud` | true | Status line and help. Only shown while the simulator's camera is current; `capture_screenshot()` hides it. Turn it off to capture the viewport by other means with the player's camera. |
 | `view` | `PLAYER` | `PLAYER` or `FREE`. |
 | `active_hand` | `RIGHT` (1) | Constants `LEFT` (0) and `RIGHT` (1). |
 | `crouched` | false | |
@@ -138,6 +150,7 @@ tracking or haptics.
 | `set_grip_locked(hand, bool)`, `is_grip_locked(hand)` | What `G` does. |
 | `set_hand_input(hand, name, value)`, `clear_hand_inputs(hand)` | Force an input (it wins over the keyboard) and stop forcing it. |
 | `capture_screenshot(path = "")` | Coroutine: saves the screenshot and returns its path, or `""` without a window. |
+| `is_disabled_in(scene)` | Static: whether a scene's root carries `DISABLE_MARK`. |
 | `capture_viewport(viewport, path)` | Static coroutine: screenshot of any `Viewport` (the test bench uses it). |
 
 Signals: `activated`, `deactivated`, `screenshot_saved(path)`.
@@ -149,7 +162,7 @@ only reads the keyboard if it is the current camera and `input_enabled`.
 Example, with the simulator as an autoload:
 
 ```gdscript
-var sim := get_node("/root/GXDKDesktopSimulator") as GXDKDesktopSimulator
+var sim := get_node("/root/DesktopSimulator") as GXDKDesktopSimulator
 sim.set_hand_global_transform(GXDKDesktopSimulator.RIGHT, Transform3D(Basis(), mug.global_position + Vector3(0, 0.08, 0)))
 sim.set_grip_locked(GXDKDesktopSimulator.RIGHT, true)   # grabs
 await get_tree().create_timer(0.5).timeout
@@ -165,6 +178,11 @@ lifts it 0.247 m of 0.25, `G` drops it, `S` walks back 2.45 m in one second and 
 free camera and back. With the GXDK staging (`prompt_for_continue`), the simulated trigger passes
 the loading screen and the simulator switches to the loaded stage's origin (tested by hand in the
 host, not in the bench).
+
+`tests/test_simulator_scenes.tscn` (2026-12-01): as an autoload across scene changes, it makes the
+stage's `XRCamera3D` current, leaves a scene's own `Camera3D` current (with the status line hidden)
+and takes the camera back when that one goes; it turns off in a scene with `DISABLE_MARK`, stays
+off when that scene reloads and turns on again in the next unmarked one (fork issues #43-#45).
 
 `tests/test_controller_fingers.tscn` (2026-11-28) uses `analog_levels`, `finger_rest` and
 `set_hand_input()` to move the fingers with trigger and grip in quarters, proximity and each touch

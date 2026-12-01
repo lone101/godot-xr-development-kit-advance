@@ -40,7 +40,14 @@ extends Node
 ## anywhere in the scene. With [member activation] at [constant AUTO] it activates on entering the
 ## tree if no XR interface is initialised, and turns off by itself if one starts later. On the
 ## command line, [code]--gxdk-desktop[/code] forces it and [code]--gxdk-no-desktop[/code] turns it
-## off.[br]
+## off. Register the autoload under another name than the class (for example
+## [code]DesktopSimulator[/code]): Godot refuses an autoload named like a [code]class_name[/code].
+## A scene whose root has the metadata or the group [constant DISABLE_MARK] turns it off while it is
+## the current scene (for tests that move the camera or the controllers by hand).[br]
+## [b]Camera:[/b] it makes its camera current when it activates and when the player changes;
+## afterwards it only takes the camera back if there is none, or it is another [XRCamera3D] or its
+## free camera, so a scene can switch to its own [Camera3D]. The status line only shows while its
+## camera is the current one.[br]
 ## [b]Controllers:[/b] the active hand follows the cursor at [member hand_distance_default] from
 ## the eyes and points at it; the poses are in the head's space, so the hands go along with the
 ## gaze. The controls are in the help ([kbd]F1[/kbd]) and in
@@ -89,6 +96,9 @@ const RIGHT := 1
 const ARG_FORCE := "--gxdk-desktop"
 ## Argument that turns it off.
 const ARG_DISABLE := "--gxdk-no-desktop"
+## Metadata (set to [code]true[/code]) or group of a scene's root that turns the simulator off while
+## that scene is the current one.
+const DISABLE_MARK := &"gxdk_no_desktop_simulator"
 ## Names of the controller trackers, per hand.
 const CONTROLLER_TRACKERS: Array[StringName] = [&"left_hand", &"right_hand"]
 ## Poses published on each controller (all equal).
@@ -129,12 +139,12 @@ const HELP: Array[String] = [
 ## Screenshots folder ([kbd]F12[/kbd]).
 @export var screenshot_folder: String = "user://screenshots"
 
-## Shows the status line and the on-screen help.
+## Shows the status line and the on-screen help (only while the simulator's camera is the current
+## one). Turn it off before capturing the viewport by other means than [method capture_screenshot].
 @export var show_hud: bool = true:
 	set(value):
 		show_hud = value
-		if _hud:
-			_hud.visible = value
+		_update_hud_visibility()
 #endregion
 
 #region Public variables
@@ -195,6 +205,10 @@ var _help_visible: bool = false
 # "" (the mouse moves the hand), "look" (looking) or "rotate" (rotating the hand).
 var _mouse_grab: String = ""
 var _mouse_before := Vector2.ZERO
+# Origin whose camera was last claimed: a new one is claimed even from another camera.
+var _claimed_origin: XROrigin3D
+# Last current scene seen, to apply DISABLE_MARK when it changes.
+var _scene: Node
 #endregion
 
 
@@ -210,6 +224,13 @@ static func capture_viewport(viewport: Viewport, path: String) -> Error:
 	if not img:
 		return ERR_UNAVAILABLE
 	return img.save_png(path)
+
+
+## [code]true[/code] if [param scene] turns the simulator off: its root has the metadata
+## [constant DISABLE_MARK] set to [code]true[/code] or is in that group.
+static func is_disabled_in(scene: Node) -> bool:
+	return scene != null and (scene.is_in_group(DISABLE_MARK) or bool(scene.get_meta(DISABLE_MARK,
+		false)))
 
 
 ## [code]true[/code] if the simulator is active.
@@ -250,8 +271,9 @@ func deactivate() -> void:
 	if not _active:
 		return
 	_active = false
-	set_process(false)
+	# _process() keeps running to watch scene changes (DISABLE_MARK).
 	set_process_unhandled_input(false)
+	_claimed_origin = null
 	_set_mouse_grab("")
 	if get_tree() and get_tree().node_added.is_connected(_on_node_added):
 		get_tree().node_added.disconnect(_on_node_added)
@@ -411,11 +433,17 @@ func _ready() -> void:
 	_mode = _requested_activation()
 	if _mode == Activation.NEVER:
 		return
+	# Watches scene changes from here on, active or not.
+	set_process(true)
+	_scene = get_tree().current_scene
 	# Godot starts OpenXR before the scripts (if enabled in the project), so here it is already
 	# known. As an autoload, this happens before the scene: the player finds the trackers in its
 	# _ready(). If an interface starts later (GXDKStartXR), _process() turns it off.
 	if _mode == Activation.AUTO and _xr_running():
 		print_verbose("GXDKDesktopSimulator: an XR interface is running, not activating")
+		return
+	if is_disabled_in(_scene):
+		print("GXDKDesktopSimulator: off in this scene (%s)" % DISABLE_MARK)
 		return
 	activate()
 
@@ -528,18 +556,47 @@ func _place_hand(hand: int, position_in_head: Vector3) -> void:
 
 
 func _process(delta: float) -> void:
+	_check_scene()
+	if not _active:
+		return
 	if _mode == Activation.AUTO and _xr_running():
 		print("GXDKDesktopSimulator: an XR interface started, deactivating")
 		deactivate()
 		return
 	_refresh_origin()
-	if view == View.PLAYER:
-		var cam := get_xr_camera()
-		if cam and not cam.current:
-			cam.current = true
-	elif _free_camera and not _free_camera.current:
-		_free_camera.current = true
+	_claim_camera()
 	_update(delta)
+
+
+# When the current scene changes, applies its DISABLE_MARK: off in a marked scene, on again in the
+# next one (unless an XR interface runs with AUTO). A call to activate() in a marked scene stays.
+func _check_scene() -> void:
+	var scene := get_tree().current_scene
+	if scene == _scene:
+		return
+	_scene = scene
+	if not scene:
+		return
+	if is_disabled_in(scene):
+		if _active:
+			print("GXDKDesktopSimulator: off in this scene (%s)" % DISABLE_MARK)
+			deactivate()
+	elif not _active and _mode != Activation.NEVER \
+			and not (_mode == Activation.AUTO and _xr_running()):
+		activate()
+
+
+# Makes the simulator's camera current: always for a new player, afterwards only if there is no
+# current camera, or it is another XRCamera3D or the free camera (a scene's own Camera3D wins).
+func _claim_camera() -> void:
+	var wanted: Camera3D = get_xr_camera() if view == View.PLAYER else _free_camera
+	if not wanted:
+		return
+	var current := get_viewport().get_camera_3d()
+	if current != wanted and (_origin != _claimed_origin or current == null \
+			or current is XRCamera3D or current == _free_camera):
+		wanted.current = true
+	_claimed_origin = _origin
 
 
 # Publishes the poses and inputs on the trackers and updates the status line.
@@ -746,9 +803,19 @@ func _create_hud() -> void:
 	_hud.add_child(_hud_label)
 
 
+# The status line only shows with show_hud and while the simulator's camera is the current one.
+func _update_hud_visibility() -> void:
+	if not _hud or not is_inside_tree():
+		return
+	var current := get_viewport().get_camera_3d()
+	var own := current != null and (current == _free_camera or current == get_xr_camera())
+	_hud.visible = show_hud and own
+
+
 func _update_hud() -> void:
 	if not _hud_label:
 		return
+	_update_hud_visibility()
 	var text := "GXDK without headset · view: %s · active hand: %s · locked grip: %s · F1 help" % [
 		"player" if view == View.PLAYER else "free camera",
 		"left" if active_hand == LEFT else "right",

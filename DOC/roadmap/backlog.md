@@ -173,14 +173,14 @@
 **Found while installing advance.3 in a game (2026-11-30)**, in this order: bugs first, then the
 gaps that make games repeat code.
 
-- [ ] **Simulator autoload name** ([#42](https://github.com/lone101/godot-xr-development-kit-advance/issues/42)):
+- [x] 2026-12-01 · **Simulator autoload name** ([#42](https://github.com/lone101/godot-xr-development-kit-advance/issues/42)):
   the suggested name `GXDKDesktopSimulator` clashes with the `class_name`; docs and skill only.
-- [ ] **Simulator takes the camera** ([#43](https://github.com/lone101/godot-xr-development-kit-advance/issues/43))
+- [x] 2026-12-01 · **Simulator takes the camera** ([#43](https://github.com/lone101/godot-xr-development-kit-advance/issues/43))
   from any other camera every frame.
-- [ ] **Simulator status line in captures** ([#44](https://github.com/lone101/godot-xr-development-kit-advance/issues/44)).
-- [ ] **Simulator off for one scene** ([#45](https://github.com/lone101/godot-xr-development-kit-advance/issues/45)):
+- [x] 2026-12-01 · **Simulator status line in captures** ([#44](https://github.com/lone101/godot-xr-development-kit-advance/issues/44)).
+- [x] 2026-12-01 · **Simulator off for one scene** ([#45](https://github.com/lone101/godot-xr-development-kit-advance/issues/45)):
   a marker on the scene root, for tests that move the camera or the controllers by hand.
-- [ ] **`load_scene()` without staging** ([#46](https://github.com/lone101/godot-xr-development-kit-advance/issues/46)):
+- [x] 2026-12-01 · **`load_scene()` without staging** ([#46](https://github.com/lone101/godot-xr-development-kit-advance/issues/46)):
   a stage run on its own (F6, tests) changes scene by itself; `is_staged()`. Core patch.
 - [ ] **Simulator action aliases** ([#48](https://github.com/lone101/godot-xr-development-kit-advance/issues/48))
   for a game's own action map.

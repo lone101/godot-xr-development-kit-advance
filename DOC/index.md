@@ -53,3 +53,5 @@ we are taking it. It is organised so that an AI loads only the context of its ta
   buttons, hand focus, patches P16-P18 ([releases](changes/releases.md)).
 - 2026-11-30: release `1.0.0-dev3-advance.4`: skill frontmatter checked as YAML, hand `.import`
   files in Godot 4.7.2's format (KIT-22).
+- 2026-12-01: release `1.0.0-dev3-advance.5`: desktop simulator fixes for games (#42-#45) and
+  patch P19, `load_scene()` without staging (#46).

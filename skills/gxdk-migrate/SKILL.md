@@ -13,7 +13,7 @@ the migration **on a branch of the game**, never on `main`, and run its headless
 
 GXDK Advance is a fork: the `res://addons/godot-xr-development-kit/...` paths and the `GXDK*`
 classes are the same. Replace the addon's folder and check what changes in behaviour:
-`<kit>/DOC/changes/core-patches.md` (P1-P18). What is most noticeable:
+`<kit>/DOC/changes/core-patches.md` (P1-P19). What is most noticeable:
 
 - **P8:** the held object's finger poses are no longer written to
   `GXDKCollisionHand.finger_poses`. If the game read them from there, use
@@ -28,6 +28,9 @@ classes are the same. Replace the addon's folder and check what changes in behav
 - **P17:** a disabled `GXDKTeleport` ignores its button, so it no longer starts by itself when
   enabled again.
 - **P18:** new `GXDKPickup.get_closest_body()` (what the hand would grab now). Nothing to change.
+- **P19:** without a `GXDKStaging`, `load_scene()`, `reset_scene()` and `exit_to_main_menu()` change
+  scene by themselves. Remove `if request_load_scene.get_connections().is_empty():
+  get_tree().change_scene_to_file(...)` workarounds; `is_staged()` tells whether a staging runs.
 - Upstream's defaults do not change (`collision_mask = 1` included). The recommended layers are in
   `GXDKPhysicsLayers` (skill `gxdk-player`).
 

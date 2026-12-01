@@ -13,10 +13,15 @@ the headset (comfort, hitches, shadows) has to be checked on the Quest: say so i
 
 1. **Autoload** (recommended): path
    `res://addons/godot-xr-development-kit/debug/gxdk_desktop_simulator.gd`, name
-   `GXDKDesktopSimulator`. That way it is created before the player and survives scene changes.
+   `DesktopSimulator` (not `GXDKDesktopSimulator`: Godot refuses an autoload named like the
+   script's `class_name`). That way it is created before the player and survives scene changes;
+   get it with `get_node("/root/DesktopSimulator") as GXDKDesktopSimulator`.
 2. `activation = AUTO` (default): it only activates if no XR interface is initialised, so it does
    not get in the way on the Quest. On the command line, `--gxdk-desktop` forces it and
-   `--gxdk-no-desktop` turns it off.
+   `--gxdk-no-desktop` turns it off. To turn it off in one scene (a test that moves the camera or
+   the controllers by hand), give the scene's root the metadata `gxdk_no_desktop_simulator` =
+   `true`. It leaves a scene's own `Camera3D` current, and its status line only shows with its
+   own camera.
 3. Launch Godot with `--xr-mode off` (or turn off `xr/openxr/enabled`) so OpenXR does not warn that
    there is no headset.
 4. Basic controls: the mouse moves the active hand, right button + mouse to look, left click =

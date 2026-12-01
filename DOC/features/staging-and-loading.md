@@ -9,7 +9,8 @@
 1. `main.tscn` instances `staging/gxdk_staging.tscn` and sets the first stage in `main_scene`.
 2. Each stage is a scene whose root extends `GXDKStageBase` and contains the player
    (`XROrigin3D` + `XRCamera3D`).
-3. To switch scenes, the stage calls `load_scene(path, user_data)`.
+3. To switch scenes, the stage calls `load_scene(path, user_data)`. Run on its own (F6), without
+   staging, it changes scene directly (patch P19; `is_staged()` is `false`).
 
 The loading screen is configured on the `gxdk_staging.tscn` instance itself in `main.tscn`
 (**Loading Screen** inspector group), without editing the kit's scene or enabling "Editable

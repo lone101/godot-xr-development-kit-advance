@@ -14,7 +14,8 @@ remove repeated work in `GXDKUI2Din3D` and in `GXDK`'s exception timer. P13 and 
 editor if the project does not use Jolt or a grabbable can't sleep. P15 lets a custom pickup handler
 hand the grab back to GXDK. P16 stops a plain `Node` under the `XROrigin3D` from breaking
 `GXDKPickup`'s scan. P17 and P18 open what `GXDKHandFocus` needs: a disabled teleport that forgets
-its button, and the body a pickup would grab.
+its button, and the body a pickup would grab. P19 lets a stage run on its own (F6, tests) change
+scene with `load_scene()`.
 
 ## P1 · `GXDKRaycastBody`: CSG floor
 
@@ -372,6 +373,26 @@ its button, and the body a pickup would grab.
 - **Checked (without a headset):** `tests/test_hand_focus` (reaching a box gives the box and
   focus `GRAB`).
 - **State in this repository:** applied (2026-11-29).
+- **Upstream:** not sent (KIT-20).
+
+## P19 · `GXDKStageBase`: requests without staging
+
+- **File:** `staging/base_stages/gxdk_stage_base.gd`, in `load_scene()`, `reset_scene()` and
+  `exit_to_main_menu()`; new `is_staged()` and private helpers.
+- **Change:** before, the three requests only emitted their signal. Now, when the stage does not
+  hang from a `GXDKStaging` (`is_staged()` false) and nothing is connected to that signal, they
+  handle it themselves: `change_scene_to_file(path)`, `reload_current_scene()` and the project's
+  main scene, with a line in the output (and a warning if `user_data` is lost). Under a staging,
+  also in the stage's `_ready()` before it connects the signals, nothing changes.
+- **Reason:** a stage launched on its own (F6, a test) could not change scene: nobody listened to
+  `request_load_scene`, and games repeated `if request_load_scene.get_connections().is_empty():
+  get_tree().change_scene_to_file(...)` in every stage.
+- **Origin:** fork issue [#46](https://github.com/lone101/godot-xr-development-kit-advance/issues/46),
+  2026-12-01.
+- **Checked (without a headset):** `tests/test_simulator_scenes` (a stage run on its own changes
+  scene with `load_scene()`, reloads with `reset_scene()`, and `is_staged()` is false);
+  `tests/test_staging_loading_screen` still passes under the staging.
+- **State in this repository:** applied (2026-12-01).
 - **Upstream:** not sent (KIT-20).
 
 ## Re-saved without functional change
