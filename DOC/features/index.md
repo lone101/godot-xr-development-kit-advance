@@ -38,7 +38,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | Knobs, doors, drawers or levers | `GXDKHandle` (the handle) + `GXDKHandleJoint` (hinge, slider or twist) |
 | A custom grab the object solves itself | `_xr_custom_pickup_handler` on the body (+ `GXDKAvatarCollisionHand.attach_palm_to`) |
 | A haptic pulse, a sound or a highlight on grab, snap or handle events | `GXDKCues` as a child of the object ([cues](cues.md)) |
-| To snap objects into a receiver | `GXDKSnapPoint` + `GXDKSnapZone` |
+| To snap objects into a receiver (with a ghost preview, an initial object, a delay before recapture, or as key and lock) | `GXDKSnapPoint` + `GXDKSnapZone` ([snap](grab-and-snap.md#snap-zone-improvements-fork-issue-26-patch-p21)) |
 | A physical button pressed with the finger (also on a wall), or touching a panel with the fingertip | `GXDKPressButton` + `GXDKFingertipTouch` on each hand ([UI](ui-and-pointer.md#fingertip-touch-fork-issue-20)) |
 | Something that reacts when a hand comes close, rests or holds there | `GXDKHandZone` ([hand zone](hand-zone.md)) |
 | To press UI in the world | `GXDKPointer` + `GXDKUI2Din3D` |

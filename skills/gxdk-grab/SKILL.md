@@ -67,6 +67,16 @@ A spot that reacts to a hand coming close, resting or holding there (a palm read
 `GXDKHandZone` (`radius`, `hold_time`, `max_speed`; signals `hand_entered`, `hand_held`,
 `hand_exited`). Details: `DOC/features/hand-zone.md` of the kit.
 
+## Snap zones (receivers, sockets, key and lock)
+
+A `GXDKSnapZone` (with `radius` and `detection_mask` on the object's layer) pulls and snaps a
+released body; a `GXDKSnapPoint` child of the body decides which point goes to the zone. Options of
+the fork: `initial_body` (snapped at the start), `recapture_delay` (0.5–1 s so the player can take it
+out without the magnet pulling it back), `show_preview` (a ghost where it will snap while it is held
+in range) and `preview_material`. Key and lock: the key's `GXDKSnapPoint` in a group and
+`require_snap_point_group` with that group on the lock's zone. Signals `captured(body)`,
+`released(body)`. Details: `DOC/features/grab-and-snap.md` of the kit.
+
 ## Deciding how it is grabbed: the "GXDK Grab Pose" dock
 
 In the editor, open the object's scene and the **GXDK Grab Pose** tab (next to the Inspector).

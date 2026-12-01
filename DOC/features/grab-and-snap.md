@@ -152,3 +152,33 @@ For grabs that adapt to the object's shape, use the extension's `GXDKShapeGrabPo
 - `get_captured_node() -> PhysicsBody3D` returns the captured body (since `825288d`).
 - When capturing and releasing, the zone calls `captured(zone)` / `released(zone)` on the body if
   it has those methods, before emitting its signals (since `825288d`).
+
+### Snap zone improvements (fork issue #26, patch P21)
+
+| Property | Default | Note |
+|---|---|---|
+| `initial_body` | null | A body captured when the zone starts (deferred, once everything is in the tree), by its first `GXDKSnapPoint` that passes the snap point group filters, or by its origin. |
+| `recapture_delay` | 0.0 s | Seconds during which a body that left the zone (taken out by a hand or `release_captured_body()`) is neither pulled by the magnet nor snapped again, so the player can take it out without fighting it. 0 keeps GXDK's behaviour (snapped again at once); 0.5–1 s is a good start. |
+| `show_preview` | false | While a held body is in range (the hand holds it, or a `GXDKLongReach` pulls or holds it), a ghost made of its visible meshes shows where it will snap. |
+| `preview_material` | null | The ghost's material; null uses a translucent unshaded blue. |
+
+API: `get_preview()` (the ghost while it shows, else null), `get_recapture_wait(body)` (seconds
+left). A body being moved by a `GXDKLongReach` is treated like a held one: it is not snapped while
+it flies past or is held at range, and the preview shows.
+
+**Key and lock pairs** with the snap point group filters: put the key's `GXDKSnapPoint` in a group
+(`key_red`) and set `require_snap_point_group = "key_red"` on the lock's zone. Only a body with a
+snap point in that group snaps, by that point; a body without snap points is refused too. To keep
+one key out of every other lock, give the other zones `exclude_snap_point_group = "key_red"`. The
+body groups (`require_group`, `exclude_group`) filter by the whole body instead, for example any
+"battery" in a charger. With `captured` on the zone (or `captured(zone)` on the body) the game
+opens the door.
+
+**Snap points were never used before this patch:** the zone looked for them with
+`find_children("*", "GXDKSnapPoint", false)`, and in Godot 4.7 `find_children()` only matches
+engine classes, not a `class_name`. So every body snapped by its contact point, and with
+`require_snap_point_group` every body was refused. Since P21 the zone takes its direct
+`GXDKSnapPoint` children, so key and lock pairs work.
+
+Tested without a headset in `tests/test_snap_zone`. **Pending validation in VR:** how the ghost
+looks and whether the default delay is comfortable when taking an object out.

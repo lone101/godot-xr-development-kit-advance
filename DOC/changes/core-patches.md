@@ -430,6 +430,30 @@ control in `GXDKLocomotionHandler`.
 - **State in this repository:** applied (2026-12-01).
 - **Upstream:** not sent (KIT-20).
 
+## P21 · `GXDKSnapZone`: preview, initial body and recapture delay
+
+- **File:** `components/snapping/gxdk_snap_zone.gd`: new exports `initial_body`,
+  `recapture_delay`, `show_preview` and `preview_material`; new `get_preview()` and
+  `get_recapture_wait()`; small additions in `release_captured_body()`, `_clear_closest_body()`,
+  `_ready()`, `_exit_tree()` and `_physics_process()`; new private helpers at the end.
+- **Change:** the zone can capture a body at the start; a released body waits `recapture_delay`
+  before the zone pulls or snaps it again; while a held body is in range, a ghost of its meshes
+  shows where it will snap. A body moved by a `GXDKLongReach` counts as held (not snapped, preview
+  shown). With the defaults (no initial body, 0 s, no preview) it behaves as before, except
+  that it now finds the body's `GXDKSnapPoint`s: `find_children("*", "GXDKSnapPoint", false)`
+  matched nothing (it only knows engine classes), so bodies snapped by their contact point and
+  `require_snap_point_group` refused every body. Now it walks the direct children with `is`.
+- **Reason:** a body taken out of a zone was pulled back by the magnet and snapped again as soon
+  as it was released near it; placing an object in a zone from the start needed code; the player
+  could not see where an object would snap; the snap point group filters (key and lock) never
+  worked.
+- **Origin:** fork issue [#26](https://github.com/lone101/godot-xr-development-kit-advance/issues/26),
+  2026-12-01.
+- **Checked (without a headset):** `tests/test_snap_zone`; `tests/test_cues` and
+  `tests/test_physics_sleep` still pass.
+- **State in this repository:** applied (2026-12-01).
+- **Upstream:** not sent (KIT-20).
+
 ## Re-saved without functional change
 
 Godot 4.7 re-saved `hands/gxdk_hand_palm.shape`, `hands/gxdk_hand_digit.shape`,

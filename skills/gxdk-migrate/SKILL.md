@@ -31,6 +31,10 @@ classes are the same. Replace the addon's folder and check what changes in behav
 - **P19:** without a `GXDKStaging`, `load_scene()`, `reset_scene()` and `exit_to_main_menu()` change
   scene by themselves. Remove `if request_load_scene.get_connections().is_empty():
   get_tree().change_scene_to_file(...)` workarounds; `is_staged()` tells whether a staging runs.
+- **P21:** `GXDKSnapZone` now finds the body's `GXDKSnapPoint` children (before, none was ever
+  found, so bodies snapped by their contact point and `require_snap_point_group` refused every
+  body). A body with a snap point now snaps by it: check the offset of those snap points. New
+  options `initial_body`, `recapture_delay` and `show_preview`, off by default.
 - Upstream's defaults do not change (`collision_mask = 1` included). The recommended layers are in
   `GXDKPhysicsLayers` (skill `gxdk-player`).
 

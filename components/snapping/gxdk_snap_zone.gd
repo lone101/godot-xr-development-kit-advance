@@ -73,6 +73,20 @@ signal released(body)
 
 ## We only snap objects belonging to these physics layers
 @export_flags_3d_physics var detection_mask: int = 1
+
+## GXDK Advance (P21): body captured when the zone starts.
+@export var initial_body: PhysicsBody3D
+
+## GXDK Advance (P21): seconds during which a body that left the zone (taken out by the player
+## or released) is neither pulled nor snapped again, so it can be removed without fighting the
+## magnet. 0 snaps it again at once.
+@export_range(0.0, 5.0, 0.05, "suffix:s") var recapture_delay: float = 0.0
+
+## GXDK Advance (P21): show a ghost of the held object where it will snap, while it is in range.
+@export var show_preview: bool = false
+
+## GXDK Advance (P21): material of the ghost. Empty uses a translucent blue.
+@export var preview_material: Material
 #endregion
 
 
@@ -95,6 +109,12 @@ var _captured_offset: Transform3D
 var _captured_was_frozen: bool = false
 var _joint: Generic6DOFJoint3D
 static var _captured_lookup: Dictionary[PhysicsBody3D, GXDKSnapZone]
+
+# GXDK Advance (P21): bodies waiting recapture_delay (body -> seconds left), and the preview.
+var _recapture_wait: Dictionary = {}
+var _preview: Node3D
+var _preview_body: PhysicsBody3D
+static var _default_preview_material: StandardMaterial3D
 #endregion
 
 
@@ -139,6 +159,16 @@ func get_closest_offset(global: bool = true):
 # Return the node we've captured!
 func get_captured_node() -> PhysicsBody3D:
 	return _captured_body
+
+
+## GXDK Advance (P21): the ghost shown where the held body will snap, or null while hidden.
+func get_preview() -> Node3D:
+	return _preview if _preview and _preview.visible else null
+
+
+## GXDK Advance (P21): seconds left before [param body] can be snapped again (0 if none).
+func get_recapture_wait(body: PhysicsBody3D) -> float:
+	return _recapture_wait.get(body, 0.0)
 
 
 ## Capture this node
@@ -202,6 +232,10 @@ func release_captured_body():
 		_captured_body = null
 		return
 
+	# GXDK Advance (P21): let it go before snapping it again.
+	if recapture_delay > 0.0:
+		_recapture_wait[_captured_body] = recapture_delay
+
 	var parent: Node = get_parent()
 	while parent:
 		if parent is RigidBody3D:
@@ -231,6 +265,7 @@ func _clear_closest_body():
 	_closest_lookup.erase(_closest_body)
 	_closest_body = null
 	_closest_offset = Transform3D()
+	_hide_preview()
 
 	# print(self.name, "._clear_closest_body: ", _closest_lookup)
 
@@ -279,6 +314,10 @@ func _ready():
 	_detection_query = PhysicsShapeQueryParameters3D.new()
 	_detection_query.shape = _detection_shape
 
+	# GXDK Advance (P21): capture the initial body once everything is in the tree.
+	if initial_body:
+		_capture_initial_body.call_deferred()
+
 
 func _exit_tree():
 	if Engine.is_editor_hint():
@@ -287,6 +326,7 @@ func _exit_tree():
 	_detection_exclude.clear()
 
 	release_captured_body()
+	_clear_closest_body()
 
 	_snap_zones.erase(self)
 
@@ -303,6 +343,12 @@ func _physics_process(delta):
 	# JIC our captured object has been freed
 	if _captured_body and not is_instance_valid(_captured_body):
 		release_captured_body()
+
+	# GXDK Advance (P21): count down the bodies that left.
+	for body: Variant in _recapture_wait.keys():
+		_recapture_wait[body] -= delta
+		if not is_instance_valid(body) or _recapture_wait[body] <= 0.0:
+			_recapture_wait.erase(body)
 
 	# We already have a captured object
 	if _captured_body:
@@ -354,10 +400,16 @@ func _physics_process(delta):
 		_clear_closest_body()
 		return
 
+	# GXDK Advance (P21): it just left, let it go.
+	if _recapture_wait.has(closest_body):
+		_clear_closest_body()
+		return
+
 	# Find closest point on body to attract
 	var snap_point: GXDKSnapPoint
 	var snap_dist_squared: float = 999999.99
-	for child: GXDKSnapPoint in closest_body.find_children("*", "GXDKSnapPoint", false):
+	# GXDK Advance (P21): find_children() does not match a class_name, so it found none.
+	for child: GXDKSnapPoint in _get_snap_points(closest_body):
 		var new_dist: float = (child.global_position - global_position).length_squared()
 		if new_dist < snap_dist_squared:
 			snap_dist_squared = new_dist
@@ -400,8 +452,10 @@ func _physics_process(delta):
 		return
 
 	# Currently picked up? We won't snap
-	if GXDKPickup.picked_up_by(closest_body):
+	# GXDK Advance (P21): nor while a GXDKLongReach moves it; show the preview.
+	if GXDKPickup.picked_up_by(closest_body) or GXDKLongReach.reached_by(closest_body):
 		_set_closest_body(closest_body, offset_transform.inverse().orthonormalized())
+		_update_preview()
 
 		return
 
@@ -428,4 +482,83 @@ func _process(_delta):
 
 	# Just apply
 	_captured_body.global_transform = global_transform.orthonormalized() * _captured_offset
+
+
+# GXDK Advance (P21): the GXDKSnapPoint children of [param body].
+func _get_snap_points(body: Node) -> Array[GXDKSnapPoint]:
+	var points: Array[GXDKSnapPoint] = []
+	for child in body.get_children():
+		if child is GXDKSnapPoint:
+			points.push_back(child)
+	return points
+
+
+# GXDK Advance (P21): captures initial_body, by its snap point if it has one.
+func _capture_initial_body() -> void:
+	if not is_instance_valid(initial_body) or not enabled or _captured_body:
+		return
+	var offset := Transform3D()
+	for child: GXDKSnapPoint in _get_snap_points(initial_body):
+		if require_snap_point_group and not child.is_in_group(require_snap_point_group):
+			continue
+		if exclude_snap_point_group and child.is_in_group(exclude_snap_point_group):
+			continue
+		offset = child.transform.inverse().orthonormalized()
+		break
+	capture_node(initial_body, offset)
+
+
+# GXDK Advance (P21): shows the ghost of the closest (held) body where it will snap.
+func _update_preview() -> void:
+	if not show_preview or not is_instance_valid(_closest_body):
+		_hide_preview()
+		return
+	if _preview_body != _closest_body:
+		_build_preview(_closest_body)
+	_preview.global_transform = global_transform.orthonormalized() * _closest_offset
+	_preview.visible = true
+
+
+func _build_preview(body: PhysicsBody3D) -> void:
+	if not _preview:
+		_preview = Node3D.new()
+		_preview.name = "Preview"
+		_preview.top_level = true
+		add_child(_preview, false, Node.INTERNAL_MODE_BACK)
+	for child in _preview.get_children():
+		_preview.remove_child(child)
+		child.queue_free()
+	_preview_body = body
+	var material := preview_material
+	if not material:
+		if not _default_preview_material:
+			_default_preview_material = StandardMaterial3D.new()
+			_default_preview_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			_default_preview_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			_default_preview_material.albedo_color = Color(0.4, 0.8, 1.0, 0.35)
+		material = _default_preview_material
+	var to_body := body.global_transform.affine_inverse()
+	for mesh_instance in _preview_meshes(body):
+		var ghost := MeshInstance3D.new()
+		ghost.mesh = mesh_instance.mesh
+		ghost.transform = to_body * mesh_instance.global_transform
+		ghost.material_override = material
+		ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_preview.add_child(ghost)
+
+
+# The visible meshes of [param node], without going into other physics bodies.
+func _preview_meshes(node: Node) -> Array[MeshInstance3D]:
+	var meshes: Array[MeshInstance3D] = []
+	for child in node.get_children():
+		if child is MeshInstance3D and child.visible and child.mesh:
+			meshes.push_back(child)
+		if child is Node3D and not child is PhysicsBody3D:
+			meshes.append_array(_preview_meshes(child))
+	return meshes
+
+
+func _hide_preview() -> void:
+	if _preview:
+		_preview.visible = false
 #endregion
