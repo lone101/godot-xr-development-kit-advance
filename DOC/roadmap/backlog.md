@@ -271,8 +271,9 @@ one has its issue in the fork, with the proposal and what "done" means.
 - [ ] **Grab constraints and throw tuning** ([#27](https://github.com/lone101/godot-xr-development-kit-advance/issues/27)).
 - [ ] **Teleport targets** ([#28](https://github.com/lone101/godot-xr-development-kit-advance/issues/28)):
   `GXDKTeleportSpot` and no-go areas.
-- [ ] **Mantle** ([#29](https://github.com/lone101/godot-xr-development-kit-advance/issues/29)):
-  climb up over a ledge.
+- [x] 2026-12-01 · **Mantle** ([#29](https://github.com/lone101/godot-xr-development-kit-advance/issues/29)):
+  climb up over a ledge: `GXDKMantleMovement`, with a fade or a smooth move, on top of one
+  movement at a time (P20), optional per surface (`gxdk_no_mantle`).
 - [x] 2026-12-01 · **One movement at a time** ([#30](https://github.com/lone101/godot-xr-development-kit-advance/issues/30)):
   movement providers that yield to each other: priorities and `request_control()` in
   `GXDKLocomotionHandler`, climbing and teleport take control, `locomotion_enabled` (patch P20).

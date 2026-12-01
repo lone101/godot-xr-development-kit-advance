@@ -1,6 +1,6 @@
 ---
 name: gxdk-locomotion
-description: "Move the player in a game with GXDK Advance — two-stick walking (GXDKWalkMovement: speeds, snap or smooth turn, jump, crouch, comfort), one stick (GXDKDirectMovement), teleport (GXDKTeleport), the comfort vignette (GXDKComfortVignette), custom movement providers (GXDKMovementProvider) and GXDKLocomotionHandler. Use it when adding or tuning the player's movement, turning, jumping or crouching, if the player does not move with the stick or moves the wrong way, or to decide comfortable values for the Quest."
+description: "Move the player in a game with GXDK Advance — two-stick walking (GXDKWalkMovement: speeds, snap or smooth turn, jump, crouch, comfort), one stick (GXDKDirectMovement), teleport (GXDKTeleport), the comfort vignette (GXDKComfortVignette), climbing up over a ledge (GXDKMantleMovement), custom movement providers (GXDKMovementProvider) and GXDKLocomotionHandler (one movement at a time, stopping all locomotion). Use it when adding or tuning the player's movement, turning, jumping, crouching or mantling, if the player does not move with the stick or moves the wrong way, or to decide comfortable values for the Quest."
 ---
 
 # Locomotion with GXDK Advance
@@ -50,6 +50,10 @@ Before changing the comfort values, read why they are what they are:
 - **A cutscene, a vehicle or a mantle:** a provider with `priority` above 20 calls
   `take_control()` and `release_control()` when done; any node can use
   `handler.request_control(self, priority)` / `release_control(self)`.
+- **Climbing up over a ledge:** add a `GXDKMantleMovement` to the `CharacterBody3D`, after
+  `GXDKRaycastBody`. While a hand climbs and the head is pushed 0.3 m above a walkable top, it puts
+  the player on top (`mode` `FADE` or `SMOOTH`). Handholds in the `gxdk_no_mantle` group never
+  mantle. Read `<kit>/DOC/features/locomotion.md#gxdkmantlemovement-gxdkmovementprovider`.
 - **A menu:** `handler.locomotion_enabled = false` pauses every provider at once (not `enabled`
   one by one). Gravity and the body keep working, and a hand on a handhold keeps holding on.
 - Signal `active_provider_changed(provider)` (null when nobody has control); on a provider,

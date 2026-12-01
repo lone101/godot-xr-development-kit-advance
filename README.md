@@ -39,7 +39,7 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | `components/cues/` | Haptics, sound and highlight on pointing, grabbing, using, snapping and handle limits and detents, set up in the inspector (`GXDKCues`). |
 | `components/buttons/`, `player/interaction_functions/` | Physical buttons pressed with the fingertip and touching 2D UI in 3D with the index tip, with controllers or hand tracking (`GXDKPressButton`, `GXDKFingertipTouch`). |
 | `components/handles/` | Handles, knobs and pulls for doors, drawers and levers (`GXDKHandle`, `GXDKHandleJoint`), with a lever that turns, a trigger toggle and an optional handhold when locked. |
-| `player/movement_providers/` | Walking (`GXDKWalkMovement`). |
+| `player/movement_providers/` | Walking (`GXDKWalkMovement`) and climbing up over a ledge (`GXDKMantleMovement`). |
 | `player/interaction_functions/` | The trigger reaches what the hand holds: a gun, a torch, a spray (`GXDKHeldAction`). |
 | `player/interaction_functions/`, `components/decorators/` | Long reach: aim at a grabbable and take it from afar, flying to the hand or held at range (`GXDKLongReach`, `GXDKReachable`). |
 | `player/interaction_functions/` | One function per hand at a time: grabbing wins over the pointer, the fingertip over a button or a panel wins over grabbing, no pointer or teleport while holding, the laser only on UI, and a lock for menus (`GXDKHandFocus`). |

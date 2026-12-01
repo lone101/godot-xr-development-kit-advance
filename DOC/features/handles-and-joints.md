@@ -66,6 +66,8 @@ It needs patch [P15](../changes/core-patches.md#p15--gxdkpickup-honours-the-cust
 before it, with a `GXDKLocomotionHandler`, `GXDKPickup._process_locomotion()` skipped the static
 logic of any body with `_xr_custom_pickup_handler`, whatever it returned. In `test_handles`, a
 locked drawer with `climb_when_locked` moves the player when pulling and does not move itself.
+A climbable handle near a top edge also lets a
+[`GXDKMantleMovement`](locomotion.md#gxdkmantlemovement-gxdkmovementprovider) put the player on top.
 
 ## Where the hand goes
 

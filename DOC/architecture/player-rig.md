@@ -46,6 +46,9 @@ collision, for cockpits. It is **deprecated** and has recentring problems in roo
   optional jump and crouch. It goes as a child of the body, after `GXDKRaycastBody`, and reads
   the controllers from the hand trackers
   ([locomotion](../features/locomotion.md#gxdkwalkmovement-gxdkmovementprovider)).
+- `GXDKMantleMovement` (fork, #29): while climbing, puts the player on top of a ledge with a fade
+  or a smooth move; it takes control with priority 30. After `GXDKRaycastBody`
+  ([locomotion](../features/locomotion.md#gxdkmantlemovement-gxdkmovementprovider)).
 - `GXDKTeleport` (on `GXDKHandAttachment`): teleport arc (`primary_click`, turn with `primary.x`).
 - `GXDKComfortVignette` (fork) goes under the `XRCamera3D` and darkens the edge of the view while
   the origin moves ([locomotion](../features/locomotion.md#comfort-vignette-gxdkcomfortvignette)).

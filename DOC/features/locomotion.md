@@ -3,7 +3,7 @@
 > **When to read:** you add or tune the player's movement.
 > **Sources:** `player/components/gxdk_locomotion_handler.gd`, `player/movement_providers/`,
 > `player/teleport_function/gxdk_teleport.gd`, `effects/vignette/`, `tests/test_walk_movement.gd`,
-> `tests/test_comfort_vignette.gd`, `tests/test_locomotion_control.gd`; patch
+> `tests/test_comfort_vignette.gd`, `tests/test_locomotion_control.gd`, `tests/test_mantle.gd`; patch
 > [P20](../changes/core-patches.md#p20--gxdklocomotionhandler-one-movement-at-a-time); decision
 > [KIT-08](../changes/decisions.md#the-forks-own-decisions-kit-n). Architecture:
 > [player-rig.md](../architecture/player-rig.md).
@@ -119,6 +119,58 @@ three seconds against a wall, the body stays 0.30 m from its face and the camera
 not go through. **Pending validation on the headset:** the comfort of the speeds and the turn,
 jumping with the GXDK body and how stopping dead feels.
 
+## `GXDKMantleMovement` (`GXDKMovementProvider`)
+
+`player/movement_providers/gxdk_mantle_movement.gd` (fork issue
+[#29](https://github.com/lone101/godot-xr-development-kit-advance/issues/29), 2026-12-01). Climbing
+up over a ledge. While a hand climbs (a `GXDKPickup` holds a static handhold: a `StaticBody3D`,
+or a [`GXDKHandle`](handles-and-joints.md#climbing-when-locked) with `climb_when_locked`) and the
+player pulls the body up until the head is `head_above_ledge` above a walkable top surface next to
+that hand, it checks that the body fits up there (`GXDK.check_body_collision()`), the hands let go
+and it puts the player on top: behind a short fade (`FADE`, the default) or with a smooth move
+(`SMOOTH`: up to the ledge's height, then forwards).
+
+It goes as a **child of the `CharacterBody3D`, after `GXDKRaycastBody`** (it warns in the editor
+otherwise). It is built on [one movement at a time](#one-movement-at-a-time-patch-p20): it takes
+control with `priority` 30 while it moves the player, so climbing (10), a teleport (20) and
+walking (0) pause, and it releases it at the end. It only looks for a ledge while climbing has
+control.
+
+How it finds the ledge: from the climbing hand, `ledge_depth` further from the body, a ray goes
+down from `max_ledge_above_hand` above the hand to `max_ledge_below_hand` below it; it has to hit
+a surface no steeper than the body's `floor_max_angle`. If the ray starts inside the wall (the
+wall goes on up), there is no ledge. The body lands on that point and then rests on it the way
+`GXDKRaycastBody` holds it on any floor (about 0.2 m below the surface with the prefab).
+
+| Group | Property | Default | Note |
+|---|---|---|---|
+| | `mode` | `FADE` | `FADE` or `SMOOTH`. |
+| | `priority` | 30 | From `GXDKMovementProvider`, set in `_init()`. |
+| Ledge | `head_above_ledge` | 0.3 m | How high above the top surface the head (camera) must be pushed. |
+| | `max_ledge_above_hand` | 0.5 m | A handhold on the wall below the edge. |
+| | `max_ledge_below_hand` | 0.3 m | |
+| | `ledge_depth` | 0.4 m | How far past the hand the player lands. |
+| | `require_group` | empty | Only handholds in this group mantle (empty: all). |
+| | `exclude_group` | `gxdk_no_mantle` | Handholds in this group never mantle: optional per surface. |
+| Motion | `fade_duration` | 0.15 s | Fade out and fade in (`FADE`). |
+| | `move_duration` | 0.5 s | `SMOOTH`. |
+| | `fade_layers` | 2 | Like `GXDKEffectFade`: the spectator does not see it. |
+
+Signals `mantle_started(target)`, `mantle_finished(target)` and `mantle_blocked(target)` (once per
+attempt when there is a ledge but the body does not fit; `target` is where the feet would go).
+Methods: `is_mantling()`, `find_ledge(pickup)` (the landing point next to that climbing hand, or
+null) and `mantle_to(target)` (from the game, for example with a button; false if it does not
+fit).
+
+Tested with `tests/test_mantle` (2026-12-01, without a headset, with the simulator): the right hand
+grabs the top edge of a 1.5 m block and goes down 40 cm, which pushes the body up while climbing.
+With `FADE` and with `SMOOTH` the mantle starts once, the body ends on the block 0.4 m past the
+edge resting as on the ground (1.308 m, the ground's −0.197 m plus 1.5), the hand has let go and
+nobody keeps control. With a ceiling 1.2 m above the ledge it reports `mantle_blocked` once and does
+not move; a block in `gxdk_no_mantle` does not mantle. **Pending on the headset:** whether pushing
+the head 0.3 m above the edge feels natural, the comfort of `SMOOTH`, and the settling of the body
+on the ledge at the end of the fade.
+
 ## Comfort vignette: `GXDKComfortVignette`
 
 `effects/vignette/` (new fork class, issue
@@ -204,8 +256,9 @@ not drop the player.
 - **Provider methods:** `take_control()`, `release_control()`, `has_control()`, `is_paused()`. A
   provider that leaves the tree releases its control; the handler also forgets the requests of
   freed nodes.
-- **Priorities:** walking and the other providers 0, climbing 10, teleport 20. A cutscene or a
-  mantle above 20 pauses everything; a provider with a priority equal to or above the active one
+- **Priorities:** walking and the other providers 0, climbing 10, teleport 20,
+  [`GXDKMantleMovement`](#gxdkmantlemovement-gxdkmovementprovider) 30. A cutscene above 20 pauses
+  everything; a provider with a priority equal to or above the active one
   keeps moving.
 - **`GXDKPickup.is_climbing()`:** true while the hand holds a static handhold that moves the
   player (not a handle that solves the grab itself).
