@@ -27,7 +27,8 @@
 class_name GXDKPhysicsMonitor
 extends Node
 
-## Counts the scene's awake [RigidBody3D]s, to watch it on the headset (KIT-09).
+## Counts the scene's awake [RigidBody3D]s and simulated [PhysicalBone3D]s (ragdolls), to watch
+## it on the headset (KIT-09).
 ##
 ## With Jolt, [code]PhysicsServer3D.get_process_info(INFO_ACTIVE_OBJECTS)[/code] always returns 0,
 ## so this node walks the scene every [member update_interval] seconds and counts the bodies by
@@ -46,6 +47,14 @@ const PHYSICS_ENGINE_SETTING := "physics/3d/physics_engine"
 const JOLT := "Jolt Physics"
 ## Group of the monitors in the debugger.
 const MONITOR_PREFIX := "GXDK/"
+## Keys of [member counts] for [RigidBody3D]s (monitors [code]GXDK/rigid_bodies_<key>[/code]).
+const RIGID_KEYS: Array[String] = ["total", "awake", "sleeping", "frozen", "cannot_sleep"]
+## Keys of [member counts] for simulated [PhysicalBone3D]s (monitors
+## [code]GXDK/physical_<key>[/code], for example [code]GXDK/physical_bones_awake[/code]).
+const BONE_KEYS: Array[String] = ["bones_total", "bones_awake", "bones_sleeping"]
+
+# Monitor whose counts the debugger shows (with several, the last one that entered the tree).
+static var _monitor_owner: GXDKPhysicsMonitor
 
 ## Count or not. Off, it neither walks the scene nor updates the monitors.
 @export var enabled: bool = true
@@ -83,11 +92,17 @@ static func get_engine_warning() -> String:
 ## Counts the [RigidBody3D]s hanging from [param root] (included) and returns a dictionary with
 ## [code]total[/code], [code]awake[/code] (neither sleeping nor frozen), [code]sleeping[/code],
 ## [code]frozen[/code] and [code]cannot_sleep[/code] (with [member RigidBody3D.can_sleep] off and
-## not frozen). [PhysicalBone3D]s do not count.
+## not frozen).[br]
+## Apart, the [PhysicalBone3D]s being simulated (a ragdoll whose [PhysicalBoneSimulator3D] is
+## active and simulating them): [code]bones_total[/code], [code]bones_awake[/code] and
+## [code]bones_sleeping[/code] (read with [method PhysicsServer3D.body_get_state], as
+## [PhysicalBone3D] has no [code]sleeping[/code] property). Bones that are not simulated follow
+## the animation and cost no physics: they do not count.
 static func count_bodies(root: Node) -> Dictionary:
 	var result := _empty_counts()
 	if not root:
 		return result
+	_count_bones(root, result)
 	var bodies: Array[Node] = root.find_children("*", "RigidBody3D", true, false)
 	if root is RigidBody3D:
 		bodies.append(root)
@@ -107,16 +122,22 @@ static func count_bodies(root: Node) -> Dictionary:
 	return result
 
 
+# The debugger's monitors show the last monitor that entered the tree; only it removes them.
 func _enter_tree() -> void:
+	_monitor_owner = self
 	for key: String in counts:
-		var id: String = MONITOR_PREFIX + "rigid_bodies_" + key
-		if not Performance.has_custom_monitor(id):
-			Performance.add_custom_monitor(id, _get_count.bind(key))
+		var id := _monitor_id(key)
+		if Performance.has_custom_monitor(id):
+			Performance.remove_custom_monitor(id)
+		Performance.add_custom_monitor(id, _get_count.bind(key))
 
 
 func _exit_tree() -> void:
+	if _monitor_owner != self:
+		return
+	_monitor_owner = null
 	for key: String in counts:
-		var id: String = MONITOR_PREFIX + "rigid_bodies_" + key
+		var id := _monitor_id(key)
 		if Performance.has_custom_monitor(id):
 			Performance.remove_custom_monitor(id)
 
@@ -144,8 +165,10 @@ func update_counts() -> Dictionary:
 		counts = new_counts
 		counts_changed.emit(counts)
 		if print_to_console:
-			print("GXDK physics: %d rigid bodies, %d awake (%d can't sleep), %d sleeping, %d frozen"
-				% [counts.total, counts.awake, counts.cannot_sleep, counts.sleeping, counts.frozen])
+			print(("GXDK physics: %d rigid bodies, %d awake (%d can't sleep), %d sleeping, %d frozen;"
+				+ " %d physical bones, %d awake, %d sleeping")
+				% [counts.total, counts.awake, counts.cannot_sleep, counts.sleeping, counts.frozen,
+				counts.bones_total, counts.bones_awake, counts.bones_sleeping])
 	return counts
 
 
@@ -153,5 +176,34 @@ func _get_count(key: String) -> int:
 	return counts.get(key, 0)
 
 
+# Monitor name of [param key] in the debugger.
+static func _monitor_id(key: String) -> String:
+	if key in BONE_KEYS:
+		return MONITOR_PREFIX + "physical_" + key
+	return MONITOR_PREFIX + "rigid_bodies_" + key
+
+
+# Adds the simulated physical bones under [param root] (included) to [param result].
+static func _count_bones(root: Node, result: Dictionary) -> void:
+	var bones: Array[Node] = root.find_children("*", "PhysicalBone3D", true, false)
+	if root is PhysicalBone3D:
+		bones.append(root)
+	for node in bones:
+		var bone := node as PhysicalBone3D
+		if not bone.is_inside_tree() or not bone.is_simulating_physics():
+			continue
+		var sim := bone.get_parent() as PhysicalBoneSimulator3D
+		if sim and not sim.active:
+			continue
+		result.bones_total += 1
+		if PhysicsServer3D.body_get_state(bone.get_rid(), PhysicsServer3D.BODY_STATE_SLEEPING):
+			result.bones_sleeping += 1
+		else:
+			result.bones_awake += 1
+
+
 static func _empty_counts() -> Dictionary:
-	return {"total": 0, "awake": 0, "sleeping": 0, "frozen": 0, "cannot_sleep": 0}
+	var result := {}
+	for key in RIGID_KEYS + BONE_KEYS:
+		result[key] = 0
+	return result

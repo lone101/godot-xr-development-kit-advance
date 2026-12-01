@@ -34,7 +34,8 @@ extends Node3D
 ## 3. with the hand still 2 cm away, without grabbing it.[br]
 ## It also checks the configuration warning of [GXDKGrabPoint] and [GXDKRigidBodyBehaviour] with
 ## [member RigidBody3D.can_sleep] off, and that [GXDKPhysicsMonitor] counts the awake, asleep,
-## frozen and unable-to-sleep bodies correctly.
+## frozen and unable-to-sleep bodies correctly, and the [PhysicalBone3D]s of a simulated ragdoll
+## (not those of one that is not simulated) while it falls asleep.
 ## Usage: [code]res://tests/test_physics_sleep.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
@@ -72,6 +73,7 @@ func _ready() -> void:
 	await _test_snap_zone()
 	await _test_hand_nearby()
 	await _test_monitor()
+	await _test_monitor_bones()
 	Bench.finish(get_tree(), "physics_sleep", _failures)
 
 
@@ -166,7 +168,8 @@ func _test_monitor() -> void:
 	monitor.root_path = root.get_path()
 	add_child(monitor)
 	var counts := monitor.update_counts()
-	var expected := {"total": 3, "awake": 1, "sleeping": 1, "frozen": 1, "cannot_sleep": 1}
+	var expected := {"total": 3, "awake": 1, "sleeping": 1, "frozen": 1, "cannot_sleep": 1,
+		"bones_total": 0, "bones_awake": 0, "bones_sleeping": 0}
 	if counts != expected:
 		_failures.append("monitor: %s (expected %s)" % [counts, expected])
 	if Performance.get_custom_monitor(&"GXDK/rigid_bodies_awake") != 1:
@@ -174,6 +177,85 @@ func _test_monitor() -> void:
 	print("monitor: ", counts)
 	monitor.queue_free()
 	root.queue_free()
+
+
+# GXDKPhysicsMonitor with ragdolls: three simulated PhysicalBone3Ds on the table and two more of a
+# skeleton that is not simulated.
+func _test_monitor_bones() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	var ragdoll := _make_ragdoll(root, 3, TABLE + Vector3(-0.25, BOX.y * 0.5 + 0.02, 0))
+	_make_ragdoll(root, 2, TABLE + Vector3(-0.25, 0.4, 0.1))
+	var monitor := GXDKPhysicsMonitor.new()
+	monitor.root_path = root.get_path()
+	add_child(monitor)
+	await get_tree().physics_frame
+	var before := monitor.update_counts()
+	var sim := ragdoll.get_child(0) as PhysicalBoneSimulator3D
+	sim.physical_bones_start_simulation()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var started := monitor.update_counts()
+	var asleep := started
+	var frames := 0
+	while frames < SLEEP_FRAMES:
+		await get_tree().physics_frame
+		frames += 1
+		asleep = monitor.update_counts()
+		if asleep.bones_sleeping == 3:
+			break
+	var perf: Variant = Performance.get_custom_monitor(&"GXDK/physical_bones_sleeping")
+	sim.physical_bones_stop_simulation()
+	await get_tree().physics_frame
+	var stopped := monitor.update_counts()
+	print("monitor bones: before %d, started %d (%d awake), asleep in %d frames %d/%d, stopped %d"
+		% [before.bones_total, started.bones_total, started.bones_awake, frames,
+		asleep.bones_sleeping, asleep.bones_total, stopped.bones_total])
+	if before.bones_total != 0:
+		_failures.append("monitor bones: %d counted before simulating" % before.bones_total)
+	if started.bones_total != 3 or started.bones_awake != 3:
+		_failures.append("monitor bones: simulating gives %d (%d awake), expected 3 awake"
+			% [started.bones_total, started.bones_awake])
+	if asleep.bones_sleeping != 3 or asleep.bones_awake != 0:
+		_failures.append("monitor bones: the ragdoll does not fall asleep (%d of 3 in %d frames)"
+			% [asleep.bones_sleeping, frames])
+	if perf != 3:
+		_failures.append("monitor bones: the performance monitor gives %s sleeping" % perf)
+	if stopped.bones_total != 0:
+		_failures.append("monitor bones: %d counted after stopping" % stopped.bones_total)
+	for key: String in GXDKPhysicsMonitor.RIGID_KEYS:
+		if asleep[key] != 0:
+			_failures.append("monitor bones: the bones count as rigid bodies (%s)" % key)
+	monitor.queue_free()
+	root.queue_free()
+
+
+# Skeleton of [param count] separate bones with a PhysicalBone3D box each, 15 cm apart along X,
+# not simulating yet. Child 0: the PhysicalBoneSimulator3D.
+func _make_ragdoll(parent: Node, count: int, pos: Vector3) -> Skeleton3D:
+	var skel := Skeleton3D.new()
+	var sim := PhysicalBoneSimulator3D.new()
+	skel.add_child(sim)
+	for i in count:
+		var bone_name := "Bone%d" % i
+		skel.add_bone(bone_name)
+		skel.set_bone_rest(i, Transform3D(Basis(), Vector3(0.15 * i, 0, 0)))
+		skel.set_bone_pose(i, skel.get_bone_rest(i))
+		var bone := PhysicalBone3D.new()
+		bone.bone_name = bone_name
+		bone.collision_layer = 3
+		bone.collision_mask = 3
+		bone.mass = 0.4
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = BOX
+		cs.shape = shape
+		bone.add_child(cs)
+		bone.add_child(Bench.box_mesh(BOX, Color(0.8, 0.5, 0.3)))
+		sim.add_child(bone)
+	parent.add_child(skel)
+	skel.global_position = pos
+	return skel
 
 
 func _expect_sleep(body: RigidBody3D, label: String, pose := Transform3D(Basis(), IDLE)) -> void:

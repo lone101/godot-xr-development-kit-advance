@@ -11,7 +11,7 @@
 | `GXDKLogger` | `Logger` | Collects the engine messages; `get_entries(clear)`, signal `message_changed`. |
 | `debug/gxdk_log.tscn` | `Node3D`, no `class_name` | 3D panel that shows the logger's messages in the headset. |
 | `GXDKBoneVisualiser` | `Node3D` | Draws a skeleton (hands) to debug poses. |
-| `GXDKPhysicsMonitor` | `Node` | Counts awake, sleeping, frozen and unable-to-sleep `RigidBody3D`s (see below). |
+| `GXDKPhysicsMonitor` | `Node` | Counts awake, sleeping, frozen and unable-to-sleep `RigidBody3D`s, and simulated `PhysicalBone3D`s (ragdolls), awake and sleeping (see below). |
 | `GXDKHandInspector` | `Node` | What each hand points at, would grab, holds and snaps, and its target overrides (see below). |
 | `debug/gxdk_axis.tscn` | no `class_name` | Axes of a transform. |
 | `debug/gxdk_vector.tscn` | no `class_name` | A vector (`place_vector`; fixed in `b29a1fa`). |
@@ -26,6 +26,14 @@ costs physics time are the **awake** bodies (KIT-09). Add a `GXDKPhysicsMonitor`
 as an autoload) and look at Godot's debugger, *Monitors* tab, **GXDK** group:
 `rigid_bodies_total`, `_awake`, `_sleeping`, `_frozen` and `_cannot_sleep`. It also works with the
 game on the Quest and the remote debugger.
+
+**Ragdolls** (#58): the `PhysicalBone3D`s being simulated (their `PhysicalBoneSimulator3D` active
+and simulating them) count apart, in `physical_bones_total`, `_awake` and `_sleeping` (keys
+`bones_total`, `bones_awake` and `bones_sleeping` of `counts`). `PhysicalBone3D` has no `sleeping`
+property: it is read with `PhysicsServer3D.body_get_state(rid, BODY_STATE_SLEEPING)`. Bones that
+are not simulated follow the animation and do not count. The rigid body keys and monitors are the
+same as before. With several monitors in the tree, the debugger shows the last one that entered
+it.
 
 | Property / method | Use |
 |---|---|
