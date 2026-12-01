@@ -191,6 +191,19 @@ gaps that make games repeat code.
 - [ ] **`GXDKHandZone`** ([#49](https://github.com/lone101/godot-xr-development-kit-advance/issues/49)):
   hand within a radius, rest or hold, with cues; plus a wall press button example.
 
+Then, found with the fingertip and walking on 2026-12-01:
+
+- [ ] **Fingertip on the avatar's finger** ([#51](https://github.com/lone101/godot-xr-development-kit-advance/issues/51)):
+  with `body/`, touch with the visible index tip, or respect `position_offset`.
+- [ ] **Cues on press buttons** ([#52](https://github.com/lone101/godot-xr-development-kit-advance/issues/52)):
+  `PRESSED` / `RELEASED` for `GXDKPressButton`, without the warning.
+- [?] **TOUCH before GRAB by default** ([#53](https://github.com/lone101/godot-xr-development-kit-advance/issues/53))
+  in `GXDKHandFocus.order`: a handle next to a switch turns the fingertip off.
+- [ ] **Avatar bones after the IK** ([#54](https://github.com/lone101/godot-xr-development-kit-advance/issues/54)):
+  document reading them in `skeleton_updated`.
+- [ ] **Jump height** ([#55](https://github.com/lone101/godot-xr-development-kit-advance/issues/55)):
+  document v²/2g next to `jump_velocity` and add `keep_jump_impulse`.
+
 ## P3 · Quality and maintenance
 
 - [~] Own CI: upstream's checks (`static_checks.yml`, headers, UIDs) and, later, headless tests.
