@@ -66,6 +66,8 @@ var _door: GXDKHandleJoint
 var _drawer: GXDKHandleJoint
 var _lever: GXDKHandleJoint
 var _knob: GXDKHandleJoint
+var _point_handle: GXDKHandle
+var _grab_point: GXDKGrabPoint
 var _limits: Array = []
 var _released: Array = []
 var _failures: Array[String] = []
@@ -113,6 +115,20 @@ func _build_props() -> void:
 	_knob = _make_joint("Knob", Vector3(0.75, 1.3, -0.6), GXDKHandleJoint.Motion.TWIST,
 		Vector3.BACK, 0.0, 180.0)
 	_add_handle(_knob, Vector3(0, 0, 0.04), Vector3.BACK, Vector3.ZERO)
+	# Fixed handhold with a GXDKGrabPoint child (no joint, no palm_normal): the point rules.
+	# It sticks out of a wall (layer 1) that holds the physical hand back.
+	_point_handle = _add_handle(self, Vector3(0.0, 1.45, -0.45), Vector3.ZERO, Vector3.ZERO)
+	_point_handle.name = "PointHandle"
+	Bench.add_box(self, Vector3(0.0, 1.45, -0.5), Vector3(0.25, 0.25, 0.06),
+		Color(0.5, 0.5, 0.55))
+	_grab_point = GXDKGrabPoint.new()
+	_grab_point.name = "GrabPoint"
+	_grab_point.left_hand = false
+	# Pickup pose on the point: palm (-X) towards the handle, 6 cm in front of it, tilted 20°.
+	var point_basis := Basis(Vector3.BACK, deg_to_rad(20.0)) \
+		* _approach_pose(Vector3.ZERO, Vector3.BACK).basis
+	_grab_point.transform = Transform3D(point_basis, Vector3(0.01, 0.0, 0.06))
+	_point_handle.add_child(_grab_point)
 	for j: GXDKHandleJoint in [_door, _drawer, _lever, _knob]:
 		j.limit_reached.connect(func(is_max: bool) -> void: _limits.append([j, is_max]))
 		j.released.connect(func(_h: GXDKHandle, _p: GXDKPickup) -> void: _released.append(j))
@@ -190,6 +206,7 @@ func _run_with_player(mode: int) -> void:
 	await _check_drawer()
 	await _check_lever()
 	await _check_knob()
+	await _check_grab_point()
 	var shift := _player.global_position.distance_to(start)
 	print("%s: the player moved %.3f m in total" % [_label, shift])
 	if shift > MAX_PLAYER_SHIFT:
@@ -413,6 +430,37 @@ func _check_knob() -> void:
 	print("%s knob: %.1f° when turning the wrist 150°" % [_label, _knob.value])
 	if absf(_knob.value - 150.0) > 10.0:
 		_fail("the knob does not follow the wrist (%.1f of 150)" % _knob.value)
+	await _release()
+
+
+# Handle with a GXDKGrabPoint child, grabbed with the controller pushed into the wall behind it:
+# the physical hand stays a few centimetres away from the controller, and when grabbing it must
+# go to the point (the pickup ends on its transform), not keep that gap.
+func _check_grab_point() -> void:
+	var target := _grab_point.global_transform
+	# Controller 12 cm behind the point (inside the wall) and 2 cm up.
+	var pose := Transform3D(target.basis,
+		target.origin - target.basis.x * 0.12 + Vector3(0, 0.02, 0))
+	await _approach(pose)
+	var gap := _hand.global_position.distance_to(_hand.get_tracked_transform().origin)
+	print("%s grab point: the wall holds the hand %.3f m from the controller" % [_label, gap])
+	_sim.set_grip_locked(RIGHT, true)
+	await _physics(25)
+	if GXDKPickup.picked_up_by(_point_handle) != _pickup:
+		_fail("the handle with a grab point is not grabbed")
+		await _release()
+		return
+	if _pickup.get_picked_up_grab_point() != _grab_point:
+		_fail("the handle is grabbed without its grab point")
+	await _physics(10)
+	var at := _pickup.global_transform
+	var dist := at.origin.distance_to(target.origin)
+	var angle := rad_to_deg(Quaternion(at.basis.orthonormalized()).angle_to(
+		Quaternion(target.basis.orthonormalized())))
+	print("%s grab point: pickup %.3f m and %.1f° from the point (controller %.3f m away)" % [
+		_label, dist, angle, pose.origin.distance_to(target.origin)])
+	if dist > 0.01 or angle > 5.0:
+		_fail("the hand does not go to the grab point (%.3f m, %.1f°)" % [dist, angle])
 	await _release()
 
 

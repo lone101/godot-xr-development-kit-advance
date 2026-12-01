@@ -94,7 +94,7 @@ the gizmo, the buttons and the sliders, and save the scene: it is stored in the 
 axis of the piece that moves, with `motion` = `HINGE`, `SLIDER` or `TWIST`, `axis`,
 `min_value`/`max_value`, `value`, `locked`, `return_value` and `return_speed`. It moves without
 physics and never drags or throws the player. Signals: `value_changed`, `limit_reached`,
-`grabbed`, `released`. A `GXDKGrabPoint` child of the handle rules where the hand goes. Extras on
+`grabbed`, `released`. A `GXDKGrabPoint` child of the handle rules where the hand goes (the hand goes onto it even if a wall held it back when grabbing). Extras on
 `GXDKHandle`: `turn_node`/`turn_degrees` (the lever turns while held), `press_action` (for example
 `"trigger"`: the hand next to the handle toggles it open or closed) and `climb_when_locked` (a
 locked piece becomes a handhold to climb).
