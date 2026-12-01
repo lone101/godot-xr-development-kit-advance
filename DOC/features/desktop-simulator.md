@@ -114,7 +114,7 @@ does). An input forced with `set_hand_input()` that the simulator does not publi
 (`trigger_curl`, for example) returns to its rest value (0, `false`) when removed with
 `clear_hand_inputs()`. They are the names of upstream's action map (see
 [player rig](../architecture/player-rig.md#input-actions)); if a node uses another name, force it
-with `set_hand_input()`. Poses: `default`, `aim` and `grip`, all three equal, with linear velocity
+with `set_hand_input()`, or publish them under the game's names with `action_aliases`. Poses: `default`, `aim` and `grip`, all three equal, with linear velocity
 (for throwing). It does not publish `palm_pose` (`GXDKCollisionHand` falls back to `grip`), hand
 tracking or haptics.
 
@@ -129,6 +129,7 @@ tracking or haptics.
 | `hand_distance_default` | 0.5 m | |
 | `hand_distance_range` | (0.15, 1.2) m | |
 | `screenshot_folder` | `user://screenshots` | |
+| `action_aliases` | `{}` | `Dictionary[StringName, StringName]`: game action to simulator input, for a game whose action map uses its own names (`{&"move": &"primary", &"grab": &"grip"}`). Each alias is published with its input's value on both controllers; forcing the alias with `set_hand_input()` wins. |
 | `show_hud` | true | Status line and help. Only shown while the simulator's camera is current; `capture_screenshot()` hides it. Turn it off to capture the viewport by other means with the player's camera. |
 | `view` | `PLAYER` | `PLAYER` or `FREE`. |
 | `active_hand` | `RIGHT` (1) | Constants `LEFT` (0) and `RIGHT` (1). |
@@ -183,6 +184,8 @@ host, not in the bench).
 stage's `XRCamera3D` current, leaves a scene's own `Camera3D` current (with the status line hidden)
 and takes the camera back when that one goes; it turns off in a scene with `DISABLE_MARK`, stays
 off when that scene reloads and turns on again in the next unmarked one (fork issues #43-#45).
+`tests/test_desktop_simulator` also checks `action_aliases` (#48): `move` carries the left stick
+and `grab` the grip, and both go back to rest.
 
 `tests/test_controller_fingers.tscn` (2026-11-28) uses `analog_levels`, `finger_rest` and
 `set_hand_input()` to move the fingers with trigger and grip in quarters, proximity and each touch

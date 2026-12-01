@@ -35,7 +35,9 @@ Read `<kit>/DOC/features/grab-and-snap.md` and, depending on the case,
    grabbable hides the laser; the laser only shows on UI (`laser_on_target_only`). For a menu,
    `lock_to(GXDKHandFocus.Function.POINTER)` on each `GXDKHandFocus.get_all()` and `unlock()` when
    it closes (a held object is dropped). The game can still switch the functions' `enabled`.
-   Details: `DOC/features/hand-focus.md` of the kit.
+   A game tool or hand menu under the hand joins with the group `gxdk_hand_function`, an
+   `enabled` property and the optional `_xr_focus_busy()` / `_xr_focus_ready()` (`CUSTOM` in
+   `order`). Details: `DOC/features/hand-focus.md` of the kit.
 
 ## Feedback: haptics, sound and highlight
 
@@ -44,7 +46,14 @@ A `GXDKCues` child of the grabbable (or of a `GXDKSnapZone`, a `GXDKHandle` or a
 `GRABBED`, `RELEASED`, `HELD_ACTION`, `SNAPPED`, `UNSNAPPED`, `LIMIT` and `DETENT`
 (`detent_step`), without wiring signals. One amplitude and one `AudioStream` per event,
 `pointed_highlight` and `held_highlight` materials. For `POINTED`, the `GXDKPointer` needs
-`collide_with_bodies`. Details: `DOC/features/cues.md` of the kit.
+`collide_with_bodies`. Under a `GXDKPressButton` or a `GXDKHandZone` it plays the named cues
+`button_pressed`/`button_released` and `hand_entered`/`hand_held`/`hand_exited`; for the game's own
+moments, `play_named(&"name", hand)` with a `GXDKCue` (amplitude, duration, sound) per name in
+`custom_cues`. Details: `DOC/features/cues.md` of the kit.
+
+A spot that reacts to a hand coming close, resting or holding there (a palm reader, a scanner):
+`GXDKHandZone` (`radius`, `hold_time`, `max_speed`; signals `hand_entered`, `hand_held`,
+`hand_exited`). Details: `DOC/features/hand-zone.md` of the kit.
 
 ## Deciding how it is grabbed: the "GXDK Grab Pose" dock
 

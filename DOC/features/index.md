@@ -10,7 +10,8 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | [grab-pose-tool.md](grab-pose-tool.md) | The "GXDK Grab Pose" editor dock: click where the palm rests, fingers closed on the object by themselves (`GXDKFingerPoseSolver`) and fine tuning; stored in the `GXDKGrabPoint`. |
 | [handles-and-joints.md](handles-and-joints.md) | Doors, drawers, levers and knobs grabbed and moved within their limits (`GXDKHandle`, `GXDKHandleJoint`), lever turn, toggle with the trigger, climbable when locked. |
 | [hand-focus.md](hand-focus.md) | One function per hand at a time: grab wins over the pointer, nothing else while holding, the laser only on a target, locking a hand for a menu (`GXDKHandFocus`). |
-| [cues.md](cues.md) | Haptics, sound and highlight on pointing, grabbing, the held action, snapping and handle limits and detents (`GXDKCues`). |
+| [cues.md](cues.md) | Haptics, sound and highlight on pointing, grabbing, the held action, snapping, handle limits and detents, buttons, hand zones and the game's own named cues (`GXDKCues`, `GXDKCue`). |
+| [hand-zone.md](hand-zone.md) | A spot that reacts to a hand coming close, resting or holding there, and leaving (`GXDKHandZone`). |
 | [ui-and-pointer.md](ui-and-pointer.md) | Laser pointer, 2D UI in 3D, hold button, fingertip touch on panels and physical press buttons (`GXDKFingertipTouch`, `GXDKPressButton`). |
 | [staging-and-loading.md](staging-and-loading.md) | Start-up, scene switching, loading screen, fade. |
 | [debug-and-spectator.md](debug-and-spectator.md) | In-headset log, axes, vectors, bones, awake body counter, spectator cameras. |
@@ -35,20 +36,21 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | A custom grab the object solves itself | `_xr_custom_pickup_handler` on the body (+ `GXDKAvatarCollisionHand.attach_palm_to`) |
 | A haptic pulse, a sound or a highlight on grab, snap or handle events | `GXDKCues` as a child of the object ([cues](cues.md)) |
 | To snap objects into a receiver | `GXDKSnapPoint` + `GXDKSnapZone` |
-| A physical button pressed with the finger, or touching a panel with the fingertip | `GXDKPressButton` + `GXDKFingertipTouch` on each hand ([UI](ui-and-pointer.md#fingertip-touch-fork-issue-20)) |
+| A physical button pressed with the finger (also on a wall), or touching a panel with the fingertip | `GXDKPressButton` + `GXDKFingertipTouch` on each hand ([UI](ui-and-pointer.md#fingertip-touch-fork-issue-20)) |
+| Something that reacts when a hand comes close, rests or holds there | `GXDKHandZone` ([hand zone](hand-zone.md)) |
 | To press UI in the world | `GXDKPointer` + `GXDKUI2Din3D` |
-| That one hand does not point, grab and teleport at once, or the laser only on UI; a menu that keeps the hands on the pointer | `GXDKHandFocus` on each hand ([hand focus](hand-focus.md)) |
+| That one hand does not point, grab and teleport at once, or the laser only on UI; a menu that keeps the hands on the pointer; a game tool in the hand that takes part | `GXDKHandFocus` on each hand ([hand focus](hand-focus.md)) |
 | To watch the game on the PC | `GXDKStabilizedCamera` or the spectator scene |
 | To play or test without a headset | `GXDKDesktopSimulator` (autoload); free camera `GXDKFreeCamera` |
 | To watch how many bodies are awake (performance) | `GXDKPhysicsMonitor` ([debugging](debug-and-spectator.md)) |
 
 ## Public classes (`class_name`)
 
-`GXDK`, `GXDKBoneVisualiser`, `GXDKCollisionHand`, `GXDKComfortVignette`, `GXDKCues`,
+`GXDK`, `GXDKBoneVisualiser`, `GXDKCollisionHand`, `GXDKComfortVignette`, `GXDKCue`, `GXDKCues`,
 `GXDKDesktopSimulator`, `GXDKDirectMovement`, `GXDKEffectFade`, `GXDKFingerPoses`,
 `GXDKFingerPoseSolver`, `GXDKFingertipTouch`, `GXDKFingerPosesModifier3D`,
 `GXDKFrameLimitedSubViewport`, `GXDKFreeCamera`, `GXDKGrabPoint`, `GXDKGrabSurface`,
-`GXDKHandAttachment`, `GXDKHandFocus`, `GXDKHandle`, `GXDKHandleJoint`, `GXDKHandModifier3D`, `GXDKHandPose`,
+`GXDKHandAttachment`, `GXDKHandFocus`, `GXDKHandZone`, `GXDKHandle`, `GXDKHandleJoint`, `GXDKHandModifier3D`, `GXDKHandPose`,
 `GXDKHeldAction`, `GXDKHoldButton`, `GXDKLinearPIDController`, `GXDKLoadingScreen`,
 `GXDKLocomotionHandler`, `GXDKLogger`, `GXDKMovementProvider`, `GXDKPhysicalMovementHandler`,
 `GXDKPhysicsLayers`, `GXDKPhysicsMonitor`, `GXDKPickup`, `GXDKPointer`, `GXDKPressButton`,

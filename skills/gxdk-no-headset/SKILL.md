@@ -38,7 +38,9 @@ a model (`<kit>/DOC/testing/test-bench.md`) and make the game's in its own folde
 2. Move the hands with the simulator's API:
    `set_hand_global_transform(GXDKDesktopSimulator.RIGHT, pose)`, `set_grip_locked(hand, true)`,
    `set_hand_input(hand, &"trigger", 1.0)`, `look_at_point(p)`, `capture_screenshot(path)`. You can
-   also send keys with `Input.parse_input_event()`. Wait for physics frames
+   also send keys with `Input.parse_input_event()`. If the game's action map uses its own names,
+   set `action_aliases` (for example `{&"move": &"primary", &"grab": &"grip"}`) so the simulated
+   inputs also reach them. Wait for physics frames
    (`await get_tree().physics_frame`) between steps: bring the hand closer slowly instead of
    teleporting it into an object.
 3. Check the result (for example, `GXDKPickup.picked_up_by(body)`), print `OK <name>` or

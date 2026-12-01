@@ -38,7 +38,11 @@ extends Node3D
 ## [br]
 ## 4. [method GXDKHandFocus.lock_to] keeps only the pointer, also next to the box;
 ## [method GXDKHandFocus.unlock] frees the hand.[br]
-## 5. A pointer the game turns off stays off (no laser, no focus) until the game turns it on.
+## 5. Game functions (fork issue #47): a ready one in [constant GXDKHandFocus.CUSTOM_GROUP]
+## takes the focus from the pointer; a busy one turns off the pickup, the teleport, the pointer and
+## the other game function; [method GXDKHandFocus.lock_to] with [constant Function.CUSTOM] keeps
+## only them.[br]
+## 6. A pointer the game turns off stays off (no laser, no focus) until the game turns it on.
 ## Usage: [code]res://tests/test_hand_focus.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
@@ -56,6 +60,7 @@ var _pointer: GXDKPointer
 var _teleport: GXDKTeleport
 var _focus: GXDKHandFocus
 var _panel: GXDKUI2Din3D
+var _hand: Node
 var _clicks := [0]
 var _teleports: Array[String] = []
 var _failures: Array[String] = []
@@ -71,6 +76,7 @@ func _ready() -> void:
 	Bench.desktop_camera(self)
 	var player := Bench.make_player(0)
 	var hand := player.get_node("XROrigin3D/RightCollisionHand")
+	_hand = hand
 	_pickup = GXDKPickup.new()
 	_pickup.collision_mask = GXDKPhysicsLayers.PICKUP_MASK
 	hand.add_child(_pickup)
@@ -103,6 +109,7 @@ func _ready() -> void:
 	await _test_grab()
 	await _test_teleport()
 	await _test_lock()
+	await _test_custom()
 	await _test_game_switch()
 	Bench.finish(get_tree(), "hand_focus", _failures)
 
@@ -246,7 +253,49 @@ func _test_lock() -> void:
 	await _frames(20)
 
 
-# 5. The game turns the pointer off and on.
+# 5. The game's own functions.
+func _test_custom() -> void:
+	var tool := GameTool.new()
+	tool.name = "Tool"
+	var menu := GameTool.new()
+	menu.name = "Menu"
+	_hand.add_child(tool)
+	_hand.add_child(menu)
+	await _aim_panel()
+	tool.ready_now = true
+	await _frames(5)
+	var ready := [_focus.get_focus(), _focus.get_focus_node() == tool, _pointer.enabled,
+		_pickup.enabled, menu.enabled]
+	tool.busy_now = true
+	await _frames(5)
+	var busy := [_focus.get_focus(), _pointer.enabled, _pickup.enabled, _teleport.enabled,
+		menu.enabled, tool.enabled]
+	tool.busy_now = false
+	tool.ready_now = false
+	await _frames(5)
+	var idle := [_focus.get_focus(), _pointer.enabled, menu.enabled]
+	_focus.lock_to(F.CUSTOM)
+	await _frames(5)
+	var locked := [_focus.get_focus(), _pointer.enabled, _pickup.enabled, tool.enabled,
+		menu.enabled]
+	_focus.unlock()
+	print("custom: ready [focus, is tool, pointer, pickup, menu] %s; busy [focus, pointer, pickup, "
+		% [ready] + "teleport, menu, tool] %s; idle [focus, pointer, menu] %s; locked %s"
+		% [busy, idle, locked])
+	if ready != [F.CUSTOM, true, false, true, true]:
+		_failures.append("custom: a ready game function gives %s" % [ready])
+	if busy != [F.CUSTOM, false, false, false, false, true]:
+		_failures.append("custom: a busy game function gives %s" % [busy])
+	if idle != [F.POINTER, true, true]:
+		_failures.append("custom: back to idle gives %s" % [idle])
+	if locked != [F.CUSTOM, false, false, true, true]:
+		_failures.append("custom: locked to CUSTOM gives %s" % [locked])
+	tool.queue_free()
+	menu.queue_free()
+	await _frames(5)
+
+
+# 6. The game turns the pointer off and on.
 func _test_game_switch() -> void:
 	await _aim_panel()
 	_pointer.enabled = false
@@ -362,3 +411,21 @@ func _apply_input() -> void:
 	_tracker.set_input(&"trigger", _input[2])
 	_tracker.set_input(&"trigger_click", _input[2] > 0.5)
 	_tracker.set_input(&"primary_click", _input[3])
+
+
+## A game function for the hand focus: on or off, busy or ready when the test says.
+class GameTool:
+	extends Node
+
+	var enabled := true
+	var busy_now := false
+	var ready_now := false
+
+	func _ready() -> void:
+		add_to_group(GXDKHandFocus.CUSTOM_GROUP)
+
+	func _xr_focus_busy() -> bool:
+		return busy_now
+
+	func _xr_focus_ready() -> bool:
+		return ready_now

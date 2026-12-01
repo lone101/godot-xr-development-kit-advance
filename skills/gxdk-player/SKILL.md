@@ -30,7 +30,8 @@ goes on the instance (inspector properties) or in a game subclass.
 5. **Touching with the finger** (optional): a `GXDKFingertipTouch` child of each
    `GXDKCollisionHand` lets the index tip press `GXDKPressButton`s (physical buttons, signals
    `pressed`, `released`, `toggled`) and touch `GXDKUI2Din3D` panels like a mouse. The panels' area
-   must be on layer 1 or `UI_POINTER` (20). Details: `DOC/features/ui-and-pointer.md` of the kit.
+   must be on layer 1 or `UI_POINTER` (20). A button on a wall: rotate it so its +Y points out of
+   the wall (it works in its own axes). Details: `DOC/features/ui-and-pointer.md` of the kit.
 
 ## Loading screen (`GXDKStaging` properties, on the `main.tscn` instance)
 

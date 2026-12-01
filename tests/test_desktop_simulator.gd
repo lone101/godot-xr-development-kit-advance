@@ -31,7 +31,8 @@ extends Node3D
 ## without XR, that the [XRCamera3D] is current and follows the head tracker, that the mouse moves
 ## the active controller and the left click gives the trigger, that the right controller grabs a
 ## box from a table with [kbd]G[/kbd], lifts it and drops it, that [kbd]S[/kbd] walks backwards with
-## [GXDKDirectMovement] and that [kbd]F2[/kbd] switches to the free camera and back.
+## [GXDKDirectMovement], that [member GXDKDesktopSimulator.action_aliases] publishes the inputs
+## under a game's own action names and that [kbd]F2[/kbd] switches to the free camera and back.
 ## The keys and the mouse are sent with [method Input.parse_input_event], as if they were pressed.
 ## With a folder (and without [code]--headless[/code]) it saves a screenshot with the simulator.
 ## Usage: [code]res://tests/test_desktop_simulator.tscn -- [folder][/code]
@@ -83,6 +84,7 @@ func _ready() -> void:
 	await _check_mouse()
 	await _check_grab()
 	await _check_walk()
+	await _check_aliases()
 	await _check_free_camera()
 	if folder != "" and Bench.can_capture():
 		_sim.look_at_point(TABLE)
@@ -205,6 +207,29 @@ func _check_walk() -> void:
 	print("with S the player moves back %.2f m" % walked)
 	if walked < MIN_WALK:
 		_failures.append("S does not move the player back (%.2f m)" % walked)
+
+
+func _check_aliases() -> void:
+	_sim.action_aliases = {&"move": &"primary", &"grab": &"grip"}
+	var left := XRServer.get_tracker(&"left_hand") as XRControllerTracker
+	var right := XRServer.get_tracker(&"right_hand") as XRControllerTracker
+	_hold_key(KEY_W, true)
+	_sim.set_grip_locked(GXDKDesktopSimulator.RIGHT, true)
+	await _frames(3)
+	var move: Variant = left.get_input(&"move")
+	var grab: Variant = right.get_input(&"grab")
+	print("aliases: move %s, grab %s" % [move, grab])
+	if not move is Vector2 or (move as Vector2).y < 0.99:
+		_failures.append("the alias move does not carry the left stick (%s)" % [move])
+	if float(grab) < 1.0:
+		_failures.append("the alias grab does not carry the grip (%s)" % [grab])
+	_hold_key(KEY_W, false)
+	_sim.set_grip_locked(GXDKDesktopSimulator.RIGHT, false)
+	await _frames(3)
+	if (left.get_input(&"move") as Vector2) != Vector2.ZERO or float(right.get_input(&"grab")) > 0.0:
+		_failures.append("the aliases do not go back to rest")
+	_sim.action_aliases = {}
+	await _physics(10)
 
 
 func _check_free_camera() -> void:

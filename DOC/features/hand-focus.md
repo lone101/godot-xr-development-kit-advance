@@ -3,7 +3,7 @@
 > **When to read:** one hand points, grabs and teleports at the same time, the laser shows when
 > it should not, or a menu must keep the hands on the pointer.
 > **Sources:** `player/interaction_functions/gxdk_hand_focus.gd`, patches P17 (`GXDKTeleport`)
-> and P18 (`GXDKPickup.get_closest_body()`), fork issue #22.
+> and P18 (`GXDKPickup.get_closest_body()`), fork issues #22 and #47.
 
 ## `GXDKHandFocus` (`Node`, fork issue #22)
 
@@ -11,7 +11,8 @@
 hand one of them at a time by switching their `enabled`. Put one as a child of each
 `GXDKCollisionHand` (or `XRController3D`). It finds the functions below that hand by type:
 `GXDKPickup` (`GRAB`), `GXDKTeleport` (`TELEPORT`), `GXDKFingertipTouch` (`TOUCH`) and
-`GXDKPointer` (`POINTER`, any pointer that is not a fingertip). Nothing else to wire.
+`GXDKPointer` (`POINTER`, any pointer that is not a fingertip). Nothing else to wire. The game's
+own hand functions take part too ([`CUSTOM`](#game-functions-custom-fork-issue-47)).
 
 Each frame, every function is in one of three states:
 
@@ -38,7 +39,7 @@ The rules:
 - A pointer that is turned back on waits until its `press_action` is released, so a trigger held
   while holding an object, or pressed on something else, never clicks a panel.
 
-With the default `order` (`TELEPORT`, `GRAB`, `TOUCH`, `POINTER`): reaching for a grabbable
+With the default `order` (`TELEPORT`, `GRAB`, `CUSTOM`, `TOUCH`, `POINTER`): reaching for a grabbable
 hides the laser, touching a panel with the finger turns off the ray of that hand, and starting a
 teleport turns off the pickup and the pointer. The teleport is first so that a nearby grabbable or
 a panel under the ray does not block it; it never takes the focus before it is busy.
@@ -46,7 +47,7 @@ a panel under the ray does not block it; it never takes the focus before it is b
 | Property | Default | Note |
 |---|---|---|
 | `enabled` | true | Off: every function goes back to what the game wants, and the laser to its `show_laser`. |
-| `order` | `[TELEPORT, GRAB, TOUCH, POINTER]` | Priority, first wins. Functions left out are only touched by a lock. |
+| `order` | `[TELEPORT, GRAB, CUSTOM, TOUCH, POINTER]` | Priority, first wins. Functions left out are only touched by a lock. A scene saved with its own `order` keeps it: add `CUSTOM` to manage game functions. |
 | `laser_on_target_only` | true | The laser only shows on something pointable. |
 
 API:
@@ -54,16 +55,45 @@ API:
 - `lock_to(function)` keeps the hand on one function: all the others are off (a held object is
   dropped) until `unlock()`. For a menu: `for f in GXDKHandFocus.get_all(): f.lock_to(GXDKHandFocus.Function.POINTER)`.
 - `unlock()`, `get_lock()`, `get_focus()` (`Function.NONE` when nothing has it),
-  `get_function_node(function)`, `refresh()` (finds the functions again; it already does when the
-  hand's children change).
+  `get_function_node(function)`, `get_focus_node()` (the node with the focus; for `CUSTOM`, which
+  game function), `get_custom_functions()`, `refresh()` (finds the functions again; it already
+  does when the hand's children change).
 - Static `get_all()`: every `GXDKHandFocus` in the tree.
 - Signal `focus_changed(function)`.
-- Enums `Function` (`NONE`, `GRAB`, `TELEPORT`, `TOUCH`, `POINTER`) and `FocusState` (`IDLE`,
-  `READY`, `BUSY`).
+- Enums `Function` (`NONE`, `GRAB`, `TELEPORT`, `TOUCH`, `POINTER`, `CUSTOM`) and `FocusState`
+  (`IDLE`, `READY`, `BUSY`). Constant `CUSTOM_GROUP` (`&"gxdk_hand_function"`).
 
 **The game can still switch `enabled` itself.** The node notices a change it did not write and
 keeps it as what the game wants: a function the game turned off stays off, and it is only turned
 on again when the game wants it on. The same for the pointer's `show_laser`.
+
+## Game functions (`CUSTOM`, fork issue #47)
+
+A function of the game that lives in the hand (a weapon mode, a tool, a radial hand menu) joins
+the focus by being **below the hand** (anywhere under the `GXDKCollisionHand`) **in the group
+`gxdk_hand_function`** and having an **`enabled` property**. It tells what it is doing with two
+optional methods:
+
+```gdscript
+extends Node3D   # under the GXDKCollisionHand
+
+var enabled := true   # GXDKHandFocus switches it
+
+func _ready() -> void:
+	add_to_group(GXDKHandFocus.CUSTOM_GROUP)
+
+func _xr_focus_busy() -> bool:   # the menu is open: it owns the hand
+	return _menu_open
+
+func _xr_focus_ready() -> bool:  # about to act: it takes the focus from the pointer
+	return _thumb_on_stick
+```
+
+All the game functions of a hand share the place of `CUSTOM` in `order` and the same rules as the
+built-in ones: a busy one turns off every other function of the hand, **the other game functions
+included**; a ready one turns off the functions after `CUSTOM` (by default `TOUCH` and `POINTER`).
+With several ready, the first in tree order has the focus (`get_focus_node()`). `lock_to(CUSTOM)`
+keeps only the game functions on. A node in the group without `enabled` is skipped with a warning.
 
 ## The patches it needs
 
@@ -91,6 +121,8 @@ on a panel, a click on it once with the pickup and the teleport off while pressi
 turns the pointer off although it aims at the panel; holding turns the pointer and the teleport
 off, the teleport button does nothing (also after the drop, P17) and dropping with the trigger
 pressed does not click until it is released; the teleport owns the hand while it aims;
-`lock_to(POINTER)` and `unlock()`; a pointer the game turns off stays off. Without P17 the test
+`lock_to(POINTER)` and `unlock()`; two game functions: a ready one takes the focus from the
+pointer, a busy one turns off the pickup, the teleport, the pointer and the other one, and
+`lock_to(CUSTOM)` keeps only them; a pointer the game turns off stays off. Without P17 the test
 fails (the teleport starts after the drop). Pending validation in VR: whether the laser hiding
 near grabbables feels right on the Quest.

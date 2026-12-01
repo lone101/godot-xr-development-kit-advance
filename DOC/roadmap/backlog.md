@@ -182,20 +182,20 @@ gaps that make games repeat code.
   a marker on the scene root, for tests that move the camera or the controllers by hand.
 - [x] 2026-12-01 · **`load_scene()` without staging** ([#46](https://github.com/lone101/godot-xr-development-kit-advance/issues/46)):
   a stage run on its own (F6, tests) changes scene by itself; `is_staged()`. Core patch.
-- [ ] **Simulator action aliases** ([#48](https://github.com/lone101/godot-xr-development-kit-advance/issues/48))
+- [x] 2026-12-01 · **Simulator action aliases** ([#48](https://github.com/lone101/godot-xr-development-kit-advance/issues/48))
   for a game's own action map.
-- [ ] **Custom cue events** ([#50](https://github.com/lone101/godot-xr-development-kit-advance/issues/50)):
+- [x] 2026-12-01 · **Custom cue events** ([#50](https://github.com/lone101/godot-xr-development-kit-advance/issues/50)):
   `GXDKCues` plays a game's named events.
-- [ ] **Game functions in the hand focus** ([#47](https://github.com/lone101/godot-xr-development-kit-advance/issues/47)):
+- [x] 2026-12-01 · **Game functions in the hand focus** ([#47](https://github.com/lone101/godot-xr-development-kit-advance/issues/47)):
   a weapon, tool or hand menu asks for and gives up the focus.
-- [ ] **`GXDKHandZone`** ([#49](https://github.com/lone101/godot-xr-development-kit-advance/issues/49)):
+- [x] 2026-12-01 · **`GXDKHandZone`** ([#49](https://github.com/lone101/godot-xr-development-kit-advance/issues/49)):
   hand within a radius, rest or hold, with cues; plus a wall press button example.
 
 Then, found with the fingertip and walking on 2026-12-01:
 
 - [ ] **Fingertip on the avatar's finger** ([#51](https://github.com/lone101/godot-xr-development-kit-advance/issues/51)):
   with `body/`, touch with the visible index tip, or respect `position_offset`.
-- [ ] **Cues on press buttons** ([#52](https://github.com/lone101/godot-xr-development-kit-advance/issues/52)):
+- [x] 2026-12-01 · **Cues on press buttons** ([#52](https://github.com/lone101/godot-xr-development-kit-advance/issues/52)):
   `PRESSED` / `RELEASED` for `GXDKPressButton`, without the warning.
 - [?] **TOUCH before GRAB by default** ([#53](https://github.com/lone101/godot-xr-development-kit-advance/issues/53))
   in `GXDKHandFocus.order`: a handle next to a switch turns the fingertip off.

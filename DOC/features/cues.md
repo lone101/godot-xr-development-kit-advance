@@ -2,7 +2,8 @@
 
 > **When to read:** you want a haptic pulse, a sound or a highlight when something is pointed at,
 > grabbed, used, snapped or a handle is moved.
-> **Sources:** `components/cues/gxdk_cues.gd`, `tests/test_cues.gd`. Fork issue #19.
+> **Sources:** `components/cues/gxdk_cues.gd`, `components/cues/gxdk_cue.gd`, `tests/test_cues.gd`,
+> `tests/test_hand_zone.gd`. Fork issues #19, #50 and #52.
 
 A `GXDKCues` node goes **as a child of what is interacted with** and reacts by itself, without
 wiring signals. It watches the `GXDKPickup`s, `GXDKPointer`s, `GXDKHeldAction`s and
@@ -13,6 +14,9 @@ wiring signals. It watches the `GXDKPickup`s, `GXDKPointer`s, `GXDKHeldAction`s 
 | A grabbable `PhysicsBody3D` (also a `GXDKHandle`) | `POINTED`, `GRABBED`, `RELEASED`, `HELD_ACTION`, `SNAPPED`, `UNSNAPPED` |
 | A `GXDKSnapZone` | `SNAPPED`, `UNSNAPPED` of what it captures |
 | A `GXDKHandle` or a `GXDKHandleJoint` | `LIMIT` when the piece reaches a limit, `DETENT` every `detent_step` it moves (and, on a handle, the body events) |
+| A [`GXDKPressButton`](ui-and-pointer.md#fingertip-touch-fork-issue-20) | Named cues `button_pressed` and `button_released`, on the hand of the tip that pressed it |
+| A [`GXDKHandZone`](hand-zone.md) | Named cues `hand_entered`, `hand_held` and `hand_exited`, on that hand |
+| Anything else | Only what the game plays with `play()` or `play_named()` (no configuration warning if it has `custom_cues`) |
 
 For each event it sends a **haptic pulse** to the hand that caused it (the `GXDKPickup` or the
 `GXDKPointer`; for a snap or a handle limit, the last hand that held it), plays its **sound** if it
@@ -41,8 +45,37 @@ into other bodies, skipping the `gxdk_no_highlight` group).
 | `detent_step` | 0 | Degrees (hinge, twist) or metres (slider) between `DETENT` cues. 0 turns them off. |
 
 Enum `Event`: `POINTED`, `GRABBED`, `RELEASED`, `HELD_ACTION`, `SNAPPED`, `UNSNAPPED`, `LIMIT`,
-`DETENT`. Signal `cue_played(event: Event, by: Node)`. API: `play(event, by)` (plays a cue as if it
-had happened, for example from a game script), `get_target()`, `get_current_highlight()`.
+`DETENT`, `CUSTOM`. Signals `cue_played(event: Event, by: Node)` and
+`custom_cue_played(cue_name: StringName, by: Node)`. API: `play(event, by)` (plays a cue as if it
+had happened, for example from a game script), `play_named(cue_name, by)`, `get_target()`,
+`get_current_highlight()`.
+
+## Named cues (fork issues #50 and #52)
+
+For the game's own moments ("leaning", "charging", "connecting") and for the cues the kit sends
+from buttons and hand zones, a cue has a **name** instead of an `Event`:
+
+| Property | Default | Note |
+|---|---|---|
+| `custom_cues` | `{}` | `Dictionary[StringName, GXDKCue]`: the haptic and sound of each name. |
+| `custom_amplitude` | 0.4 | Pulse of a name without an entry (0, none). So a button or a hand zone vibrates with a bare `GXDKCues` child. |
+
+`GXDKCue` (`Resource`): `amplitude` (0.4), `duration` (0 uses the cues' `haptic_duration`) and
+`sound`. `play_named(cue_name, by)` pulses the hand of `by` (a `GXDKPickup`, a `GXDKPointer`, a
+`GXDKCollisionHand` or any node below a hand, like a `GXDKFingertipTouch`), plays the sound and
+emits `cue_played(CUSTOM, by)` and `custom_cue_played(cue_name, by)`. `play(CUSTOM, by)` plays the
+name `&""`.
+
+The names the kit sends are constants of `GXDKCues`: `BUTTON_PRESSED`, `BUTTON_RELEASED`,
+`HAND_ENTERED`, `HAND_HELD` and `HAND_EXITED`.
+
+```gdscript
+var cue := GXDKCue.new()
+cue.amplitude = 0.8
+cue.sound = preload("res://sounds/click.ogg")
+$Button/GXDKCues.custom_cues[GXDKCues.BUTTON_PRESSED] = cue
+$Lamp/GXDKCues.play_named(&"charging", pickup)   # a game moment
+```
 
 ## Notes
 
@@ -63,3 +96,8 @@ had happened, for example from a game script), `get_target()`, `get_current_high
 held; a pointer on the left hand gives `POINTED` once and the pointed highlight; a snap zone gives
 `SNAPPED` and `UNSNAPPED` on its cues and on the box's; a 0.35 m drawer with `detent_step` 0.05
 gives 7 `DETENT` and one `LIMIT`.
+
+`tests/test_hand_zone`: a hand zone's cues play `hand_entered`, `hand_held` and `hand_exited`; a
+button on a wall plays `button_pressed` and `button_released`; `play_named()` with and without a
+`GXDKCue` emits `CUSTOM` and the name, and a `GXDKCues` with `custom_cues` under a plain `Node3D`
+does not warn.

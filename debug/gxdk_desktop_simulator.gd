@@ -139,6 +139,12 @@ const HELP: Array[String] = [
 ## Screenshots folder ([kbd]F12[/kbd]).
 @export var screenshot_folder: String = "user://screenshots"
 
+## Extra names for the published inputs, for a game whose action map uses its own names: each key
+## (the game's action, for example [code]&"move"[/code]) is published with the value of its input
+## (for example [code]&"primary"[/code]) on both controllers. An alias can also be forced with
+## [method set_hand_input].
+@export var action_aliases: Dictionary[StringName, StringName] = {}
+
 ## Shows the status line and the on-screen help (only while the simulator's camera is the current
 ## one). Turn it off before capturing the viewport by other means than [method capture_screenshot].
 @export var show_hud: bool = true:
@@ -622,6 +628,10 @@ func _update(delta: float = 0.0) -> void:
 func _send_inputs(hand: int) -> void:
 	var inputs := _read_inputs(hand)
 	inputs.merge(_input_overrides[hand], true)
+	for alias: StringName in action_aliases:
+		var source: StringName = action_aliases[alias]
+		if inputs.has(source) and not _input_overrides[hand].has(alias):
+			inputs[alias] = inputs[source]
 	var sent := _sent_inputs[hand]
 	# A forced input that is gone (and the keyboard does not give) returns to its rest value.
 	for k: StringName in sent:

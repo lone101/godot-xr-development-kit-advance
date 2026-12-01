@@ -37,7 +37,15 @@ extends Node3D
 ##   [constant SNAPPED] and [constant UNSNAPPED] when a [GXDKSnapZone] captures or releases it;[br]
 ## - a [GXDKSnapZone]: [constant SNAPPED] and [constant UNSNAPPED] of what it captures;[br]
 ## - a [GXDKHandle] or a [GXDKHandleJoint]: also [constant LIMIT] when the piece reaches a limit
-##   and [constant DETENT] every [member detent_step] the piece moves.[br][br]
+##   and [constant DETENT] every [member detent_step] the piece moves;[br]
+## - a [GXDKPressButton]: the named cues [code]button_pressed[/code] and
+##   [code]button_released[/code];[br]
+## - a [GXDKHandZone]: the named cues [code]hand_entered[/code], [code]hand_held[/code] and
+##   [code]hand_exited[/code].[br][br]
+## [b]Named cues[/b] ([constant CUSTOM]): [method play_named] plays a cue by name, for the game's
+## own moments or the names above. Its haptic and sound come from [member custom_cues]; a name
+## without an entry pulses with [member custom_amplitude]. They emit [signal cue_played] with
+## [constant CUSTOM] and [signal custom_cue_played] with the name.[br][br]
 ## For each event it sends a haptic pulse to the hand that caused it (the [GXDKPickup] or the
 ## [GXDKPointer]; for a snap or a handle limit, the last hand that held it), plays its sound if it
 ## has one and emits [signal cue_played]. While pointed at or held, the meshes of the target can
@@ -49,6 +57,8 @@ extends Node3D
 
 ## Emitted for each cue, with the node that caused it ([GXDKPickup], [GXDKPointer] or null).
 signal cue_played(event: Event, by: Node)
+## Emitted for each named cue ([method play_named]), with its name.
+signal custom_cue_played(cue_name: StringName, by: Node)
 
 ## Interaction events.
 enum Event {
@@ -60,7 +70,19 @@ enum Event {
 	UNSNAPPED, ## The zone releases it.
 	LIMIT, ## The handle's piece reaches a limit.
 	DETENT, ## The handle's piece passes a [member detent_step].
+	CUSTOM, ## A named cue ([method play_named]).
 }
+
+## Named cue of a [GXDKPressButton] when it goes down.
+const BUTTON_PRESSED := &"button_pressed"
+## Named cue of a [GXDKPressButton] when it comes back up.
+const BUTTON_RELEASED := &"button_released"
+## Named cue of a [GXDKHandZone] when a hand enters it.
+const HAND_ENTERED := &"hand_entered"
+## Named cue of a [GXDKHandZone] when a hand completes its hold.
+const HAND_HELD := &"hand_held"
+## Named cue of a [GXDKHandZone] when a hand leaves it.
+const HAND_EXITED := &"hand_exited"
 
 # Pointers in the tree, shared by every GXDKCues.
 static var _pointers: Array[GXDKPointer] = []
@@ -103,6 +125,12 @@ static var _watching_tree := false
 ## [member pointed_highlight].
 @export var held_highlight: Material
 
+@export_group("Named cues")
+## Haptic and sound of each named cue ([method play_named]), by name.
+@export var custom_cues: Dictionary[StringName, GXDKCue] = {}
+## Haptic amplitude of a named cue without an entry in [member custom_cues] (0, none).
+@export_range(0.0, 1.0, 0.01) var custom_amplitude: float = 0.4
+
 @export_group("Handle")
 ## Step of the piece (degrees for a hinge or a twist, metres for a slider) between
 ## [constant DETENT] cues. 0 turns them off.
@@ -121,8 +149,12 @@ var _highlight: Material
 var _overlays: Dictionary = {}
 
 
-## Plays the cue of [param event] as if it had happened, caused by [param by].
+## Plays the cue of [param event] as if it had happened, caused by [param by]. [constant CUSTOM]
+## plays the named cue [code]&""[/code]; use [method play_named].
 func play(event: Event, by: Node = null) -> void:
+	if event == Event.CUSTOM:
+		play_named(&"", by)
+		return
 	if not enabled:
 		return
 	if by is GXDKPickup:
@@ -139,7 +171,25 @@ func play(event: Event, by: Node = null) -> void:
 	cue_played.emit(event, by)
 
 
-## What the cues follow: the parent (body, handle or zone).
+## Plays the named cue [param cue_name] (see [member custom_cues]), caused by [param by] (a
+## [GXDKPickup], a [GXDKPointer], a hand or a node under a hand, like a [GXDKFingertipTouch]).
+func play_named(cue_name: StringName, by: Node = null) -> void:
+	if not enabled:
+		return
+	if by is GXDKPickup:
+		_last_hand = by
+	var cue: GXDKCue = custom_cues.get(cue_name)
+	var amplitude := cue.amplitude if cue else custom_amplitude
+	if haptics and by and amplitude > 0.0:
+		_pulse(by, amplitude, cue.duration if cue and cue.duration > 0.0 else haptic_duration)
+	if cue and cue.sound and _player:
+		_player.stream = cue.sound
+		_player.play()
+	cue_played.emit(Event.CUSTOM, by)
+	custom_cue_played.emit(cue_name, by)
+
+
+## What the cues follow: the parent (body, handle, zone, button or hand zone).
 func get_target() -> Node:
 	return get_parent()
 
@@ -169,6 +219,15 @@ func _ready() -> void:
 		_joint.value_changed.connect(_on_value_changed)
 		_joint.limit_reached.connect(_on_limit_reached)
 		_detent = _detent_index(_joint.value)
+	var button := target as GXDKPressButton
+	if button:
+		button.pressed.connect(func(by: Node3D) -> void: play_named(BUTTON_PRESSED, by))
+		button.released.connect(func(by: Node3D) -> void: play_named(BUTTON_RELEASED, by))
+	var hand_zone := target as GXDKHandZone
+	if hand_zone:
+		hand_zone.hand_entered.connect(func(hand: Node3D) -> void: play_named(HAND_ENTERED, hand))
+		hand_zone.hand_held.connect(func(hand: Node3D) -> void: play_named(HAND_HELD, hand))
+		hand_zone.hand_exited.connect(func(hand: Node3D) -> void: play_named(HAND_EXITED, hand))
 	_watch_pointers(get_tree())
 
 
@@ -178,9 +237,11 @@ func _exit_tree() -> void:
 
 func _get_configuration_warnings() -> PackedStringArray:
 	var target := get_parent()
-	if not (target is PhysicsBody3D or target is GXDKSnapZone or target is GXDKHandleJoint):
+	if not (target is PhysicsBody3D or target is GXDKSnapZone or target is GXDKHandleJoint
+			or target is GXDKPressButton or target is GXDKHandZone) and custom_cues.is_empty():
 		return PackedStringArray(["GXDKCues must be a child of a grabbable body, a GXDKHandle, "
-			+ "a GXDKHandleJoint or a GXDKSnapZone."])
+			+ "a GXDKHandleJoint, a GXDKSnapZone, a GXDKPressButton or a GXDKHandZone (or only "
+			+ "play named cues, set in Custom Cues)."])
 	return PackedStringArray()
 
 

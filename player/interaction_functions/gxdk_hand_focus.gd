@@ -48,6 +48,12 @@ extends Node
 ##   [GXDKUI2Din3D]).[br][br]
 ## [method lock_to] keeps the hand on one function (a menu that only takes the pointer) until
 ## [method unlock]; the other functions are off, and a held object is dropped.[br][br]
+## [b]Game functions[/b] ([constant CUSTOM]): any node below the hand in the group
+## [constant CUSTOM_GROUP] with an [code]enabled[/code] property (a weapon mode, a tool, a radial
+## hand menu) takes part too, in the place of [constant CUSTOM] in [member order]. It says what it
+## is doing with the optional methods [code]_xr_focus_busy() -> bool[/code] and
+## [code]_xr_focus_ready() -> bool[/code]; while one is busy the other game functions of that hand
+## are off as well. [method get_focus_node] tells which one has the focus.[br][br]
 ## The game can still switch the functions' [code]enabled[/code] itself: the node notices the
 ## change and keeps it as what the game wants, turning a function on only when the game wants it
 ## on. A re-enabled pointer waits until its [member GXDKPointer.press_action] is released, so a
@@ -63,6 +69,7 @@ enum Function {
 	TELEPORT, ## The [GXDKTeleport].
 	TOUCH, ## The [GXDKFingertipTouch].
 	POINTER, ## The [GXDKPointer] (not the fingertip).
+	CUSTOM, ## The game's functions: nodes in [constant CUSTOM_GROUP].
 }
 
 ## What a function is doing, for the focus.
@@ -71,6 +78,9 @@ enum FocusState {
 	READY, ## About to act: something within reach, a target under the ray or the fingertip.
 	BUSY, ## Acting: holding, aiming the teleport, pressing.
 }
+
+## Group of the game's own hand functions ([constant Function.CUSTOM]).
+const CUSTOM_GROUP := &"gxdk_hand_function"
 
 # Every GXDKHandFocus in the tree.
 static var _instances: Array[GXDKHandFocus] = []
@@ -85,7 +95,7 @@ static var _instances: Array[GXDKHandFocus] = []
 ## Priority of the functions, first wins. A ready function turns off the ones after it; functions
 ## left out of the list are not touched.
 @export var order: Array[Function] = [
-	Function.TELEPORT, Function.GRAB, Function.TOUCH, Function.POINTER]
+	Function.TELEPORT, Function.GRAB, Function.CUSTOM, Function.TOUCH, Function.POINTER]
 
 ## The [GXDKPointer]'s laser only shows while it aims at something pointable.
 @export var laser_on_target_only: bool = true:
@@ -94,8 +104,12 @@ static var _instances: Array[GXDKHandFocus] = []
 		if not laser_on_target_only and is_inside_tree():
 			_set_laser(false, true)
 
-# Function -> node.
+# Function -> node (built-in functions).
 var _nodes: Dictionary = {}
+# The game's functions (CUSTOM_GROUP) below the hand, in tree order.
+var _customs: Array[Node] = []
+# The game function with the focus (busy or ready), or null.
+var _custom_focus: Node
 # Node -> what the game wants for its enabled.
 var _wanted: Dictionary = {}
 # Node -> the enabled we wrote last.
@@ -122,11 +136,27 @@ func get_focus() -> Function:
 	return _focus
 
 
-## The node of [param function] on this hand, or null.
+## The node of [param function] on this hand, or null. For [constant CUSTOM], the game function
+## with the focus, or else the first one.
 func get_function_node(function: Function) -> Node:
 	_scan_if_needed()
+	if function == Function.CUSTOM:
+		if is_instance_valid(_custom_focus):
+			return _custom_focus
+		return _customs[0] if not _customs.is_empty() else null
 	var node: Node = _nodes.get(function)
 	return node if is_instance_valid(node) else null
+
+
+## The node with the focus of this hand (for [constant CUSTOM], which game function), or null.
+func get_focus_node() -> Node:
+	return get_function_node(_focus) if _focus != Function.NONE else null
+
+
+## The game's functions found below this hand ([constant CUSTOM_GROUP]).
+func get_custom_functions() -> Array[Node]:
+	_scan_if_needed()
+	return _customs.duplicate()
 
 
 ## Keeps the hand on [param function] only (the others are off) until [method unlock].
@@ -197,11 +227,19 @@ func _update() -> void:
 	var states := {}
 	for function: Function in _nodes.keys():
 		states[function] = _state_of(function)
+	if not _customs.is_empty():
+		states[Function.CUSTOM] = _custom_state()
 	var focus := _choose_focus(states)
 	for function: Function in _nodes.keys():
 		# Functions left out of the order are only touched by a lock.
 		var managed := _lock != Function.NONE or order.has(function)
 		_set_enabled(function, not managed or _allowed(function, focus, states))
+	var custom_managed := _lock != Function.NONE or order.has(Function.CUSTOM)
+	var custom_allowed := _allowed(Function.CUSTOM, focus, states)
+	var custom_busy: bool = states.get(Function.CUSTOM, FocusState.IDLE) == FocusState.BUSY
+	for node in _customs:
+		var allowed := custom_allowed and (not custom_busy or node == _custom_focus)
+		_write_enabled(node, _wanted[node] and (not custom_managed or allowed))
 	if _has(Function.POINTER) and laser_on_target_only:
 		_set_laser(states.get(Function.POINTER, FocusState.IDLE) != FocusState.IDLE)
 	if focus != _focus:
@@ -211,7 +249,7 @@ func _update() -> void:
 
 func _choose_focus(states: Dictionary) -> Function:
 	if _lock != Function.NONE:
-		return _lock if _nodes.has(_lock) else Function.NONE
+		return _lock if _has(_lock) else Function.NONE
 	# A busy function keeps the hand until it finishes.
 	if states.get(_focus, FocusState.IDLE) == FocusState.BUSY:
 		return _focus
@@ -255,6 +293,30 @@ func _state_of(function: Function) -> FocusState:
 	if busy:
 		return FocusState.BUSY
 	return FocusState.READY if ready else FocusState.IDLE
+
+
+# The state of the game functions together: the first busy one, or else the first ready one, has
+# the focus among them.
+func _custom_state() -> FocusState:
+	_custom_focus = null
+	var state := FocusState.IDLE
+	for node in _customs:
+		if not node.enabled:
+			continue
+		if node.has_method("_xr_focus_busy") and node.call("_xr_focus_busy"):
+			_custom_focus = node
+			return FocusState.BUSY
+		var ready: bool = node.has_method("_xr_focus_ready") and node.call("_xr_focus_ready")
+		if state == FocusState.IDLE and ready:
+			_custom_focus = node
+			state = FocusState.READY
+	return state
+
+
+func _write_enabled(node: Node, value: bool) -> void:
+	_written[node] = value
+	if node.enabled != value:
+		node.enabled = value
 
 
 func _set_enabled(function: Function, allowed: bool) -> void:
@@ -332,6 +394,8 @@ func _pointer_pressed(pointer: GXDKPointer, was_pressed: bool) -> bool:
 
 
 func _has(function: Function) -> bool:
+	if function == Function.CUSTOM:
+		return not _customs.is_empty()
 	return is_instance_valid(_nodes.get(function))
 
 
@@ -343,7 +407,15 @@ func _scan_if_needed() -> void:
 		return
 	_dirty = false
 	var found := {}
+	var customs: Array[Node] = []
 	for node in get_parent().find_children("*", "", true, false):
+		if node.is_in_group(CUSTOM_GROUP):
+			if "enabled" in node:
+				customs.push_back(node)
+			else:
+				push_warning("GXDKHandFocus: %s is in %s but has no enabled property" % [
+					node.get_path(), CUSTOM_GROUP])
+			continue
 		var function := Function.NONE
 		if node is GXDKPickup:
 			function = Function.GRAB
@@ -360,6 +432,14 @@ func _scan_if_needed() -> void:
 		var old: Variant = _nodes[function]
 		if not is_instance_valid(old) or old != found.get(function):
 			_release(function)
+	for node: Variant in _customs:
+		if not is_instance_valid(node) or not customs.has(node):
+			_release_custom(node)
+	for node in customs:
+		if not _customs.has(node):
+			_wanted[node] = node.enabled
+			_written[node] = node.enabled
+	_customs = customs
 	for function: Function in found:
 		if _nodes.get(function) == found[function]:
 			continue
@@ -404,6 +484,21 @@ func _release(function: Function) -> void:
 		_pointer_waits = false
 
 
+# Gives a game function back its wanted state and stops managing it (it may be freed already).
+func _release_custom(node: Variant) -> void:
+	if is_instance_valid(node):
+		node.enabled = _wanted.get(node, node.enabled)
+		_wanted.erase(node)
+		_written.erase(node)
+	else:
+		for key: Variant in _wanted.keys():
+			if not is_instance_valid(key):
+				_wanted.erase(key)
+				_written.erase(key)
+	if node == _custom_focus:
+		_custom_focus = null
+
+
 # Every function back to what the game wants (the node keeps managing them).
 func _restore() -> void:
 	for node: Variant in _wanted.keys():
@@ -421,6 +516,9 @@ func _restore() -> void:
 func _forget() -> void:
 	for function: Function in _nodes.keys():
 		_release(function)
+	for node: Variant in _customs:
+		_release_custom(node)
+	_customs.clear()
 	_nodes.clear()
 	_wanted.clear()
 	_written.clear()

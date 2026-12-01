@@ -71,11 +71,27 @@ its footprint.
 
 Signals: `pressed(by)`, `released(by)`, `toggled(on)`. API: `get_offset()`, `press(by)` (from
 code). A tip that arrives from the side or from below never presses it: it has to be in the column
-above the top first.
+above the top first. With a [`GXDKCues`](cues.md#named-cues-fork-issues-50-and-52) child it plays
+`button_pressed` and `button_released` on the hand that pressed it.
+
+**On a wall or a ceiling** the button works in its own axes: turn the node so its +Y points out of
+the surface, towards the player. For a wall facing +Z, rotate it 90 degrees around X:
+
+```gdscript
+var button := GXDKPressButton.new()
+button.basis = Basis(Vector3.RIGHT, PI * 0.5)   # +Y now points to +Z, out of the wall
+button.position = Vector3(0.0, 1.2, -1.0)       # the top, on the wall's surface
+wall.add_child(button)
+```
+
+In the editor, the same: rotate the node 90 degrees on X (or Z) until its green axis leaves the
+surface. The cap moves along the button's -Y and the stop pad sits behind the travel, inside the
+wall.
 
 Tested in `tests/test_fingertip_touch`: pressing from above (the cap goes down its full travel and
 the pad stops the tip), release and spring back, toggle, no press from the side, and touching a
-`Button` inside a `GXDKUI2Din3D`. Pending validation on the headset: the feel of the thresholds and
+`Button` inside a `GXDKUI2Din3D`. `tests/test_hand_zone` presses a button turned to face +Z (on a
+wall) from the front and not from behind, with its cues. Pending validation on the headset: the feel of the thresholds and
 the pad with real hands.
 
 ## `GXDKHoldButton` (`Node3D`)
