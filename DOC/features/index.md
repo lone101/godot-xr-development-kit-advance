@@ -12,7 +12,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | [hand-focus.md](hand-focus.md) | One function per hand at a time: grab wins over the pointer, the fingertip over a button or panel wins over grab, nothing else while holding, the laser only on a target, locking a hand for a menu (`GXDKHandFocus`). |
 | [cues.md](cues.md) | Haptics, sound and highlight on pointing, grabbing, the held action, snapping, handle limits and detents, buttons, hand zones and the game's own named cues (`GXDKCues`, `GXDKCue`). |
 | [hand-zone.md](hand-zone.md) | A spot that reacts to a hand coming close, resting or holding there, and leaving (`GXDKHandZone`). |
-| [ui-and-pointer.md](ui-and-pointer.md) | Laser pointer, 2D UI in 3D, virtual keyboard and number pad (`GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`), hold button, fingertip touch on panels and physical press buttons (`GXDKFingertipTouch`, `GXDKPressButton`). |
+| [ui-and-pointer.md](ui-and-pointer.md) | Laser pointer, 2D UI in 3D, virtual keyboard and number pad (`GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`), hold button, fingertip touch on panels and physical press buttons (`GXDKFingertipTouch`, `GXDKPressButton`), a panel on the wrist (`GXDKWristPanel`). |
 | [staging-and-loading.md](staging-and-loading.md) | Start-up, scene switching, loading screen, fade. |
 | [debug-and-spectator.md](debug-and-spectator.md) | In-headset log, axes, vectors, bones, awake body counter, spectator cameras. |
 | [desktop-simulator.md](desktop-simulator.md) | Playing without a headset: head and controllers driven by keyboard and mouse (analog trigger and grip, proximity and capacitive touches), free camera and screenshots; controls and API. |
@@ -44,6 +44,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | Something that reacts when a hand comes close, rests or holds there | `GXDKHandZone` ([hand zone](hand-zone.md)) |
 | To press UI in the world | `GXDKPointer` + `GXDKUI2Din3D` |
 | To type text or a code in VR (keyboard, number pad) | `GXDKVirtualKeyboard3D`, or `GXDKVirtualKeyboard` in your own panel ([UI](ui-and-pointer.md#virtual-keyboard-and-number-pad-fork-issue-23)) |
+| A menu on the wrist that shows when the player looks at their palm | `GXDKWristPanel` under the hand ([UI](ui-and-pointer.md#gxdkwristpanel-gxdkhandattachment)) |
 | That one hand does not point, grab and teleport at once, or the laser only on UI; a menu that keeps the hands on the pointer; a game tool in the hand that takes part | `GXDKHandFocus` on each hand ([hand focus](hand-focus.md)) |
 | To watch the game on the PC | `GXDKStabilizedCamera` or the spectator scene |
 | To play or test without a headset | `GXDKDesktopSimulator` (autoload); free camera `GXDKFreeCamera` |
@@ -63,7 +64,8 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 `GXDKRaycastBody`, `GXDKReachable`, `GXDKRigidBodyBehaviour`, `GXDKSnapPoint`, `GXDKSnapZone`, `GXDKStageBase`,
 `GXDKStaging`, `GXDKStartXR`, `GXDKStaticPlayerRig`, `GXDKStabilizedCamera`, `GXDKTeleport`,
 `GXDKTeleportSpot`,
-`GXDKUI2Din3D`, `GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`, `GXDKWalkMovement`.
+`GXDKUI2Din3D`, `GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`, `GXDKWalkMovement`,
+`GXDKWristPanel`.
 
 From the body extension (`body/`, see [body](../body/index.md)):
 `GXDKArmsModifier3D`, `GXDKAvatarCollisionHand`, `GXDKBodyCalibration`, `GXDKBodyMeasurements`,

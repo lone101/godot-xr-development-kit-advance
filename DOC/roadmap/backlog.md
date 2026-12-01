@@ -265,8 +265,9 @@ one has its issue in the fork, with the proposal and what "done" means.
 
 - [ ] **Tracked hands** ([#24](https://github.com/lone101/godot-xr-development-kit-advance/issues/24)):
   pinch to grab or press, aim ray and pose signals.
-- [ ] **`GXDKWristPanel`** ([#25](https://github.com/lone101/godot-xr-development-kit-advance/issues/25)):
-  a panel on the wrist that shows when the palm faces the head.
+- [x] 2026-12-01 · **`GXDKWristPanel`** ([#25](https://github.com/lone101/godot-xr-development-kit-advance/issues/25)):
+  a panel on the wrist that shows when the palm faces the head, with delays and growing, its
+  children out of the physics world while hidden; no core patch.
 - [x] 2026-12-01 · **Snap zone improvements** ([#26](https://github.com/lone101/godot-xr-development-kit-advance/issues/26)):
   preview, initial object and recapture delay (patch P21), and key and lock pairs documented; the zone now finds the snap points
   (`find_children()` with a `class_name` matched nothing).

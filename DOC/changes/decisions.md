@@ -61,7 +61,8 @@ keyboard (#23, key size for the fingertip and the follow distance), the snap zon
 recapture delay (#26) and the teleport spots and straight line (#28). So is one movement at a time (P20,
 2026-12-01): how stopping the walk when a hand grabs a handhold feels. So is the mantle
 (`GXDKMantleMovement`, 2026-12-01): the 0.3 m push, the comfort of the smooth move and the body
-settling on the ledge after the fade. KIT-09 (physics by zones) was measured
+settling on the ledge after the fade. So is the wrist panel (`GXDKWristPanel`, 2026-12-01): its
+angles and delays with real wrists and with hand tracking. KIT-09 (physics by zones) was measured
 on the PC: the ×3-4 scale to the Quest is an estimate and it still has to be measured on the
 headset with the profiler.
 

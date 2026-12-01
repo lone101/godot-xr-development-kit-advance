@@ -1,11 +1,12 @@
 # UI and pointer
 
 > **When to read:** you make menus or screens in the world, hold buttons, buttons and panels
-> pressed with the fingertip, or need to type text in VR (virtual keyboard, number pad).
+> pressed with the fingertip, need to type text in VR (virtual keyboard, number pad), or a
+> panel on the wrist.
 > **Sources:** `player/interaction_functions/gxdk_pointer.gd`,
 > `player/interaction_functions/gxdk_fingertip_touch.gd`, `components/ui/`,
 > `components/buttons/`, `components/ui/keyboard/`, `components/gxdk_frame_limited_sub_viewport.gd`,
-> `ui/buttons/`.
+> `ui/buttons/`, `tests/test_wrist_panel.gd`.
 
 ## `GXDKPointer` (`GXDKHandAttachment`)
 
@@ -162,6 +163,54 @@ the pad stops the tip), release and spring back, toggle, no press from the side,
 `Button` inside a `GXDKUI2Din3D`. `tests/test_hand_zone` presses a button turned to face +Z (on a
 wall) from the front and not from behind, with its cues. Pending validation on the headset: the feel of the thresholds and
 the pad with real hands.
+
+## `GXDKWristPanel` (`GXDKHandAttachment`)
+
+`components/ui/gxdk_wrist_panel.gd` (fork issue
+[#25](https://github.com/lone101/godot-xr-development-kit-advance/issues/25), 2026-12-01). A panel
+on the wrist that shows when the palm faces the head, like looking at a watch. It goes **under a
+`GXDKCollisionHand`** (it is a `GXDKHandAttachment`: `bone_name`, `position_offset` and
+`rotation_offset` put it on the wrist or the palm), and **its children are the panel**: a
+`GXDKUI2Din3D`, `GXDKPressButton`s or any 3D node, used with the other hand's pointer or fingertip.
+
+```
+LeftCollisionHand (GXDKCollisionHand)
+└── WristPanel (GXDKWristPanel, position_offset on the wrist)
+    └── Menu (GXDKUI2Din3D)      ← or GXDKPressButtons, meshes...
+```
+
+It shows when the palm faces the head within `show_angle`, the head looks at the hand within
+`look_angle` and the hand is closer than `max_distance`, all for `show_delay`; it hides when that
+stops for `hide_delay` (with `hide_angle` larger than `show_angle`, so it does not flicker at the
+edge). It grows from nothing and shrinks back over `fade_time` (the children's `scale`). While
+hidden, its children are invisible and `PROCESS_MODE_DISABLED`: their bodies and areas leave the
+physics world, so the other hand's pointer or fingertip cannot press them by accident. It reads
+the hand's pose, so it works the same with controllers and hand tracking.
+
+| Property | Default | Use |
+|---|---|---|
+| `enabled` | true | Off, the panel stays hidden. |
+| `always_show` | false | Shows it whatever the hand does (a tutorial, a test). |
+| `palm_normal` | zero | Palm direction in the hand's space; zero: +X on the left hand, −X on the right one. |
+| Show and hide › `show_angle` / `hide_angle` | 40° / 60° | Palm against the direction to the head. |
+| `look_angle` | 60° | Where the head looks against the hand; 0 does not check it. |
+| `max_distance` | 0.8 m | Hand to head. |
+| `show_delay` / `hide_delay` | 0.25 s / 0.15 s | A quick flick of the wrist does not show it. |
+| `fade_time` | 0.15 s | Growing and shrinking. |
+| `hide_while_holding` | true | Hidden while this hand's `GXDKPickup` holds something. |
+
+Signals `panel_shown` (when it starts to show) and `panel_hidden` (when it has hidden). Methods
+`is_shown()`, `get_amount()` (0 to 1) and `is_palm_facing_head()` (now, without the delays). It
+hides its children at `_ready()` and on every show and hide: add the panel's children in the scene
+(or while it is shown); one added from code while it is hidden stays visible until the next change.
+
+Tested with `tests/test_wrist_panel` (2026-12-01, without a headset, with the simulator): one panel
+per hand with a small body; at rest both are hidden and out of the physics world; turning each palm
+towards the head shows only that hand's panel after the delay (complete, visible and in the world),
+a 0.1 s flick or the back of the hand does not, and turning it away hides it; `enabled` and
+`always_show` work. **Pending on the headset:** the angles and delays with real wrists, with
+controllers and with hand tracking (whether the palm axis of the tracked hand is the same), and
+how the panel reads at that distance.
 
 ## `GXDKHoldButton` (`Node3D`)
 

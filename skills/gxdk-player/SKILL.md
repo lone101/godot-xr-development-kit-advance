@@ -41,6 +41,11 @@ goes on the instance (inspector properties) or in a game subclass.
    leave it fixed where it is placed. Signals on `get_keyboard()`: `text_submitted(text)`,
    `cancelled`. To put the keys inside your own panel, use `GXDKVirtualKeyboard` (a `Control`).
    Details: `DOC/features/ui-and-pointer.md` of the kit.
+7. **Menu on the wrist** (optional): a `GXDKWristPanel` under a `GXDKCollisionHand` (its
+   `position_offset` on the wrist) with the panel as its children (a `GXDKUI2Din3D` or
+   `GXDKPressButton`s). It shows when the palm faces the head and hides otherwise; while hidden its
+   children cannot be pressed. Signals `panel_shown` and `panel_hidden`; `enabled` to turn it off.
+   Details: `DOC/features/ui-and-pointer.md#gxdkwristpanel-gxdkhandattachment` of the kit.
 
 ## Loading screen (`GXDKStaging` properties, on the `main.tscn` instance)
 

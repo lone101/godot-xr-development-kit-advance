@@ -41,6 +41,7 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | `components/cues/` | Haptics, sound and highlight on pointing, grabbing, using, snapping and handle limits and detents, set up in the inspector (`GXDKCues`). |
 | `components/buttons/`, `player/interaction_functions/` | Physical buttons pressed with the fingertip and touching 2D UI in 3D with the index tip, with controllers or hand tracking (`GXDKPressButton`, `GXDKFingertipTouch`). |
 | `components/ui/keyboard/` | Virtual keyboard and number pad that type into the focused `LineEdit` or `TextEdit`, with the pointer or the fingertip, fixed or following the player (`GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`). |
+| `components/ui/` | A panel on the wrist that shows when the palm faces the head (`GXDKWristPanel`). |
 | `components/handles/` | Handles, knobs and pulls for doors, drawers and levers (`GXDKHandle`, `GXDKHandleJoint`), with a lever that turns, a trigger toggle and an optional handhold when locked. |
 | `player/movement_providers/` | Walking (`GXDKWalkMovement`) and climbing up over a ledge (`GXDKMantleMovement`). |
 | `player/interaction_functions/` | The trigger reaches what the hand holds: a gun, a torch, a spray (`GXDKHeldAction`). |
