@@ -102,6 +102,19 @@ The index fingertip touches 2D UI in 3D and presses `GXDKPressButton`s. As a chi
 controllers and with hand tracking; as a child of an `XRController3D`, place it at the controller's
 tip with `position_offset`. It does not cast a ray or draw a laser.
 
+- **With an avatar** (`GXDKPlayerAvatar` of `body/` in `IK_ARMS` or `FULL_BODY`, found under the
+  hand's `XROrigin3D` when the tip enters the tree), it follows the **avatar's index tip**, the
+  finger the player sees, instead of the GXDK bone: they can be about 5 cm apart. It reads
+  `GXDKPlayerAvatar.get_fingertip()` in the avatar skeleton's `skeleton_updated`, after the IK, and
+  changes skeleton by itself when the avatar's mode changes. In `GXDK_HANDS` it uses the GXDK bone.
+  `get_followed_avatar()` says which avatar it follows (null if none). The avatar's finger
+  capsules (`avatar_shapes`) are thicker than the GXDK hand's tip (1–1.2 cm of radius on the
+  mannequin), so a `GXDKPressButton`'s stop pad holds the visible tip back before it goes down
+  enough: with an avatar, raise `stop_margin` to about 0.016 m (the test bench does).
+- **`position_offset`** (shown in the inspector, zero by default) moves the touch point from the
+  tip, in the tip bone's space: the GXDK bone, or the avatar's last index phalanx (axes of the
+  model). Before #51 it was forced to zero under a `GXDKCollisionHand`.
+
 | Property | Default | Note |
 |---|---|---|
 | `hover_distance` | 0.03 m | In front of a panel within this distance, the panel gets the focus (moves are mouse motion). |
@@ -111,8 +124,8 @@ tip with `position_offset`. It does not cast a ray or draw a laser.
 | `collision_mask` | layer 1 + `UI_POINTER` | The panels' area must be on one of these layers. |
 
 It sends the same events as `GXDKPointer` to the panel's area (`_xr_pointer_input`), so a
-`GXDKUI2Din3D` needs nothing else. API: `get_touching()`, `is_touch_pressed()`, static
-`get_fingertips()`.
+`GXDKUI2Din3D` needs nothing else. API: `get_touching()`, `is_touch_pressed()`,
+`get_followed_avatar()`, static `get_fingertips()`.
 
 ### `GXDKPressButton` (`Node3D`)
 

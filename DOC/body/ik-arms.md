@@ -28,8 +28,9 @@ avatar's skeleton. **It is not in the inspector**: reach it with
    (`guided_stretch`, 0.6–1.4).
 8. **Thickness:** with `forearm_thickness` < 1, narrows the forearm around its axis.
 
-At the end it stores the forearm, palm and elbow frames (`get_forearm_frame`, `get_hand_frame`,
-`get_elbow`, in skeleton space) and emits `modification_processed`.
+At the end it stores the forearm, palm and elbow frames and the fingertips (`get_forearm_frame`,
+`get_hand_frame`, `get_elbow`, `get_fingertip`, in skeleton space) and emits
+`modification_processed`.
 
 ## Settings
 

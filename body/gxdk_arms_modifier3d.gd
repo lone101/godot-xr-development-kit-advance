@@ -181,6 +181,9 @@ var _chains := [[], []]          # per side: bones of each finger, from the base
 var _chain_finger := [[], []]    # per side and chain: finger index in GXDKBoneProfile.FINGERS
 var _tip_local := [[], []]       # per side and chain: from the last phalanx to the tip, its space
 var _palmar_local := [[], []]    # per side and chain: towards the palm, in each phalanx's space
+# Per side: finger (index in GXDKBoneProfile.FINGERS) -> tip in skeleton space, after the last
+# pass (the last phalanx's basis, origin at the tip).
+var _tip_pose := [{}, {}]
 # GXDK hand the fingers are copied from: skeleton and indices of its bones per side.
 var _gxdk_skel: Array[Skeleton3D] = [null, null]
 var _gxdk_idx := [[], []]        # [hand, middle, index, little, GXDK_FINGERS chains...]
@@ -280,6 +283,17 @@ func get_hand_frame(side: int) -> Variant:
 	if side < 0 or side > 1 or not _forearm_frame_valid[side]:
 		return null
 	return _hand_frame[side]
+
+
+## Tip of finger [param finger] (index in [constant GXDKBoneProfile.FINGERS]: 0 thumb, 1 index…)
+## of side [param side] (0 left, 1 right) in skeleton space, as left by the last pass of this
+## modifier (fingers included): origin at the tip ([member tip_length] beyond the last bone) and
+## the basis of the last phalanx. Null if that arm has not been placed yet or the model has no
+## such finger.
+func get_fingertip(side: int, finger := 1) -> Variant:
+	if side < 0 or side > 1 or not _forearm_frame_valid[side]:
+		return null
+	return _tip_pose[side].get(finger)
 
 
 ## Elbow [param side] (0 left, 1 right) in skeleton space, or null if that arm has not been placed
@@ -443,9 +457,22 @@ func _process_modification() -> void:
 		_store_forearm_frame(skel, s, lower_arm, hb)
 		_hand_frame[s] = Transform3D(bas, target.origin) * _hand_in_frame[s].affine_inverse()
 		_pass_shapes(skel, s, hand)
+		_store_tips(skel, s)
 		if hand.get(&"hand_covered") == true:
 			skel.set_bone_global_pose(hb,
 				Transform3D(bas.scaled(Vector3.ONE * covered_hand_scale), target.origin))
+
+
+# Keeps the fingertips of side [param s] as the fingers were just placed (see get_fingertip()).
+func _store_tips(skel: Skeleton3D, s: int) -> void:
+	var tips := {}
+	for c in _chains[s].size():
+		var chain: PackedInt32Array = _chains[s][c]
+		var last := skel.get_bone_global_pose(chain[chain.size() - 1])
+		var b := last.basis.orthonormalized()
+		var tip := last.origin + last.basis * (_tip_local[s][c] as Vector3)
+		tips[_chain_finger[s][c]] = Transform3D(b, tip)
+	_tip_pose[s] = tips
 
 
 ## Step 8: with [member GXDKAvatarCollisionHand.forearm_thickness] < 1 (a sleeve wraps it),

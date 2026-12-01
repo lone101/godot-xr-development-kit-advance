@@ -32,8 +32,10 @@ goes on the instance (inspector properties) or in a game subclass.
    `pressed`, `released`, `toggled`) and touch `GXDKUI2Din3D` panels like a mouse. The panels' area
    must be on layer 1 or `UI_POINTER` (20). A button on a wall: rotate it so its +Y points out of
    the wall (it works in its own axes). With a `GXDKHandFocus` on the hand, the fingertip goes
-   before the pickup: over a button or a panel the grip does not grab what is nearby. Details:
-   `DOC/features/ui-and-pointer.md` of the kit.
+   before the pickup: over a button or a panel the grip does not grab what is nearby. With a
+   `body/` avatar it touches with the avatar's visible index tip by itself (raise the buttons'
+   `stop_margin` to about 0.016, its finger is thicker); `position_offset` (inspector) moves the
+   touch point. Details: `DOC/features/ui-and-pointer.md` of the kit.
 6. **Typing text** (optional): a `GXDKVirtualKeyboard3D` in the stage opens by itself when a
    `LineEdit` or `TextEdit` of a `GXDKUI2Din3D` panel gains the focus, types with the pointer or the
    fingertip (shift, accented letters and ñ, backspace, Enter, Cancel) and closes on Enter or
