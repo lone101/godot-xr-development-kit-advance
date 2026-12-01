@@ -150,7 +150,7 @@ To see it with a window (for example for a screenshot), copy the folder by hand 
 
 ## Results (Godot 4.7.2, without a headset)
 
-All `OK` as of 2026-12-01 (32 scenes, `test_long_reach`, `test_locomotion_control`, `test_mantle`, `test_virtual_keyboard`, `test_snap_zone` and `test_teleport_targets` included, plus the editor test). Measurements with the mannequin:
+All `OK` as of 2026-12-02 (35 scenes, `test_long_reach`, `test_locomotion_control`, `test_mantle`, `test_virtual_keyboard`, `test_snap_zone`, `test_teleport_targets` and `test_grab_pose_api` included, plus the editor test). Measurements with the mannequin:
 
 - **Modes:** the avatar's palm 1–1.3 cm from the physical one in `IK_ARMS` and 1–2 mm in
   `FULL_BODY`; head 12.5 cm from the camera in the four poses (crouched included).
