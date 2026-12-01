@@ -95,3 +95,46 @@ The calibrated arm is measured by `GXDKBodyCalibration` and passed here with `ap
 
 `side`: 0 left, 1 right. To mount pieces use these frames, **never a `BoneAttachment3D`** (the
 model is created in game and has no owner).
+
+## Reading the avatar's bones
+
+The arms and body are placed by `SkeletonModifier3D`s (`GXDKArmsModifier3D`,
+`GXDKFullBodyModifier3D`), which run when the skeleton updates and leave their pose only until the
+next update. **Outside the skeleton's `skeleton_updated` signal, `Skeleton3D.get_bone_global_pose()`
+returns the pose before the IK** (the rest or animation pose), not the one the player sees: game
+code that reads a hand or finger bone from `_process()` gets the wrong place (#54).
+
+- The frames above (`get_hand_frame()`, `get_forearm_frame()`, `get_elbow()`, `get_fingertip()`)
+  are kept by the modifier after its pass and can be read at any time: in `_process()` they are
+  the last pass's.
+- For any other bone, read it in `skeleton_updated` (after every modifier) or in
+  `forearms_placed` (after the arms). The skeleton changes when the mode or the model changes:
+  connect again on `mode_changed`.
+
+```gdscript
+@export var avatar: GXDKPlayerAvatar
+var _skeleton: Skeleton3D
+var right_hand_pose := Transform3D()  # world, after the IK
+
+
+func _ready() -> void:
+	avatar.mode_changed.connect(func(_mode: GXDKPlayerAvatar.Mode) -> void: _listen())
+	_listen()
+
+
+func _listen() -> void:
+	if _skeleton and is_instance_valid(_skeleton):
+		_skeleton.skeleton_updated.disconnect(_read_bones)
+	_skeleton = avatar.get_skeleton()  # null in GXDK_HANDS
+	if _skeleton:
+		_skeleton.skeleton_updated.connect(_read_bones)
+
+
+func _read_bones() -> void:
+	var bone := _skeleton.find_bone("RightHand")  # the model's own bone name
+	if bone >= 0:
+		right_hand_pose = _skeleton.global_transform * _skeleton.get_bone_global_pose(bone)
+```
+
+The bone names are the model's ([models and bones](models-and-bones.md)). The test bench reads
+bones the same way (`read_bones()` in `tests/gxdk_test_bench.gd`).

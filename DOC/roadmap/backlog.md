@@ -202,8 +202,9 @@ Then, found with the fingertip and walking on 2026-12-01:
   in `GXDKHandFocus.order`: a handle next to a switch turned the fingertip off. Default
   `[TELEPORT, TOUCH, GRAB, CUSTOM, POINTER]`, and the fingertip is also ready over a
   `GXDKPressButton` ([KIT-23](../changes/decisions.md#the-forks-own-decisions-kit-n)).
-- [ ] **Avatar bones after the IK** ([#54](https://github.com/lone101/godot-xr-development-kit-advance/issues/54)):
-  document reading them in `skeleton_updated`.
+- [x] 2026-12-01 · **Avatar bones after the IK** ([#54](https://github.com/lone101/godot-xr-development-kit-advance/issues/54)):
+  `player-body.md` (with an example), the symptoms table and the `gxdk-avatar` skill say to read
+  them in `skeleton_updated`.
 - [x] 2026-12-01 · **Jump height** ([#55](https://github.com/lone101/godot-xr-development-kit-advance/issues/55)):
   v²/2g documented next to `jump_velocity` and `keep_jump_impulse` (default true) to turn the jump
   keeper off; `test_walk_movement` checks 4 m/s, 2.4 m/s and the keeper off.

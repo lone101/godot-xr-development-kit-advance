@@ -55,6 +55,7 @@ pending validation on the headset.
 | Knees bent while standing | Wrong scale or floor. | `player_target_eye_height`, `player_eye_height`, `floor_mask`. |
 | "must be normalized" in the log | Fingers with a lengthened arm. | Already solved with `_rotate_bone_global`; if it comes back, check the lengthening. |
 | No arms on the headset | `[editable path="Player"]` missing in the scene. | Add it. |
+| A bone read from game code is at the rest or animation pose, not where the avatar's hand is | Read outside `skeleton_updated`: `get_bone_global_pose()` gives the pose before the IK. | Read it in the skeleton's `skeleton_updated` or use the avatar's frames ([reading the bones](player-body.md#reading-the-avatars-bones)). |
 | "Flattened" arm next to the shoulder seen from outside | The arms model's open, ragged cut (not the twist). | Close the cut in the model (`tests/models/cap_arms.py`); check it with `test_arm_shoulder`. |
 | Body crouched with the player seated | `posture = STANDING`. | `SEATED`, or `AUTO` with the calibrated standing height (KIT-14). |
 | The head is visible or a bit of neck stays in front | `hide_head` off, or low head and neck weights on that model. | Enable `hide_head`/`hide_neck` or lower `head_cut_weight` (KIT-13). |
