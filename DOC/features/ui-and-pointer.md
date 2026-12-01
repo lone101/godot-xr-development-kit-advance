@@ -1,10 +1,11 @@
 # UI and pointer
 
-> **When to read:** you make menus or screens in the world, hold buttons, or buttons and panels
-> pressed with the fingertip.
+> **When to read:** you make menus or screens in the world, hold buttons, buttons and panels
+> pressed with the fingertip, or need to type text in VR (virtual keyboard, number pad).
 > **Sources:** `player/interaction_functions/gxdk_pointer.gd`,
 > `player/interaction_functions/gxdk_fingertip_touch.gd`, `components/ui/`,
-> `components/buttons/`, `components/gxdk_frame_limited_sub_viewport.gd`, `ui/buttons/`.
+> `components/buttons/`, `components/ui/keyboard/`, `components/gxdk_frame_limited_sub_viewport.gd`,
+> `ui/buttons/`.
 
 ## `GXDKPointer` (`GXDKHandAttachment`)
 
@@ -26,6 +27,70 @@ hand grabs or teleports, add a [`GXDKHandFocus`](hand-focus.md) to the hand.
   internal material is not created and it failed every frame. **Patch P11**: with
   `custom_material`, `_process()` does nothing (it used to recompute every frame). See
   [patches](../changes/core-patches.md#p2--gxdkui2din3d-null-material).
+
+## Virtual keyboard and number pad (fork issue #23)
+
+Typing into a `LineEdit` or a `TextEdit` without a physical keyboard. Two classes in
+`components/ui/keyboard/`:
+
+- **`GXDKVirtualKeyboard`** (`PanelContainer`): the keys, as `Button`s, so they work with the
+  pointer and with the fingertip. Put it in the `SubViewport` of a `GXDKUI2Din3D` (the game's own
+  panel, next to its form, or its own panel). The keys never take the focus (`FOCUS_NONE`), so the
+  text field keeps it.
+- **`GXDKVirtualKeyboard3D`** (`Node3D`): drop it in the scene and it builds its `SubViewport`, the
+  `GXDKVirtualKeyboard` and the `GXDKUI2Din3D` panel (also in the editor, as internal children). It
+  opens when a text field gains the focus, closes on Enter or Cancel, and stays where it is placed
+  or floats in front of the player.
+
+### `GXDKVirtualKeyboard`
+
+| Property | Default | Note |
+|---|---|---|
+| `mode` | `FULL` | `FULL` or `NUMBER_PAD` (compact, for codes). |
+| `full_rows` | 6 rows | Digits and backspace, `q`…`p`, `a`…`ñ`, shift `z`…`-`, `á é í ó ú ü ç ¿ ? ¡ ! @`, and cancel, space and enter. |
+| `number_rows` | 5 rows | `1 2 3`, `4 5 6`, `7 8 9`, cancel `0` backspace, enter. |
+| `auto_target` | true | Types into the last `LineEdit` or `TextEdit` that gained the focus in any viewport of the tree; another control taking the focus in that field's viewport clears it. |
+| `target` | null | The field the keys type into (`set_target()`). |
+| `enter_submits_text_edit` | false | Enter inserts a new line in a `TextEdit`; true submits it instead. |
+| `restore_on_cancel` | true | Cancel puts back the text the field had when it became the target (or at the last submit). |
+| `key_height` / `font_size` | 56 / 26 px | |
+| `shift_text`, `backspace_text`, `enter_text`, `cancel_text`, `space_text` | `"Shift"`, `"Del"`, `"Enter"`, `"Cancel"`, `""` | Labels of the special keys. |
+
+A layout is a list of rows; each row is a string of keys separated by spaces. Special keys go
+between braces (constants `SHIFT`, `BACKSPACE`, `ENTER`, `CANCEL`, `SPACE`): `{shift}`,
+`{backspace}`, `{enter}`, `{cancel}`, `{space}`. Any other key types its text. Shift is one-shot: it
+capitalises the next key (`ñ` → `Ñ`, `á` → `Á`) and turns off; the keys show the capitals meanwhile.
+Enter on a `LineEdit` also emits its own `text_submitted`. A field that is not `editable` is not
+typed into.
+
+Signals: `text_submitted(text)`, `cancelled`, `key_pressed(key)`, `target_changed(field)`. API:
+`press_key(key)` (as if its button were pressed), `get_key_button(key)`, `get_keys()`,
+`is_shift_on()`, `set_target(field)`.
+
+### `GXDKVirtualKeyboard3D`
+
+| Property | Default | Note |
+|---|---|---|
+| `mode` | `FULL` | Passed to the keyboard; the panel changes its size. |
+| `full_viewport_size` / `number_viewport_size` | 1000×400 / 330×400 px | Size of the viewport for each layout. |
+| `metres_per_pixel` | 0.0006 | The full keyboard is 60×24 cm, the number pad 20×24 cm. |
+| `open_on_start` | true | Closed at the start when false. |
+| `open_on_focus` | true | Opens when the keyboard gets a target. |
+| `close_on_submit` / `close_on_cancel` | true / true | |
+| `follow_player` | false | Floats in front of `follow_target` and faces it. |
+| `follow_target` | null | Null: the current camera (the player's head). |
+| `follow_distance` / `follow_drop` | 0.45 m / 0.3 m | In front (horizontally) and below the followed node. |
+| `follow_speed` | 6.0 | How fast it catches up; 0 at once. |
+| `place_on_open` | false | A keyboard that does not follow is placed in front of the player once each time it opens. |
+
+API: `open(field = null)`, `close()`, `is_open()`, `get_keyboard()`, `get_panel()`. Signals
+`opened` and `closed`. Closed, it is hidden and its panel is out of the physics
+(`process_mode = DISABLED`), so no ray or fingertip hits it.
+
+A keypad by a door: a `GXDKVirtualKeyboard3D` with `mode = NUMBER_PAD`, `close_on_submit = false`,
+and `get_keyboard().text_submitted` connected to the game's check. Tested without a headset in
+`tests/test_virtual_keyboard`. **Pending validation in VR:** key size and spacing for the
+fingertip, readability, and the follow distance on the Quest.
 
 ## Fingertip touch (fork issue #20)
 

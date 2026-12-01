@@ -257,8 +257,9 @@ one has its issue in the fork, with the proposal and what "done" means.
 - [x] 2026-11-29 · **Hand focus** ([#22](https://github.com/lone101/godot-xr-development-kit-advance/issues/22)):
   grab, pointer and teleport don't act at once on the same hand: `GXDKHandFocus`, with patches
   P17 (`GXDKTeleport`) and P18 (`GXDKPickup.get_closest_body()`).
-- [ ] **Virtual keyboard and number pad** ([#23](https://github.com/lone101/godot-xr-development-kit-advance/issues/23))
-  for UI in 3D.
+- [x] 2026-12-01 · **Virtual keyboard and number pad** ([#23](https://github.com/lone101/godot-xr-development-kit-advance/issues/23))
+  for UI in 3D: `GXDKVirtualKeyboard` (the keys, in any panel) and `GXDKVirtualKeyboard3D` (ready
+  to drop, opens on focus, fixed or following the player), no core patch.
 
 **Medium priority**
 

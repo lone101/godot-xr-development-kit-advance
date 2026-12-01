@@ -1,6 +1,6 @@
 ---
 name: gxdk-player
-description: Set up the start-up and the XR player of a game with GXDK Advance (addons/godot-xr-development-kit) — main.tscn with GXDKStaging, stages with GXDKStageBase, switching scenes with load_scene, a configurable loading screen (logo, splash, text, always shown, minimum time), the gxdk_character_body_3d.tscn player, fingertip touch on buttons and panels (GXDKFingertipTouch, GXDKPressButton), input actions, Jolt and the GXDKPhysicsLayers physics layers. Use it when creating or reorganising XR scenes, touching the loading screen or level switching, configuring project.godot for XR or layers, or if the player does not appear, does not collide or grabs nothing because of the layers.
+description: Set up the start-up and the XR player of a game with GXDK Advance (addons/godot-xr-development-kit) — main.tscn with GXDKStaging, stages with GXDKStageBase, switching scenes with load_scene, a configurable loading screen (logo, splash, text, always shown, minimum time), the gxdk_character_body_3d.tscn player, a virtual keyboard and number pad for text fields (GXDKVirtualKeyboard3D), fingertip touch on buttons and panels (GXDKFingertipTouch, GXDKPressButton), input actions, Jolt and the GXDKPhysicsLayers physics layers. Use it when creating or reorganising XR scenes, touching the loading screen or level switching, configuring project.godot for XR or layers, or if the player does not appear, does not collide or grabs nothing because of the layers.
 ---
 
 # XR player and staging with GXDK Advance
@@ -34,6 +34,13 @@ goes on the instance (inspector properties) or in a game subclass.
    the wall (it works in its own axes). With a `GXDKHandFocus` on the hand, the fingertip goes
    before the pickup: over a button or a panel the grip does not grab what is nearby. Details:
    `DOC/features/ui-and-pointer.md` of the kit.
+6. **Typing text** (optional): a `GXDKVirtualKeyboard3D` in the stage opens by itself when a
+   `LineEdit` or `TextEdit` of a `GXDKUI2Din3D` panel gains the focus, types with the pointer or the
+   fingertip (shift, accented letters and ñ, backspace, Enter, Cancel) and closes on Enter or
+   Cancel. `mode = NUMBER_PAD` for codes; `follow_player` to float it in front of the player, or
+   leave it fixed where it is placed. Signals on `get_keyboard()`: `text_submitted(text)`,
+   `cancelled`. To put the keys inside your own panel, use `GXDKVirtualKeyboard` (a `Control`).
+   Details: `DOC/features/ui-and-pointer.md` of the kit.
 
 ## Loading screen (`GXDKStaging` properties, on the `main.tscn` instance)
 
