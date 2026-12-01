@@ -31,6 +31,12 @@ Before changing the comfort values, read why they are what they are:
 
 - **One stick:** `GXDKDirectMovement`.
 - **Teleport:** `GXDKTeleport` on a hand (it is a `GXDKHandAttachment`), with `primary_click`.
+  Fixed places: a `GXDKTeleportSpot` (`radius` 0.4 m, arrive facing its −Z) and `spots_only` on
+  the teleport to allow nothing else. No-go places: the surface or an `Area3D` in the group
+  `gxdk_no_teleport` (`forbid_group`), `forbid_mask` by layer, or `allow_group` to allow only some.
+  `aim_mode = LINE` aims in a straight line instead of the arc. In `teleport_done`,
+  `get_last_spot()` says where the player arrived. Details: `DOC/features/locomotion.md` of the
+  kit.
   While `enabled` is false its button does nothing. A `GXDKHandFocus` on the hand turns it off
   while that hand holds something (skill `gxdk-grab`).
 - **Comfort vignette:** a `GXDKComfortVignette` as a child of the `XRCamera3D`. No wiring needed:

@@ -31,6 +31,7 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | P19 | `GXDKStageBase`: a stage run without staging (F6, tests) changes scene with `load_scene()`; `is_staged()`. |
 | P20 | `GXDKLocomotionHandler`: one movement at a time. Priorities and `request_control()`; climbing and teleport pause the other providers, and `locomotion_enabled` stops them all. |
 | P21 | `GXDKSnapZone`: ghost preview of where the held object will snap, an initial body and a delay before recapture. |
+| P22 | `GXDKTeleport`: fixed spots with a facing (`GXDKTeleportSpot`), no-go areas by group or layer, a straight line instead of the arc, and the spot of the last teleport. |
 
 **New components** (English API with the `GXDK` prefix):
 

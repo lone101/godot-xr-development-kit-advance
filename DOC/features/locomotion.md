@@ -2,7 +2,8 @@
 
 > **When to read:** you add or tune the player's movement.
 > **Sources:** `player/components/gxdk_locomotion_handler.gd`, `player/movement_providers/`,
-> `player/teleport_function/gxdk_teleport.gd`, `effects/vignette/`, `tests/test_walk_movement.gd`,
+> `player/teleport_function/gxdk_teleport.gd`, `player/teleport_function/gxdk_teleport_spot.gd`
+> (patch P22), `effects/vignette/`, `tests/test_teleport_targets.gd`, `tests/test_walk_movement.gd`,
 > `tests/test_comfort_vignette.gd`, `tests/test_locomotion_control.gd`, `tests/test_mantle.gd`; patch
 > [P20](../changes/core-patches.md#p20--gxdklocomotionhandler-one-movement-at-a-time); decision
 > [KIT-08](../changes/decisions.md#the-forks-own-decisions-kit-n). Architecture:
@@ -208,10 +209,53 @@ Quest: whether the defaults are comfortable.
 - Physics: `collision_mask`, `raycast_angle` (30°), `raycast_max_distance` (4 m), `fade_duration`.
 - Signals `teleport_started`, `teleport_cancelled`, `teleport_done`; statics
   `register_on_teleport(callable)` / `unregister_on_teleport(callable)`.
+- Spots and areas (patch P22, fork issue #28): `aim_mode`, `spots_only`, `allow_group`,
+  `forbid_group`, `forbid_mask`, and `get_aimed_spot()`, `get_last_spot()`,
+  `get_target_transform()`, `can_teleport()`. See
+  [teleport targets](#teleport-targets-spots-and-no-go-areas-fork-issue-28-patch-p22).
 - **Patch P17:** while `enabled` is false the button does nothing, and disabling it during a
   teleport cancels it for good (before, a click while disabled was remembered and the teleport
   started when it was enabled again). [`GXDKHandFocus`](hand-focus.md) turns it off while the hand
   holds something.
+
+## Teleport targets: spots and no-go areas (fork issue #28, patch P22)
+
+**`GXDKTeleportSpot`** (`Node3D`, `player/teleport_function/gxdk_teleport_spot.gd`): a fixed place
+to arrive at. When a teleport aims within `radius` of it, the target jumps to it: the player
+arrives on its position facing its −Z, and the rotate input does nothing while `fixed_facing`.
+It shows a disc with an arrow on the floor, in `aimed_color` while aimed at.
+
+| Property | Default | Note |
+|---|---|---|
+| `enabled` | true | |
+| `radius` | 0.4 m | Distance from the aimed point at which the target jumps to the spot. |
+| `fixed_facing` | true | Arrive facing the spot's −Z; false lets the rotate input turn it. |
+| `show_marker` | true | Disc and arrow, also in the editor. |
+| `color` / `aimed_color` | translucent blue / green | |
+
+Signals `aimed_changed(aimed)` and `teleported_here(teleport)`. API: `get_arrival_transform(up)`,
+`is_aimed()`; statics `get_spots()`, `find_spot(point)`.
+
+**On `GXDKTeleport`** (inspector group "Spots and areas"):
+
+| Property | Default | Note |
+|---|---|---|
+| `aim_mode` | `ARC` | `ARC`: the ray drops `raycast_angle` below the hand and is drawn as an arc (as before). `LINE`: the ray goes straight along the hand and the ribbon is straight (`arc_height` 0 in `shaders/teleport_arc.gdshader`). |
+| `spots_only` | false | Only a `GXDKTeleportSpot` is a valid target. |
+| `allow_group` | `""` | If set, only a surface in this group, or a point inside an `Area3D` in this group, is valid. |
+| `forbid_group` | `"gxdk_no_teleport"` | A surface in this group, or a point inside an `Area3D` in this group, is not valid. |
+| `forbid_mask` | 0 | Surfaces on these layers are not valid (they must be in `collision_mask` too, so the ray stops on them instead of going through). |
+
+A spot is always valid if the player fits there (it skips the groups and layers). The areas are
+found with a point query 5 cm above the target, so an `Area3D` needs no monitoring and can be on
+any layer. An invalid target is drawn in `can_not_color` and a click cancels.
+
+API: `get_aimed_spot()`, `get_last_spot()` (the spot of the last teleport, or null; read it in
+`teleport_done`), `get_target_transform()` and `can_teleport()`. `teleport_done` keeps no
+arguments (KIT-24): every callable already connected to it keeps working.
+
+Tested without a headset in `tests/test_teleport_targets`. **Pending validation in VR:** the
+marker's look and size, and whether a straight line is easier to aim than the arc.
 
 ## `GXDKLocomotionHandler`
 

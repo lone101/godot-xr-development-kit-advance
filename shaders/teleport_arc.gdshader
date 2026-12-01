@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, skip_vertex_transform;
 
 uniform float arc_length = 5.0;
+// GXDK Advance (P22): height of the arch; 0 draws a straight line.
+uniform float arc_height = 0.2;
 uniform vec4 albedo_color : source_color = vec4(0.0, 1.0, 0.0, 1.0);
 uniform sampler2D albedo_texture : source_color;
 
@@ -10,7 +12,7 @@ void vertex() {
 	VERTEX.z -= 0.5;
 
 	// Arch
-	float y_offset = sin(-VERTEX.z * PI) * 0.2;
+	float y_offset = sin(-VERTEX.z * PI) * arc_height;
 
 	// Adjust our length
 	VERTEX.z *= arc_length;

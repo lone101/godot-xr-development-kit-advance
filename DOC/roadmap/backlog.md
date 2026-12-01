@@ -271,8 +271,9 @@ one has its issue in the fork, with the proposal and what "done" means.
   preview, initial object and recapture delay (patch P21), and key and lock pairs documented; the zone now finds the snap points
   (`find_children()` with a `class_name` matched nothing).
 - [ ] **Grab constraints and throw tuning** ([#27](https://github.com/lone101/godot-xr-development-kit-advance/issues/27)).
-- [ ] **Teleport targets** ([#28](https://github.com/lone101/godot-xr-development-kit-advance/issues/28)):
-  `GXDKTeleportSpot` and no-go areas.
+- [x] 2026-12-01 · **Teleport targets** ([#28](https://github.com/lone101/godot-xr-development-kit-advance/issues/28)):
+  `GXDKTeleportSpot` and no-go areas, arc or line, and the spot of the last teleport
+  (patch P22, KIT-24).
 - [x] 2026-12-01 · **Mantle** ([#29](https://github.com/lone101/godot-xr-development-kit-advance/issues/29)):
   climb up over a ledge: `GXDKMantleMovement`, with a fade or a smooth move, on top of one
   movement at a time (P20), optional per surface (`gxdk_no_mantle`).

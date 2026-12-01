@@ -35,6 +35,10 @@ classes are the same. Replace the addon's folder and check what changes in behav
   found, so bodies snapped by their contact point and `require_snap_point_group` refused every
   body). A body with a snap point now snaps by it: check the offset of those snap points. New
   options `initial_body`, `recapture_delay` and `show_preview`, off by default.
+- **P22:** `GXDKTeleport` refuses surfaces and areas in the group `gxdk_no_teleport` (empty unless
+  the game uses it) and goes to `GXDKTeleportSpot`s near the aimed point. New `aim_mode`,
+  `spots_only`, `allow_group`, `forbid_mask`, `get_last_spot()`; `teleport_done` keeps no
+  arguments. Nothing to change otherwise.
 - Upstream's defaults do not change (`collision_mask = 1` included). The recommended layers are in
   `GXDKPhysicsLayers` (skill `gxdk-player`).
 

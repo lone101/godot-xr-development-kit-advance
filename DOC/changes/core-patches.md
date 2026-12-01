@@ -454,6 +454,29 @@ control in `GXDKLocomotionHandler`.
 - **State in this repository:** applied (2026-12-01).
 - **Upstream:** not sent (KIT-20).
 
+## P22 · `GXDKTeleport`: spots, no-go areas and a straight line
+
+- **Files:** `player/teleport_function/gxdk_teleport.gd`: `AimMode` enum, the "Spots and areas"
+  exports (`aim_mode`, `spots_only`, `allow_group`, `forbid_group`, `forbid_mask`), public
+  `get_aimed_spot()`, `get_last_spot()`, `get_target_transform()` and `can_teleport()`;
+  `_check_can_teleport()` checks spots and areas where it had a TODO for exclusion areas;
+  `_physics_process()` lets a `GXDKTeleportSpot` take the target; `_update_raycast()`,
+  `_update_arc()`, `_teleport_cancel()`, `_do_teleport()`, `_ready()` and `_exit_tree()` get one
+  or two lines each. `shaders/teleport_arc.gdshader`: new uniform `arc_height` (0.2, the old
+  constant).
+- **Change:** the teleport can aim in a straight line, snap its target to fixed spots with their
+  facing, refuse surfaces and areas by group or layer, and tells which spot it went to. With the
+  defaults (`ARC`, no spots, no group, mask 0) it behaves as before; nothing is in
+  `gxdk_no_teleport` unless the game puts it there.
+- **Reason:** the teleport aimed at any floor within its angle; games had no way to offer fixed
+  places, block areas or know where the player arrived.
+- **Origin:** fork issue [#28](https://github.com/lone101/godot-xr-development-kit-advance/issues/28),
+  2026-12-01. `teleport_done` keeps no arguments (KIT-24).
+- **Checked (without a headset):** `tests/test_teleport_targets`; `tests/test_hand_focus`,
+  `tests/test_comfort_vignette` and `tests/test_locomotion_control` still pass.
+- **State in this repository:** applied (2026-12-01).
+- **Upstream:** not sent (KIT-20).
+
 ## Re-saved without functional change
 
 Godot 4.7 re-saved `hands/gxdk_hand_palm.shape`, `hands/gxdk_hand_digit.shape`,

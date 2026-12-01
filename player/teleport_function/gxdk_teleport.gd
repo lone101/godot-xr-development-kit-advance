@@ -31,8 +31,16 @@ extends GXDKHandAttachment
 #region Signals
 signal teleport_started
 signal teleport_cancelled
+## Emitted after the teleport. GXDK Advance (P22): [method get_last_spot] tells the
+## [GXDKTeleportSpot] it went to, if any.
 signal teleport_done
 #endregion
+
+## GXDK Advance (P22): how the teleport aims.
+enum AimMode {
+	ARC, ## The ray drops [member raycast_angle] below the hand and is drawn as an arc.
+	LINE, ## The ray goes straight along the hand and is drawn as a line.
+}
 
 #region Export variables
 ## If true, the user can use the teleport function.
@@ -106,6 +114,30 @@ signal teleport_done
 		raycast_max_distance = value
 		if _raycast:
 			_update_raycast()
+
+@export_group("Spots and areas")
+
+## GXDK Advance (P22): an arc that drops below the hand, or a straight line along it.
+@export var aim_mode: AimMode = AimMode.ARC:
+	set(value):
+		aim_mode = value
+		if _raycast:
+			_update_raycast()
+
+## GXDK Advance (P22): only teleport to a [GXDKTeleportSpot].
+@export var spots_only: bool = false
+
+## GXDK Advance (P22): if set, only surfaces in this group, or points inside an [Area3D] in
+## this group, can be teleported to.
+@export var allow_group: String = ""
+
+## GXDK Advance (P22): surfaces in this group, and points inside an [Area3D] in this group,
+## can't be teleported to.
+@export var forbid_group: String = "gxdk_no_teleport"
+
+## GXDK Advance (P22): surfaces on these layers can't be teleported to (they must also be in
+## [member collision_mask] for the ray to hit them).
+@export_flags_3d_physics var forbid_mask: int = 0
 #endregion
 
 #region Private variables
@@ -125,6 +157,11 @@ var _teleport_activate_pressed: bool = false
 var _enabled_movement_providers: Array[GXDKMovementProvider]
 var _can_teleport: bool = false
 var _rotate_angle: float = 0.0
+# GXDK Advance (P22): spots and areas.
+var _target_collider: Object
+var _aimed_spot: GXDKTeleportSpot
+var _last_spot: GXDKTeleportSpot
+var _area_query: PhysicsPointQueryParameters3D
 #endregion
 
 #region Public functions
@@ -135,6 +172,27 @@ static func register_on_teleport(callback: Callable):
 ## Unregister callback on successful teleport
 static func unregister_on_teleport(callback: Callable):
 	_on_teleport.erase(callback)
+
+
+## GXDK Advance (P22): the [GXDKTeleportSpot] being aimed at, or null.
+func get_aimed_spot() -> GXDKTeleportSpot:
+	return _aimed_spot if is_instance_valid(_aimed_spot) else null
+
+
+## GXDK Advance (P22): the [GXDKTeleportSpot] of the last teleport, or null if it went
+## elsewhere. Read it in [signal teleport_done].
+func get_last_spot() -> GXDKTeleportSpot:
+	return _last_spot if is_instance_valid(_last_spot) else null
+
+
+## GXDK Advance (P22): where the player would arrive now (valid while aiming at a target).
+func get_target_transform() -> Transform3D:
+	return _target.global_transform if _target else Transform3D()
+
+
+## GXDK Advance (P22): true while aiming at a place the player can teleport to.
+func can_teleport() -> bool:
+	return _can_teleport and _target != null and _target.visible
 #endregion
 
 #region Virtual functions
@@ -151,8 +209,9 @@ func _check_can_teleport(at: Transform3D) -> bool:
 	if _character_body and GXDK.check_body_collision(_character_body, at):
 		return false
 
-	# TODO: Check further teleport conditions like:
-	# - Are we in an exclusion area?
+	# GXDK Advance (P22): spots, and areas that allow or forbid teleporting.
+	if not _check_spots_and_areas(at.origin):
+		return false
 
 	return true
 
@@ -175,7 +234,53 @@ func _perform_teleport(to: Transform3D) -> void:
 # Update our raycast configuration based on properties.
 func _update_raycast():
 	_raycast.collision_mask = collision_mask
-	_raycast.target_position = Vector3(0.0, 0.0, -raycast_max_distance).rotated(Vector3(-1.0, 0.0, 0.0), raycast_angle)
+	_raycast.target_position = Vector3(0.0, 0.0, -raycast_max_distance).rotated(Vector3(-1.0, 0.0, 0.0), _get_aim_angle())
+	if _arc_material:
+		_arc_material.set_shader_parameter("arc_height", 0.2 if aim_mode == AimMode.ARC else 0.0)
+
+
+# GXDK Advance (P22): the downwards angle of the ray (none in a line).
+func _get_aim_angle() -> float:
+	return raycast_angle if aim_mode == AimMode.ARC else 0.0
+
+
+# GXDK Advance (P22): spots_only, and the allow and forbid groups, areas and layers.
+func _check_spots_and_areas(point: Vector3) -> bool:
+	if _aimed_spot:
+		return true
+	if spots_only:
+		return false
+	var collider: Node = _target_collider as Node
+	if collider:
+		if forbid_mask and collider is CollisionObject3D and collider.collision_layer & forbid_mask:
+			return false
+		if forbid_group and collider.is_in_group(forbid_group):
+			return false
+	var allowed: bool = allow_group.is_empty() or (collider and collider.is_in_group(allow_group))
+	if forbid_group or not allowed:
+		if not _area_query:
+			_area_query = PhysicsPointQueryParameters3D.new()
+			_area_query.collide_with_areas = true
+			_area_query.collide_with_bodies = false
+		_area_query.position = point + (_xr_origin.global_basis.y if _xr_origin else Vector3.UP) * 0.05
+		for hit in get_world_3d().direct_space_state.intersect_point(_area_query, 16):
+			var area: Node = hit.collider
+			if forbid_group and area.is_in_group(forbid_group):
+				return false
+			if allow_group and area.is_in_group(allow_group):
+				allowed = true
+	return allowed
+
+
+# GXDK Advance (P22): tells the spots when we aim at them.
+func _set_aimed_spot(spot: GXDKTeleportSpot) -> void:
+	if spot == _aimed_spot:
+		return
+	if is_instance_valid(_aimed_spot):
+		_aimed_spot._set_aimed_by(self, false)
+	_aimed_spot = spot
+	if spot:
+		spot._set_aimed_by(self, true)
 
 
 # Reanable movement providers we previously disabled.
@@ -214,6 +319,7 @@ func _teleport_cancel():
 	_raycast.enabled = false
 	_target.visible = false
 	_arc.visible = false
+	_set_aimed_spot(null) # GXDK Advance (P22)
 
 	# Reable movement providers
 	_renable_movement_providers()
@@ -227,6 +333,10 @@ func _do_teleport():
 	_target.visible = false
 	_arc.visible = false
 
+	# GXDK Advance (P22): remember the spot we go to.
+	var spot: GXDKTeleportSpot = get_aimed_spot()
+	_set_aimed_spot(null)
+
 	# Fade to black
 	if _tween:
 		_tween.kill()
@@ -235,6 +345,9 @@ func _do_teleport():
 	await _tween.finished
 
 	_perform_teleport(_target.global_transform)
+	_last_spot = spot # GXDK Advance (P22)
+	if is_instance_valid(spot):
+		spot.teleported_here.emit(self)
 
 	# Fade to visible
 	if _tween:
@@ -283,7 +396,7 @@ func _update_arc():
 			_target_material.set_shader_parameter("albedo", can_not_color)
 			_arc_material.set_shader_parameter("albedo_color", can_not_color)
 	else:
-		basis = Basis(Vector3(-1.0, 0.0, 0.0), raycast_angle)
+		basis = Basis(Vector3(-1.0, 0.0, 0.0), _get_aim_angle()) # GXDK Advance (P22)
 		_arc_material.set_shader_parameter("arc_length", raycast_max_distance)
 		_arc_material.set_shader_parameter("albedo_color", no_target_color)
 
@@ -359,6 +472,8 @@ func _ready():
 	_arc_material.shader = load("res://addons/godot-xr-development-kit/shaders/teleport_arc.gdshader")
 	_arc_material.set_shader_parameter("albedo_color", can_color)
 	_arc_material.set_shader_parameter("albedo_texture", load("res://addons/godot-xr-development-kit/images/teleport_arrow.png"))
+	# GXDK Advance (P22): an arch or a straight line.
+	_arc_material.set_shader_parameter("arc_height", 0.2 if aim_mode == AimMode.ARC else 0.0)
 	mesh = PlaneMesh.new()
 	mesh.size = Vector2(0.05, 1.0)
 	mesh.subdivide_depth = 40.0
@@ -409,6 +524,7 @@ func _exit_tree():
 
 	_character_body = null
 	_xr_origin = null
+	_set_aimed_spot(null) # GXDK Advance (P22)
 
 	super()
 
@@ -451,6 +567,16 @@ func _physics_process(delta):
 		_target.global_basis.x = forward.cross(_target.global_basis.y).normalized()
 		_target.global_basis.z = _target.global_basis.x.cross(_target.global_basis.y).normalized()
 
+		# GXDK Advance (P22): a spot near the aimed point takes the target.
+		_target_collider = _raycast.get_collider()
+		var spot: GXDKTeleportSpot = GXDKTeleportSpot.find_spot(position)
+		_set_aimed_spot(spot)
+		if spot:
+			var arrival: Transform3D = spot.get_arrival_transform(_xr_origin.global_basis.y)
+			_target.global_basis = arrival.basis
+			position = arrival.origin
+			can_turn = not spot.fixed_facing
+
 		if can_turn:
 			_rotate_angle -= _get_rotate_input() * delta * max_rotation_speed
 			_target.global_basis = _target.global_basis * Basis(Vector3.UP, _rotate_angle)
@@ -460,6 +586,8 @@ func _physics_process(delta):
 
 		target_visible = true
 		_can_teleport = _check_can_teleport(_target.global_transform)
+	else:
+		_set_aimed_spot(null) # GXDK Advance (P22)
 
 	_target.visible = target_visible
 	_update_arc()

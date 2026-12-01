@@ -31,6 +31,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | To climb up over a ledge after climbing a wall | `GXDKMantleMovement` ([locomotion](locomotion.md#gxdkmantlemovement-gxdkmovementprovider)) |
 | That walking pauses while climbing, teleporting or in a cutscene, or to stop all locomotion for a menu | `GXDKLocomotionHandler`: `request_control()`, priorities, `locomotion_enabled` ([locomotion](locomotion.md#one-movement-at-a-time-patch-p20)) |
 | Teleport | `GXDKTeleport` |
+| Fixed teleport spots with a facing, no-go areas, a straight line instead of an arc | `GXDKTeleportSpot`, and `GXDKTeleport`'s "Spots and areas" ([locomotion](locomotion.md#teleport-targets-spots-and-no-go-areas-fork-issue-28-patch-p22)) |
 | To grab and throw | `GXDKPickup` on the hand (+ `GXDKGrabPoint` or `GXDKShapeGrabPoint`) |
 | To take a grabbable from afar: bring it to the hand or hold it at range | `GXDKLongReach` on the hand + `GXDKReachable` on the object ([grab](grab-and-snap.md#long-reach-gxdklongreach-and-gxdkreachable-fork-issue-21)) |
 | The trigger to act on what the hand holds (gun, torch, spray) | `GXDKHeldAction` ([grab](grab-and-snap.md#gxdkheldaction-the-trigger-reaches-what-the-hand-holds)) |
@@ -61,6 +62,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 `GXDKPhysicsLayers`, `GXDKPhysicsMonitor`, `GXDKPickup`, `GXDKPointer`, `GXDKPressButton`,
 `GXDKRaycastBody`, `GXDKReachable`, `GXDKRigidBodyBehaviour`, `GXDKSnapPoint`, `GXDKSnapZone`, `GXDKStageBase`,
 `GXDKStaging`, `GXDKStartXR`, `GXDKStaticPlayerRig`, `GXDKStabilizedCamera`, `GXDKTeleport`,
+`GXDKTeleportSpot`,
 `GXDKUI2Din3D`, `GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`, `GXDKWalkMovement`.
 
 From the body extension (`body/`, see [body](../body/index.md)):
