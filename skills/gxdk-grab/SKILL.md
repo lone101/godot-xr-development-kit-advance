@@ -106,7 +106,7 @@ activating a zone gives spikes of several milliseconds on the Quest. What you ne
 that **fall asleep**: well placed, without `can_sleep = false` and not moved from a script every
 frame. `GXDKGrabPoint` and `GXDKRigidBodyBehaviour` warn in the editor if the body has `can_sleep`
 off. To watch it on the headset, add a `GXDKPhysicsMonitor` and look at the GXDK group of the
-debugger's *Monitors* tab. Measurements: `<kit>/DOC/testing/physics-zones-measurements.md`.
+debugger's *Monitors* tab (`rigid_bodies_*`, and `physical_bones_*` for simulated ragdolls). Measurements: `<kit>/DOC/testing/physics-zones-measurements.md`.
 
 ## Seeing what each hand does
 
