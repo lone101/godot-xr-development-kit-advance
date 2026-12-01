@@ -4,7 +4,7 @@
 > it should not, or a menu must keep the hands on the pointer.
 > **Sources:** `player/interaction_functions/gxdk_hand_focus.gd`,
 > `components/buttons/gxdk_press_button.gd`, patches P17 (`GXDKTeleport`) and P18
-> (`GXDKPickup.get_closest_body()`), fork issues #22, #47 and #53, KIT-23.
+> (`GXDKPickup.get_closest_body()`), fork issues #22, #47, #53 and #21 (`LONG_REACH`), KIT-23.
 
 ## `GXDKHandFocus` (`Node`, fork issue #22)
 
@@ -12,16 +12,17 @@
 hand one of them at a time by switching their `enabled`. Put one as a child of each
 `GXDKCollisionHand` (or `XRController3D`). It finds the functions below that hand by type:
 `GXDKPickup` (`GRAB`), `GXDKTeleport` (`TELEPORT`), `GXDKFingertipTouch` (`TOUCH`) and
-`GXDKPointer` (`POINTER`, any pointer that is not a fingertip). Nothing else to wire. The game's
+`GXDKPointer` (`POINTER`, any pointer that is not a fingertip) and `GXDKLongReach` (`LONG_REACH`,
+fork issue #21). Nothing else to wire. The game's
 own hand functions take part too ([`CUSTOM`](#game-functions-custom-fork-issue-47)).
 
 Each frame, every function is in one of three states:
 
-| State | `GRAB` | `TELEPORT` | `TOUCH` | `POINTER` |
-|---|---|---|---|---|
-| **Busy** | holds something | aims or fades (between `teleport_started` and `teleport_cancelled`/`teleport_done`) | presses a panel, or pushes the cap of a `GXDKPressButton` | its press started on a target and is still held |
-| **Ready** | has something within reach (the highlighted body) | (never) | the tip is within its `hover_distance` (3 cm) in front of a panel, or over a `GXDKPressButton` (it came from above inside the footprint) | aims at something pointable |
-| Idle | anything else | anything else | anything else | anything else |
+| State | `GRAB` | `TELEPORT` | `TOUCH` | `POINTER` | `LONG_REACH` |
+|---|---|---|---|---|---|
+| **Busy** | holds something | aims or fades (between `teleport_started` and `teleport_cancelled`/`teleport_done`) | presses a panel, or pushes the cap of a `GXDKPressButton` | its press started on a target and is still held | pulls a body or holds it at range |
+| **Ready** | has something within reach (the highlighted body) | (never) | the tip is within its `hover_distance` (3 cm) in front of a panel, or over a `GXDKPressButton` (it came from above inside the footprint) | aims at something pointable | has a candidate |
+| Idle | anything else | anything else | anything else | anything else | anything else |
 
 "Pointable" means a collider with `_xr_pointer_input()`, such as a `GXDKUI2Din3D` panel. The node
 casts its own ray with the pointer's `cast_distance`, `collision_mask` and `collide_with_*`, so
@@ -39,11 +40,12 @@ The rules:
   busy.
 - A pointer that is turned back on waits until its `press_action` is released, so a trigger held
   while holding an object, or pressed on something else, never clicks a panel.
+- While `LONG_REACH` pulls a body (`PULL`), `GRAB` stays on: the body ends in the pickup.
 
-With the default `order` (`TELEPORT`, `TOUCH`, `GRAB`, `CUSTOM`, `POINTER`): a grabbable nearby
-does **not** turn the fingertip off; with the fingertip over a panel or a button the pickup is off
+With the default `order` (`TELEPORT`, `TOUCH`, `GRAB`, `LONG_REACH`, `CUSTOM`, `POINTER`): a
+grabbable nearby does **not** turn the fingertip off; with the fingertip over a panel or a button the pickup is off
 (the grip does not grab the door handle next to the light switch being pressed); reaching for a
-grabbable hides the laser; touching a panel with the finger turns off the ray of that hand; and
+grabbable hides the laser; aiming at a reachable body from afar turns the pointer off; touching a panel with the finger turns off the ray of that hand; and
 starting a teleport turns off the pickup and the pointer. Holding something still turns the
 fingertip off, and pressing a button or a panel still blocks the grab (both are busy). The
 teleport is first so that a nearby grabbable or a panel under the ray does not block it; it never
@@ -59,7 +61,7 @@ saved with their own `order` keep it.
 | Property | Default | Note |
 |---|---|---|
 | `enabled` | true | Off: every function goes back to what the game wants, and the laser to its `show_laser`. |
-| `order` | `[TELEPORT, TOUCH, GRAB, CUSTOM, POINTER]` | Priority, first wins. Functions left out are only touched by a lock. A scene saved with its own `order` keeps it: add `CUSTOM` to manage game functions. |
+| `order` | `[TELEPORT, TOUCH, GRAB, LONG_REACH, CUSTOM, POINTER]` | Priority, first wins. Functions left out are only touched by a lock. A scene saved with its own `order` keeps it: add `CUSTOM` or `LONG_REACH` to manage them. |
 | `laser_on_target_only` | true | The laser only shows on something pointable. |
 
 API:
@@ -72,7 +74,8 @@ API:
   does when the hand's children change).
 - Static `get_all()`: every `GXDKHandFocus` in the tree.
 - Signal `focus_changed(function)`.
-- Enums `Function` (`NONE`, `GRAB`, `TELEPORT`, `TOUCH`, `POINTER`, `CUSTOM`) and `FocusState`
+- Enums `Function` (`NONE`, `GRAB`, `TELEPORT`, `TOUCH`, `POINTER`, `CUSTOM`, `LONG_REACH`) and
+  `FocusState`
   (`IDLE`, `READY`, `BUSY`). Constant `CUSTOM_GROUP` (`&"gxdk_hand_function"`).
 
 **The game can still switch `enabled` itself.** The node notices a change it did not write and
@@ -139,6 +142,7 @@ pointer, a busy one turns off the pickup, the teleport, the pointer and the othe
 reach the fingertip stays on, over a `GXDKPressButton` next to the box (or 2 cm in front of a
 panel) the fingertip has the focus, the pickup is off and the grip does not grab the box, the
 button is pressed, and holding the box turns the fingertip off so the button is not pressed
-(#53). Without P17 the test fails (the teleport starts after the drop). Pending validation in
+(#53). `LONG_REACH` is checked in `tests/test_long_reach` (ready on a candidate with the pointer
+off, busy while pulling with the pickup on). Without P17 the test fails (the teleport starts after the drop). Pending validation in
 VR: whether the laser hiding near grabbables feels right on the Quest, and pressing a
 switch next to a door handle with real hands.

@@ -31,8 +31,9 @@ extends Node
 ## Gives each hand one interaction function at a time.
 ##
 ## A child of a [GXDKCollisionHand] or of an [XRController3D], one per hand. It finds the
-## functions below that hand ([GXDKPickup], [GXDKTeleport], [GXDKFingertipTouch] and
-## [GXDKPointer]) and switches their [code]enabled[/code] so that they do not act together:[br]
+## functions below that hand ([GXDKPickup], [GXDKTeleport], [GXDKFingertipTouch], [GXDKPointer]
+## and [GXDKLongReach]) and switches their [code]enabled[/code] so that they do not act
+## together:[br]
 ## - a function that is [b]busy[/b] (the pickup holds something, the teleport is aiming or fading,
 ##   the pointer or the fingertip presses on a target, the fingertip pushes a [GXDKPressButton])
 ##   owns the hand: every other function of
@@ -41,7 +42,8 @@ extends Node
 ##   ([GXDKHeldAction]);[br]
 ## - otherwise, a function that is [b]ready[/b] (the pickup has something within reach, the
 ##   pointer aims at something pointable, the fingertip is within its
-##   [member GXDKFingertipTouch.hover_distance] in front of a panel or over a [GXDKPressButton])
+##   [member GXDKFingertipTouch.hover_distance] in front of a panel or over a [GXDKPressButton],
+##   the long reach aims at a reachable body)
 ##   takes the focus: the functions after it in [member order] are off, the ones before it can
 ##   still take over. By default the fingertip comes before the pickup: with the finger over a
 ##   panel or a button the pickup is off (pressing a switch next to a door handle does not grab the
@@ -74,6 +76,7 @@ enum Function {
 	TOUCH, ## The [GXDKFingertipTouch].
 	POINTER, ## The [GXDKPointer] (not the fingertip).
 	CUSTOM, ## The game's functions: nodes in [constant CUSTOM_GROUP].
+	LONG_REACH, ## The [GXDKLongReach]. While it pulls a body, the [GXDKPickup] stays on to grab it.
 }
 
 ## What a function is doing, for the focus.
@@ -102,7 +105,8 @@ static var _instances: Array[GXDKHandFocus] = []
 ## while the pickup is ready with anything grabbable within its
 ## [member GXDKPickup.detection_radius].
 @export var order: Array[Function] = [
-	Function.TELEPORT, Function.TOUCH, Function.GRAB, Function.CUSTOM, Function.POINTER]
+	Function.TELEPORT, Function.TOUCH, Function.GRAB, Function.LONG_REACH, Function.CUSTOM,
+	Function.POINTER]
 
 ## The [GXDKPointer]'s laser only shows while it aims at something pointable.
 @export var laser_on_target_only: bool = true:
@@ -272,6 +276,10 @@ func _allowed(function: Function, focus: Function, states: Dictionary) -> bool:
 		return function == _lock
 	if focus == Function.NONE or function == focus:
 		return true
+	if function == Function.GRAB and focus == Function.LONG_REACH \
+			and _nodes[focus].get_mode() == GXDKReachable.Mode.PULL:
+		# The pulled body ends in the pickup.
+		return true
 	if states.get(focus, FocusState.IDLE) == FocusState.BUSY:
 		return false
 	return order.find(function) < order.find(focus)
@@ -298,6 +306,9 @@ func _state_of(function: Function) -> FocusState:
 			# Busy from a press that starts on a target until it is released.
 			_pointer_busy = _pointer_pressed(node, _pointer_busy) and (_pointer_busy or ready)
 			busy = _pointer_busy
+		Function.LONG_REACH:
+			busy = node.is_reaching()
+			ready = node.get_candidate() != null
 	if busy:
 		return FocusState.BUSY
 	return FocusState.READY if ready else FocusState.IDLE
@@ -433,6 +444,8 @@ func _scan_if_needed() -> void:
 			function = Function.TOUCH
 		elif node is GXDKPointer:
 			function = Function.POINTER
+		elif node is GXDKLongReach:
+			function = Function.LONG_REACH
 		if function != Function.NONE and not found.has(function):
 			found[function] = node
 	# Give back what we no longer manage.

@@ -1,7 +1,8 @@
 # Grab and snap
 
 > **When to read:** you make grabbables, grab points, finger poses or receivers.
-> **Sources:** `player/interaction_functions/gxdk_pickup.gd`, `components/decorators/`,
+> **Sources:** `player/interaction_functions/gxdk_pickup.gd`,
+> `player/interaction_functions/gxdk_long_reach.gd`, `components/decorators/`,
 > `components/snapping/`, `hands/poses/`. Full flow:
 > [hands-and-interaction.md](../architecture/hands-and-interaction.md).
 
@@ -49,6 +50,59 @@ press and release, and `_xr_held_action_value(pickup, value: float)` every physi
 held (for analog uses). With two hands, each acts on its own and `pickup` says which. Grabbing with
 the action already pressed does not count until it is released; dropping while pressed sends the
 release. Test: `tests/test_held_action`.
+
+## Long reach: `GXDKLongReach` and `GXDKReachable` (fork issue #21)
+
+Aim at a grabbable with a ray from the hand and take it with the grip from afar.
+`player/interaction_functions/gxdk_long_reach.gd` (`GXDKHandAttachment`) goes as a child of the
+`GXDKCollisionHand` (or `XRController3D`), next to its `GXDKPickup`; on a collision hand it is
+placed like the `GXDKPointer` (middle metacarpal) and its ray points along its −Z.
+`components/decorators/gxdk_reachable.gd` (`Node`) is the opt-in: only a `RigidBody3D` with an
+enabled `GXDKReachable` child can be taken.
+
+| `GXDKReachable` | Default | Note |
+|---|---|---|
+| `enabled` | true | |
+| `mode` | `PULL` | `PULL`: it flies to the hand and the `GXDKPickup` grabs it (its `GXDKGrabPoint`, finger poses, `picked_up` signals and hooks). `HOLD_AT_RANGE`: it stays at its distance and follows the ray, turning with the hand. |
+| `max_distance` | 0.0 | 0 uses the long reach's `max_distance`; otherwise the shorter of both. |
+
+Static `GXDKReachable.get_reachable(body)`.
+
+| `GXDKLongReach` | Default | Note |
+|---|---|---|
+| `enabled` | true | Off: no candidate, and a body being reached is let go. |
+| `collision_mask` | `WORLD \| PICKABLE \| UI_POINTER` | What the ray hits. Walls hide what is behind; a pointable `Area3D` (a `GXDKUI2Din3D`) in front leaves no candidate, so the ray never reaches through a panel. Other areas are looked through. |
+| `max_distance` | 5.0 m | |
+| `aim_radius` | 0.05 m | Aim help: when the thin ray misses, a sphere of this radius cast along it still finds a small body. 0 turns it off. |
+| `grab_action` | `"grip"` | The same as the pickup's. Thresholds 0.8 / 0.6 (`PRESS_ON`, `PRESS_OFF`). |
+| `pull_speed` | 6.0 m/s | Speed of a pulled body; it slows down when close. |
+| `arrive_distance` | 0.15 m | Distance from the `GXDKPickup` at which the body is handed to it. |
+| `pull_timeout` | 2.0 s | A pulled body that does not arrive (blocked) is let go. |
+| `range_action` | `""` | Optional `Vector2` action (a thumbstick): its Y brings a body held at range closer or pushes it away. |
+| `range_speed` / `min_range` | 2.0 m/s / 0.3 m | |
+| `show_ray` / `ray_color` | true / light blue | A thin ray to the candidate or to the body being reached. |
+| `highlight_material` | null | Overlay on the candidate's meshes; null uses the kit's highlight (the pickup's). Honours `get_highlight_meshes()` and the `gxdk_no_highlight` group. |
+
+Signals: `candidate_changed(body)` (null when none), `reach_started(body, mode)` and
+`reach_ended(body, grabbed)` (`grabbed` is true when the pickup took it). API: `get_candidate()`,
+`get_reached()`, `is_reaching()`, `get_mode()`, `get_pickup()`, `release()`; static
+`reached_by(body)`.
+
+How it behaves:
+
+- **The pickup goes first:** no candidate while the `GXDKPickup` has something within reach or
+  holds something. A body held by any pickup or reached by another hand is no candidate either.
+- **Collision exceptions:** while a body is pulled or held at range it has the same exceptions as
+  a grab by hand (with the player's body and with the hand); the pickup adds its own on arrival
+  before the long reach removes its own. A `GXDKSnapZone` that held the body releases it.
+- **Release:** letting go of the grip during a pull lets the body fall with its speed; at range it
+  is a throw. With the pickup's `grab_toggle`, a second press lets go.
+- **Hand focus:** with a [`GXDKHandFocus`](hand-focus.md) on the hand it is the function
+  `LONG_REACH`, after `GRAB` in the default `order`. Aiming at a reachable body turns the pointer of
+  that hand off; while it pulls, the pickup stays on to receive the body.
+
+Tested without a headset in `tests/test_long_reach`. **Pending validation in VR:** how the pull
+speed, the aim help and the ray feel on the Quest, and throwing from range.
 
 ## What can be grabbed
 

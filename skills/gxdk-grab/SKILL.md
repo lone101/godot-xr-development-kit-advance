@@ -1,6 +1,6 @@
 ---
 name: gxdk-grab
-description: Make objects that are grabbed with the hands in a game with GXDK Advance — GXDKPickup on the hand, the trigger on what is held (GXDKHeldAction), one function per hand at a time so grabbing, pointing and teleporting do not mix (GXDKHandFocus), haptics, sound and highlight (GXDKCues), grabbable bodies (RigidBody3D, StaticBody3D), GXDKGrabPoint grab points with GXDKFingerPoses finger poses, the "GXDK Grab Pose" editor dock that places the hand and closes the fingers by itself, GXDKShapeGrabPoint for the avatar, snap (GXDKSnapZone) and handles, doors, drawers, levers and knobs (GXDKHandle + GXDKHandleJoint, with lever turn, trigger toggle and climbing when locked). Use it when creating or fixing something grabbable or a handle, when the hand grabs an object in a bad posture or with the fingers going through it, when an object is not grabbed, or to optimise the physics of many objects.
+description: Make objects that are grabbed with the hands in a game with GXDK Advance — GXDKPickup on the hand, the trigger on what is held (GXDKHeldAction), taking objects from afar (GXDKLongReach + GXDKReachable), one function per hand at a time so grabbing, pointing and teleporting do not mix (GXDKHandFocus), haptics, sound and highlight (GXDKCues), grabbable bodies (RigidBody3D, StaticBody3D), GXDKGrabPoint grab points with GXDKFingerPoses finger poses, the "GXDK Grab Pose" editor dock that places the hand and closes the fingers by itself, GXDKShapeGrabPoint for the avatar, snap (GXDKSnapZone) and handles, doors, drawers, levers and knobs (GXDKHandle + GXDKHandleJoint, with lever turn, trigger toggle and climbing when locked). Use it when creating or fixing something grabbable or a handle, when the hand grabs an object in a bad posture or with the fingers going through it, when an object is not grabbed, or to optimise the physics of many objects.
 ---
 
 # Grabbables and handles with GXDK Advance
@@ -41,6 +41,15 @@ Read `<kit>/DOC/features/grab-and-snap.md` and, depending on the case,
    A game tool or hand menu under the hand joins with the group `gxdk_hand_function`, an
    `enabled` property and the optional `_xr_focus_busy()` / `_xr_focus_ready()` (`CUSTOM` in
    `order`). Details: `DOC/features/hand-focus.md` of the kit.
+7. **From afar** (optional): a `GXDKLongReach` child of each `GXDKCollisionHand`, next to its
+   `GXDKPickup`, and a `GXDKReachable` child of each `RigidBody3D` that may be taken from afar
+   (opt-in). Aiming at it highlights it and shows a thin ray; the grip then pulls it to the hand,
+   where the pickup grabs it with its `GXDKGrabPoint` (`mode = PULL`), or holds it where it is,
+   following the ray (`mode = HOLD_AT_RANGE`, `range_action` such as `"primary"` moves it closer or
+   further). Options: `max_distance` (5 m, or per object), `aim_radius`, `pull_speed`. Signals
+   `candidate_changed`, `reach_started(body, mode)`, `reach_ended(body, grabbed)`. With a
+   `GXDKHandFocus` it is `LONG_REACH` and turns the pointer off while it aims at something.
+   Details: `DOC/features/grab-and-snap.md` of the kit.
 
 ## Feedback: haptics, sound and highlight
 
