@@ -207,6 +207,8 @@ Then, found with the fingertip and walking on 2026-12-01:
   the hand goes to the `GXDKGrabPoint` instead of staying in the air.
 - [ ] **Grab pose by script** ([#57](https://github.com/lone101/godot-xr-development-kit-advance/issues/57)):
   solve a grab point at a point and normal without the dock, for agents and generators.
+- [ ] **Ragdolls in the physics monitor** ([#58](https://github.com/lone101/godot-xr-development-kit-advance/issues/58)):
+  `GXDKPhysicsMonitor` also counts simulated `PhysicalBone3D`s, awake and sleeping.
 
 ## P3 · Quality and maintenance
 
