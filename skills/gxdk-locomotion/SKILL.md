@@ -73,6 +73,9 @@ Before changing the comfort values, read why they are what they are:
 - **It turns two steps with one push:** raise `release_threshold`. The stick has to be released
   below that value for the next step.
 - **The jump does not go up:** `jump_enabled` is off by default.
+- **The jump is too high or too low:** `jump_velocity` gives the physical height v² / 2g (4 m/s ≈
+  0.8 m, 2.4 m/s ≈ 0.3 m; v = √(2gh)). A jump tuned when the raycast body still braked it (about
+  0.27 m at 4 m/s) can get that back with `keep_jump_impulse = false`.
 - **Crouching does not lower the camera:** that is on purpose. The headset gives the camera
   height; crouching only lowers the speed (`crouch_speed_factor`).
 - Pending validation on the Quest: whether 2.5 m/s and 30° steps are comfortable

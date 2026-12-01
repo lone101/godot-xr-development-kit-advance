@@ -204,8 +204,9 @@ Then, found with the fingertip and walking on 2026-12-01:
   `GXDKPressButton` ([KIT-23](../changes/decisions.md#the-forks-own-decisions-kit-n)).
 - [ ] **Avatar bones after the IK** ([#54](https://github.com/lone101/godot-xr-development-kit-advance/issues/54)):
   document reading them in `skeleton_updated`.
-- [ ] **Jump height** ([#55](https://github.com/lone101/godot-xr-development-kit-advance/issues/55)):
-  document v²/2g next to `jump_velocity` and add `keep_jump_impulse`.
+- [x] 2026-12-01 · **Jump height** ([#55](https://github.com/lone101/godot-xr-development-kit-advance/issues/55)):
+  v²/2g documented next to `jump_velocity` and `keep_jump_impulse` (default true) to turn the jump
+  keeper off; `test_walk_movement` checks 4 m/s, 2.4 m/s and the keeper off.
 - [x] 2026-12-01 · **Handle with a grab point** ([#56](https://github.com/lone101/godot-xr-development-kit-advance/issues/56)):
   the hand goes to the `GXDKGrabPoint` instead of staying in the air when the physical hand was
   held back from the controller; `test_handles` grabs one through a wall.

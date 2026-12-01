@@ -147,8 +147,15 @@ var smooth_turn_speed: float = deg_to_rad(90.0)
 		jump_enabled = value
 		notify_property_list_changed()
 
-## Vertical speed of the jump (with Earth's gravity, 4 m/s rise about 0.8 m).
+## Vertical speed of the jump. With [member keep_jump_impulse] the body rises its physical height,
+## v² / 2g: with Earth's gravity (9.8 m/s²) 4 m/s rise about 0.8 m, 3.1 m/s about 0.5 m and
+## 2.4 m/s about 0.3 m. For a height h, v = sqrt(2 g h).
 @export_range(0.0, 20.0, 0.1, "suffix:m/s") var jump_velocity: float = 4.0
+
+## If enabled, the jump keeps its impulse while [GXDKRaycastBody] still reports the floor, so it
+## rises the height of [member jump_velocity]. Off, the raycast body brakes the start of the jump
+## (4 m/s rise only about 0.27 m): for games tuned against that braked height.
+@export var keep_jump_impulse: bool = true
 
 ## If enabled, the turn stick down toggles crouching.
 @export var crouch_enabled: bool = false:
@@ -218,7 +225,7 @@ func _validate_property(property: Dictionary) -> void:
 			hidden = turn_mode != TurnMode.SNAP
 		"smooth_turn_speed":
 			hidden = turn_mode != TurnMode.SMOOTH
-		"jump_velocity":
+		"jump_velocity", "keep_jump_impulse":
 			hidden = not jump_enabled
 		"crouch_speed_factor":
 			hidden = not crouch_enabled
@@ -341,6 +348,9 @@ func _process_jump_and_crouch(y: float) -> void:
 # the tree (in the prefab, any added child does) to correct its brake.
 func _keep_jump(delta: float) -> void:
 	if _jump_speed <= 0.0:
+		return
+	if not keep_jump_impulse:
+		_jump_speed = 0.0
 		return
 	_jump_speed -= _character_body.get_gravity().length() * delta
 	var on_floor := _locomotion_handler.is_on_floor()
