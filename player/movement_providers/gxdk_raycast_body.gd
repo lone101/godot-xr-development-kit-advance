@@ -132,6 +132,11 @@ func get_floor_friction() -> float:
 #endregion
 
 #region Private functions
+# The body support keeps working while another provider has control (GXDK Advance).
+func _init() -> void:
+	pauses_for_others = false
+
+
 # Verifies if we have a valid configuration.
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings := super._get_configuration_warnings()

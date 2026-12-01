@@ -33,7 +33,9 @@ collision, for cockpits. It is **deprecated** and has recentring problems in roo
   `move_and_slide()`**. It exports `collision_push_rigid_bodies`, `collision_push_strength_factor`,
   `drag_factor`, `align_body_with_gravity` and `upright_factor`. It offers `is_on_floor()`,
   `get_floor_friction()` and the callbacks `register_on_floor_callback()` /
-  `register_floor_friction_callback()`.
+  `register_floor_friction_callback()`. Since P20 it skips the providers that pause while
+  another node with a higher priority has control (climbing, a teleport, a mantle) or while
+  `locomotion_enabled` is off ([one movement at a time](../features/locomotion.md#one-movement-at-a-time-patch-p20)).
 - `GXDKMovementProvider` is the base of the providers. It resolves `_character_body` and
   `_locomotion_handler` in `_enter_tree()`. It is extended by overriding
   `_process_locomotion(delta)` by convention (it is not `virtual` yet), **without** calling

@@ -36,6 +36,15 @@ extends Node3D
 #region Export variables
 ## If ticked, this movement function is enabled
 @export var enabled : bool = true
+
+## Priority of this provider (GXDK Advance): it pauses while another node with a
+## higher priority has control of the [GXDKLocomotionHandler], and it uses it
+## when it takes control itself with [method take_control].
+@export var priority : int = 0
+
+## If ticked, this provider pauses while a node with a higher priority has
+## control, or while [member GXDKLocomotionHandler.locomotion_enabled] is off.
+@export var pauses_for_others : bool = true
 #endregion
 
 #region Private variables
@@ -78,8 +87,33 @@ func _enter_tree():
 
 # Node was removed from our scene tree
 func _exit_tree():
+	release_control()
 	_character_body = null
 	_locomotion_handler = null
+
+
+## Takes control of the locomotion with our [member priority]: the providers with
+## a lower priority pause until [method release_control] (GXDK Advance).
+func take_control() -> void:
+	if _locomotion_handler:
+		_locomotion_handler.request_control(self, priority)
+
+
+## Releases the control taken with [method take_control].
+func release_control() -> void:
+	if _locomotion_handler:
+		_locomotion_handler.release_control(self)
+
+
+## Returns true if this provider has control of the locomotion now.
+func has_control() -> bool:
+	return _locomotion_handler != null and _locomotion_handler.get_active_provider() == self
+
+
+## Returns true if this provider is paused now: another node with a higher
+## priority has control, or locomotion is disabled in the handler.
+func is_paused() -> bool:
+	return _locomotion_handler != null and _locomotion_handler.is_provider_paused(self)
 
 
 ## Called by our locomotion handler.

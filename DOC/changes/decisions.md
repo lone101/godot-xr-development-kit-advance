@@ -53,7 +53,8 @@ fingers (KIT-12): that proximity and `trigger_curl` arrive with Meta's runtime, 
 weights (0.5) and speeds (18/s and the thumb's 10/s) look natural with a real hand. So is the split
 head (KIT-13): that the black blotches in the eye with shadows go away. So is the seated body
 (KIT-14): with real people and chairs, and whether `AUTO` tells sitting from crouching well. So is
-the comfort vignette: whether its defaults are comfortable. KIT-09 (physics by zones) was measured
+the comfort vignette: whether its defaults are comfortable. So is one movement at a time (P20,
+2026-12-01): how stopping the walk when a hand grabs a handhold feels. KIT-09 (physics by zones) was measured
 on the PC: the ×3-4 scale to the Quest is an estimate and it still has to be measured on the
 headset with the profiler.
 

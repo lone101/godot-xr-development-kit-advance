@@ -29,6 +29,7 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | P17 | `GXDKTeleport` ignores its button while disabled, so it no longer starts by itself when enabled again. |
 | P18 | `GXDKPickup.get_closest_body()`: what the hand would grab now. |
 | P19 | `GXDKStageBase`: a stage run without staging (F6, tests) changes scene with `load_scene()`; `is_staged()`. |
+| P20 | `GXDKLocomotionHandler`: one movement at a time. Priorities and `request_control()`; climbing and teleport pause the other providers, and `locomotion_enabled` stops them all. |
 
 **New components** (English API with the `GXDK` prefix):
 

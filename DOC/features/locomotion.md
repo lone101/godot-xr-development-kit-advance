@@ -3,7 +3,8 @@
 > **When to read:** you add or tune the player's movement.
 > **Sources:** `player/components/gxdk_locomotion_handler.gd`, `player/movement_providers/`,
 > `player/teleport_function/gxdk_teleport.gd`, `effects/vignette/`, `tests/test_walk_movement.gd`,
-> `tests/test_comfort_vignette.gd`; decision
+> `tests/test_comfort_vignette.gd`, `tests/test_locomotion_control.gd`; patch
+> [P20](../changes/core-patches.md#p20--gxdklocomotionhandler-one-movement-at-a-time); decision
 > [KIT-08](../changes/decisions.md#the-forks-own-decisions-kit-n). Architecture:
 > [player-rig.md](../architecture/player-rig.md).
 
@@ -33,6 +34,11 @@ func _process_locomotion(delta: float) -> void:   # no super(); it is not virtua
 ```
 
 - It is enabled and disabled with `enabled`.
+- `priority` (0) and `pauses_for_others` (true): it pauses while another node with a higher
+  priority has control, and while `locomotion_enabled` is off. `take_control()` /
+  `release_control()` to move the player alone (a cutscene, a vehicle, a mantle);
+  `has_control()` and `is_paused()` to ask. See
+  [one movement at a time](#one-movement-at-a-time-patch-p20).
 - `_get_configuration_warnings()` warns if the `CharacterBody3D` ancestor or the handler is
   missing.
 - A complete example: [`GXDKWalkMovement`](#gxdkwalkmovement-gxdkmovementprovider), below.
@@ -159,3 +165,54 @@ Quest: whether the defaults are comfortable.
 
 Callbacks to avoid polling every frame: `register_on_floor_callback()` (landing, taking off) and
 `register_floor_friction_callback()` (surface change). Useful for footsteps or stealth.
+
+## One movement at a time (patch P20)
+
+Fork issue [#30](https://github.com/lone101/godot-xr-development-kit-advance/issues/30)
+(2026-12-01). The handler calls `_process_locomotion(delta)` on every node under the
+`CharacterBody3D` in the same order as before (children first), but **skips the providers that
+pause**:
+
+- while **another node with a higher priority has control**: a `GXDKMovementProvider` takes it
+  with `take_control()` (its `priority`), any node with `request_control(who, priority)`;
+- while **`locomotion_enabled` is off** (a menu is open, a cutscene): every provider with
+  `pauses_for_others`, even the one with control.
+
+Climbing and teleporting take control by themselves, so walking stops while a hand holds a
+handhold or the teleport arc is aiming. Gravity, drag, `move_and_slide()` and `GXDKRaycastBody`
+(`pauses_for_others = false`) always run, so the body stays on the floor. A hand holding a
+handhold keeps holding the player with `locomotion_enabled` off: opening a menu while climbing does
+not drop the player.
+
+| `GXDKLocomotionHandler` | Default | Use |
+|---|---|---|
+| `locomotion_enabled` | true | Off, no provider moves the player. Emits `locomotion_enabled_changed(enabled)`. |
+| Control › `climb_takes_control` | true | Holding a static handhold with a `GXDKPickup` (`is_climbing()`) takes control. |
+| Control › `climb_priority` | 10 | Also pauses climbing under a higher priority (a mantle). |
+| Control › `teleport_takes_control` | true | A `GXDKTeleport` takes control from `teleport_started` to `teleport_cancelled` or `teleport_done`. |
+| Control › `teleport_priority` | 20 | |
+
+| `GXDKMovementProvider` | Default | Use |
+|---|---|---|
+| `priority` | 0 | Pauses under a higher priority; used by `take_control()`. |
+| `pauses_for_others` | true | False on `GXDKRaycastBody`: it never pauses. |
+
+- **Handler methods:** `request_control(who, priority = 0)`, `release_control(who)`,
+  `is_requesting_control(who)`, `get_active_provider()` (the node with control or null; the first
+  one on a tie), `get_active_priority()`, `is_provider_paused(provider)`.
+- **Signal:** `active_provider_changed(provider)` on every change, with null when nobody has it.
+- **Provider methods:** `take_control()`, `release_control()`, `has_control()`, `is_paused()`. A
+  provider that leaves the tree releases its control; the handler also forgets the requests of
+  freed nodes.
+- **Priorities:** walking and the other providers 0, climbing 10, teleport 20. A cutscene or a
+  mantle above 20 pauses everything; a provider with a priority equal to or above the active one
+  keeps moving.
+- **`GXDKPickup.is_climbing()`:** true while the hand holds a static handhold that moves the
+  player (not a handle that solves the grab itself).
+
+Tested with `tests/test_locomotion_control` (2026-12-01, without a headset): with a priority 5
+provider in control the walk moves 0 m in half a second (1.25 m without it), with a -1 one it walks,
+with `locomotion_enabled` off it does not walk and the body stays on the floor (0 mm), aiming a
+teleport and holding a `StaticBody3D` bar take control and pause the walk, and a priority 30
+provider takes control from climbing. **Pending on the headset:** how stopping the walk when
+grabbing a handhold feels.

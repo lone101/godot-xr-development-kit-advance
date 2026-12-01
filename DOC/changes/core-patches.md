@@ -15,7 +15,8 @@ editor if the project does not use Jolt or a grabbable can't sleep. P15 lets a c
 hand the grab back to GXDK. P16 stops a plain `Node` under the `XROrigin3D` from breaking
 `GXDKPickup`'s scan. P17 and P18 open what `GXDKHandFocus` needs: a disabled teleport that forgets
 its button, and the body a pickup would grab. P19 lets a stage run on its own (F6, tests) change
-scene with `load_scene()`.
+scene with `load_scene()`. P20 lets one movement at a time move the player: priorities and
+control in `GXDKLocomotionHandler`.
 
 ## P1 · `GXDKRaycastBody`: CSG floor
 
@@ -392,6 +393,40 @@ scene with `load_scene()`.
 - **Checked (without a headset):** `tests/test_simulator_scenes` (a stage run on its own changes
   scene with `load_scene()`, reloads with `reset_scene()`, and `is_staged()` is false);
   `tests/test_staging_loading_screen` still passes under the staging.
+- **State in this repository:** applied (2026-12-01).
+- **Upstream:** not sent (KIT-20).
+
+## P20 · `GXDKLocomotionHandler`: one movement at a time
+
+- **Files:** `player/components/gxdk_locomotion_handler.gd` (signals, `locomotion_enabled`, the
+  "Control" group, `request_control()` and the rest of the control API, `_enter_tree()`,
+  `_exit_tree()`, private helpers, and `_physics_process()`);
+  `player/movement_providers/gxdk_movement_provider.gd` (`priority`, `pauses_for_others`,
+  `take_control()`, `release_control()`, `has_control()`, `is_paused()`, and `_exit_tree()`
+  releases control); `player/movement_providers/gxdk_raycast_body.gd` (new `_init()`:
+  `pauses_for_others = false`); `player/interaction_functions/gxdk_pickup.gd` (new public
+  `is_climbing()`).
+- **Change:** before, the handler did `_character_body.propagate_call("_process_locomotion")`
+  and every provider moved the player at once. Now it keeps the same list in the same order
+  (children first, refreshed when a node enters or leaves the body) and skips the providers that
+  pause: those with `pauses_for_others` while `locomotion_enabled` is off, or while another node
+  with a higher priority has control (`request_control(who, priority)`). Holding a static
+  handhold with a `GXDKPickup` (`is_climbing()`) takes control with `climb_priority` (10), and a
+  `GXDKTeleport` between `teleport_started` and `teleport_cancelled`/`teleport_done` with
+  `teleport_priority` (20); climbing also pauses under a higher priority. New signals
+  `active_provider_changed(provider)` and `locomotion_enabled_changed(enabled)`.
+  `GXDKRaycastBody` never pauses (it is the body's support). With nobody asking for control and
+  `locomotion_enabled` on, everything is called as before.
+- **Reason:** while teleporting, climbing or in a cutscene the other providers kept moving the
+  player (walking along a wall while climbing), and stopping all locomotion for a menu meant
+  setting `enabled` on each provider. `GXDKTeleport` only disabled the providers under its own
+  hand, which does not reach the ones on the body.
+- **Origin:** fork issue [#30](https://github.com/lone101/godot-xr-development-kit-advance/issues/30),
+  2026-12-01.
+- **Checked (without a headset):** `tests/test_locomotion_control` (walking with the simulator,
+  a priority 5 provider pauses it and a -1 one does not, `locomotion_enabled` off stops it with the
+  body on the floor, a teleport and holding a `StaticBody3D` take control, a priority 30 provider
+  takes it from climbing); `tests/test_walk_movement` and `tests/test_handles` still pass.
 - **State in this repository:** applied (2026-12-01).
 - **Upstream:** not sent (KIT-20).
 

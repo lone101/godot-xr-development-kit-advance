@@ -5,7 +5,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 
 | File | Capability |
 |---|---|
-| [locomotion.md](locomotion.md) | Stick movement, two-stick walking (snap turn, jump, crouch), teleport and custom providers; comfort values and the comfort vignette. |
+| [locomotion.md](locomotion.md) | Stick movement, two-stick walking (snap turn, jump, crouch), teleport and custom providers; one movement at a time (priorities, climbing and teleport take control, stopping all locomotion); comfort values and the comfort vignette. |
 | [grab-and-snap.md](grab-and-snap.md) | Grabbing objects, grab points, finger poses, the trigger on what is held (`GXDKHeldAction`), snap points and zones. |
 | [grab-pose-tool.md](grab-pose-tool.md) | The "GXDK Grab Pose" editor dock: click where the palm rests, fingers closed on the object by themselves (`GXDKFingerPoseSolver`) and fine tuning; stored in the `GXDKGrabPoint`. |
 | [handles-and-joints.md](handles-and-joints.md) | Doors, drawers, levers and knobs grabbed and moved within their limits (`GXDKHandle`, `GXDKHandleJoint`), lever turn, toggle with the trigger, climbable when locked. |
@@ -28,6 +28,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | To walk with one stick and turn with the other (snap, jump, crouch) | `GXDKWalkMovement` |
 | To walk and turn with a single stick | `GXDKDirectMovement` or a custom `GXDKMovementProvider` |
 | A comfort vignette while moving | `GXDKComfortVignette` under the `XRCamera3D` |
+| That walking pauses while climbing, teleporting or in a cutscene, or to stop all locomotion for a menu | `GXDKLocomotionHandler`: `request_control()`, priorities, `locomotion_enabled` ([locomotion](locomotion.md#one-movement-at-a-time-patch-p20)) |
 | Teleport | `GXDKTeleport` |
 | To grab and throw | `GXDKPickup` on the hand (+ `GXDKGrabPoint` or `GXDKShapeGrabPoint`) |
 | The trigger to act on what the hand holds (gun, torch, spray) | `GXDKHeldAction` ([grab](grab-and-snap.md#gxdkheldaction-the-trigger-reaches-what-the-hand-holds)) |

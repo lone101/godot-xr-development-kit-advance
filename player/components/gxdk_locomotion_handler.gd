@@ -36,8 +36,34 @@ extends Node3D
 ##
 ## This object should be a child of a CharacterBody3D node.
 ## You should not implement your own physics handling on the parent.
+##
+## One movement at a time (GXDK Advance): a node can take control with
+## [method request_control] and a priority; while it has it, the
+## [GXDKMovementProvider]s with a lower priority (and climbing with a
+## [GXDKPickup]) pause. Climbing and teleporting take control by themselves
+## ([member climb_priority], [member teleport_priority]), and
+## [member locomotion_enabled] pauses every provider at once.
+
+#region Signals
+## Emitted when the node that has control of the locomotion changes (null when
+## nobody has it).
+signal active_provider_changed(provider : Node)
+
+## Emitted when [member locomotion_enabled] changes.
+signal locomotion_enabled_changed(enabled : bool)
+#endregion
 
 #region Export variables
+## Off, no [GXDKMovementProvider] moves the player (a menu is open, a
+## cutscene): gravity, drag and [GXDKRaycastBody] keep working, and a hand that
+## holds a handhold keeps holding the player.
+@export var locomotion_enabled : bool = true:
+	set(value):
+		if locomotion_enabled == value:
+			return
+		locomotion_enabled = value
+		locomotion_enabled_changed.emit(locomotion_enabled)
+
 @export_group("Collisions", "collision_")
 
 ## Lets the player push rigid bodies
@@ -56,6 +82,23 @@ extends Node3D
 
 ## Rotation factor to apply when trying to align body with gravity
 @export var upright_factor: float = 10.0
+
+@export_group("Control")
+
+## Climbing with a [GXDKPickup] (holding a static handhold) takes control with
+## [member climb_priority]: the providers with a lower priority pause.
+@export var climb_takes_control : bool = true
+
+## Priority of climbing. Climbing also pauses while a node with a higher
+## priority has control (for example a mantle).
+@export var climb_priority : int = 10
+
+## Aiming and fading a [GXDKTeleport] takes control with
+## [member teleport_priority].
+@export var teleport_takes_control : bool = true
+
+## Priority of a teleport.
+@export var teleport_priority : int = 20
 #endregion
 
 #region Private variables
@@ -67,6 +110,18 @@ var _on_floor_callbacks: Array[Callable]
 
 # Callbacks for getting floor friction
 var _floor_friction_callbacks: Array[Callable]
+
+# Nodes with _process_locomotion under our character body, in call order
+var _locomotion_nodes: Array[Node]
+
+# The list above must be rebuilt
+var _locomotion_nodes_dirty: bool = true
+
+# Nodes that requested control, with their priority (in request order)
+var _control_requests: Dictionary[Node, int]
+
+# Node that has control right now
+var _active_provider: Node
 #endregion
 
 #region Public functions
@@ -138,6 +193,54 @@ func get_floor_friction() -> float:
 
 	# No callback, assume full friction
 	return 1.0
+
+
+## Takes control of the locomotion for [param who] with [param priority]:
+## while it is the highest priority request, the [GXDKMovementProvider]s with a
+## lower priority pause. Call [method release_control] when done.
+func request_control(who : Node, priority : int = 0) -> void:
+	if not who:
+		return
+	if _control_requests.has(who) and _control_requests[who] == priority:
+		return
+	_control_requests[who] = priority
+	_update_active_provider()
+
+
+## Releases the control requested by [param who].
+func release_control(who : Node) -> void:
+	if _control_requests.erase(who):
+		_update_active_provider()
+
+
+## Returns true if [param who] has requested control (even if another node with
+## a higher priority has it now).
+func is_requesting_control(who : Node) -> bool:
+	return _control_requests.has(who)
+
+
+## Returns the node that has control of the locomotion, or null.
+func get_active_provider() -> Node:
+	return _active_provider
+
+
+## Returns the priority of the node that has control (the lowest int if nobody
+## has it).
+func get_active_priority() -> int:
+	if _active_provider and _control_requests.has(_active_provider):
+		return _control_requests[_active_provider]
+	return -9223372036854775807
+
+
+## Returns true if [param provider] pauses right now: locomotion disabled, or
+## another node with a higher priority has control.
+func is_provider_paused(provider : GXDKMovementProvider) -> bool:
+	if not provider.pauses_for_others:
+		return false
+	if not locomotion_enabled:
+		return true
+	return _active_provider != null and _active_provider != provider \
+		and provider.priority < get_active_priority()
 #endregion
 
 #region Private functions
@@ -196,6 +299,114 @@ func _ready() -> void:
 		_character_body = parent
 
 
+# Called when the node enters the scene tree.
+func _enter_tree() -> void:
+	if Engine.is_editor_hint():
+		return
+
+	# Rebuild our list of locomotion nodes when our character body changes
+	_locomotion_nodes_dirty = true
+	if not get_tree().node_added.is_connected(_on_tree_node_changed):
+		get_tree().node_added.connect(_on_tree_node_changed)
+		get_tree().node_removed.connect(_on_tree_node_changed)
+
+
+# Called when the node leaves the scene tree.
+func _exit_tree() -> void:
+	if Engine.is_editor_hint():
+		return
+
+	if get_tree().node_added.is_connected(_on_tree_node_changed):
+		get_tree().node_added.disconnect(_on_tree_node_changed)
+		get_tree().node_removed.disconnect(_on_tree_node_changed)
+	_locomotion_nodes_dirty = true
+
+
+# Marks our locomotion node list for rebuilding if the node is ours.
+func _on_tree_node_changed(node : Node) -> void:
+	if _character_body and (node == _character_body or _character_body.is_ancestor_of(node)):
+		_locomotion_nodes_dirty = true
+
+
+# Collects the nodes with _process_locomotion in the order propagate_call used
+# (children first, then the node itself).
+func _collect_locomotion_nodes(node : Node) -> void:
+	for child in node.get_children(true):
+		_collect_locomotion_nodes(child)
+	if node.has_method(&"_process_locomotion"):
+		_locomotion_nodes.push_back(node)
+	if node is GXDKTeleport and not node.teleport_started.is_connected(_on_teleport_started):
+		node.teleport_started.connect(_on_teleport_started.bind(node))
+		node.teleport_cancelled.connect(_on_teleport_ended.bind(node))
+		node.teleport_done.connect(_on_teleport_ended.bind(node))
+
+
+# Rebuilds our locomotion node list and forgets the requests of nodes that left.
+func _rebuild_locomotion_nodes() -> void:
+	_locomotion_nodes.clear()
+	_collect_locomotion_nodes(_character_body)
+	_locomotion_nodes_dirty = false
+
+	var changed : bool = false
+	for who in _control_requests.keys():
+		if not is_instance_valid(who) or not who.is_inside_tree():
+			_control_requests.erase(who)
+			changed = true
+	if changed:
+		_update_active_provider()
+
+
+# Finds the node with the highest priority request (the first one on a tie).
+func _update_active_provider() -> void:
+	var active : Node = null
+	var best : int = 0
+	for who in _control_requests:
+		if not is_instance_valid(who):
+			continue
+		if not active or _control_requests[who] > best:
+			active = who
+			best = _control_requests[who]
+
+	if active != _active_provider:
+		_active_provider = active
+		active_provider_changed.emit(_active_provider)
+
+
+# Calls _process_locomotion on our nodes, skipping the ones that pause.
+func _process_locomotion_nodes(delta : float) -> void:
+	if _locomotion_nodes_dirty:
+		_rebuild_locomotion_nodes()
+
+	# Climbing takes control (or releases it)
+	for node in _locomotion_nodes:
+		if node is GXDKPickup and is_instance_valid(node):
+			if climb_takes_control and node.is_climbing():
+				request_control(node, climb_priority)
+			elif _control_requests.has(node):
+				release_control(node)
+
+	var active_priority : int = get_active_priority()
+	for node in _locomotion_nodes:
+		if not is_instance_valid(node) or not node.is_inside_tree():
+			continue
+		if node is GXDKMovementProvider:
+			if is_provider_paused(node):
+				continue
+		elif node is GXDKPickup:
+			if _active_provider and _active_provider != node and climb_priority < active_priority:
+				continue
+		node._process_locomotion(delta)
+
+
+func _on_teleport_started(teleport : GXDKTeleport) -> void:
+	if teleport_takes_control:
+		request_control(teleport, teleport_priority)
+
+
+func _on_teleport_ended(teleport : GXDKTeleport) -> void:
+	release_control(teleport)
+
+
 # Called every physics frame
 func _physics_process(delta) -> void:
 	# Do not run if in the editor
@@ -234,8 +445,8 @@ func _physics_process(delta) -> void:
 
 		_character_body.velocity = _character_body.global_basis * local_velocity
 
-	# Request locomotion input
-	_character_body.propagate_call(&"_process_locomotion", [delta])
+	# Request locomotion input (GXDK Advance: skipping the providers that pause)
+	_process_locomotion_nodes(delta)
 
 	# Apply environmental gravity
 	_character_body.velocity += _character_body.get_gravity() * delta

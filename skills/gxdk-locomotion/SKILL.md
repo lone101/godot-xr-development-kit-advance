@@ -40,6 +40,21 @@ Before changing the comfort values, read why they are what they are:
   override `_process_locomotion(delta)`. `GXDKLocomotionHandler` calls the providers, applies
   gravity and does `move_and_slide()`. Example in `<kit>/DOC/features/locomotion.md#custom-provider`.
 
+## One movement at a time
+
+`GXDKLocomotionHandler` pauses the providers with a lower priority while another one has control
+(read `<kit>/DOC/features/locomotion.md#one-movement-at-a-time-patch-p20`):
+
+- **Climbing and teleporting** take control by themselves (`climb_priority` 10,
+  `teleport_priority` 20): walking stops while a hand holds a handhold or the arc aims.
+- **A cutscene, a vehicle or a mantle:** a provider with `priority` above 20 calls
+  `take_control()` and `release_control()` when done; any node can use
+  `handler.request_control(self, priority)` / `release_control(self)`.
+- **A menu:** `handler.locomotion_enabled = false` pauses every provider at once (not `enabled`
+  one by one). Gravity and the body keep working, and a hand on a handhold keeps holding on.
+- Signal `active_provider_changed(provider)` (null when nobody has control); on a provider,
+  `is_paused()` and `has_control()`.
+
 ## Usual mistakes
 
 - **It does not move:** the node is not a child of the `CharacterBody3D`, the action map has no

@@ -235,6 +235,14 @@ func get_closest_body() -> PhysicsBody3D:
 	return null
 
 
+## Returns true if this hand holds a static handhold that moves the player
+## (climbing). GXDK Advance (P20).
+func is_climbing() -> bool:
+	if not is_instance_valid(_picked_up) or not _grab_as_static_body or not _xr_player_object:
+		return false
+	return not (_picked_up.has_method("_xr_custom_pickup_handler") and _custom_handled)
+
+
 ## Returns the grab point on the object we've picked up
 func get_picked_up_grab_point() -> GXDKGrabPoint:
 	if is_instance_valid(_grab_point):
