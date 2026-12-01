@@ -64,7 +64,10 @@ recapture delay (#26) and the teleport spots and straight line (#28). So is one 
 settling on the ledge after the fade. So is the wrist panel (`GXDKWristPanel`, 2026-12-01): its
 angles and delays with real wrists and with hand tracking. So is the hand inspector
 (`GXDKHandInspector`, 2026-12-01): the "GXDK Hands" debugger tab with a game running (not testable
-headless) and its overlay on the Quest. KIT-09 (physics by zones) was measured
+headless) and its overlay on the Quest. So, from 2026-12-01: the
+fingertip on the avatar's index tip (#51), whether touches land where the player sees the finger;
+the hand on a handle's `GXDKGrabPoint` when a wall holds it back (#56); and the ragdoll counts of
+`GXDKPhysicsMonitor` (#58) on the Quest. KIT-09 (physics by zones) was measured
 on the PC: the ×3-4 scale to the Quest is an estimate and it still has to be measured on the
 headset with the profiler.
 
