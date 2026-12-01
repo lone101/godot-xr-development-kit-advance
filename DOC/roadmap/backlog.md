@@ -193,8 +193,9 @@ gaps that make games repeat code.
 
 Then, found with the fingertip and walking on 2026-12-01:
 
-- [ ] **Fingertip on the avatar's finger** ([#51](https://github.com/lone101/godot-xr-development-kit-advance/issues/51)):
-  with `body/`, touch with the visible index tip, or respect `position_offset`.
+- [x] 2026-12-01 · **Fingertip on the avatar's finger** ([#51](https://github.com/lone101/godot-xr-development-kit-advance/issues/51)):
+  with `body/`, `GXDKFingertipTouch` touches with the visible index tip
+  (`GXDKPlayerAvatar.get_fingertip()`) and respects `position_offset`.
 - [x] 2026-12-01 · **Cues on press buttons** ([#52](https://github.com/lone101/godot-xr-development-kit-advance/issues/52)):
   `PRESSED` / `RELEASED` for `GXDKPressButton`, without the warning.
 - [x] 2026-12-01 · **TOUCH before GRAB by default** ([#53](https://github.com/lone101/godot-xr-development-kit-advance/issues/53))

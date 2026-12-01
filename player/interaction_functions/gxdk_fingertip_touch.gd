@@ -34,6 +34,15 @@ extends GXDKPointer
 ## [code]RightIndexTip[/code] bone, so it follows the hand with controllers and with hand
 ## tracking) or of an [XRController3D] (place it with [member GXDKHandAttachment.position_offset]
 ## at the tip of the controller).[br][br]
+## [b]With an avatar.[/b] When the player has a [GXDKPlayerAvatar] (from [code]body/[/code]) that
+## draws this hand (arms or full body), the tip follows the [b]avatar's[/b] index tip, the finger
+## the player sees, which can be a few centimetres from the GXDK hand's bone
+## ([method GXDKPlayerAvatar.get_fingertip], read after the IK in the avatar skeleton's
+## [signal Skeleton3D.skeleton_updated]). In [code]GXDK_HANDS[/code] mode, or without an avatar,
+## it uses the GXDK bone.[br][br]
+## [member GXDKHandAttachment.position_offset] (in the inspector) moves the touch point from the
+## tip, in the tip bone's space (the GXDK bone, or the avatar's last index phalanx, whose axes
+## depend on the model). Zero by default.[br][br]
 ## On a [GXDKUI2Din3D] it acts like a [GXDKPointer] without a ray: the panel gets focus while the
 ## tip is within [member hover_distance] in front of it, the press when the tip comes closer than
 ## [member press_distance] (or goes behind the surface) and the release when it moves back beyond
@@ -56,6 +65,9 @@ static var _instances: Array[GXDKFingertipTouch] = []
 
 var _query := PhysicsShapeQueryParameters3D.new()
 var _sphere := SphereShape3D.new()
+# Avatar whose index tip this tip follows, and the skeleton it listens to.
+var _avatar: GXDKPlayerAvatar
+var _avatar_skeleton: Skeleton3D
 
 
 ## Every [GXDKFingertipTouch] in the tree (what [GXDKPressButton] reads).
@@ -73,6 +85,14 @@ func is_touch_pressed() -> bool:
 	return _interacting_pressed
 
 
+## The [GXDKPlayerAvatar] whose index tip this tip follows right now, or null (no avatar, its
+## [code]GXDK_HANDS[/code] mode or not under a [GXDKCollisionHand]).
+func get_followed_avatar() -> GXDKPlayerAvatar:
+	if _avatar and is_instance_valid(_avatar) and _avatar_tip() != null:
+		return _avatar
+	return null
+
+
 func _init() -> void:
 	show_laser = false
 	collision_mask = GXDKPhysicsLayers.WORLD | GXDKPhysicsLayers.UI_POINTER
@@ -81,17 +101,30 @@ func _init() -> void:
 
 
 func _enter_tree() -> void:
+	# GXDKPointer puts its own offset (the laser's); the tip keeps the user's.
+	var user_offset := position_offset
 	super()
 	if _xr_collision_hand:
 		bone_name = "LeftIndexTip" if _xr_collision_hand.hand == 0 else "RightIndexTip"
-		position_offset = Vector3.ZERO
-	if not Engine.is_editor_hint() and not _instances.has(self):
-		_instances.push_back(self)
+	position_offset = user_offset
+	if not Engine.is_editor_hint():
+		if not _instances.has(self):
+			_instances.push_back(self)
+		_find_avatar()
 
 
 func _exit_tree() -> void:
 	_instances.erase(self)
+	_listen_to(null)
+	_avatar = null
 	super()
+
+
+func _validate_property(property) -> void:
+	super(property)
+	# GXDKPointer hides it: on the tip it is the user's adjustment.
+	if property.name == "position_offset":
+		property.usage = PROPERTY_USAGE_DEFAULT
 
 
 func _ready() -> void:
@@ -103,6 +136,11 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	# The avatar changes its skeleton when its mode or model changes.
+	var skel: Skeleton3D = _avatar.get_skeleton() \
+		if _avatar and is_instance_valid(_avatar) else null
+	if skel != _avatar_skeleton:
+		_listen_to(skel)
 	if not enabled:
 		_released()
 		_loose_focus()
@@ -144,3 +182,43 @@ func _process(_delta: float) -> void:
 		_pressed()
 	elif _interacting_pressed and best_z > release_distance:
 		_released()
+
+
+# Places the tip on the avatar's index tip if there is one, otherwise on the GXDK bone.
+func _on_skeleton_updated() -> void:
+	var tip: Variant = _avatar_tip()
+	if tip == null:
+		super()
+		return
+	global_transform = (tip as Transform3D) \
+		* Transform3D(Basis.from_euler(rotation_offset), position_offset)
+
+
+# Index tip of the avatar that draws this hand (world), or null.
+func _avatar_tip() -> Variant:
+	if not _avatar or not is_instance_valid(_avatar) or not _xr_collision_hand:
+		return null
+	var side := _xr_collision_hand.hand
+	if _avatar.get_node_or_null(_avatar.left_hand_path if side == 0 else _avatar.right_hand_path) \
+			!= _xr_collision_hand:
+		return null
+	return _avatar.get_fingertip(side, 1)
+
+
+# The player's GXDKPlayerAvatar: under the hand's parent (the XROrigin3D).
+func _find_avatar() -> void:
+	_avatar = null
+	if not _xr_collision_hand or not _xr_collision_hand.get_parent():
+		return
+	for n in _xr_collision_hand.get_parent().find_children("*", "GXDKPlayerAvatar", true, false):
+		_avatar = n as GXDKPlayerAvatar
+		return
+
+
+func _listen_to(skel: Skeleton3D) -> void:
+	if _avatar_skeleton and is_instance_valid(_avatar_skeleton) \
+			and _avatar_skeleton.skeleton_updated.is_connected(_on_skeleton_updated):
+		_avatar_skeleton.skeleton_updated.disconnect(_on_skeleton_updated)
+	_avatar_skeleton = skel
+	if skel:
+		skel.skeleton_updated.connect(_on_skeleton_updated)

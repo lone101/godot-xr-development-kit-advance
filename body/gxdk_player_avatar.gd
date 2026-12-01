@@ -285,6 +285,20 @@ func get_hand_frame(side: int) -> Variant:
 	return Transform3D(g.basis.orthonormalized(), g.origin)
 
 
+## Tip of the avatar's finger [param finger] (0 thumb, 1 index, 2 middle, 3 ring, 4 little) of
+## side [param side] (0 left, 1 right) in the world, or null without arms or without that finger:
+## the visible fingertip after the IK and the fingers, origin at the tip and the basis of its last
+## phalanx (the model's axes). Read it in the skeleton's [signal Skeleton3D.skeleton_updated]
+## ([method get_skeleton]) to have this frame's pose. [GXDKFingertipTouch] follows the index.
+func get_fingertip(side: int, finger := 1) -> Variant:
+	if _arms_mod == null or not is_instance_valid(_arms_mod) or _skeleton == null:
+		return null
+	var m: Variant = _arms_mod.get_fingertip(side, finger)
+	if m == null:
+		return null
+	return _skeleton.global_transform * (m as Transform3D)
+
+
 ## Elbow [param side] (0 left, 1 right) in the world, from the last IK, or null without arms.
 ## With [method get_forearm_frame] it gives the elbow→wrist segment ([GXDKForearmCollision]).
 func get_elbow(side: int) -> Variant:

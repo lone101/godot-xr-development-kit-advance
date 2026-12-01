@@ -86,6 +86,7 @@ The calibrated arm is measured by `GXDKBodyCalibration` and passed here with `ap
 | `gesture(side, &"recoil" \| &"press", strength)` | Recoil with the open palm, or palm pressed. |
 | `get_forearm_frame(side)` | Forearm frame in the world: origin at the wrist, −Z from the elbow to the wrist, +Y towards the back of the hand. |
 | `get_hand_frame(side)` | Frame of the avatar's palm with the gestures (origin at the centre, Y towards the fingers, X towards the index). |
+| `get_fingertip(side, finger = 1)` | Tip of a finger of the avatar (0 thumb, 1 index … 4 little) in the world, after the IK and the fingers: origin at the tip, basis of the last phalanx. Null without arms or that finger. `GXDKFingertipTouch` follows the index. |
 | `get_elbow(side)` | Elbow of the last IK, or null. |
 | `get_forearm_radius(side, up_to, percentile)` | Forearm thickness measured on the mesh at rest. |
 | signal `forearms_placed` | After each frame's IK: the moment to read the frames. |
