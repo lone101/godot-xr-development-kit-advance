@@ -14,7 +14,7 @@ hands: the avatar only changes what is seen, and the physical hand adapts to it.
 | File | Contents | Read it if… |
 |---|---|---|
 | [architecture.md](architecture.md) | Classes, tree of `gxdk_avatar_character_body_3d.tscn`, what happens every frame and why it works without touching GXDK. | It is your first time with the extension. |
-| [player-body.md](player-body.md) | `GXDKPlayerAvatar`: modes, set-up in a stage, scale, calibration, public frames. | You put the avatar in a scene or scale it. |
+| [player-body.md](player-body.md) | `GXDKPlayerAvatar`: modes, set-up in a stage, scale, calibration, public frames, reading bones after the IK (`skeleton_updated`). | You put the avatar in a scene, scale it or read its bones from code. |
 | [calibration.md](calibration.md) | `GXDKBodyCalibration` and `GXDKBodyMeasurements`: measuring eye height, arm and arm span, step-by-step signals, saving and applying to the avatar (KIT-11). | You make a game's calibration screen or scale the avatar to the real player. |
 | [collision-hand.md](collision-hand.md) | `GXDKAvatarCollisionHand`: external representation, palm frame, avatar shapes, attachments, controller hand. | You touch the physical hand or a custom grab. |
 | [ik-arms.md](ik-arms.md) | `GXDKArmsModifier3D` (the 8 steps) and `GXDKTwoBoneIK`. | The avatar's elbows, shoulders, wrists or fingers come out wrong. |

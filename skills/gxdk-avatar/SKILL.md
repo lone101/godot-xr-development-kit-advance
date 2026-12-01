@@ -46,6 +46,17 @@ All the pages in the table are in `<kit>/DOC/body/`.
 - **"Flattened" arm next to the shoulder:** it is the model's open cut, not the IK. Close it.
 - **Black blotches in one eye with shadows:** the kit no longer scales the head bone (KIT-13); if
   the game does, remove it.
+- **A bone read from code is at the rest pose, not where the hand is:** outside the avatar
+  skeleton's `skeleton_updated`, `get_bone_global_pose()` gives the pose before the IK. Read bones
+  in that signal (reconnect on `mode_changed`, the skeleton changes) or use
+  `get_hand_frame()`, `get_forearm_frame()`, `get_elbow()` and `get_fingertip()`, which can be read
+  any time. Example: `<kit>/DOC/body/player-body.md#reading-the-avatars-bones`.
+
+  ```gdscript
+  func _read_bones() -> void:  # connected to avatar.get_skeleton().skeleton_updated
+  	var skel := avatar.get_skeleton()
+  	var hand := skel.global_transform * skel.get_bone_global_pose(skel.find_bone("RightHand"))
+  ```
 - **`GXDKFingerPoses` poses were made for the GXDK hand:** on the avatar they may end slightly
   apart or sunk. For the avatar, `GXDKShapeGrabPoint`.
 - Symptoms and causes: `<kit>/DOC/body/testing-and-debugging.md`. What has only been tested without
