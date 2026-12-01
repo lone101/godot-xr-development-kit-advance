@@ -44,9 +44,11 @@ extends StaticBody3D
 ## turns the handle into a handhold to climb (a locked door, an articulated rung); it needs patch
 ## P15 of [GXDKPickup].[br][br]
 ## [b]Where the hand goes.[/b] If the handle has a [GXDKGrabPoint] child, it rules (with its
-## finger poses), as on any GXDK object. If not, and [member palm_normal] is not zero, the palm is
-## placed on the handle: facing it, at [member palm_clearance] from its centre and, if it is a
-## bar, with the knuckles along [member bar_axis]. With the avatar's hand from
+## finger poses), as on any GXDK object, and the hand goes onto the point even if it was held back
+## from the controller when grabbing (by a wall or the piece itself). If not, and
+## [member palm_normal] is not zero, the palm is placed on the handle: facing it, at
+## [member palm_clearance] from its centre and, if it is a bar, with the knuckles along
+## [member bar_axis]. With the avatar's hand from
 ## [code]body/[/code] ([GXDKAvatarCollisionHand]) it uses its
 ## [method GXDKAvatarCollisionHand.attach_palm_to], which knows the model's palm; with the GXDK
 ## hand, the same computation GXDK does when grabbing by the surface. With both at zero, the hand
@@ -389,10 +391,22 @@ func _exit_tree() -> void:
 # Places the hand on the handle (see the class description). GXDK already set its pose on this
 # body; adding another one on the same body replaces it, and GXDK removes it on release.
 func _fit_hand(pickup: GXDKPickup) -> void:
-	if palm_normal.is_zero_approx() or pickup.get_picked_up_grab_point():
-		return
 	var hand := pickup.get_xr_collision_hand()
 	if not hand:
+		return
+	# The pickup's position in the hand is used and not its global pose: GXDK has already moved
+	# the hand to its own grab.
+	var pickup_in_hand := hand.global_transform.affine_inverse() * pickup.global_transform
+	var point := pickup.get_picked_up_grab_point()
+	if point:
+		# GXDK places the hand on the point plus the gap the hand had from the controller when
+		# grabbing (held back by a wall or the piece), so it could stay in the air. The pickup
+		# goes on the point instead; the point's finger poses are kept (patch P8).
+		var on_point := global_transform.affine_inverse() \
+			* point.get_hand_transform(pickup.global_position) * pickup_in_hand.affine_inverse()
+		hand.add_target_override(self, 1, on_point)
+		return
+	if palm_normal.is_zero_approx():
 		return
 	var g := global_transform.orthonormalized()
 	if hand.has_method("attach_palm_to"):
@@ -402,9 +416,7 @@ func _fit_hand(pickup: GXDKPickup) -> void:
 	var pose := get_pickup_pose_on_handle(pickup)
 	if pose == Transform3D():
 		return
-	# The hand, where it leaves the pickup in the pose. The pickup's position in the hand is used
-	# and not its global pose: GXDK has already moved the hand to its own grab.
-	var pickup_in_hand := hand.global_transform.affine_inverse() * pickup.global_transform
+	# The hand, where it leaves the pickup in the pose.
 	var offset := global_transform.affine_inverse() * pose * pickup_in_hand.affine_inverse()
 	hand.add_target_override(self, 1, offset)
 #endregion

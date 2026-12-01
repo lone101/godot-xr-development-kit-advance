@@ -205,8 +205,9 @@ Then, found with the fingertip and walking on 2026-12-01:
   document reading them in `skeleton_updated`.
 - [ ] **Jump height** ([#55](https://github.com/lone101/godot-xr-development-kit-advance/issues/55)):
   document v²/2g next to `jump_velocity` and add `keep_jump_impulse`.
-- [ ] **Handle with a grab point** ([#56](https://github.com/lone101/godot-xr-development-kit-advance/issues/56)):
-  the hand goes to the `GXDKGrabPoint` instead of staying in the air.
+- [x] 2026-12-01 · **Handle with a grab point** ([#56](https://github.com/lone101/godot-xr-development-kit-advance/issues/56)):
+  the hand goes to the `GXDKGrabPoint` instead of staying in the air when the physical hand was
+  held back from the controller; `test_handles` grabs one through a wall.
 - [ ] **Grab pose by script** ([#57](https://github.com/lone101/godot-xr-development-kit-advance/issues/57)):
   solve a grab point at a point and normal without the dock, for agents and generators.
 - [ ] **Ragdolls in the physics monitor** ([#58](https://github.com/lone101/godot-xr-development-kit-advance/issues/58)):

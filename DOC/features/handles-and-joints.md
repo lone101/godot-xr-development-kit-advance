@@ -74,7 +74,11 @@ A climbable handle near a top edge also lets a
 In order:
 
 1. If the handle has a **`GXDKGrabPoint`** child, it rules, with its `finger_poses`, as on any GXDK
-   object.
+   object. The pickup goes onto the point even if the physical hand was held back from the
+   controller when grabbing (by a wall or the piece itself): GXDK would keep that gap and leave the
+   hand in the air, so `GXDKHandle` replaces its override with
+   `handle⁻¹ · point.get_hand_transform() · pickup_in_hand⁻¹` (the finger poses are kept, patch
+   P8).
 2. If not, and `palm_normal` is not zero, the palm is placed **on the handle**: facing it, at
    `palm_clearance` from its centre along `palm_normal` and, on a bar, with the knuckles along
    `bar_axis` (on a knob it keeps the turn the hand had).
