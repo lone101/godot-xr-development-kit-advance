@@ -66,5 +66,5 @@ we are taking it. It is organised so that an AI loads only the context of its ta
 - 2026-12-02: release `1.0.0-dev3-advance.7`, the first full release (KIT-32): issues #11, #15,
   #16, #21, #23-#37, #51 and #53-#58, patches P20-P31 and the fixes of a whole-kit
   code review ([releases](changes/releases.md)).
-- 2026-12-02: release candidate `1.0.0-dev3-advance.8-rc1` (KIT-33): patch P32 (#61) and the skills brought up
+- 2026-12-02: release candidate `1.0.0-RC1-advance.8` (KIT-33): patch P32 (#61) and the skills brought up
   to date.

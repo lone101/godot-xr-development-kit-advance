@@ -11,8 +11,9 @@
 counter, which goes back to 1 when upstream's changes. Example: `1.0.0-dev3-advance.1`. Up to
 `advance.6` they were pre-releases, like upstream's; since `1.0.0-dev3-advance.7` they are full
 releases (KIT-32): the fork is used in production although GodotVR is still on `dev3`. A **release
-candidate** adds `-rc<n>` to the next release's name (`1.0.0-dev3-advance.8-rc1`), is published as
-a pre-release and carries that name in `plugin.cfg`; the final release drops the suffix (KIT-33). Since `1.0.0-dev3-advance.7`, `plugin.cfg` carries the fork's name
+candidate** puts `RC<n>` where upstream's label went (`1.0.0-RC1-advance.8`: the fork's counter
+stays, the GodotVR base is written in its row and notes), is published as a pre-release and carries
+that name in `plugin.cfg` (KIT-33). Since `1.0.0-dev3-advance.7`, `plugin.cfg` carries the fork's name
 and the release's version (KIT-29, patch P28); up to `advance.6` it still said upstream's `1.0.0`.
 
 ## Install folder
@@ -33,7 +34,7 @@ Games commit the unzipped folder (KIT-30).
 | `1.0.0-dev3-advance.5` | 2026-12-01 | GodotVR `605459a` | Fork issues #42-#46: the desktop simulator's autoload is suggested as `DesktopSimulator` (the old name clashed with its `class_name`), leaves a scene's own `Camera3D` current, shows its status line only with its own camera and turns off in a scene marked `gxdk_no_desktop_simulator`; patch P19 lets a stage run without staging change scene with `load_scene()`, `reset_scene()` and `exit_to_main_menu()` (`is_staged()`). Release zips are now built with LF line endings. |
 | `1.0.0-dev3-advance.6` | 2026-12-01 | GodotVR `605459a` | Fork issues #47-#50 and #52: game functions in `GXDKHandFocus` (`CUSTOM`, group `gxdk_hand_function`, `_xr_focus_busy()`/`_xr_focus_ready()`; default `order` now includes `CUSTOM`), `action_aliases` in the desktop simulator, named cues in `GXDKCues` (`play_named()`, `GXDKCue`, `custom_cues`) that also fire on `GXDKPressButton` and the new `GXDKHandZone` (a hand coming close, resting or holding a spot), and a wall press button example. Not validated on the headset. |
 | `1.0.0-dev3-advance.7` | 2026-12-02 | GodotVR `605459a` | **First full release (KIT-32) and first in `addons/gxdk_advance/`** (KIT-29, P28; `tools/` migrates a game's paths, KIT-31, P29). Fork issues #11, #15, #16, #21, #23-#37, #51 and #53-#58: long reach, virtual keyboard, snap zone preview, teleport spots, tracked hands and their simulation, wrist panel, grab constraints and throw tuning, look to select, mantle, one movement at a time, world pull, gravity in any direction, mixed reality, hand inspector, showroom (`samples/showroom/`), fingertip on the avatar's finger, handle grab points, jump height, ragdoll monitor, grab pose scripting API, TOUCH before GRAB; patches P20-P31; the test bench and the docs checks in GitHub Actions; and the fixes of a whole-kit code review. Not validated on the headset. |
-| `1.0.0-dev3-advance.8-rc1` | 2026-12-02 | GodotVR `605459a` | Release candidate (pre-release, KIT-33) of `advance.8`: fork issue #61 (patch P32, the teleport also pauses movement providers the game adds by code) and the game and maintenance skills brought up to date with every closed issue. Not validated on the headset. |
+| `1.0.0-RC1-advance.8` | 2026-12-02 | GodotVR `605459a` | Release candidate (pre-release, KIT-33) of `advance.8`: fork issue #61 (patch P32, the teleport also pauses movement providers the game adds by code) and the game and maintenance skills brought up to date with every closed issue. Not validated on the headset. |
 
 ## How to publish one
 
