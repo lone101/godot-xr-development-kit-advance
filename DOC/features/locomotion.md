@@ -5,7 +5,7 @@
 > `player/teleport_function/gxdk_teleport.gd`, `player/teleport_function/gxdk_teleport_spot.gd`
 > (patch P22), `effects/vignette/`, `tests/test_teleport_targets.gd`, `tests/test_walk_movement.gd`,
 > `tests/test_comfort_vignette.gd`, `tests/test_locomotion_control.gd`, `tests/test_mantle.gd`,
-> `tests/test_world_pull.gd`, `tests/test_gravity_direction.gd`; patches
+> `tests/test_world_pull.gd`, `tests/test_gravity_direction.gd`, `tests/test_body_slope_and_turn.gd`; patches
 > [P20](../changes/core-patches.md#p20--gxdklocomotionhandler-one-movement-at-a-time) and
 > [P27](../changes/core-patches.md#p27--gravity-in-any-direction-the-up-direction-turning-over-and-the-raycast-body); decision
 > [KIT-08](../changes/decisions.md#the-forks-own-decisions-kit-n). Architecture:
@@ -342,8 +342,8 @@ player's up:
 | Piece | With gravity in any direction |
 |---|---|
 | `GXDKLocomotionHandler` | **P27:** the body's `up_direction` follows gravity (`up_direction_follows_gravity`, on), so `move_and_slide()` finds floors, walls and slopes on a wall too; and gravity exactly upside down (a ceiling) turns the body over around its X axis (there is no cross product between opposite vectors: before, it only turned if something tilted it first). |
-| `GXDKRaycastBody` | **P27:** the floor check compares the hit's normal (in the body's space) with the body's local up, not its global up, so a wall under the feet is floor; and the push away from a slope drops the part along gravity instead of world Y. The ray and the height PID were already along the body's up. |
-| `GXDKPhysicalMovementHandler` | **P27:** turning the body to face where the head looks turns it around gravity's up, not world Y (before, turning the head on a wall tilted the body off it). |
+| `GXDKRaycastBody` | **P27:** the floor check compares the hit's normal (in the body's space) with the body's local up, not its global up, so a wall under the feet is floor; and the push away from a slope drops the part along gravity instead of world Y and bounces gravity off the hit's global normal (before, off the normal in the body's space: the push turned with the head, so on a slope the player slid sideways or uphill). The ray and the height PID were already along the body's up. |
+| `GXDKPhysicalMovementHandler` | **P27:** turning the body to face where the head looks turns it around its own up, not world Y (before, turning the head on a wall tilted the body off it), the same axis it turns the `XROrigin3D` back around: the camera does not move while the body is still turning upright. |
 | `GXDKWalkMovement`, `GXDKDirectMovement`, `GXDKMantleMovement`, `GXDKWorldPullMovement` | Already in the body's frame: walking, snap turns, jumps, ledges and pulls follow the body's up. Checked. |
 | `GXDKTeleport` | Already in the origin's frame: the ray angles down from the player's up, a target must be within `max_target_angle` of it and the body lands along the surface's normal. Checked. On a small planet, a target further round than `max_target_angle` (15°) is refused: raise it if needed. |
 | `GXDKComfortVignette` | Measures the `XROrigin3D` in any frame: still on a wall it stays off, walking on it turns it on. Checked. Turning over when gravity changes also counts as turning. |
@@ -368,7 +368,10 @@ up) with the vignette at 0.80; a snap turn turns 30.0° around the wall's up; pu
 30 cm towards the wall lifts the player 0.300 m and it falls back; the teleport aims at the wall
 (valid, 0.00°), lands there and refuses a floor target; under the ceiling the body turns over
 (0.01°) and rests at −0.192 m. Without P27 the wall fails (it rests 0.396 m deep, no floor, the
-head turn tilts it 16°, it barely walks). **Pending on the headset:** how walking on a wall and
+head turn tilts it 16°, it barely walks). `tests/test_body_slope_and_turn`: on a 30° ramp the
+player slides downhill whether it looks up the ramp or across it (0.0° off; before the fix 89.5°
+off across it), and with the body 25° off gravity a 40° head turn turns the origin 0.00° in the
+world (before, 16.98°). **Pending on the headset:** how walking on a wall and
 turning over feel, and the comfort of the turn when gravity changes.
 
 ## `GXDKLocomotionHandler`

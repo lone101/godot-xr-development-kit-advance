@@ -594,23 +594,32 @@ path migration tool to the editor's Project > Tools menu.
   over around its X axis. `GXDKRaycastBody` compared the hit's normal, in the body's space, with
   the body's global up (`global_basis.y`); now with its local up (`Vector3.UP`), the same while the
   body stands upright. It pushed away from a slope with
-  `gravity.bounce(normal) * Vector3(delta, 0, delta)`; now it is
-  `(gravity.bounce(normal) * delta).slide(-gravity.normalized())`. `GXDKPhysicalMovementHandler`
-  turned the body with `basis.rotated(Vector3.UP, angle)`; now it turns it around gravity's up in
-  the body's parent space (its own up without gravity). With gravity towards −Y and the body upright,
+  `gravity.bounce(normal) * Vector3(delta, 0, delta)`, with the normal in the body's space; now it
+  is `(gravity.bounce(collision.normal) * delta).slide(-gravity.normalized())`, with the global
+  normal like the global gravity (before, on a slope the push turned with the body's yaw, so the
+  player slid sideways or uphill depending on where it looked). `GXDKPhysicalMovementHandler`
+  turned the body with `basis.rotated(Vector3.UP, angle)` (around the parent's Y); now it turns it
+  around its own up, `basis * Basis(Vector3.UP, angle)`, the same axis it turns the `XROrigin3D`
+  back around, so the camera does not move while the body is tilted off gravity (the
+  `GXDKLocomotionHandler` turns it upright). With gravity towards −Y and the body upright,
   all of them give the same values as before (`up_direction` stays `Vector3.UP`, the slide
   removes Y, the axis is Y).
 - **Reason:** the handler already followed gravity, but `move_and_slide()` kept world Y as the
   floor's up, the raycast body did not see a wall under the feet as floor (the player rested 0.4 m
   deep and could not walk), turning the head on a wall tilted the body 16° off it, and a body
-  exactly upside down against gravity had no axis to turn over. Found while checking fork issue #35. Not changed: `GXDKRaycastBody` bounces the global
-  gravity off the collision normal in the body's local space (upstream), which only matters on
-  slopes.
+  exactly upside down against gravity had no axis to turn over. Found while checking fork issue #35.
+  The first version turned the body around gravity's up but the origin around the body's up: while
+  the body was tilted off gravity (turning upright, or `align_body_with_gravity` off) every head
+  turn turned the tracking space 17° in the world; and it kept upstream's slope push off the
+  body-space normal. Both fixed after the kit's code review (2026-12-02).
 - **Origin:** fork issue [#35](https://github.com/lone101/godot-xr-development-kit-advance/issues/35),
   2026-12-02.
 - **Checked (without a headset):** `tests/test_gravity_direction` (a wall and a ceiling with their
   own gravity: resting, head turn, walking, snap turn, vignette, pull and teleport on the wall,
-  turning over onto the ceiling; on the floor nothing changes; without P27 the wall checks fail)
+  turning over onto the ceiling; on the floor nothing changes; without P27 the wall checks fail),
+  `tests/test_body_slope_and_turn` (on a 30° ramp the player slides downhill looking up the ramp
+  or across it, before 89.5° off; with the body 25° off gravity a 40° head turn turns the origin
+  0.00°, before 16.98°, and while the body turns upright the origin's yaw stays, before 0.57°)
   and the rest of the bench.
 - **State in this repository:** applied (2026-12-02).
 - **Upstream:** not sent (KIT-20).

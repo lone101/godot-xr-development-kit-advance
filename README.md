@@ -114,7 +114,7 @@ do not, so they have to be rewritten. More in
 | P24 | `GXDKPickup`: the axis locks of a `GXDKGrabBehaviour` on what it holds. |
 | P25 | `GXDKCollisionHand`: inputs set from code (`set_virtual_input()`) combined with the controller's, and an aim ray (`aim_transform`) that `GXDKPointer` and `GXDKTeleport` follow. |
 | P26 | `GXDKStartXR` and `GXDKStaging`: passthrough (`enable_passthrough`, `start_in_passthrough`) with transparent environments while it is on. |
-| P27 | Gravity in any direction: the body's `up_direction` follows gravity, the body turns over under gravity upside down, `GXDKRaycastBody` sees a wall under the feet as floor, and it and `GXDKPhysicalMovementHandler` use gravity's up instead of world Y. |
+| P27 | Gravity in any direction: the body's `up_direction` follows gravity, the body turns over under gravity upside down, `GXDKRaycastBody` sees a wall under the feet as floor and pushes off a slope along its global normal, and `GXDKPhysicalMovementHandler` turns the body around its own up (the axis it turns the origin back around) instead of world Y. |
 | P28 | Plugin identity: `plugin.cfg` says "GXDK Advance" with the release's version, and the kit installs in `addons/gxdk_advance/` (every `res://` path rewritten; `rewrite_paths.py` does the same to upstream before each merge). |
 | P29 | `plugin.gd` adds "GXDK Advance: Migrate Paths from GXDK..." to Project > Tools (the path migration tool of `tools/`). |
 
