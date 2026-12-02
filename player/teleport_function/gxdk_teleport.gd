@@ -424,6 +424,11 @@ func _validate_property(property):
 		property.usage = PROPERTY_USAGE_NO_EDITOR
 
 
+# GXDK Advance (P25): with hand tracking, follow the hand's aim ray.
+func _init() -> void:
+	follow_hand_aim = true
+
+
 # Called when we enter the scene tree.
 func _enter_tree():
 	super()

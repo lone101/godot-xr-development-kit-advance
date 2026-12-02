@@ -1,6 +1,6 @@
 ---
 name: gxdk-player
-description: Set up the start-up and the XR player of a game with GXDK Advance (addons/godot-xr-development-kit) — main.tscn with GXDKStaging, stages with GXDKStageBase, switching scenes with load_scene, a configurable loading screen (logo, splash, text, always shown, minimum time), the gxdk_character_body_3d.tscn player, a virtual keyboard and number pad for text fields (GXDKVirtualKeyboard3D), selecting by looking (GXDKGazePointer), fingertip touch on buttons and panels (GXDKFingertipTouch, GXDKPressButton), input actions, Jolt and the GXDKPhysicsLayers physics layers. Use it when creating or reorganising XR scenes, touching the loading screen or level switching, configuring project.godot for XR or layers, or if the player does not appear, does not collide or grabs nothing because of the layers.
+description: Set up the start-up and the XR player of a game with GXDK Advance (addons/godot-xr-development-kit) — main.tscn with GXDKStaging, stages with GXDKStageBase, switching scenes with load_scene, a configurable loading screen (logo, splash, text, always shown, minimum time), the gxdk_character_body_3d.tscn player, a virtual keyboard and number pad for text fields (GXDKVirtualKeyboard3D), selecting by looking (GXDKGazePointer), fingertip touch on buttons and panels (GXDKFingertipTouch, GXDKPressButton), hand tracking with pinch, aim ray and pose signals (GXDKTrackedHandInput, GXDKHandPoseSignals), input actions, Jolt and the GXDKPhysicsLayers physics layers. Use it when creating or reorganising XR scenes, touching the loading screen or level switching, configuring project.godot for XR or layers, or if the player does not appear, does not collide or grabs nothing because of the layers.
 ---
 
 # XR player and staging with GXDK Advance
@@ -56,6 +56,16 @@ goes on the instance (inspector properties) or in a game subclass.
    the eye gaze pose action of the action map) and the head otherwise. Signal
    `dwell_selected(target, point)`; turn it on and off with `enabled`. Details:
    `DOC/features/ui-and-pointer.md` of the kit.
+
+8. **Hand tracking** (optional): a `GXDKTrackedHandInput` child of each `GXDKCollisionHand` makes
+   a thumb–index pinch press `grip` and `trigger` on the hand (so `GXDKPickup` grabs and
+   `GXDKPointer` clicks) and gives the hand an aim ray that the pointer and the teleport follow. A
+   `GXDKHandPoseSignals` next to it emits `pose_started(pose_name)` / `pose_ended(pose_name)` for
+   `open_palm`, `fist`, `point`, `thumbs_up` and `palm_to_head` (or your own `GXDKHandShape`
+   resources; one with `action` presses that action while the pose lasts). With controllers both do
+   nothing. Put a `GXDKHandFocus` on the hand so one pinch does not grab and click at once. To read a
+   pinch or a pose like a button from code, use the hand's `get_input(action)` and its
+   `button_pressed` signal. Details: `DOC/features/tracked-hands.md` of the kit.
 
 ## Loading screen (`GXDKStaging` properties, on the `main.tscn` instance)
 

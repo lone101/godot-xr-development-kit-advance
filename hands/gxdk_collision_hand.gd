@@ -216,6 +216,13 @@ const ORIENT_DISPLACEMENT := 0.05
 				_digit_collision_shapes[bone].debug_color = debug_color
 #endregion
 
+## Aim ray of this hand ([Transform3D], -Z is the direction) relative to
+## [method get_tracked_transform], so it moves with the physical hand; [code]null[/code] without
+## one. The [GXDKHandAttachment]s with [member GXDKHandAttachment.follow_hand_aim]
+## ([GXDKPointer], [GXDKTeleport]) follow it instead of their bone. [GXDKTrackedHandInput] sets
+## it with hand tracking. GXDK Advance (P25).
+var aim_transform : Variant = null
+
 ## Target-override class
 class TargetOverride:
 	## Target of the override
@@ -278,6 +285,9 @@ var _hand_modifier: GXDKHandModifier3D
 
 # Finger pose modifier
 var _finger_pose_modifier: GXDKFingerPosesModifier3D
+
+# GXDK Advance (P25): inputs set from code
+var _virtual_inputs: Dictionary = {}
 #endregion
 
 
@@ -400,11 +410,33 @@ func get_pose_transform(pose_action : String) -> Transform3D:
 
 
 ## Returns value for an associated action
+## GXDK Advance (P25): combined with the value set with [method set_virtual_input].
 func get_input(action_name) -> Variant:
+	var value : Variant = null
 	if _controller_tracker:
-		return _controller_tracker.get_input(action_name)
+		value = _controller_tracker.get_input(action_name)
 
-	return null
+	if _virtual_inputs.has(action_name):
+		value = _combine_input(value, _virtual_inputs[action_name])
+
+	return value
+
+
+## Sets an input of this hand from code: a hand tracking pinch or pose, a test. [code]null[/code]
+## removes it. [method get_input] returns it combined with the controller's value (either bool,
+## the larger float, the longer [Vector2]) and the hand emits [signal button_pressed],
+## [signal button_released], [signal input_float_changed] or [signal input_vector2_changed]
+## when the combined value changes. GXDK Advance (P25).
+func set_virtual_input(action_name: String, value: Variant) -> void:
+	if value == null and not _virtual_inputs.has(action_name):
+		return
+
+	var before : Variant = get_input(action_name)
+	if value == null:
+		_virtual_inputs.erase(action_name)
+	else:
+		_virtual_inputs[action_name] = value
+	_emit_input_change(action_name, before, get_input(action_name))
 
 
 ## This will tween our hand from the given location to our current location.
@@ -1084,24 +1116,86 @@ func _on_player_teleported(from_transform : Transform3D, to_transform : Transfor
 
 # Button was pressed on our controller
 func _on_button_pressed(action_name: String):
+	# GXDK Advance (P25): already pressed by a virtual input.
+	if _is_virtual_pressed(action_name):
+		return
+
 	# Just chain this.
 	button_pressed.emit(action_name)
 
 
 # Button was released on our controller
 func _on_button_released(action_name: String):
+	# GXDK Advance (P25): still pressed by a virtual input.
+	if _is_virtual_pressed(action_name):
+		return
+
 	# Just chain this.
 	button_released.emit(action_name)
 
 
 # Float input changed on our controller
 func _on_input_float_changed(action_name: String, value: float):
+	# GXDK Advance (P25): the value combined with a virtual input.
+	if _virtual_inputs.has(action_name):
+		value = type_convert(get_input(action_name), TYPE_FLOAT)
+
 	# Just chain this.
 	input_float_changed.emit(action_name, value)
 
 
 # Vector2 input changed on our controller
 func _on_input_vector2_changed(action_name: String, vector: Vector2):
+	# GXDK Advance (P25): the value combined with a virtual input.
+	if _virtual_inputs.has(action_name):
+		vector = type_convert(get_input(action_name), TYPE_VECTOR2)
+
 	# Just chain this.
 	input_vector2_changed.emit(action_name, vector)
+#endregion
+
+
+#region GXDK Advance (P25): virtual inputs
+# True if a virtual input presses this button.
+func _is_virtual_pressed(action_name: String) -> bool:
+	var value : Variant = _virtual_inputs.get(action_name)
+	return value is bool and value
+
+
+# The controller's value combined with a virtual one.
+func _combine_input(controller_value : Variant, virtual_value : Variant) -> Variant:
+	if controller_value == null:
+		return virtual_value
+
+	match typeof(virtual_value):
+		TYPE_BOOL:
+			return bool(controller_value) or virtual_value
+		TYPE_FLOAT, TYPE_INT:
+			return maxf(type_convert(controller_value, TYPE_FLOAT), virtual_value)
+		TYPE_VECTOR2:
+			var c : Vector2 = type_convert(controller_value, TYPE_VECTOR2)
+			return virtual_value if virtual_value.length() > c.length() else c
+
+	return virtual_value
+
+
+# Emits the signal of an input whose combined value changed.
+func _emit_input_change(action_name: String, before : Variant, after : Variant) -> void:
+	var kind : int = typeof(after if after != null else before)
+	match kind:
+		TYPE_BOOL:
+			var was : bool = type_convert(before, TYPE_BOOL)
+			var now : bool = type_convert(after, TYPE_BOOL)
+			if now and not was:
+				button_pressed.emit(action_name)
+			elif was and not now:
+				button_released.emit(action_name)
+		TYPE_FLOAT, TYPE_INT:
+			var now : float = type_convert(after, TYPE_FLOAT)
+			if now != type_convert(before, TYPE_FLOAT):
+				input_float_changed.emit(action_name, now)
+		TYPE_VECTOR2:
+			var now : Vector2 = type_convert(after, TYPE_VECTOR2)
+			if now != type_convert(before, TYPE_VECTOR2):
+				input_vector2_changed.emit(action_name, now)
 #endregion

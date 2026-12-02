@@ -526,6 +526,34 @@ registers its debugger tab. P24 lets a `GXDKGrabBehaviour` lock the axes of what
 - **State in this repository:** applied (2026-12-02).
 - **Upstream:** not sent (KIT-20).
 
+## P25 · `GXDKCollisionHand`: virtual inputs and an aim ray
+
+- **Files:** `hands/gxdk_collision_hand.gd` (`get_input()`, new `set_virtual_input()` and public
+  variable `aim_transform`, the four `_on_*` input handlers, a new private region with
+  `_is_virtual_pressed()`, `_combine_input()` and `_emit_input_change()`);
+  `hands/gxdk_hand_attachment.gd` (new export `follow_hand_aim`, one branch in
+  `_on_skeleton_updated()`); `player/interaction_functions/gxdk_pointer.gd` and
+  `player/teleport_function/gxdk_teleport.gd` (new `_init()` that turns `follow_hand_aim` on).
+- **Change:** `set_virtual_input(action, value)` stores an input set from code (`null` removes
+  it); `get_input()` returns it combined with the controller's (either bool, the larger float, the
+  longer `Vector2`) and the hand emits `button_pressed` / `button_released` /
+  `input_float_changed` / `input_vector2_changed` when the combined value changes; a controller
+  press or release of a button a virtual input holds down is not emitted again. `aim_transform`
+  (`null` by default) is an aim ray relative to `get_tracked_transform()`; a
+  `GXDKHandAttachment` with `follow_hand_aim` takes it as its transform instead of its bone's
+  while it is not `null`. Without virtual inputs or an aim ray nothing changes.
+- **Reason:** with hand tracking there are no buttons: the pinch and the hand poses must reach
+  `GXDKPickup`, `GXDKPointer`, `GXDKTeleport` and everything that reads the hand's input, and the
+  pointer and the teleport need a steadier ray than a bone of a hand that pinches. One method and a
+  variable, because the class was at gdlint's limit of 20 public methods.
+- **Origin:** fork issue [#24](https://github.com/lone101/godot-xr-development-kit-advance/issues/24),
+  2026-12-02.
+- **Checked (without a headset):** `tests/test_tracked_hand` (`GXDKTrackedHandInput` presses
+  grip and trigger with a pinch, the hand's signals once, the pointer on the aim ray within 0.0 mm
+  and 0.0°, a pinch click on a panel and a pinch grab).
+- **State in this repository:** applied (2026-12-02).
+- **Upstream:** not sent (KIT-20).
+
 ## Re-saved without functional change
 
 Godot 4.7 re-saved `hands/gxdk_hand_palm.shape`, `hands/gxdk_hand_digit.shape`,

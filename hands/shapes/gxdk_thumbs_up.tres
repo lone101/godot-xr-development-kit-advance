@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GXDKHandShape" format=3 uid="uid://dibhpic6v478k"]
+
+[ext_resource type="Script" uid="uid://b821d57bwcymd" path="res://addons/godot-xr-development-kit/hands/gxdk_hand_shape.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+pose_name = &"thumbs_up"
+thumb = 1
+index = 2
+middle = 2
+ring = 2
+little = 2
+thumb_direction = 3

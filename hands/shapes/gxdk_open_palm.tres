@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GXDKHandShape" format=3 uid="uid://b7onrtcvdshiq"]
+
+[ext_resource type="Script" uid="uid://b821d57bwcymd" path="res://addons/godot-xr-development-kit/hands/gxdk_hand_shape.gd" id="1_2q7li"]
+
+[resource]
+script = ExtResource("1_2q7li")
+pose_name = &"open_palm"
+thumb = 1
+index = 1
+middle = 1
+ring = 1
+little = 1

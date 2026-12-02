@@ -270,8 +270,9 @@ one has its issue in the fork, with the proposal and what "done" means.
 
 **Medium priority**
 
-- [ ] **Tracked hands** ([#24](https://github.com/lone101/godot-xr-development-kit-advance/issues/24)):
-  pinch to grab or press, aim ray and pose signals.
+- [x] 2026-12-02 · **Tracked hands** ([#24](https://github.com/lone101/godot-xr-development-kit-advance/issues/24)):
+  pinch to grab or press with hysteresis, an aim ray for the pointer and the teleport, and pose
+  signals (`GXDKTrackedHandInput`, `GXDKHandPoseSignals`, `GXDKHandShape`; patch P25).
 - [x] 2026-12-01 · **`GXDKWristPanel`** ([#25](https://github.com/lone101/godot-xr-development-kit-advance/issues/25)):
   a panel on the wrist that shows when the palm faces the head, with delays and growing, its
   children out of the physics world while hidden; no core patch.

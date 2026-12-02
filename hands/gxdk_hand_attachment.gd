@@ -54,6 +54,11 @@ extends Node3D
 		rotation_offset = value
 		if is_inside_tree():
 			_on_skeleton_updated()
+
+## While the hand has an aim ray ([member GXDKCollisionHand.aim_transform], with hand
+## tracking), follow it instead of the bone. [GXDKPointer] and [GXDKTeleport] turn it on.
+## GXDK Advance (P25).
+@export var follow_hand_aim: bool = false
 #endregion
 
 #region Private variables
@@ -130,7 +135,10 @@ func _on_skeleton_updated():
 		return
 	_updating = true
 
-	if not bone_name.is_empty():
+	if follow_hand_aim and _xr_collision_hand.aim_transform != null:
+		# GXDK Advance (P25): the hand's aim ray.
+		transform = _xr_collision_hand.aim_transform
+	elif not bone_name.is_empty():
 		transform = _xr_collision_hand.get_bone_transform(bone_name) * transform_offset
 	else:
 		transform = transform_offset

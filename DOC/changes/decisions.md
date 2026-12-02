@@ -71,7 +71,8 @@ angles and delays with real wrists and with hand tracking. So is the hand inspec
 headless) and its overlay on the Quest. So, from 2026-12-01: the
 fingertip on the avatar's index tip (#51), whether touches land where the player sees the finger;
 the hand on a handle's `GXDKGrabPoint` when a wall holds it back (#56); and the ragdoll counts of
-`GXDKPhysicsMonitor` (#58) on the Quest. KIT-09 (physics by zones) was measured
+`GXDKPhysicsMonitor` (#58) on the Quest. So are the tracked hands (#24, 2026-12-02): the pinch
+distances and the curl thresholds with real hands, and how steady the computed aim ray feels. KIT-09 (physics by zones) was measured
 on the PC: the ×3-4 scale to the Quest is an estimate and it still has to be measured on the
 headset with the profiler.
 

@@ -34,6 +34,7 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | P22 | `GXDKTeleport`: fixed spots with a facing (`GXDKTeleportSpot`), no-go areas by group or layer, a straight line instead of the arc, and the spot of the last teleport. |
 | P23 | Hand inspector: `GXDKPointer.get_focused()`, `GXDKCollisionHand.get_target_overrides()` and the debugger's "GXDK Hands" tab in `plugin.gd`. |
 | P24 | `GXDKPickup`: the axis locks of a `GXDKGrabBehaviour` on what it holds. |
+| P25 | `GXDKCollisionHand`: inputs set from code (`set_virtual_input()`) combined with the controller's, and an aim ray (`aim_transform`) that `GXDKPointer` and `GXDKTeleport` follow. |
 
 **New components** (English API with the `GXDK` prefix):
 
@@ -43,6 +44,7 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | `components/cues/` | Haptics, sound and highlight on pointing, grabbing, using, snapping and handle limits and detents, set up in the inspector (`GXDKCues`). |
 | `components/buttons/`, `player/interaction_functions/` | Physical buttons pressed with the fingertip and touching 2D UI in 3D with the index tip, with controllers or hand tracking (`GXDKPressButton`, `GXDKFingertipTouch`). |
 | `components/ui/keyboard/` | Virtual keyboard and number pad that type into the focused `LineEdit` or `TextEdit`, with the pointer or the fingertip, fixed or following the player (`GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`). |
+| `hands/` | Tracked hands: pinch to grab or press with hysteresis, an aim ray for the pointer and the teleport, and signals for hand poses defined as resources (`GXDKTrackedHandInput`, `GXDKHandPoseSignals`, `GXDKHandShape`). |
 | `components/ui/` | A panel on the wrist that shows when the palm faces the head (`GXDKWristPanel`). |
 | `components/handles/` | Handles, knobs and pulls for doors, drawers and levers (`GXDKHandle`, `GXDKHandleJoint`), with a lever that turns, a trigger toggle and an optional handhold when locked. |
 | `player/movement_providers/` | Walking (`GXDKWalkMovement`) and climbing up over a ledge (`GXDKMantleMovement`). |

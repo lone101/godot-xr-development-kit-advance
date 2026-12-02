@@ -94,6 +94,8 @@ func get_followed_avatar() -> GXDKPlayerAvatar:
 
 
 func _init() -> void:
+	# The tip stays on its bone, also with hand tracking.
+	follow_hand_aim = false
 	show_laser = false
 	collision_mask = GXDKPhysicsLayers.WORLD | GXDKPhysicsLayers.UI_POINTER
 	collide_with_areas = true

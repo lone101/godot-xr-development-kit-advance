@@ -15,7 +15,9 @@
 `collide_with_areas` (true), `collide_with_bodies` (false), `show_laser`, `show_target`.
 As a `GXDKHandAttachment`, it is anchored to a bone of the hand with `bone_name`,
 `position_offset` and `rotation_offset`. To show the laser only on UI and keep it off while the
-hand grabs or teleports, add a [`GXDKHandFocus`](hand-focus.md) to the hand.
+hand grabs or teleports, add a [`GXDKHandFocus`](hand-focus.md) to the hand. With hand tracking
+it follows the hand's aim ray instead of the bone (`follow_hand_aim`, on by default, patch P25):
+see [tracked hands](tracked-hands.md).
 
 ## Look to select: `GXDKGazePointer` (`GXDKPointer`, fork issue #36)
 

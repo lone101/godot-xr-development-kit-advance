@@ -33,7 +33,11 @@ instead of going through it.
 - **Collision:** palm (`gxdk_hand_palm.shape`) and phalanges (`gxdk_hand_digit.shape`) placed on
   the skeleton.
 - **Input:** signals `button_pressed`, `button_released`, `input_float_changed`,
-  `input_vector2_changed`; `get_input(action)`, `trigger_haptic_pulse()`.
+  `input_vector2_changed`; `get_input(action)`, `trigger_haptic_pulse()`. Since patch
+  [P25](../changes/core-patches.md#p25--gxdkcollisionhand-virtual-inputs-and-an-aim-ray),
+  `set_virtual_input(action, value)` adds inputs from code (a hand tracking pinch or pose), combined
+  with the controller's, and `aim_transform` holds an aim ray that `GXDKPointer` and `GXDKTeleport`
+  follow instead of their bone ([tracked hands](../features/tracked-hands.md)).
 
 ## Grabbing: `GXDKPickup`
 
