@@ -53,11 +53,11 @@ study use it. Use it instead of loose numbers:
 | Layer | Constant | Use | Who uses it today |
 |---|---|---|---|
 | 1 | `WORLD` | Static world: floor, walls, furniture. | Godot's default layer: the player's body, the hands (`GXDKCollisionHand`, layer and mask 1) and anything that says nothing else. |
-| 2 | `PICKABLE` | What the hand grabs. | The game and the tests (`collision_layer = 3`: world and pickable). |
+| 2 | `PICKABLE` | What the hand grabs. | Grabbables of a game, and the tests (`collision_layer = 3`: world and pickable). |
 | 3-8 | `PROJECT_SOLID` | Free for the game, **collide with the player's body**. | For example a hand shield or debris. |
 | 9-18 | (none) | Free for the game, no collision with the player. | |
 | 19 | `HANDLE` | Handles and knobs: outside 1-8 so the player does not trip over them in a doorway. | `GXDKHandle` (`DEFAULT_LAYER`), pulls of a game. |
-| 20 | `UI_POINTER` | UI panels the pointer touches (only in `GXDKPointer`'s mask). | The game (`PanelUI3D`). |
+| 20 | `UI_POINTER` | UI panels the pointer touches (only in `GXDKPointer`'s mask). | Game UI panels (any collider with `_xr_pointer_input`). |
 | 21 | `ZONE` | Zone activation `Area3D`s, which only look at the player probe. | KIT-09 study (`tests/bench/`). |
 | 22 | `PLAYER_PROBE` | Player probe for the zones (small body, mask 0). | KIT-09 study. |
 | 23 | `INACTIVE` | Inactive (frozen) pickables, outside `PICKUP_MASK`, so they are not grabbed as static (climbing). | Reserved: the B1s variant of KIT-09, if it is ever implemented. |
