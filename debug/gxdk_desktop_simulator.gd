@@ -51,7 +51,13 @@ extends Node
 ## [b]Controllers:[/b] the active hand follows the cursor at [member hand_distance_default] from
 ## the eyes and points at it; the poses are in the head's space, so the hands go along with the
 ## gaze. The controls are in the help ([kbd]F1[/kbd]) and in
-## [code]DOC/features/desktop-simulator.md[/code].
+## [code]DOC/features/desktop-simulator.md[/code].[br]
+## [b]Hand tracking:[/b] [member hand_tracking] ([kbd]H[/kbd]) publishes an [XRHandTracker] per
+## hand ([code]/user/hand_tracker/left[/code] and [code]right[/code]) with the joints of a
+## [GXDKSimulatedHand] in [member hand_shapes] (open, fist, point, pinch, thumbs up), so the GXDK
+## hands follow the fingers and [GXDKTrackedHandInput], [GXDKHandPoseSignals] and
+## [GXDKFingertipTouch] work as with real hands. Meanwhile the controllers lose their poses and give
+## no trigger or grip: the left button pinches and the middle one closes the fist.
 
 ## Emitted when it activates (trackers registered and camera set).
 signal activated
@@ -114,6 +120,8 @@ const HELP: Array[String] = [
 	"T: fingers on the controller (away, near, touching) · 5: touch the thumb rest",
 	"1: A/X · 2: B/Y · 3: stick click · 4: menu · Tab: switch hands · R: rest",
 	"W A S D: left stick · arrows: right stick · C: crouch",
+	"H: hand tracking · with hands: left click pinch, middle button fist, P: hand shape,",
+	"  G: locked pinch, Shift + wheel: pinch in steps of 0.1",
 	"F2: free camera (W A S D, Q E, Shift, Alt, right button) · F12: screenshot · F1: help",
 ]
 
@@ -178,6 +186,24 @@ var analog_levels: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 ## [code]thumbrest_touch[/code]. They are published like [member analog_levels].
 var finger_rest: Array[FingerRest] = [FingerRest.OFF, FingerRest.OFF]
 
+## Hand tracking instead of controllers ([kbd]H[/kbd]): an [XRHandTracker] per hand with the
+## joints of [member hand_shapes], and the controllers without poses, trigger or grip.
+var hand_tracking: bool = false:
+	set(value):
+		hand_tracking = value
+		_update_hand_trackers()
+		_update()
+
+## Shape of each tracked hand ([kbd]P[/kbd] cycles the active one's); the middle button closes the
+## fist while held.
+var hand_shapes: Array[GXDKSimulatedHand.Shape] = [GXDKSimulatedHand.Shape.OPEN,
+	GXDKSimulatedHand.Shape.OPEN]
+
+## Pinch of each tracked hand (0..1), blended over its shape ([kbd]Shift[/kbd] + wheel, [kbd]G[/kbd]
+## locks it at 1); the left button pinches fully while held. Published like
+## [member analog_levels].
+var pinch_levels: Array[float] = [0.0, 0.0]
+
 ## Crouched head ([kbd]C[/kbd]): at [member crouch_factor] of [member head_height].
 var crouched: bool = false:
 	set(value):
@@ -201,6 +227,7 @@ var _input_overrides: Array[Dictionary] = [{}, {}]
 var _sent_inputs: Array[Dictionary] = [{}, {}]
 var _head_tracker: XRPositionalTracker
 var _controller_trackers: Array[XRControllerTracker] = []
+var _hand_trackers: Array[XRHandTracker] = []
 var _replaced_trackers: Array[XRTracker] = []
 var _origins: Array[XROrigin3D] = []
 var _origin: XROrigin3D
@@ -287,6 +314,7 @@ func deactivate() -> void:
 	for t in _controller_trackers:
 		XRServer.remove_tracker(t)
 	_controller_trackers.clear()
+	_remove_hand_trackers()
 	_head_tracker = null
 	for t in _replaced_trackers:
 		XRServer.add_tracker(t)
@@ -515,6 +543,29 @@ func _create_trackers() -> void:
 		_controller_trackers.append(t)
 	for h in 2:
 		_sent_inputs[h].clear()
+	_update_hand_trackers()
+
+
+# Registers or removes the hand trackers to match hand_tracking (only while active).
+func _update_hand_trackers() -> void:
+	var wanted := hand_tracking and _active
+	if wanted and _hand_trackers.is_empty():
+		for h in 2:
+			var t := GXDKSimulatedHand.make_tracker(h)
+			_add_tracker(t)
+			_hand_trackers.append(t)
+	elif not wanted and not _hand_trackers.is_empty():
+		_remove_hand_trackers()
+
+
+# The XRServer emits tracker_removed before it removes the tracker, so a GXDKCollisionHand keeps
+# it: they lose their data first, as a real hand that stops being tracked.
+func _remove_hand_trackers() -> void:
+	for t in _hand_trackers:
+		t.has_tracking_data = false
+		t.invalidate_pose(&"default")
+		XRServer.remove_tracker(t)
+	_hand_trackers.clear()
 
 
 func _add_tracker(tracker: XRTracker) -> void:
@@ -619,8 +670,21 @@ func _update(delta: float = 0.0) -> void:
 			velocity = (pose.origin - _last_hand_origin[h]) / delta
 		_last_hand_origin[h] = pose.origin
 		for p in CONTROLLER_POSES:
-			_controller_trackers[h].set_pose(p, pose, velocity, Vector3.ZERO,
-				XRPose.XR_TRACKING_CONFIDENCE_HIGH)
+			if hand_tracking:
+				_controller_trackers[h].invalidate_pose(p)
+			else:
+				_controller_trackers[h].set_pose(p, pose, velocity, Vector3.ZERO,
+					XRPose.XR_TRACKING_CONFIDENCE_HIGH)
+		if h < _hand_trackers.size():
+			var shape := hand_shapes[h]
+			var pinch := pinch_levels[h]
+			if view == View.PLAYER and h == active_hand:
+				if Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE):
+					shape = GXDKSimulatedHand.Shape.FIST
+				if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+					pinch = 1.0
+			GXDKSimulatedHand.publish(_hand_trackers[h], pose,
+				GXDKSimulatedHand.get_joints(h, shape, pinch), velocity)
 		_send_inputs(h)
 	_update_hud()
 
@@ -659,6 +723,10 @@ func _read_inputs(hand: int) -> Dictionary:
 		else levels.x
 	var grip := 1.0 if _grip_locked[hand] or \
 		(active and Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE)) else levels.y
+	if hand_tracking:
+		# The hands have no trigger or grip: the mouse buttons bend the fingers.
+		trigger = 0.0
+		grip = 0.0
 	var ax := active and Input.is_physical_key_pressed(KEY_1)
 	var by := active and Input.is_physical_key_pressed(KEY_2)
 	var click := active and Input.is_physical_key_pressed(KEY_3)
@@ -727,7 +795,16 @@ func _on_key(key: InputEventKey) -> void:
 		KEY_TAB:
 			active_hand = RIGHT if active_hand == LEFT else LEFT
 		KEY_G:
-			_grip_locked[active_hand] = not _grip_locked[active_hand]
+			if hand_tracking:
+				pinch_levels[active_hand] = 0.0 if pinch_levels[active_hand] > 0.5 else 1.0
+			else:
+				_grip_locked[active_hand] = not _grip_locked[active_hand]
+		KEY_H:
+			hand_tracking = not hand_tracking
+		KEY_P:
+			if hand_tracking:
+				hand_shapes[active_hand] = ((hand_shapes[active_hand] + 1)
+					% GXDKSimulatedHand.Shape.size()) as GXDKSimulatedHand.Shape
 		KEY_T:
 			finger_rest[active_hand] = ((finger_rest[active_hand] + 1) % 3) as FingerRest
 		KEY_R:
@@ -749,7 +826,9 @@ func _on_mouse_button(button: InputEventMouseButton) -> void:
 			if not button.pressed:
 				return
 			var step := 1.0 if button.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
-			if button.shift_pressed or button.alt_pressed:
+			if hand_tracking and button.shift_pressed:
+				pinch_levels[h] = snappedf(clampf(pinch_levels[h] + 0.1 * step, 0.0, 1.0), 0.1)
+			elif button.shift_pressed or button.alt_pressed:
 				var add := Vector2(0.1 * step, 0.0) if button.shift_pressed \
 					else Vector2(0.0, 0.1 * step)
 				analog_levels[h] = (analog_levels[h] + add).snapped(Vector2(0.1, 0.1)) \
@@ -831,7 +910,11 @@ func _update_hud() -> void:
 		"left" if active_hand == LEFT else "right",
 		"/".join([("L" if _grip_locked[LEFT] else "-"), ("R" if _grip_locked[RIGHT] else "-")])]
 	var h := active_hand
-	if analog_levels[h] != Vector2.ZERO:
+	if hand_tracking:
+		text += " · hands: %s" % GXDKSimulatedHand.SHAPE_NAMES[hand_shapes[h]]
+		if pinch_levels[h] > 0.0:
+			text += ", pinch %.1f" % pinch_levels[h]
+	elif analog_levels[h] != Vector2.ZERO:
 		text += " · trigger %.1f, grip %.1f" % [analog_levels[h].x, analog_levels[h].y]
 	if finger_rest[h] != FingerRest.OFF:
 		text += " · fingers %s" % ("near" if finger_rest[h] == FingerRest.NEAR else "touching")

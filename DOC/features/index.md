@@ -16,7 +16,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | [ui-and-pointer.md](ui-and-pointer.md) | Laser pointer, selecting by looking (dwell, `GXDKGazePointer`), 2D UI in 3D, virtual keyboard and number pad (`GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`), hold button, fingertip touch on panels and physical press buttons (`GXDKFingertipTouch`, `GXDKPressButton`), a panel on the wrist (`GXDKWristPanel`). |
 | [staging-and-loading.md](staging-and-loading.md) | Start-up, scene switching, loading screen, fade. |
 | [debug-and-spectator.md](debug-and-spectator.md) | In-headset log, axes, vectors, bones, awake body counter, what each hand points at, holds and snaps (`GXDKHandInspector`), spectator cameras. |
-| [desktop-simulator.md](desktop-simulator.md) | Playing without a headset: head and controllers driven by keyboard and mouse (analog trigger and grip, proximity and capacitive touches), free camera and screenshots; controls and API. |
+| [desktop-simulator.md](desktop-simulator.md) | Playing without a headset: head and controllers driven by keyboard and mouse (analog trigger and grip, proximity and capacitive touches), simulated hand tracking with hand shapes and a pinch (`GXDKSimulatedHand`), free camera and screenshots; controls and API. |
 
 ## Quick decision map
 
@@ -54,6 +54,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | To react to hand poses (fist, point, thumbs up, palm towards the head), or press an action with a pose | `GXDKHandPoseSignals` + `GXDKHandShape` ([tracked hands](tracked-hands.md#gxdkhandposesignals-node3d)) |
 | To watch the game on the PC | `GXDKStabilizedCamera` or the spectator scene |
 | To play or test without a headset | `GXDKDesktopSimulator` (autoload); free camera `GXDKFreeCamera` |
+| To test hand tracking (pinch, poses, fingertip) without a headset | `GXDKDesktopSimulator.hand_tracking` (`H`), or `GXDKSimulatedHand` in a test ([simulator](desktop-simulator.md#simulated-hand-tracking-fork-issue-32)) |
 | To watch how many bodies are awake (performance) | `GXDKPhysicsMonitor` ([debugging](debug-and-spectator.md)) |
 | To see what each hand points at, would grab, holds and snaps (debugging interactions) | `GXDKHandInspector` ([debugging](debug-and-spectator.md#what-the-hands-do-gxdkhandinspector)) |
 
@@ -69,7 +70,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 `GXDKLongReach`,
 `GXDKLocomotionHandler`, `GXDKLogger`, `GXDKMantleMovement`, `GXDKMovementProvider`, `GXDKPhysicalMovementHandler`,
 `GXDKPhysicsLayers`, `GXDKPhysicsMonitor`, `GXDKPickup`, `GXDKPointer`, `GXDKPressButton`,
-`GXDKRaycastBody`, `GXDKReachable`, `GXDKRigidBodyBehaviour`, `GXDKSnapPoint`, `GXDKSnapZone`, `GXDKStageBase`,
+`GXDKRaycastBody`, `GXDKSimulatedHand`, `GXDKReachable`, `GXDKRigidBodyBehaviour`, `GXDKSnapPoint`, `GXDKSnapZone`, `GXDKStageBase`,
 `GXDKStaging`, `GXDKStartXR`, `GXDKStaticPlayerRig`, `GXDKStabilizedCamera`, `GXDKTeleport`,
 `GXDKTeleportSpot`, `GXDKTrackedHandInput`,
 `GXDKUI2Din3D`, `GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`, `GXDKWalkMovement`,

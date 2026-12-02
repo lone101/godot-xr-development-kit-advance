@@ -295,7 +295,9 @@ one has its issue in the fork, with the proposal and what "done" means.
 - [x] 2026-12-01 · **Hand inspector** ([#31](https://github.com/lone101/godot-xr-development-kit-advance/issues/31)):
   what each hand points at, holds and snaps, in the debugger and the headset: `GXDKHandInspector`,
   a "GXDK Hands" debugger tab and monitors (patch P23).
-- [ ] **Simulated hand tracking** in the desktop simulator ([#32](https://github.com/lone101/godot-xr-development-kit-advance/issues/32)).
+- [x] 2026-12-02 · **Simulated hand tracking** in the desktop simulator ([#32](https://github.com/lone101/godot-xr-development-kit-advance/issues/32)):
+  `H` publishes an `XRHandTracker` per hand with open, fist, point, pinch and thumbs up shapes and a
+  pinch level (`GXDKSimulatedHand`), so the bench tests tracked hands, poses and the fingertip.
 - [ ] **Showroom scene** with every component wired ([#33](https://github.com/lone101/godot-xr-development-kit-advance/issues/33)).
 
 **Low priority**

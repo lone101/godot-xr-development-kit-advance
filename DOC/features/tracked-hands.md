@@ -155,7 +155,11 @@ with `action = "teleport"`, and the `GXDKTeleport` with `teleport_action = "tele
 
 ## Testing without a headset
 
-`tests/test_tracked_hand` drives a fake `XRHandTracker` with joints made from the GXDK hand's
+The desktop simulator simulates hand tracking (`H`; left click pinches, the middle button closes
+the fist, `P` changes the shape): see
+[simulated hand tracking](desktop-simulator.md#simulated-hand-tracking-fork-issue-32).
+`tests/test_simulated_hands` checks the poses, the pinch, a pinch grab and the fingertip on a
+button with it. `tests/test_tracked_hand` drives a fake `XRHandTracker` with joints made from the GXDK hand's
 skeleton and checks the aim ray, the pinch's hysteresis and signals, a pinch press on a panel, a
 pinch grab, the five poses, a pose action and losing tracking
 ([test bench](../testing/test-bench.md)).

@@ -3,7 +3,8 @@
 > **When to read:** you want to play or test a scene of the kit without a headset, with keyboard
 > and mouse, or drive the controllers from a script.
 > **Sources:** `debug/gxdk_desktop_simulator.gd`, `debug/gxdk_free_camera.gd`,
-> `tests/test_desktop_simulator.gd`, `tests/test_simulator_scenes.gd`; decision
+> `debug/gxdk_simulated_hand.gd`, `tests/test_desktop_simulator.gd`,
+> `tests/test_simulator_scenes.gd`, `tests/test_simulated_hands.gd` (fork issue #32); decision
 > [KIT-07](../changes/decisions.md#the-forks-own-decisions-kit-n) (2026-11-28).
 
 ## What it does
@@ -22,6 +23,7 @@ Also:
 - It brings a free camera, `GXDKFreeCamera` (`F2`).
 - It saves screenshots without the status line (`F12`).
 - It shows a status line at the top left and the help with `F1`.
+- It simulates **hand tracking** (`H`): see [simulated hands](#simulated-hand-tracking-fork-issue-32).
 
 Poses are in the `XROrigin3D`'s space (like a headset's). The head stays still at `head_height`
 above the origin and only turns, and the hands are stored **in the head's space**: they go along
@@ -84,6 +86,7 @@ from the simulator.
 | Arrows | Right stick (`primary` of the right controller). |
 | `C` | Crouch or stand up (`crouch_factor` = 0.6 of the height). |
 | `R` | Hands back to rest, without rotations. |
+| `H` | Hand tracking on or off (`hand_tracking`). With it on, the mouse buttons, `G`, `P` and `Shift` + wheel change meaning: see below. |
 
 ### In any view
 
@@ -115,8 +118,46 @@ does). An input forced with `set_hand_input()` that the simulator does not publi
 `clear_hand_inputs()`. They are the names of upstream's action map (see
 [player rig](../architecture/player-rig.md#input-actions)); if a node uses another name, force it
 with `set_hand_input()`, or publish them under the game's names with `action_aliases`. Poses: `default`, `aim` and `grip`, all three equal, with linear velocity
-(for throwing). It does not publish `palm_pose` (`GXDKCollisionHand` falls back to `grip`), hand
-tracking or haptics.
+(for throwing). It does not publish `palm_pose` (`GXDKCollisionHand` falls back to `grip`) or
+haptics. Hand tracking, see below.
+
+## Simulated hand tracking (fork issue #32)
+
+With `hand_tracking` on (`H`), the simulator also registers an `XRHandTracker` per hand
+(`/user/hand_tracker/left` and `/user/hand_tracker/right`, `HAND_TRACKING_SOURCE_UNOBSTRUCTED`)
+at the same pose the controller had, with the 26 joints of a `GXDKSimulatedHand`. The
+`GXDKCollisionHand`s switch to hand tracking by themselves: the GXDK hand shows the fingers of the
+shape, `GXDKFingertipTouch` follows the real index tip, and `GXDKTrackedHandInput` and
+`GXDKHandPoseSignals` ([tracked hands](tracked-hands.md)) work as with real hands. Meanwhile the
+controllers lose their poses (`invalidate_pose()`) and publish no `trigger` or `grip`; the sticks
+and buttons stay, for convenience. Off again, the hand trackers lose their data and are removed,
+and the controllers come back.
+
+| Input (hand tracking on) | What it does |
+|---|---|
+| Left click | The active hand pinches while held (the pinch at 1.0 over its shape). |
+| Middle button | The active hand closes its fist while held. |
+| `P` | Next shape of the active hand (`hand_shapes`): open → fist → point → pinch → thumbs up → open. |
+| `G` | Locked pinch of the active hand (`pinch_levels` at 1); again, it opens. |
+| `Shift` + wheel | Pinch of the active hand in steps of 0.1 (`pinch_levels`): to test the pinch's hysteresis. |
+
+The status line shows the active hand's shape and pinch. The shapes (`GXDKSimulatedHand.Shape`):
+
+| Shape | Fingers | Poses of `GXDKHandPoseSignals` |
+|---|---|---|
+| `OPEN` | All straight (the GXDK hand at rest). | `open_palm` |
+| `FIST` | Closed, the thumb over them. | `fist` |
+| `POINT` | The index straight, the rest closed, the thumb over them. | `point` |
+| `PINCH` | The thumb and index tips together (0.9 mm), the other fingers relaxed. | (pinches) |
+| `THUMBS_UP` | The thumb straight, the rest closed. | `fist`; also `thumbs_up` with the hand turned so the thumb points up (`Ctrl` + mouse) |
+
+`GXDKSimulatedHand` (`RefCounted`, `debug/`) builds the joints from the skeleton of the GXDK hand
+(`hands/gltf/`), bending its bones, so the hand looks the same with hand tracking as the skeleton
+says: the palm joint is the hand's origin and bone `i` is joint `i + 1`. The pinch blends any
+shape towards `PINCH` (tips 97.6 mm apart at 0, 50 mm at 0.5, 0.9 mm at 1 on the right hand). Its
+statics also serve a test without the simulator: `make_tracker(hand)`, `get_joints(hand, shape,
+pinch)` (in the hand's space), `get_rotations(hand, shape, pinch)` and `publish(tracker, pose,
+joints, velocity)`.
 
 ## Properties
 
@@ -135,6 +176,9 @@ tracking or haptics.
 | `active_hand` | `RIGHT` (1) | Constants `LEFT` (0) and `RIGHT` (1). |
 | `crouched` | false | |
 | `analog_levels` | `[(0, 0), (0, 0)]` | Locked trigger (`x`) and grip (`y`) of each hand, 0..1 (`Shift`/`Alt` + wheel). Published on the next frame or with `set_hand_input()`. |
+| `hand_tracking` | false | Hand tracking instead of controllers (`H`). |
+| `hand_shapes` | `[OPEN, OPEN]` | Shape of each tracked hand (`P`), `GXDKSimulatedHand.Shape`. |
+| `pinch_levels` | `[0.0, 0.0]` | Pinch of each tracked hand, 0..1, over its shape (`Shift` + wheel, `G`). |
 | `finger_rest` | `[OFF, OFF]` | Fingers of each hand on the controller (`T`), `FingerRest` enum: `OFF`, `NEAR` (proximity), `TOUCHING` (proximity and touch of the trigger and thumb rest). |
 
 ## API for scripts (tests, AI)
@@ -186,6 +230,13 @@ and takes the camera back when that one goes; it turns off in a scene with `DISA
 off when that scene reloads and turns on again in the next unmarked one (fork issues #43-#45).
 `tests/test_desktop_simulator` also checks `action_aliases` (#48): `move` carries the left stick
 and `grab` the grip, and both go back to rest.
+
+`tests/test_simulated_hands.tscn` (2026-12-02): `hand_tracking` switches both GXDK hands to hand
+tracking and back (the controllers lose and get back their poses); on each hand the shapes give
+`open_palm`, `fist`, `point` and `fist` + `thumbs_up` (turned) and the pinch pinches; the pinch
+levels close the tips step by step with the input's hysteresis; a pinch grabs a box and the
+pointing index presses a `GXDKPressButton`. The mouse buttons, `H`, `P` and `G` with hands have not
+been tested by hand.
 
 `tests/test_controller_fingers.tscn` (2026-11-28) uses `analog_levels`, `finger_rest` and
 `set_hand_input()` to move the fingers with trigger and grip in quarters, proximity and each touch

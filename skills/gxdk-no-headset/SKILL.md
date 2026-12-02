@@ -1,6 +1,6 @@
 ---
 name: gxdk-no-headset
-description: Test a game made with GXDK Advance without a VR headset — the GXDKDesktopSimulator desktop simulator (autoload; head and controllers with keyboard and mouse, analog trigger and grip, touches and proximity, free camera, screenshots), launching Godot without OpenXR, and setting up the game's own test bench that runs headless and prints OK or FAIL. Use it to play or debug on the PC without the Quest, automate a grab, locomotion or UI test, take screenshots, or when "Couldn't locate head tracker" or the headset-not-connected warning shows up.
+description: Test a game made with GXDK Advance without a VR headset — the GXDKDesktopSimulator desktop simulator (autoload; head and controllers with keyboard and mouse, analog trigger and grip, touches and proximity, simulated hand tracking with pinch and hand shapes, free camera, screenshots), launching Godot without OpenXR, and setting up the game's own test bench that runs headless and prints OK or FAIL. Use it to play or debug on the PC without the Quest, automate a grab, locomotion or UI test, take screenshots, or when "Couldn't locate head tracker" or the headset-not-connected warning shows up.
 ---
 
 # Testing without a headset
@@ -27,6 +27,12 @@ the headset (comfort, hitches, shadows) has to be checked on the Quest: say so i
 4. Basic controls: the mouse moves the active hand, right button + mouse to look, left click =
    trigger, `G` = locked grip, `Tab` switches hands, `W A S D` and arrows = sticks, `C` crouch,
    `F2` free camera and `F12` screenshot. `F1` shows the help on screen.
+5. **Hand tracking without a headset:** `H` switches both hands to simulated hand tracking (an
+   `XRHandTracker` per hand; the controllers lose their poses). Then left click pinches, the middle
+   button closes the fist, `P` changes the active hand's shape (open, fist, point, pinch, thumbs
+   up), `G` locks the pinch and `Shift` + wheel closes it in steps of 0.1. With
+   `GXDKTrackedHandInput` and `GXDKHandPoseSignals` on the hands, the pinch grabs and clicks and the
+   poses emit their signals as with real hands.
 
 ## The game's test bench
 
@@ -40,7 +46,8 @@ a model (`<kit>/DOC/testing/test-bench.md`) and make the game's in its own folde
    `set_hand_input(hand, &"trigger", 1.0)`, `look_at_point(p)`, `capture_screenshot(path)`. You can
    also send keys with `Input.parse_input_event()`. If the game's action map uses its own names,
    set `action_aliases` (for example `{&"move": &"primary", &"grab": &"grip"}`) so the simulated
-   inputs also reach them. Wait for physics frames
+   inputs also reach them. For hand tracking: `hand_tracking = true`,
+   `hand_shapes[hand] = GXDKSimulatedHand.Shape.POINT`, `pinch_levels[hand] = 1.0`. Wait for physics frames
    (`await get_tree().physics_frame`) between steps: bring the hand closer slowly instead of
    teleporting it into an object.
 3. Check the result (for example, `GXDKPickup.picked_up_by(body)`), print `OK <name>` or
