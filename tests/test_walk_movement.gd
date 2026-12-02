@@ -31,11 +31,11 @@ extends Node3D
 ## are moved with the simulator's keys ([kbd]W A S D[/kbd] and arrows), like a player without a
 ## headset. It checks that it walks forwards, backwards and sideways at the configured speed and
 ## without drift, that it stops on release, that with the stick at rest a knockback (a speed the
-## game gives the body) is not cancelled but slows down with the floor's friction, that crouched it goes slower, that the snap turn turns
-## one step per push and the smooth one at its speed, that the jump rises once per push and comes
-## back to the floor (at 4 and 2.4 m/s, and without [member GXDKWalkMovement.keep_jump_impulse]),
-## and that walking against a wall does not go through it (neither the body nor
-## the camera).
+## game gives the body) is not cancelled but slows down with the floor's friction, that crouched
+## it goes slower, that the snap turn turns one step per push and the smooth one at its speed,
+## that the jump rises once per push and comes back to the floor (at 4 and 2.4 m/s, and without
+## [member GXDKWalkMovement.keep_jump_impulse]), and that walking against a wall does not go
+## through it (neither the body nor the camera).
 ## Usage: [code]res://tests/test_walk_movement.tscn -- [folder][/code] (with a folder and without
 ## [code]--headless[/code], it saves a screenshot in front of the wall).
 

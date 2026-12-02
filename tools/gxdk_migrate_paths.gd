@@ -34,7 +34,8 @@ extends SceneTree
 ## godot --headless --path . -s res://addons/gxdk_advance/tools/gxdk_migrate_paths.gd
 ## [/codeblock]
 ## [code]--dry-run[/code] only lists what would change. Exit code 0, or 1 if a file could not be
-## written or a text file that names the old folder is not valid UTF-8 (it is left untouched). Errors about the old folder after the report are expected: the game's
+## written or a text file that names the old folder is not valid UTF-8 (it is left untouched).
+## Errors about the old folder after the report are expected: the game's
 ## [code]project.godot[/code] still names it until it is migrated.
 
 const Migration := preload("gxdk_path_migration.gd")

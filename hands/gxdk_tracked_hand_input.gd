@@ -51,9 +51,10 @@ extends Node3D
 ## hand's poses (fist, point, thumbs up...).[br][br]
 ## It is a [Node3D] only because [method GXDKPickup.get_pickup] walks the hand's children as such;
 ## its transform is not used.[br][br]
-## The joints of an [XRHandTracker] come in real metres; like [method XRPose.get_adjusted_transform],
-## their positions are multiplied by [member XROrigin3D.world_scale] before they are placed in the
-## world (the aim ray and [method get_joint_position]). The pinch distances stay in real metres.
+## The joints of an [XRHandTracker] come in real metres; like
+## [method XRPose.get_adjusted_transform], their positions are multiplied by
+## [member XROrigin3D.world_scale] before they are placed in the world (the aim ray and
+## [method get_joint_position]). The pinch distances stay in real metres.
 
 ## Emitted when the hand starts pinching.
 signal pinched

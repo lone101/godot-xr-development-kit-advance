@@ -126,7 +126,8 @@ func _check_turn(align: bool) -> void:
 	await _physics(120)
 	var tilt := rad_to_deg(_player.global_basis.y.angle_to(Vector3.UP))
 	print("turn (align %s): the origin turns up to %.2f degrees, its yaw up to %.2f; " % [align,
-		most_turn, most_yaw] + "the body is %.1f degrees off gravity then and %.1f at the end" % [tilt_while, tilt])
+		most_turn, most_yaw] + "the body is %.1f degrees off gravity then and %.1f at the end"
+		% [tilt_while, tilt])
 	if not align and most_turn > 0.2:
 		_failures.append("turn: with the body tilted, turning the head turns the origin %.2f degrees"
 			% most_turn)
