@@ -85,6 +85,26 @@ var minimum_loading_screen_time : float = 0.0
 		if is_inside_tree():
 			_update_loading_screen()
 
+@export_group("Mixed Reality")
+
+## If true, XR starts in passthrough: the real world is shown behind the scene
+## on devices that support it ([member GXDKStartXR.enable_passthrough]). It can
+## be changed at runtime to turn passthrough on or off.
+@export var start_in_passthrough : bool = false:
+	set(value):
+		start_in_passthrough = value
+		if is_inside_tree() and not Engine.is_editor_hint() and _start_xr:
+			_start_xr.enable_passthrough = value
+
+## If true, while passthrough is on the loading screen camera and the cameras and
+## [WorldEnvironment] nodes of the loaded stage use a transparent copy of their
+## environment ([method GXDKPassthrough.make_transparent_environment]).
+@export var transparent_environments_in_passthrough : bool = true:
+	set(value):
+		transparent_environments_in_passthrough = value
+		if is_inside_tree() and not Engine.is_editor_hint() and _start_xr:
+			_update_passthrough_environments()
+
 ## The current scene
 var _current_scene : GXDKStageBase
 
@@ -97,6 +117,9 @@ var _tween : Tween
 # Misc
 var _is_loading : bool = false
 var _must_prompt_for_continue = true
+
+# Original environments replaced while in passthrough, by the node holding them
+var _passthrough_environments : Dictionary[Node, Environment] = {}
 
 # Node helpers
 @onready var _fade : GXDKEffectFade = $Fade
@@ -114,6 +137,11 @@ func _ready() -> void:
 	# Do not initialise if in the editor
 	if Engine.is_editor_hint():
 		return
+
+	# Follow passthrough, and start in it if asked
+	_start_xr.passthrough_changed.connect(_on_passthrough_changed)
+	if start_in_passthrough:
+		_start_xr.enable_passthrough = true
 
 	# We start by loading our main level scene
 	load_scene.call_deferred(main_scene)
@@ -279,6 +307,7 @@ func load_scene(p_scene_path : String, user_data = null) -> void:
 	_current_scene_path = p_scene_path
 	_scene.add_child(_current_scene)
 	_add_signals(_current_scene)
+	_update_passthrough_environments()
 
 	# We create a small delay here to give tracking some time to update our nodes...
 	await get_tree().create_timer(0.1).timeout
@@ -301,6 +330,11 @@ func load_scene(p_scene_path : String, user_data = null) -> void:
 	_is_loading = false
 
 
+## Returns true if passthrough is on (see [member start_in_passthrough]).
+func is_passthrough_active() -> bool:
+	return _start_xr != null and _start_xr.is_passthrough_active()
+
+
 # Updates fade setting, callback for tweening
 func _set_fade(p_value : float) -> void:
 	_fade.fade = p_value
@@ -319,6 +353,37 @@ func _update_loading_screen() -> void:
 		_loading_screen.press_to_continue_text = loading_screen_continue_text
 	if loading_screen_button_icon:
 		_loading_screen.button_icon = loading_screen_button_icon
+
+
+# While passthrough is on, swaps the environments of the loading screen camera
+# and of the current stage's cameras and WorldEnvironment nodes for transparent
+# copies; when it goes off, puts the originals back.
+func _update_passthrough_environments() -> void:
+	var transparent := transparent_environments_in_passthrough and is_passthrough_active()
+
+	# Forget the nodes that are gone (an unloaded stage)
+	for holder in _passthrough_environments.keys():
+		if not is_instance_valid(holder) or not holder.is_inside_tree():
+			_passthrough_environments.erase(holder)
+
+	var holders : Array[Node] = [_xr_camera]
+	if _current_scene:
+		holders.append_array(_current_scene.find_children("*", "WorldEnvironment", true, false))
+		holders.append_array(_current_scene.find_children("*", "Camera3D", true, false))
+
+	for holder : Node in holders:
+		var environment : Environment = holder.get("environment")
+		if transparent:
+			if not _passthrough_environments.has(holder) and environment:
+				_passthrough_environments[holder] = environment
+				holder.set("environment", GXDKPassthrough.make_transparent_environment(environment))
+		elif _passthrough_environments.has(holder):
+			holder.set("environment", _passthrough_environments[holder])
+			_passthrough_environments.erase(holder)
+
+
+func _on_passthrough_changed(_enabled : bool) -> void:
+	_update_passthrough_environments()
 
 
 # Add signals to our scene

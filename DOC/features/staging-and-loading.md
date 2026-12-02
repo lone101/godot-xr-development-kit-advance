@@ -37,6 +37,13 @@ or "Editable Children".
 For example, a loading screen on every switch: `always_show_loading_screen = true` and
 `minimum_loading_screen_time = 1.5`.
 
+## Passthrough (Mixed Reality group)
+
+`start_in_passthrough` (`false`) starts XR showing the real world behind the scene, and turns it
+on or off at runtime; `transparent_environments_in_passthrough` (`true`) gives the loading screen
+and the stage transparent environments meanwhile (patch P26). Details, `GXDKStartXR`'s API and
+the room's planes and anchors: [mixed reality](mixed-reality.md).
+
 ## `GXDKLoadingScreen` (`Node3D`)
 
 `follow_camera_enabled`, `follow_camera`, `follow_speed` (`Curve`), `splash_screen`,

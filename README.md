@@ -35,6 +35,7 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | P23 | Hand inspector: `GXDKPointer.get_focused()`, `GXDKCollisionHand.get_target_overrides()` and the debugger's "GXDK Hands" tab in `plugin.gd`. |
 | P24 | `GXDKPickup`: the axis locks of a `GXDKGrabBehaviour` on what it holds. |
 | P25 | `GXDKCollisionHand`: inputs set from code (`set_virtual_input()`) combined with the controller's, and an aim ray (`aim_transform`) that `GXDKPointer` and `GXDKTeleport` follow. |
+| P26 | `GXDKStartXR` and `GXDKStaging`: passthrough (`enable_passthrough`, `start_in_passthrough`) with transparent environments while it is on. |
 
 **New components** (English API with the `GXDK` prefix):
 
@@ -56,6 +57,7 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | `effects/vignette/` | Comfort vignette while moving or turning with artificial locomotion, without wiring (`GXDKComfortVignette`). |
 | `debug/` | Desktop simulator to play without a headset: free camera, simulated controllers, analog triggers, capacitive touches, simulated hand tracking with hand shapes and a pinch, and screenshots (`GXDKDesktopSimulator`, `GXDKFreeCamera`, `GXDKSimulatedHand`). Awake body counter (rigid bodies and ragdoll bones) in the debugger's monitors, also on the Quest (`GXDKPhysicsMonitor`). What each hand points at, would grab, holds and snaps, in a "GXDK Hands" debugger tab and in the headset (`GXDKHandInspector`). |
 | `editor/grab_pose/`, `hands/poses/` | Grab pose tool in the editor: one click rests the palm on the object, the fingers close by themselves until they touch it (`GXDKFingerPoseSolver`, `GXDKGrabSurface`) and are tuned by hand. Stored in the `GXDKGrabPoint` ([grab pose tool](DOC/features/grab-pose-tool.md)). Also by script, without the dock: `GXDKFingerPoseSolver.solve_grab_point()`. |
+| `staging/mixed_reality/` | Mixed reality without vendor plugins: passthrough helpers (`GXDKPassthrough`) and the real room's planes, mesh and spatial anchors from Godot's OpenXR spatial entities, with optional colliders (`GXDKRoom`, `GXDKRoomPlane`, `GXDKRoomAnchor`) ([mixed reality](DOC/features/mixed-reality.md)). |
 | `misc/` | Physics layer convention with constants (`GXDKPhysicsLayers`). |
 | `tests/` | Headless test bench (`check.py --tests`) with a sample mannequin generated with Meshy, and performance measurements in `tests/bench/`. Godot does not import it (`.gdignore`). |
 

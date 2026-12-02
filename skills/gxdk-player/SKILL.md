@@ -1,6 +1,6 @@
 ---
 name: gxdk-player
-description: Set up the start-up and the XR player of a game with GXDK Advance (addons/godot-xr-development-kit) — main.tscn with GXDKStaging, stages with GXDKStageBase, switching scenes with load_scene, a configurable loading screen (logo, splash, text, always shown, minimum time), the gxdk_character_body_3d.tscn player, a virtual keyboard and number pad for text fields (GXDKVirtualKeyboard3D), selecting by looking (GXDKGazePointer), fingertip touch on buttons and panels (GXDKFingertipTouch, GXDKPressButton), hand tracking with pinch, aim ray and pose signals (GXDKTrackedHandInput, GXDKHandPoseSignals), input actions, Jolt and the GXDKPhysicsLayers physics layers. Use it when creating or reorganising XR scenes, touching the loading screen or level switching, configuring project.godot for XR or layers, or if the player does not appear, does not collide or grabs nothing because of the layers.
+description: Set up the start-up and the XR player of a game with GXDK Advance (addons/godot-xr-development-kit) — main.tscn with GXDKStaging, stages with GXDKStageBase, switching scenes with load_scene, a configurable loading screen (logo, splash, text, always shown, minimum time), the gxdk_character_body_3d.tscn player, a virtual keyboard and number pad for text fields (GXDKVirtualKeyboard3D), selecting by looking (GXDKGazePointer), fingertip touch on buttons and panels (GXDKFingertipTouch, GXDKPressButton), hand tracking with pinch, aim ray and pose signals (GXDKTrackedHandInput, GXDKHandPoseSignals), mixed reality with passthrough and the real room's planes and anchors (start_in_passthrough, GXDKRoom), input actions, Jolt and the GXDKPhysicsLayers physics layers. Use it when creating or reorganising XR scenes, touching the loading screen or level switching, configuring project.godot for XR or layers, or if the player does not appear, does not collide or grabs nothing because of the layers.
 ---
 
 # XR player and staging with GXDK Advance
@@ -75,6 +75,24 @@ goes on the instance (inspector properties) or in a game subclass.
 `minimum_loading_screen_time` (seconds). Empty or default = like the original GXDK. To always show
 it for at least 1.5 s: `always_show_loading_screen = true` and `minimum_loading_screen_time = 1.5`.
 `prompt_for_continue` asks to hold the trigger.
+
+## Mixed reality (passthrough, the real room)
+
+- **Passthrough:** `start_in_passthrough = true` on the staging instance (**Mixed Reality**
+  group); at runtime set it again to turn it off or on. While it is on, the loading screen and the
+  stage's `WorldEnvironment`/`Camera3D` environments get transparent copies
+  (`transparent_environments_in_passthrough`). On the Quest, enable the vendors plugin's Meta
+  passthrough setting or the blend mode is not offered. Without support (desktop, OpenXR off) it
+  prints `XR: Passthrough is not supported by the XR interface` and changes nothing. Something
+  opaque of your own (a sky dome) has to be hidden with `GXDKStartXR.passthrough_changed`.
+- **The real room:** a `GXDKRoom` child of the `XROrigin3D`, at its origin. Enable
+  `xr/openxr/extensions/spatial_entity/enabled` and the plane tracking / spatial anchor settings
+  with their built-in detection; then `plane_added(plane)` gives `GXDKRoomPlane`s (`label`
+  `floor`, `wall`, `ceiling`, `table`, `other`; the plane is the X-Y of `transform`, normal +Z),
+  `create_colliders = true` makes them solid and `show_planes` draws them. `create_anchor(global
+  transform)` fixes a point to the room (persisted if supported; a local anchor on the desktop).
+  If your room comes from a vendor plugin, feed it with `add_plane()` / `set_room_mesh()`.
+  Details: `DOC/features/mixed-reality.md` of the kit. Nothing of this is validated on the Quest.
 
 ## project.godot
 

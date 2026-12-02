@@ -15,6 +15,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | [hand-zone.md](hand-zone.md) | A spot that reacts to a hand coming close, resting or holding there, and leaving (`GXDKHandZone`). |
 | [ui-and-pointer.md](ui-and-pointer.md) | Laser pointer, selecting by looking (dwell, `GXDKGazePointer`), 2D UI in 3D, virtual keyboard and number pad (`GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`), hold button, fingertip touch on panels and physical press buttons (`GXDKFingertipTouch`, `GXDKPressButton`), a panel on the wrist (`GXDKWristPanel`). |
 | [staging-and-loading.md](staging-and-loading.md) | Start-up, scene switching, loading screen, fade. |
+| [mixed-reality.md](mixed-reality.md) | Passthrough from the staging (`start_in_passthrough`, `GXDKPassthrough`) and the real room: planes, mesh, spatial anchors and colliders (`GXDKRoom`, `GXDKRoomPlane`, `GXDKRoomAnchor`). |
 | [debug-and-spectator.md](debug-and-spectator.md) | In-headset log, axes, vectors, bones, awake body counter, what each hand points at, holds and snaps (`GXDKHandInspector`), spectator cameras. |
 | [desktop-simulator.md](desktop-simulator.md) | Playing without a headset: head and controllers driven by keyboard and mouse (analog trigger and grip, proximity and capacitive touches), simulated hand tracking with hand shapes and a pinch (`GXDKSimulatedHand`), free camera and screenshots; controls and API. |
 
@@ -52,6 +53,8 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | That one hand does not point, grab and teleport at once, or the laser only on UI; a menu that keeps the hands on the pointer; a game tool in the hand that takes part | `GXDKHandFocus` on each hand ([hand focus](hand-focus.md)) |
 | To play with hand tracking: pinch to grab or press, an aim ray for the pointer and the teleport | `GXDKTrackedHandInput` on each hand ([tracked hands](tracked-hands.md)) |
 | To react to hand poses (fist, point, thumbs up, palm towards the head), or press an action with a pose | `GXDKHandPoseSignals` + `GXDKHandShape` ([tracked hands](tracked-hands.md#gxdkhandposesignals-node3d)) |
+| To show the real world behind the scene (passthrough) | `GXDKStaging.start_in_passthrough`, or `GXDKStartXR.enable_passthrough` ([mixed reality](mixed-reality.md#passthrough)) |
+| The real room's floor, walls and tables (and colliders on them), or spatial anchors | `GXDKRoom` under the `XROrigin3D` ([mixed reality](mixed-reality.md#the-real-room-gxdkroom-node3d)) |
 | To watch the game on the PC | `GXDKStabilizedCamera` or the spectator scene |
 | To play or test without a headset | `GXDKDesktopSimulator` (autoload); free camera `GXDKFreeCamera` |
 | To test hand tracking (pinch, poses, fingertip) without a headset | `GXDKDesktopSimulator.hand_tracking` (`H`), or `GXDKSimulatedHand` in a test ([simulator](desktop-simulator.md#simulated-hand-tracking-fork-issue-32)) |
@@ -69,8 +72,9 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 `GXDKHeldAction`, `GXDKHoldButton`, `GXDKLinearPIDController`, `GXDKLoadingScreen`,
 `GXDKLongReach`,
 `GXDKLocomotionHandler`, `GXDKLogger`, `GXDKMantleMovement`, `GXDKMovementProvider`, `GXDKPhysicalMovementHandler`,
-`GXDKPhysicsLayers`, `GXDKPhysicsMonitor`, `GXDKPickup`, `GXDKPointer`, `GXDKPressButton`,
-`GXDKRaycastBody`, `GXDKSimulatedHand`, `GXDKReachable`, `GXDKRigidBodyBehaviour`, `GXDKSnapPoint`, `GXDKSnapZone`, `GXDKStageBase`,
+`GXDKPassthrough`, `GXDKPhysicsLayers`, `GXDKPhysicsMonitor`, `GXDKPickup`, `GXDKPointer`, `GXDKPressButton`,
+`GXDKRaycastBody`, `GXDKSimulatedHand`, `GXDKReachable`, `GXDKRigidBodyBehaviour`, `GXDKRoom`,
+`GXDKRoomAnchor`, `GXDKRoomPlane`, `GXDKSnapPoint`, `GXDKSnapZone`, `GXDKStageBase`,
 `GXDKStaging`, `GXDKStartXR`, `GXDKStaticPlayerRig`, `GXDKStabilizedCamera`, `GXDKTeleport`,
 `GXDKTeleportSpot`, `GXDKTrackedHandInput`,
 `GXDKUI2Din3D`, `GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`, `GXDKWalkMovement`,

@@ -554,6 +554,31 @@ registers its debugger tab. P24 lets a `GXDKGrabBehaviour` lock the axes of what
 - **State in this repository:** applied (2026-12-02).
 - **Upstream:** not sent (KIT-20).
 
+## P26 · `GXDKStartXR` and `GXDKStaging`: passthrough
+
+- **Files:** `staging/gxdk_start_xr.gd` (new signal `passthrough_changed`, export
+  `enable_passthrough`, `is_passthrough_supported()`, `is_passthrough_active()`, the private
+  `_passthrough_active` and `_update_passthrough()`, called in `_setup_for_openxr()` where the
+  upstream `TODO: Re-implement passthrough logic` was); `staging/gxdk_staging.gd` (new
+  **Mixed Reality** group with `start_in_passthrough` and
+  `transparent_environments_in_passthrough`, `is_passthrough_active()`, the private
+  `_passthrough_environments`, `_update_passthrough_environments()` and
+  `_on_passthrough_changed()`; two lines in `_ready()` and one in `load_scene()`).
+- **Change:** before, GXDK had no passthrough. Now `enable_passthrough` sets the interface's
+  `ALPHA_BLEND` (or `ADDITIVE`) blend mode and the viewport's `transparent_bg` through
+  `GXDKPassthrough` when it is supported, and emits `passthrough_changed`; the staging forwards
+  `start_in_passthrough` and, while passthrough is on, gives the loading screen camera and the
+  stage's `WorldEnvironment` and `Camera3D` nodes transparent copies of their environments. With
+  the defaults (`false`) nothing changes.
+- **Reason:** mixed reality from the staging, with no vendor plugin dependency (KIT-26).
+- **Origin:** fork issue [#37](https://github.com/lone101/godot-xr-development-kit-advance/issues/37),
+  2026-12-02.
+- **Checked (without a headset):** `tests/test_mixed_reality` (a fake `XRInterface`: on and off
+  with its signal, blend mode, `transparent_bg`, environments swapped and restored, also on a
+  stage loaded in passthrough; with OpenXR off, nothing changes).
+- **State in this repository:** applied (2026-12-02).
+- **Upstream:** not sent (KIT-20).
+
 ## Re-saved without functional change
 
 Godot 4.7 re-saved `hands/gxdk_hand_palm.shape`, `hands/gxdk_hand_digit.shape`,

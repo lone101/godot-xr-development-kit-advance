@@ -57,6 +57,9 @@ signal xr_failed_to_start
 ## This signal is emitted if user has requested a pose recenter.
 signal xr_pose_recenter
 
+## This signal is emitted when passthrough turns on or off.
+signal passthrough_changed(enabled : bool)
+
 ## Physics rate multiplier compared to HMD frame rate
 @export var physics_rate_multiplier : int = 1
 
@@ -65,6 +68,14 @@ signal xr_pose_recenter
 
 ## Specify viewport used for HMD output (if unset, main viewport will be used)
 @export var hmd_viewport : Viewport
+
+## If true, the real world is shown behind the scene (passthrough) on devices
+## that support it. It can be changed at runtime; see [GXDKPassthrough].
+@export var enable_passthrough : bool = false:
+	set(value):
+		enable_passthrough = value
+		if is_inside_tree() and not Engine.is_editor_hint():
+			_update_passthrough()
 
 
 # Our singleton (there shall be only one!)
@@ -78,6 +89,9 @@ var _xr_active : bool = false
 
 # Current refresh rate
 var _current_refresh_rate : float = 0
+
+# Passthrough on flag
+var _passthrough_active : bool = false
 
 
 # Get access to this from anywhere
@@ -97,6 +111,16 @@ static func get_xr_interface() -> XRInterface:
 		return _singleton._xr_interface
 	else:
 		return null
+
+
+## Returns true if the XR interface can show the real world behind the scene.
+func is_passthrough_supported() -> bool:
+	return GXDKPassthrough.is_supported(_xr_interface)
+
+
+## Returns true if passthrough is on.
+func is_passthrough_active() -> bool:
+	return _passthrough_active
 
 
 func get_xr_viewport() -> Viewport:
@@ -192,7 +216,8 @@ func _setup_for_openxr() -> bool:
 	openxr_interface.pose_recentered.connect(_on_openxr_pose_recentered)
 	# TODO: connect to other signals
 
-	# TODO: Re-implement passthrough logic
+	# Apply the passthrough setting
+	_update_passthrough()
 
 	# Disable vsync
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -270,6 +295,21 @@ func _on_openxr_focused_state() -> void:
 # Handle pose recenter
 func _on_openxr_pose_recentered() -> void:
 	xr_pose_recenter.emit()
+
+
+# Turn passthrough on or off as enable_passthrough asks
+func _update_passthrough() -> void:
+	var active := false
+	if enable_passthrough:
+		active = GXDKPassthrough.set_enabled(_xr_interface, get_xr_viewport(), true)
+		if not active:
+			print("XR: Passthrough is not supported by the XR interface")
+	elif _passthrough_active:
+		GXDKPassthrough.set_enabled(_xr_interface, get_xr_viewport(), false)
+
+	if active != _passthrough_active:
+		_passthrough_active = active
+		passthrough_changed.emit(active)
 
 
 # Find the closest value in the array to the target

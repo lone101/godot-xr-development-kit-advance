@@ -308,8 +308,10 @@ one has its issue in the fork, with the proposal and what "done" means.
 - [x] 2026-12-02 · **Look to select** (dwell) and throw help ([#36](https://github.com/lone101/godot-xr-development-kit-advance/issues/36)):
   `GXDKGazePointer` under the camera (eyes or head, a progress ring, UI panels, press buttons and
   marked objects) and `GXDKGrabBehaviour`'s `throw_help_group`, no core patch.
-- [ ] **Mixed reality** from the staging ([#37](https://github.com/lone101/godot-xr-development-kit-advance/issues/37)):
-  passthrough, room planes and spatial anchors.
+- [x] 2026-12-02 · **Mixed reality** from the staging ([#37](https://github.com/lone101/godot-xr-development-kit-advance/issues/37)):
+  `GXDKStaging.start_in_passthrough` and `GXDKStartXR.enable_passthrough` (patch P26), and
+  `GXDKRoom` with the room's planes, mesh and anchors from Godot's OpenXR spatial entities
+  (KIT-26, [mixed reality](../features/mixed-reality.md)). Pending on the Quest.
 
 ## Done
 
