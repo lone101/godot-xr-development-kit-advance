@@ -39,7 +39,9 @@ extends Node3D
 ## 5. Poses: open palm, fist, point, thumbs up and palm towards the head start and end with their
 ## signals; a pose with an action presses it on the hand while it lasts.[br]
 ## 6. A hand derived from the controller, and losing the tracking while pinching, release
-## everything.
+## everything.[br]
+## 7. With [member XROrigin3D.world_scale] at 2 the aim ray still starts at the pinch point of the
+## scaled hand and points the same way, and the joints are placed with the scale.
 ## Usage: [code]res://tests/test_tracked_hand.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
@@ -120,6 +122,7 @@ func _ready() -> void:
 	await _test_grab()
 	await _test_poses()
 	await _test_lost()
+	await _test_world_scale()
 	Bench.finish(get_tree(), "tracked_hand", _failures)
 
 
@@ -299,6 +302,39 @@ func _test_lost() -> void:
 	if lost != [false, false, null, null, []] or not _events.has("released") \
 			or not _events.has("release grip_click"):
 		_failures.append("lost: %s, events %s" % [lost, _events])
+
+
+# 7. World scale 2: the tracker's poses double, its joints come in real metres.
+func _test_world_scale() -> void:
+	_tracker.has_tracking_data = true
+	_pinch(0.06)
+	await _frames(5)
+	var aim1 := _input.get_aim_transform()
+	_origin.world_scale = 2.0
+	await _frames(5)
+	var scale := XRServer.world_scale
+	var joints := _joints()
+	var thumb := joints[XRHandTracker.HAND_JOINT_THUMB_PHALANX_PROXIMAL].origin
+	var index := joints[XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_PROXIMAL].origin
+	var expected := _origin.global_transform * ((thumb + index) * 0.5 * scale)
+	var aim := _input.get_aim_transform()
+	var gap := aim.origin.distance_to(expected)
+	var turn := rad_to_deg((-aim.basis.z).angle_to(-aim1.basis.z))
+	var tip := _input.get_joint_position(XRHandTracker.HAND_JOINT_INDEX_FINGER_TIP)
+	var tip_expected := _origin.global_transform \
+		* (joints[XRHandTracker.HAND_JOINT_INDEX_FINGER_TIP].origin * scale)
+	print("world scale %.1f: aim %.1f mm from the scaled pinch point, %.2f deg off the ray at 1; "
+		% [scale, gap * 1000.0, turn] + "index tip %.1f mm off" % [
+		tip.distance_to(tip_expected) * 1000.0])
+	if absf(scale - 2.0) > 0.001:
+		_failures.append("world scale: the origin does not set it (%.2f)" % scale)
+	if gap > 0.002 or turn > 0.5:
+		_failures.append("world scale: the aim is %.1f mm and %.2f deg off" % [gap * 1000.0, turn])
+	if tip.distance_to(tip_expected) > 0.002:
+		_failures.append("world scale: get_joint_position() is %.1f mm off" % [
+			tip.distance_to(tip_expected) * 1000.0])
+	_origin.world_scale = 1.0
+	await _frames(3)
 
 
 func _make_panel() -> void:

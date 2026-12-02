@@ -69,6 +69,14 @@ pinching), and goes from an estimated shoulder through it: the head tracker's po
 `GXDKTeleport` follow it instead of their bone (`follow_hand_aim`, P25); `GXDKFingertipTouch`
 stays on the index tip.
 
+The `XRHandTracker`'s joints come in real metres, while the trackers' poses
+(`XRPose.get_adjusted_transform()`, the hand's tracked transform) include
+`XROrigin3D.world_scale`. The joint positions of the ray, of the estimated shoulder and of
+`get_joint_position()` are multiplied by the world scale too, so the ray stays on the hand when a
+game or [`GXDKWorldPullMovement`](locomotion.md#gxdkworldpullmovement-gxdkmovementprovider)
+(`two_hand_scale`) scales the world; before 2026-12-02, at scale 2 it started 1.3 m off the hand
+and pointed 56° off. The pinch distances stay in real metres.
+
 | Property | Default | What for |
 |---|---|---|
 | `aim_enabled` | `true` | Gives the hand the aim ray. |
@@ -161,7 +169,7 @@ the fist, `P` changes the shape): see
 `tests/test_simulated_hands` checks the poses, the pinch, a pinch grab and the fingertip on a
 button with it. `tests/test_tracked_hand` drives a fake `XRHandTracker` with joints made from the GXDK hand's
 skeleton and checks the aim ray, the pinch's hysteresis and signals, a pinch press on a panel, a
-pinch grab, the five poses, a pose action and losing tracking
+pinch grab, the five poses, a pose action, losing tracking and the ray with the world scale at 2
 ([test bench](../testing/test-bench.md)).
 
 **Pending validation in VR:** the distances and curl thresholds with real hands on the Quest 3,

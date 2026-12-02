@@ -50,7 +50,10 @@ extends Node3D
 ## at once: the pinch reaches the function that has the focus. [GXDKHandPoseSignals] detects the
 ## hand's poses (fist, point, thumbs up...).[br][br]
 ## It is a [Node3D] only because [method GXDKPickup.get_pickup] walks the hand's children as such;
-## its transform is not used.
+## its transform is not used.[br][br]
+## The joints of an [XRHandTracker] come in real metres; like [method XRPose.get_adjusted_transform],
+## their positions are multiplied by [member XROrigin3D.world_scale] before they are placed in the
+## world (the aim ray and [method get_joint_position]). The pinch distances stay in real metres.
 
 ## Emitted when the hand starts pinching.
 signal pinched
@@ -171,7 +174,7 @@ func get_joint_position(joint: XRHandTracker.HandJoint) -> Vector3:
 	var tracker := get_hand_tracker()
 	if not tracker:
 		return Vector3()
-	return _space() * tracker.get_hand_joint_transform(joint).origin
+	return _space() * _joint_origin(tracker, joint)
 #endregion
 
 
@@ -268,10 +271,8 @@ func _update_aim(tracker: XRHandTracker, delta: float) -> void:
 			target = pose.get_adjusted_transform()
 			found = true
 	if not found:
-		var thumb := tracker.get_hand_joint_transform(
-			XRHandTracker.HAND_JOINT_THUMB_PHALANX_PROXIMAL).origin
-		var index := tracker.get_hand_joint_transform(
-			XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_PROXIMAL).origin
+		var thumb := _joint_origin(tracker, XRHandTracker.HAND_JOINT_THUMB_PHALANX_PROXIMAL)
+		var index := _joint_origin(tracker, XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_PROXIMAL)
 		var origin := (thumb + index) * 0.5
 		var direction := origin - _shoulder(tracker, origin)
 		if direction.length() < 0.01:
@@ -288,14 +289,16 @@ func _update_aim(tracker: XRHandTracker, delta: float) -> void:
 	_hand.aim_transform = tracked.affine_inverse() * _aim
 
 
-# Estimated shoulder in the tracking space, from the head (or the wrist without a head).
+# Estimated shoulder in the tracking space (with the world scale), from the head (or the wrist
+# without a head).
 func _shoulder(tracker: XRHandTracker, pinch_point: Vector3) -> Vector3:
 	var side := -1.0 if _hand.hand == 0 else 1.0
 	var head := XRServer.get_tracker(&"head") as XRPositionalTracker
 	var pose := head.get_pose(&"default") if head else null
+	var scale := XRServer.world_scale
 	if not pose or not pose.has_tracking_data:
-		var wrist := tracker.get_hand_joint_transform(XRHandTracker.HAND_JOINT_WRIST)
-		return wrist.origin - (pinch_point - wrist.origin).normalized() * 0.4
+		var wrist := _joint_origin(tracker, XRHandTracker.HAND_JOINT_WRIST)
+		return wrist - (pinch_point - wrist).normalized() * 0.4 * scale
 	var head_transform := pose.get_adjusted_transform()
 	var forward := -head_transform.basis.z
 	forward.y = 0.0
@@ -303,7 +306,13 @@ func _shoulder(tracker: XRHandTracker, pinch_point: Vector3) -> Vector3:
 	if forward.length() > 0.01:
 		yaw = Basis.looking_at(forward.normalized(), Vector3.UP)
 	return head_transform.origin + yaw * Vector3(shoulder_offset.x * side, shoulder_offset.y,
-		shoulder_offset.z)
+		shoulder_offset.z) * scale
+
+
+# Position of a joint in the tracking space, with the world scale (the joints come in real metres,
+# the poses of the trackers with it).
+func _joint_origin(tracker: XRHandTracker, joint: XRHandTracker.HandJoint) -> Vector3:
+	return tracker.get_hand_joint_transform(joint).origin * XRServer.world_scale
 
 
 # Tracking space in the world: the hand's parent (the XROrigin3D).
