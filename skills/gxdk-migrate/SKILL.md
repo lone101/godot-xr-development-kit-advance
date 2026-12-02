@@ -1,6 +1,6 @@
 ---
 name: gxdk-migrate
-description: Move a game to the GXDK Advance kit from GodotVR's original Godot XR Development Kit, from an earlier GXDK Advance in addons/godot-xr-development-kit or from XR Tools — replacing the addon with the release zip in addons/gxdk_advance, rewriting the game's res:// paths with the kit's migration tool (tools/gxdk_migrate_paths.gd), checking scenes with [editable path], and what changes in behaviour (patches P1-P29). Use it when installing, updating or replacing the kit, or when you see errors about classes or paths that no longer exist after updating it.
+description: Move a game to the GXDK Advance kit from GodotVR's original Godot XR Development Kit, from an earlier GXDK Advance in addons/godot-xr-development-kit or from XR Tools — replacing the addon with the release zip in addons/gxdk_advance, rewriting the game's res:// paths with the kit's migration tool (tools/gxdk_migrate_paths.gd), checking scenes with [editable path], and what changes in behaviour (patches P1-P31). Use it when installing, updating or replacing the kit, or when you see errors about classes or paths that no longer exist after updating it.
 ---
 
 # Migrating a game to GXDK Advance
@@ -80,7 +80,7 @@ the same as upstream's.
 
 ## What changes in behaviour against the original GXDK
 
-`<kit>/DOC/changes/core-patches.md` (P1-P28). What is most noticeable:
+`<kit>/DOC/changes/core-patches.md` (P1-P31). What is most noticeable:
 
 - **P8:** the held object's finger poses are no longer written to
   `GXDKCollisionHand.finger_poses`. If the game read them from there, use
@@ -98,14 +98,20 @@ the same as upstream's.
 - **P19:** without a `GXDKStaging`, `load_scene()`, `reset_scene()` and `exit_to_main_menu()` change
   scene by themselves. Remove `if request_load_scene.get_connections().is_empty():
   get_tree().change_scene_to_file(...)` workarounds; `is_staged()` tells whether a staging runs.
-- **P21:** `GXDKSnapZone` now finds the body's `GXDKSnapPoint` children (before, none was ever
-  found, so bodies snapped by their contact point and `require_snap_point_group` refused every
-  body). A body with a snap point now snaps by it: check the offset of those snap points. New
-  options `initial_body`, `recapture_delay` and `show_preview`, off by default.
+- **P21:** `GXDKSnapZone` now finds every `GXDKSnapPoint` child of the body, also those added by
+  code (before, `find_children()` skipped nodes without an owner, so those bodies snapped by their
+  contact point and `require_snap_point_group` refused them). Check the offset of snap points added
+  by code. New options `initial_body` (captured silently: `is_initial_capture()`),
+  `recapture_delay` and `show_preview`, off by default.
 - **P22:** `GXDKTeleport` refuses surfaces and areas in the group `gxdk_no_teleport` (empty unless
   the game uses it) and goes to `GXDKTeleportSpot`s near the aimed point. New `aim_mode`,
   `spots_only`, `allow_group`, `forbid_mask`, `get_last_spot()`; `teleport_done` keeps no
   arguments. Nothing to change otherwise.
+- **P30:** `GXDKPickup`'s highlight goes through `GXDKHighlight`. A game that writes
+  `material_overlay` on grabbable meshes for its own highlight should ask `GXDKHighlight` instead,
+  or the kit's highlight and its own will overwrite each other.
+- **P31:** a press of the teleport button during the teleport's fade is ignored (it used to start an
+  aim that the end of the fade broke).
 - Upstream's defaults do not change (`collision_mask = 1` included). The recommended layers are in
   `GXDKPhysicsLayers` (skill `gxdk-player`).
 
