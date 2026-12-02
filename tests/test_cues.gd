@@ -34,7 +34,11 @@ extends Node3D
 ## 2. A [GXDKPointer] on the left hand that points at the box gives [constant GXDKCues.POINTED]
 ## once and the pointed highlight while it points.[br]
 ## 3. A [GXDKSnapZone] that captures and releases the box: [constant GXDKCues.SNAPPED] and
-## [constant GXDKCues.UNSNAPPED] on the zone's cues and on the box's.[br]
+## [constant GXDKCues.UNSNAPPED] on the zone's cues and on the box's; the zone's cues forget a
+## body that is gone.[br]
+## 5. A zone with an [member GXDKSnapZone.initial_body] plays no [constant GXDKCues.SNAPPED] when
+## the scene loads, neither on its cues nor on the body's; releasing it gives
+## [constant GXDKCues.UNSNAPPED].[br]
 ## 4. A drawer ([GXDKHandleJoint] slider of 0.35 m) with cues on its handle and
 ## [member GXDKCues.detent_step] 0.05: opening it gives 7 [constant GXDKCues.DETENT] and one
 ## [constant GXDKCues.LIMIT].
@@ -98,6 +102,7 @@ func _ready() -> void:
 	await _test_grab(box, cues)
 	await _test_pointer(box, cues)
 	await _test_snap(box, cues, zone, zone_cues)
+	await _test_initial_body()
 	await _test_detents()
 	Bench.finish(get_tree(), "cues", _failures)
 
@@ -165,7 +170,43 @@ func _test_snap(box: RigidBody3D, cues: GXDKCues, zone: GXDKSnapZone,
 		[GXDKCues.Event.UNSNAPPED, _pickups[1]]], "zone")
 	_expect(cues, [[GXDKCues.Event.SNAPPED, _pickups[1]],
 		[GXDKCues.Event.UNSNAPPED, _pickups[1]]], "box in a zone")
+	# The zone's cues forget a body that is gone.
+	var gone := RigidBody3D.new()
+	zone_cues._holders[gone] = _pickups[0]
+	gone.free()
+	await _frames(2)
+	if not zone_cues._holders.is_empty():
+		_failures.append("zone: its cues keep %d bodies that are gone or snapped"
+				% zone_cues._holders.size())
 	zone.queue_free()
+
+
+# 5. A zone that holds a body from the start (initial_body) plays no SNAPPED, neither on its cues
+# nor on the body's; taking it out still gives UNSNAPPED.
+func _test_initial_body() -> void:
+	var box := _make_box()
+	var cues := _add_cues(box)
+	var zone := GXDKSnapZone.new()
+	zone.position = TABLE + Vector3(0, 0.3, 0)
+	zone.initial_body = box
+	var zone_cues := GXDKCues.new()
+	zone.add_child(zone_cues)
+	_listen(zone_cues)
+	add_child(zone)
+	await _frames(10)
+	if zone.get_captured_node() != box or not zone.is_initial_capture():
+		_failures.append("initial body: the zone does not hold it as its initial capture")
+	_expect(zone_cues, [], "zone with an initial body")
+	_expect(cues, [], "initial body")
+	zone.enabled = false
+	zone.release_captured_body()
+	await _frames(5)
+	if zone.is_initial_capture():
+		_failures.append("initial body: still an initial capture after the release")
+	_expect(zone_cues, [[GXDKCues.Event.UNSNAPPED, null]], "zone releases its initial body")
+	_expect(cues, [[GXDKCues.Event.UNSNAPPED, null]], "initial body released")
+	zone.queue_free()
+	box.queue_free()
 
 
 # 4. Detents and limit of a drawer.

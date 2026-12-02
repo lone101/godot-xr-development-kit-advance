@@ -115,6 +115,8 @@ var _recapture_wait: Dictionary = {}
 var _preview: Node3D
 var _preview_body: PhysicsBody3D
 static var _default_preview_material: StandardMaterial3D
+# GXDK Advance (P21): true while the captured body is the one initial_body placed.
+var _initial_capture: bool = false
 #endregion
 
 
@@ -169,6 +171,12 @@ func get_preview() -> Node3D:
 ## GXDK Advance (P21): seconds left before [param body] can be snapped again (0 if none).
 func get_recapture_wait(body: PhysicsBody3D) -> float:
 	return _recapture_wait.get(body, 0.0)
+
+
+## GXDK Advance (P21): true while the captured body is the one [member initial_body] placed at
+## the start, not one snapped by the player (feedback such as [GXDKCues] skips it).
+func is_initial_capture() -> bool:
+	return _initial_capture and _captured_body != null
 
 
 ## Capture this node
@@ -226,6 +234,7 @@ func release_captured_body():
 	if not _captured_body:
 		return
 
+	_initial_capture = false
 	_captured_lookup.erase(_captured_body)
 
 	if not is_instance_valid(_captured_body):
@@ -505,7 +514,9 @@ func _capture_initial_body() -> void:
 			continue
 		offset = child.transform.inverse().orthonormalized()
 		break
+	_initial_capture = true
 	capture_node(initial_body, offset)
+	_initial_capture = _captured_body == initial_body
 
 
 # GXDK Advance (P21): shows the ghost of the closest (held) body where it will snap.

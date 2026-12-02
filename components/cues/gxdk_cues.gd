@@ -253,7 +253,12 @@ func _physics_process(_delta: float) -> void:
 		_update_pointers(body)
 		_update_snap(body)
 	elif _zone:
-		# Remember the last hand that held what the zone is going to capture.
+		# Remember the last hand that held what the zone is going to capture. Bodies or hands that
+		# are gone, and bodies a zone has captured since, are forgotten.
+		for held: Variant in _holders.keys():
+			if not is_instance_valid(held) or not is_instance_valid(_holders[held]) \
+					or GXDKSnapZone.captured_by(held):
+				_holders.erase(held)
 		for pickup: GXDKPickup in GXDKPickup._pickup_handlers:
 			if is_instance_valid(pickup) and pickup.get_picked_up():
 				_holders[pickup.get_picked_up()] = pickup
@@ -302,13 +307,16 @@ func _update_snap(body: PhysicsBody3D) -> void:
 	if _snapped_in:
 		play(Event.UNSNAPPED, _last_hand)
 	_snapped_in = zone
-	if zone:
+	if zone and not (zone.is_initial_capture() and zone.get_captured_node() == body):
 		play(Event.SNAPPED, _last_hand)
 
 
 func _on_zone_captured(body: Node) -> void:
 	var hand: Node = _holders.get(body, _last_hand)
 	_holders.erase(body)
+	if _zone.is_initial_capture():
+		# Placed by initial_body when the scene loads, not snapped by the player.
+		return
 	play(Event.SNAPPED, hand if is_instance_valid(hand) else null)
 
 

@@ -221,7 +221,8 @@ whether the throw help feels fair (angle and strength).
 | `preview_material` | null | The ghost's material; null uses a translucent unshaded blue. |
 
 API: `get_preview()` (the ghost while it shows, else null), `get_recapture_wait(body)` (seconds
-left). A body being moved by a `GXDKLongReach` is treated like a held one: it is not snapped while
+left), `is_initial_capture()` (true while it holds the body `initial_body` placed, until it is
+released: `GXDKCues` plays no `SNAPPED` for it when the scene loads). A body being moved by a `GXDKLongReach` is treated like a held one: it is not snapped while
 it flies past or is held at range, and the preview shows.
 
 **Key and lock pairs** with the snap point group filters: put the key's `GXDKSnapPoint` in a group

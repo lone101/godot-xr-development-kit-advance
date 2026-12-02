@@ -87,6 +87,10 @@ $Lamp/GXDKCues.play_named(&"charging", pickup)   # a game moment
   held. If both should never mix, set the grab point's `highlight_mode` to disabled. Every
   highlight goes through [`GXDKHighlight`](../architecture/physics-and-utilities.md#highlight-overlay):
   the latest one shows, and none restores or wipes another's.
+- A snap zone's `initial_body`, captured when the scene loads, plays no `SNAPPED` (neither on the
+  zone's cues nor on the body's); taking it out plays `UNSNAPPED` as usual.
+- On a zone, the cues remember the last hand that held each body until the body is freed or a zone
+  captures it.
 - On a hand without haptics, or without XR (desktop simulator, tests), the pulse does nothing; the
   sound, the highlight and the signal still happen.
 - Pending validation on the headset: that the default amplitudes feel right on Quest 3 controllers.

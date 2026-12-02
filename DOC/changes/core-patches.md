@@ -442,8 +442,9 @@ path migration tool to the editor's Project > Tools menu.
 ## P21 · `GXDKSnapZone`: preview, initial body and recapture delay
 
 - **File:** `components/snapping/gxdk_snap_zone.gd`: new exports `initial_body`,
-  `recapture_delay`, `show_preview` and `preview_material`; new `get_preview()` and
-  `get_recapture_wait()`; small additions in `release_captured_body()`, `_clear_closest_body()`,
+  `recapture_delay`, `show_preview` and `preview_material`; new `get_preview()`,
+  `get_recapture_wait()` and `is_initial_capture()` (2026-12-02, code review: so `GXDKCues` does
+  not play `SNAPPED` for the initial body when the scene loads); small additions in `release_captured_body()`, `_clear_closest_body()`,
   `_ready()`, `_exit_tree()` and `_physics_process()`; new private helpers at the end.
 - **Change:** the zone can capture a body at the start; a released body waits `recapture_delay`
   before the zone pulls or snaps it again; while a held body is in range, a ghost of its meshes
