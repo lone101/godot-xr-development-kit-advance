@@ -66,6 +66,7 @@ nodes the script uses are scene-unique (`%LampButton`, `%LockZone`…).
 | `Mantle` | East | A 1.3 m block on layers `WORLD` and `HANDLE`: grab its edge, climb and get on top. | [mantle](locomotion.md#gxdkmantlemovement-gxdkmovementprovider) |
 | `Walking` | South-east | A ramp and three steps. | [walking](locomotion.md#gxdkwalkmovement-gxdkmovementprovider) |
 | `WorldPull` | South | A press button turns `GXDKWorldPullMovement` on and off; with it on, grip with an empty hand and pull to move, pull down to float up to a slab 2 m high, turn with two hands. | [world pull](locomotion.md#gxdkworldpullmovement-gxdkmovementprovider) |
+| `GravityWall` | North-west | A 4 m wall with a yellow zone in front of it: an `Area3D` (`%GravityZone`, `SPACE_OVERRIDE_REPLACE`, gravity towards the wall, mask `PLAYER_BODY_MASK`) pulls the player onto the wall, where patch P27 makes it stand, walk and turn; stepping off its side, a teleport or the wrist menu's reset bring it back. | [gravity in any direction](locomotion.md#gravity-in-any-direction-fork-issue-35-patch-p27) |
 | `ComfortVignette` | South-east wall | A press button **on the wall** that switches the vignette. | [vignette](locomotion.md#comfort-vignette-gxdkcomfortvignette) |
 | `HandInspector` | South-east wall | A `GXDKHandInspector` (debugger tab always; the overlay with the wall button). | [debugging](debug-and-spectator.md#what-the-hands-do-gxdkhandinspector) |
 | `MixedReality` | South-east wall | A wall button that toggles passthrough (the staging's, or `GXDKPassthrough` with F6) and hides the room's own floor and walls meanwhile; "not supported here" without a headset. | [mixed reality](mixed-reality.md) |
@@ -97,13 +98,14 @@ station or its wiring is missing.
 ## Tested without a headset
 
 `tests/test_showroom` (2026-12-02, Godot 4.7.2, headless): the scene loads with a uid, adds an
-active simulator with the head tracker in place before the player's `_ready()`, the 18 stations have
-their title, sign and spot (19 spots in all), both hands have every function and their
+active simulator with the head tracker in place before the player's `_ready()`, the 19 stations have
+their title, sign and spot (20 spots in all), both hands have every function and their
 `GXDKHandFocus` finds them, nothing placed on the tables moves more than 10 cm while settling, and
 each station's wiring works: the torch, the charger's initial battery, the lock refusing the blue
 key and taking the red one, the lamp, the name field, the hand focus button, the hand zone with a
 hand resting on it, the door opening and closing, the long reach modes, the gaze cube, the no-go
-area, the climbable ledge, the button facing out of the wall, the wall, wrist and station switches (world pull included),
+area, the climbable ledge, the button facing out of the wall, the wall, wrist and station switches (world pull included), the
+player standing on the gravity wall (P27; added 2026-12-02 with fork issue #35),
 passthrough without XR and the physics and pose readouts ([test bench](../testing/test-bench.md)).
 Screenshots of the layout were looked at by hand on the PC.
 

@@ -80,7 +80,7 @@ Meta's runtime offers the passthrough blend mode with the vendors plugin's setti
 transparent environments, the Quest's room planes, labels and mesh through Godot's OpenXR spatial
 entities, creating and persisting anchors, and the colliders against the real room. So is the
 showroom (#33, KIT-28, 2026-12-02): the stations' heights and distances, the signs' readability and
-the wrist menu's placement, by hand on the Quest. KIT-09 (physics by zones) was measured
+the wrist menu's placement, and walking onto the gravity wall (P27), by hand on the Quest. KIT-09 (physics by zones) was measured
 on the PC: the ×3-4 scale to the Quest is an estimate and it still has to be measured on the
 headset with the profiler.
 

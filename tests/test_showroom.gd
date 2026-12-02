@@ -35,7 +35,7 @@ const Bench := preload("res://tests/gxdk_test_bench.gd")
 const SCENE := "res://addons/godot-xr-development-kit/samples/showroom/gxdk_showroom.tscn"
 const STATIONS: Array[String] = ["Grab", "Snap", "ButtonsAndUI", "HandFocus", "HandZone",
 	"Throw", "Handles", "LongReach", "LookToSelect", "Teleport", "Mantle", "Walking",
-	"WorldPull", "ComfortVignette", "HandInspector", "MixedReality", "PhysicsMonitor",
+	"WorldPull", "GravityWall", "ComfortVignette", "HandInspector", "MixedReality", "PhysicsMonitor",
 	"TrackedHands"]
 const F := GXDKHandFocus.Function
 ## A grabbable that moves more than this while the showroom settles was placed badly.
@@ -77,6 +77,7 @@ func _ready() -> void:
 	_check_long_reach_and_teleport()
 	_check_switches()
 	await _check_readouts()
+	await _check_gravity_wall()
 	Bench.finish(get_tree(), "showroom", _failures)
 
 
@@ -384,6 +385,28 @@ func _check_readouts() -> void:
 		_failures.append("the physics monitor readout is '%s'" % physics)
 	if poses != "Left: fist\nRight: -" or after != "Left: -\nRight: -":
 		_failures.append("the pose readout gives '%s' then '%s'" % [poses, after])
+
+
+## Last, because it moves the player: in the yellow zone gravity turns it onto the wall (P27).
+func _check_gravity_wall() -> void:
+	var s := _station("GravityWall")
+	var zone := _showroom.get_node("%GravityZone") as Area3D
+	var into_wall := -s.global_basis.z
+	if zone.gravity_space_override != Area3D.SPACE_OVERRIDE_REPLACE \
+			or zone.gravity_direction.normalized().dot(into_wall) < 0.99:
+		_failures.append("the gravity zone does not pull towards the wall")
+	var player := _showroom.get_node("Player") as CharacterBody3D
+	player.global_position = s.to_global(Vector3(0, 0.1, -1.2))
+	await _physics(240)
+	var wall_face := s.to_global(Vector3(0, 0, -2.4))
+	var tilt := rad_to_deg(player.global_basis.y.angle_to(-into_wall))
+	var gap := (player.global_position - wall_face).dot(-into_wall)
+	print("gravity wall: up %.1f degrees off the wall's normal, %.2f m from its face, " % [tilt,
+		gap] + "up_direction %s" % player.up_direction)
+	# GXDKRaycastBody rests the body about 0.2 m below the surface it stands on, as on the floor.
+	if tilt > 15.0 or gap < -0.3 or gap > 0.3:
+		_failures.append("the player does not stand on the gravity wall (%.1f degrees, %.2f m)"
+			% [tilt, gap])
 
 
 #region Helpers

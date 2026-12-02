@@ -101,6 +101,7 @@ func _build() -> void:
 	_build_mantle()
 	_build_walking()
 	_build_world_pull()
+	_build_gravity_wall()
 	_build_control_wall()
 
 	_own(_root)
@@ -544,6 +545,26 @@ func _build_world_pull() -> void:
 	button.toggle_mode = true
 	_unique_node(_label(s, "WorldPullLabel", "World pull: off", Vector3(0, 1.1, -0.5), 32))
 	_static_box(s, "Platform", Vector3(0, 2.0, -2.5), Vector3(1.2, 0.2, 1.2), WALL_COLOR)
+
+
+func _build_gravity_wall() -> void:
+	var s := _station("GravityWall", Vector3(-7.5, 0, -6), 0.0, "GRAVITY WALL",
+		"Walk into the yellow zone: its gravity pulls you onto the wall.\n"
+		+ "Walk and turn on it; step off its side, teleport or reset\n"
+		+ "from the wrist menu to come back.", Vector3(0, 2.4, -2.35))
+	_static_box(s, "Wall", Vector3(0, 2.0, -2.5), Vector3(4.0, 4.0, 0.2), WALL_COLOR)
+	_mesh(s, "ZoneFloor", _box_mesh(Vector3(4.0, 0.01, 1.5)), Color(0.95, 0.8, 0.2),
+		Vector3(0, 0.005, -1.65))
+	# An Area3D that replaces gravity with one towards the wall (patch P27 turns the player).
+	var area := _unique_node(_add(s, Area3D.new(), "GravityZone", Vector3(0, 2.0, -1.65))) \
+		as Area3D
+	area.gravity_space_override = Area3D.SPACE_OVERRIDE_REPLACE
+	area.gravity_direction = Vector3.FORWARD
+	area.gravity = 9.8
+	area.collision_layer = 0
+	# Layers 1-8: the player's body and the grabbables.
+	area.collision_mask = GXDKPhysicsLayers.PLAYER_BODY_MASK
+	_add(area, _shape(_box_shape(Vector3(4.0, 4.0, 1.5))), "Shape")
 
 
 ## Five boards with the switches and readouts, with press buttons mounted on the wall.
