@@ -155,7 +155,7 @@ var _is_primary: bool = false
 
 # Our highlight material
 var _highlight_material: ShaderMaterial = \
-	preload("res://addons/godot-xr-development-kit/shaders/highlight_by_vertex.material")
+	preload("res://addons/gxdk_advance/shaders/highlight_by_vertex.material")
 #endregion
 
 
@@ -508,7 +508,7 @@ func _ready():
 	# In editor, just create visual aid
 	if Engine.is_editor_hint():
 		var material : ShaderMaterial = ShaderMaterial.new()
-		material.shader = preload("res://addons/godot-xr-development-kit/shaders/unshaded_with_alpha.gdshader")
+		material.shader = preload("res://addons/gxdk_advance/shaders/unshaded_with_alpha.gdshader")
 		material.set_shader_parameter("albedo", Color("#00b6b71b"))
 
 		_editor_sphere = SphereMesh.new()

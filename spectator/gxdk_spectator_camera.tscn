@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://xrt23kyre42"]
 
-[ext_resource type="Script" uid="uid://xrt2dafnu3w" path="res://addons/godot-xr-development-kit/spectator/gxdk_spectator_camera.gd" id="1_dbds7"]
-[ext_resource type="Shader" uid="uid://xrt2oqik7ik" path="res://addons/godot-xr-development-kit/shaders/shaded_no_alpha.gdshader" id="1_luqx8"]
-[ext_resource type="Shader" uid="uid://xrt2lfbdmdk" path="res://addons/godot-xr-development-kit/shaders/unshaded_texture_no_alpha.gdshader" id="3_gcvm6"]
+[ext_resource type="Script" uid="uid://xrt2dafnu3w" path="res://addons/gxdk_advance/spectator/gxdk_spectator_camera.gd" id="1_dbds7"]
+[ext_resource type="Shader" uid="uid://xrt2oqik7ik" path="res://addons/gxdk_advance/shaders/shaded_no_alpha.gdshader" id="1_luqx8"]
+[ext_resource type="Shader" uid="uid://xrt2lfbdmdk" path="res://addons/gxdk_advance/shaders/unshaded_texture_no_alpha.gdshader" id="3_gcvm6"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_4ym2f"]
 render_priority = 0

@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://xrt20000004"]
 
-[ext_resource type="Script" uid="uid://xrt2pj0dr4j" path="res://addons/godot-xr-development-kit/staging/loading_screen/gxdk_loading_screen.gd" id="1_ugti3"]
-[ext_resource type="PackedScene" uid="uid://xrt20000011" path="res://addons/godot-xr-development-kit/ui/buttons/gxdk_hold_button.tscn" id="2_m02j3"]
-[ext_resource type="Texture2D" uid="uid://xrt20000001" path="res://addons/godot-xr-development-kit/icon.png" id="2_y53v2"]
-[ext_resource type="Shader" uid="uid://xrt2as6gnsr" path="res://addons/godot-xr-development-kit/shaders/unshaded_texture_with_alpha.gdshader" id="4_pjv7i"]
+[ext_resource type="Script" uid="uid://xrt2pj0dr4j" path="res://addons/gxdk_advance/staging/loading_screen/gxdk_loading_screen.gd" id="1_ugti3"]
+[ext_resource type="PackedScene" uid="uid://xrt20000011" path="res://addons/gxdk_advance/ui/buttons/gxdk_hold_button.tscn" id="2_m02j3"]
+[ext_resource type="Texture2D" uid="uid://xrt20000001" path="res://addons/gxdk_advance/icon.png" id="2_y53v2"]
+[ext_resource type="Shader" uid="uid://xrt2as6gnsr" path="res://addons/gxdk_advance/shaders/unshaded_texture_with_alpha.gdshader" id="4_pjv7i"]
 
 [sub_resource type="Curve" id="Curve_ve03c"]
 _limits = [0.0, 3.14, 0.0, 1.0]

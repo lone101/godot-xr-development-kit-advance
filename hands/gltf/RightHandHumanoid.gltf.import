@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://xrt2613s3v7"
-path="res://.godot/imported/RightHandHumanoid.gltf-947bf4a5f7401c4261490423db011cc3.scn"
+path="res://.godot/imported/RightHandHumanoid.gltf-3ea86dbba8ae37d09901a9003e8f259d.scn"
 
 [deps]
 
-source_file="res://addons/godot-xr-development-kit/hands/gltf/RightHandHumanoid.gltf"
-dest_files=["res://.godot/imported/RightHandHumanoid.gltf-947bf4a5f7401c4261490423db011cc3.scn"]
+source_file="res://addons/gxdk_advance/hands/gltf/RightHandHumanoid.gltf"
+dest_files=["res://.godot/imported/RightHandHumanoid.gltf-3ea86dbba8ae37d09901a9003e8f259d.scn"]
 
 [params]
 

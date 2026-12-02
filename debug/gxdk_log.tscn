@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://xrt2ef8ojbk"]
 
-[ext_resource type="Script" uid="uid://xrt2vis4a64" path="res://addons/godot-xr-development-kit/debug/gxdk_log.gd" id="1_uv23u"]
-[ext_resource type="Shader" uid="uid://xrt2as6gnsr" path="res://addons/godot-xr-development-kit/shaders/unshaded_texture_with_alpha.gdshader" id="2_c3c5f"]
+[ext_resource type="Script" uid="uid://xrt2vis4a64" path="res://addons/gxdk_advance/debug/gxdk_log.gd" id="1_uv23u"]
+[ext_resource type="Shader" uid="uid://xrt2as6gnsr" path="res://addons/gxdk_advance/shaders/unshaded_texture_with_alpha.gdshader" id="2_c3c5f"]
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_etopo"]
 viewport_path = NodePath("SubViewport")

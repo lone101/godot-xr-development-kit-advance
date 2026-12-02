@@ -119,7 +119,7 @@ func _ready() -> void:
 	var mesh = QuadMesh.new()
 	mesh.size = Vector2(2.0, 2.0)
 	_screen_material = ShaderMaterial.new()
-	_screen_material.shader = load("res://addons/godot-xr-development-kit/effects/fade/gxdk_fade.gdshader")
+	_screen_material.shader = load("res://addons/gxdk_advance/effects/fade/gxdk_fade.gdshader")
 	_screen_material.render_priority = 50
 	_screen_quad = MeshInstance3D.new()
 	_screen_quad.mesh = mesh

@@ -204,14 +204,14 @@ func _enter_tree() -> void:
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	_laser = MeshInstance3D.new()
-	_laser.mesh = load("res://addons/godot-xr-development-kit/player/interaction_functions/laser_mesh.tres").duplicate_deep(Resource.DEEP_DUPLICATE_INTERNAL)
+	_laser.mesh = load("res://addons/gxdk_advance/player/interaction_functions/laser_mesh.tres").duplicate_deep(Resource.DEEP_DUPLICATE_INTERNAL)
 	add_child(_laser, false, Node.INTERNAL_MODE_BACK)
 	_laser.rotation = Vector3(PI * 0.5, 0.0, 0.0)
 	_laser.visible = show_laser and enabled
 	_update_laser()
 
 	_target = MeshInstance3D.new()
-	_target.mesh = load("res://addons/godot-xr-development-kit/player/interaction_functions/target_mesh.tres").duplicate_deep(Resource.DEEP_DUPLICATE_INTERNAL)
+	_target.mesh = load("res://addons/gxdk_advance/player/interaction_functions/target_mesh.tres").duplicate_deep(Resource.DEEP_DUPLICATE_INTERNAL)
 	add_child(_target, false, Node.INTERNAL_MODE_BACK)
 	_target.top_level = true
 	_target.visible = false

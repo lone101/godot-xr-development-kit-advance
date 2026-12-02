@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://xrt2qimm3dy"]
 
-[ext_resource type="Script" uid="uid://xrt2w8u06yy" path="res://addons/godot-xr-development-kit/player/components/gxdk_locomotion_handler.gd" id="1_5vwnv"]
-[ext_resource type="Script" uid="uid://xrt2244vo8p" path="res://addons/godot-xr-development-kit/player/components/gxdk_physical_movement_handler.gd" id="1_thxug"]
-[ext_resource type="Script" uid="uid://xrt2tdnvsb2" path="res://addons/godot-xr-development-kit/player/movement_providers/gxdk_raycast_body.gd" id="2_vkyom"]
-[ext_resource type="Script" uid="uid://xrt2ebmt58c" path="res://addons/godot-xr-development-kit/hands/gxdk_collision_hand.gd" id="4_tec0s"]
+[ext_resource type="Script" uid="uid://xrt2w8u06yy" path="res://addons/gxdk_advance/player/components/gxdk_locomotion_handler.gd" id="1_5vwnv"]
+[ext_resource type="Script" uid="uid://xrt2244vo8p" path="res://addons/gxdk_advance/player/components/gxdk_physical_movement_handler.gd" id="1_thxug"]
+[ext_resource type="Script" uid="uid://xrt2tdnvsb2" path="res://addons/gxdk_advance/player/movement_providers/gxdk_raycast_body.gd" id="2_vkyom"]
+[ext_resource type="Script" uid="uid://xrt2ebmt58c" path="res://addons/gxdk_advance/hands/gxdk_collision_hand.gd" id="4_tec0s"]
 
 [node name="GXDKCharacterBody3D" type="CharacterBody3D" unique_id=795871005]
 collision_mask = 255

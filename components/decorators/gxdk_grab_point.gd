@@ -166,11 +166,11 @@ func _update_show_hand():
 	var bone_name : String
 	var orient_to_godot : Basis
 	if left_hand:
-		hand_scene = preload("res://addons/godot-xr-development-kit/hands/gltf/LeftHandHumanoid.gltf")
+		hand_scene = preload("res://addons/gxdk_advance/hands/gltf/LeftHandHumanoid.gltf")
 		bone_name = "LeftMiddleMetacarpal"
 		orient_to_godot = Basis.from_euler(Vector3(0.5 * PI, 0.5 * -PI, 0.0))
 	elif right_hand:
-		hand_scene = preload("res://addons/godot-xr-development-kit/hands/gltf/RightHandHumanoid.gltf")
+		hand_scene = preload("res://addons/gxdk_advance/hands/gltf/RightHandHumanoid.gltf")
 		bone_name = "RightMiddleMetacarpal"
 		orient_to_godot = Basis.from_euler(Vector3(0.5 * PI, PI, 0.5 * PI))
 	else:

@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://xrt20000001"
-path.s3tc="res://.godot/imported/icon.png-07faafb3dbbc52a9bc5c47a8ce43cd15.s3tc.ctex"
-path.etc2="res://.godot/imported/icon.png-07faafb3dbbc52a9bc5c47a8ce43cd15.etc2.ctex"
+path.s3tc="res://.godot/imported/icon.png-11a5851b3a3507eb17c9f57ec7b8c8c7.s3tc.ctex"
+path.etc2="res://.godot/imported/icon.png-11a5851b3a3507eb17c9f57ec7b8c8c7.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://addons/godot-xr-development-kit/icon.png"
-dest_files=["res://.godot/imported/icon.png-07faafb3dbbc52a9bc5c47a8ce43cd15.s3tc.ctex", "res://.godot/imported/icon.png-07faafb3dbbc52a9bc5c47a8ce43cd15.etc2.ctex"]
+source_file="res://addons/gxdk_advance/icon.png"
+dest_files=["res://.godot/imported/icon.png-11a5851b3a3507eb17c9f57ec7b8c8c7.s3tc.ctex", "res://.godot/imported/icon.png-11a5851b3a3507eb17c9f57ec7b8c8c7.etc2.ctex"]
 
 [params]
 
