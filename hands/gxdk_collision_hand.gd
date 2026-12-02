@@ -488,12 +488,13 @@ func trigger_haptic_pulse(action_name: String, frequency: float = 0.0, amplitude
 ## finger poses while this override is active. The highest priority override
 ## with finger poses wins over [member finger_poses] and [member open_finger_poses].
 ## If an override for [param target] already exists and no finger poses are
-## given, its finger poses are kept (so the offset can be updated on its own).
+## given, its finger poses are kept (so the offset can be updated on its own),
+## unless [param p_keep_finger_poses] is false: then they are cleared.
 func add_target_override(target : Node3D, priority : int, offset : Transform3D = Transform3D(), \
-	p_finger_poses : GXDKFingerPoses = null, p_open_finger_poses : GXDKFingerPoses = null) \
-	-> void:
+	p_finger_poses : GXDKFingerPoses = null, p_open_finger_poses : GXDKFingerPoses = null, \
+	p_keep_finger_poses : bool = true) -> void:
 	# Keep the finger poses of an existing override for this target
-	if not p_finger_poses and not p_open_finger_poses:
+	if p_keep_finger_poses and not p_finger_poses and not p_open_finger_poses:
 		for o in _target_overrides:
 			if o.target == target:
 				p_finger_poses = o.finger_poses

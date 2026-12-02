@@ -18,7 +18,8 @@ instead of going through it.
   it (grabbing uses it to take the hand to a point). The override's finger poses are optional
   (patch [P8](../changes/core-patches.md#p8--gxdkcollisionhand-finger-poses-in-the-overrides)):
   the highest-priority override that has them wins and, if none, the hand's own `finger_poses`;
-  re-adding the override of a `target` without poses keeps the ones it had.
+  re-adding the override of a `target` without poses keeps the ones it had, unless the last
+  argument `p_keep_finger_poses` is false (then they are cleared).
   `get_current_finger_poses()` / `get_current_open_finger_poses()` return the applied ones.
   `tween_hand_from_location()` smooths the jump.
 - **Modes** (`mode`): `DISABLED` (something else moves it), `TELEPORT` (jumps to the target),

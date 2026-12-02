@@ -183,7 +183,9 @@ path migration tool to the editor's Project > Tools menu.
   highest-priority override that has them or, if none, its own `finger_poses` and
   `open_finger_poses`. If the override of a `target` is added again without poses, the ones it had
   are kept (so the offset can be moved without losing them, as `GXDKHandle` and
-  `GXDKAvatarCollisionHand` do). `GXDKPickup` passes the `GXDKGrabPoint`'s poses in the override,
+  `GXDKAvatarCollisionHand` do); since 2026-12-02 (code review) a last argument
+  `p_keep_finger_poses = true` set to false clears them instead, without changing existing calls.
+  `GXDKPickup` passes the `GXDKGrabPoint`'s poses in the override,
   instead of writing them on the hand, and no longer sets them to `null` on release. With the
   defaults, the previous API works the same.
 - **Reason:** an upstream TODO in `pickup_object()`. Grabbing overwrote the hand's own
@@ -199,7 +201,7 @@ path migration tool to the editor's Project > Tools menu.
 - **Origin:** an upstream TODO; done in this repository on 2026-11-29.
 - **Checked (without a headset):** `tests/test_pickup_bodies` (the hand's own poses, grabbing a box
   with a `GXDKGrabPoint` with poses, updating its override without poses, another higher-priority
-  override with other poses, removing it and releasing: at each step, the expected poses in
+  override with other poses, updating it with `p_keep_finger_poses` off, removing it and releasing: at each step, the expected poses in
   `get_current_finger_poses()` and in the modifier, and the hand's own unchanged). The whole bench
   passes (`test_controller_fingers`, `test_finger_grab`, `test_handles`…). Not tested on the
   headset.

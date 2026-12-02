@@ -175,11 +175,14 @@ func _test_finger_poses() -> void:
 		anchor.global_transform = _hand.global_transform
 		_hand.add_target_override(anchor, 2, Transform3D(), other)
 		_check_poses("higher priority override with other poses", other)
+		# Updated with p_keep_finger_poses off: its poses go, the grab's come back.
+		_hand.add_target_override(anchor, 2, Transform3D(), null, null, false)
+		_check_poses("higher priority override without its poses", grab)
 		_hand.remove_target_override(anchor)
 		anchor.queue_free()
 		_check_poses("without the higher priority override", grab)
 		await _hold(10, pose, 0.0)
-		_check_poses("soltada", own)
+		_check_poses("released", own)
 	if _hand.finger_poses != own:
 		_failures.append("poses: the hand's own poses change")
 	_hand.finger_poses = null
