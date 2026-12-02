@@ -342,7 +342,7 @@ func _palm_to_head_basis() -> Basis:
 
 # Rest of the GXDK right hand's skeleton, read once.
 func _read_skeleton() -> void:
-	var scene := load("res://addons/godot-xr-development-kit/hands/gltf/RightHandHumanoid.gltf")
+	var scene := load("res://addons/gxdk_advance/hands/gltf/RightHandHumanoid.gltf")
 	var root := (scene as PackedScene).instantiate()
 	var skel: Skeleton3D = root.find_children("*", "Skeleton3D", true, false)[0]
 	_parents.resize(skel.get_bone_count())

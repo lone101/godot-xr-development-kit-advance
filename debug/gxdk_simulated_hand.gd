@@ -50,8 +50,8 @@ enum Shape {
 const SHAPE_NAMES: Array[String] = ["open", "fist", "point", "pinch", "thumbs up"]
 ## The GXDK hands, left and right.
 const HAND_SCENES: Array[String] = [
-	"res://addons/godot-xr-development-kit/hands/gltf/LeftHandHumanoid.gltf",
-	"res://addons/godot-xr-development-kit/hands/gltf/RightHandHumanoid.gltf",
+	"res://addons/gxdk_advance/hands/gltf/LeftHandHumanoid.gltf",
+	"res://addons/gxdk_advance/hands/gltf/RightHandHumanoid.gltf",
 ]
 ## Tracker names, left and right.
 const TRACKER_NAMES: Array[StringName] = [&"/user/hand_tracker/left", &"/user/hand_tracker/right"]

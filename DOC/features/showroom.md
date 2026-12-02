@@ -15,7 +15,7 @@ a short help sign and a `GXDKTeleportSpot` in front of it, facing it. It shows h
 together and doubles as the manual test bench on the headset.
 
 It lives in `samples/showroom/`, inside the addon (KIT-28): a game that copies the kit gets it in
-`addons/godot-xr-development-kit/samples/showroom/` and can open it with F6, also on the Quest. A
+`addons/gxdk_advance/samples/showroom/` and can open it with F6, also on the Quest. A
 game that does not want it can delete the `samples/` folder; nothing else uses it.
 
 ## Running it
@@ -25,7 +25,7 @@ game that does not want it can delete the `samples/` folder; nothing else uses i
   (`add_desktop_simulator`, on by default) and activates it before the player looks for the head
   tracker; with a headset running it stays off. Controls in
   [desktop simulator](desktop-simulator.md).
-- **From a staging:** `load_scene("res://addons/godot-xr-development-kit/samples/showroom/gxdk_showroom.tscn")`
+- **From a staging:** `load_scene("res://addons/gxdk_advance/samples/showroom/gxdk_showroom.tscn")`
   like any stage; the mixed reality station then uses the staging's `start_in_passthrough`.
 - The player uses the kit's default actions (`grip`, `trigger`, `primary`, `primary_click`,
   `haptic`): a project with another action map has to add them
@@ -88,7 +88,7 @@ leaves set up, then copy the scene back:
 ```powershell
 python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check" --tests showroom
 & "C:/GODOT/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe" --headless --path "<scratchpad>/check/host" --script res://tests/showroom/build_showroom.gd
-Copy-Item "<scratchpad>/check/host/addons/godot-xr-development-kit/samples/showroom/gxdk_showroom.tscn" samples/showroom/
+Copy-Item "<scratchpad>/check/host/addons/gxdk_advance/samples/showroom/gxdk_showroom.tscn" samples/showroom/
 ```
 
 Editing the scene in the editor also works, but the next run of the tool overwrites it. When a

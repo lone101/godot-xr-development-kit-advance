@@ -658,7 +658,7 @@ func _enter_tree():
 func _ready():
 	_palm_collision_shape = CollisionShape3D.new()
 	_palm_collision_shape.name = "PalmCol"
-	_palm_collision_shape.shape = preload("res://addons/godot-xr-development-kit/hands/gxdk_hand_palm.shape")
+	_palm_collision_shape.shape = preload("res://addons/gxdk_advance/hands/gxdk_hand_palm.shape")
 	# This probably needs to be set based on left or right hand
 	_palm_collision_shape.rotation_degrees = Vector3(0.0, 90, 90)
 	_palm_collision_shape.debug_color = debug_color
@@ -1014,9 +1014,9 @@ func _update_hand_meshes():
 	if alternative_hand_scene:
 		hand_scene = alternative_hand_scene
 	elif hand == 0:
-		hand_scene = preload("res://addons/godot-xr-development-kit/hands/gltf/LeftHandHumanoid.gltf")
+		hand_scene = preload("res://addons/gxdk_advance/hands/gltf/LeftHandHumanoid.gltf")
 	else:
-		hand_scene = preload("res://addons/godot-xr-development-kit/hands/gltf/RightHandHumanoid.gltf")
+		hand_scene = preload("res://addons/gxdk_advance/hands/gltf/RightHandHumanoid.gltf")
 
 	if hand_scene:
 		_hand_mesh = hand_scene.instantiate()
@@ -1034,7 +1034,7 @@ func _update_hand_meshes():
 			add_child(_ghost_mesh)
 			_add_hand_modifiers(_ghost_mesh)
 			_update_hand_material(_ghost_mesh, \
-				preload("res://addons/godot-xr-development-kit/hands/gltf/ghost_material.tres"), false)
+				preload("res://addons/gxdk_advance/hands/gltf/ghost_material.tres"), false)
 
 			# We apply our modifiers to our ghost skeleton,
 			# and then copy them to our hand skeleton.
@@ -1086,7 +1086,7 @@ func _on_skeleton_updated() -> void:
 				collision_node = CollisionShape3D.new()
 				collision_node.name = bone_name + "Col"
 				collision_node.shape = \
-					preload("res://addons/godot-xr-development-kit/hands/gxdk_hand_digit.shape")
+					preload("res://addons/gxdk_advance/hands/gxdk_hand_digit.shape")
 				collision_node.debug_color = debug_color
 				add_child(collision_node, false, Node.INTERNAL_MODE_BACK)
 				_digit_collision_shapes[bone_name] = collision_node

@@ -1,11 +1,11 @@
 ---
 name: gxdk-player
-description: Set up the start-up and the XR player of a game with GXDK Advance (addons/godot-xr-development-kit) — main.tscn with GXDKStaging, stages with GXDKStageBase, switching scenes with load_scene, a configurable loading screen (logo, splash, text, always shown, minimum time), the gxdk_character_body_3d.tscn player, a virtual keyboard and number pad for text fields (GXDKVirtualKeyboard3D), selecting by looking (GXDKGazePointer), fingertip touch on buttons and panels (GXDKFingertipTouch, GXDKPressButton), hand tracking with pinch, aim ray and pose signals (GXDKTrackedHandInput, GXDKHandPoseSignals), mixed reality with passthrough and the real room's planes and anchors (start_in_passthrough, GXDKRoom), input actions, Jolt and the GXDKPhysicsLayers physics layers. Use it when creating or reorganising XR scenes, touching the loading screen or level switching, configuring project.godot for XR or layers, or if the player does not appear, does not collide or grabs nothing because of the layers.
+description: Set up the start-up and the XR player of a game with GXDK Advance (addons/gxdk_advance) — main.tscn with GXDKStaging, stages with GXDKStageBase, switching scenes with load_scene, a configurable loading screen (logo, splash, text, always shown, minimum time), the gxdk_character_body_3d.tscn player, a virtual keyboard and number pad for text fields (GXDKVirtualKeyboard3D), selecting by looking (GXDKGazePointer), fingertip touch on buttons and panels (GXDKFingertipTouch, GXDKPressButton), hand tracking with pinch, aim ray and pose signals (GXDKTrackedHandInput, GXDKHandPoseSignals), mixed reality with passthrough and the real room's planes and anchors (start_in_passthrough, GXDKRoom), input actions, Jolt and the GXDKPhysicsLayers physics layers. Use it when creating or reorganising XR scenes, touching the loading screen or level switching, configuring project.godot for XR or layers, or if the player does not appear, does not collide or grabs nothing because of the layers.
 ---
 
 # XR player and staging with GXDK Advance
 
-Paths from the game's root: the kit is in `addons/godot-xr-development-kit/` (below, `<kit>`).
+Paths from the game's root: the kit is in `addons/gxdk_advance/` (below, `<kit>`).
 First read `<kit>/DOC/features/staging-and-loading.md` and, if you are going to touch the player,
 `<kit>/DOC/architecture/player-rig.md`. Do not edit files in `<kit>/`: whatever changes per game
 goes on the instance (inspector properties) or in a game subclass.
@@ -16,7 +16,7 @@ To see every component wired in one scene before building your own, open
 `<kit>/samples/showroom/gxdk_showroom.tscn` (F6) and read its root script and
 `<kit>/DOC/features/showroom.md`. Copy the wiring, not the scene: it is regenerated with the kit.
 
-1. **`main.tscn`** instances `res://addons/godot-xr-development-kit/staging/gxdk_staging.tscn` and
+1. **`main.tscn`** instances `res://addons/gxdk_advance/staging/gxdk_staging.tscn` and
    sets the first stage in `main_scene`. Make it the project's main scene.
 2. **Each level (stage)** is a scene whose root extends `GXDKStageBase`
    (`<kit>/staging/base_stages/gxdk_stage_base.gd`). Hooks you can override:
@@ -28,8 +28,8 @@ To see every component wired in one scene before building your own, open
    `load_scene()`, `reset_scene()` and `exit_to_main_menu()` change scene directly (patch P19), and
    `is_staged()` is `false`.
 4. **Player:** one instance per stage of
-   `res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn` (GXDK hands), or of
-   `res://addons/godot-xr-development-kit/body/gxdk_avatar_character_body_3d.tscn` if you want arms
+   `res://addons/gxdk_advance/prefabs/gxdk_character_body_3d.tscn` (GXDK hands), or of
+   `res://addons/gxdk_advance/body/gxdk_avatar_character_body_3d.tscn` if you want arms
    or a body (skill `gxdk-avatar`).
 5. **Touching with the finger** (optional): a `GXDKFingertipTouch` child of each
    `GXDKCollisionHand` lets the index tip press `GXDKPressButton`s (physical buttons, signals

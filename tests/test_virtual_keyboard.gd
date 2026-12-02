@@ -41,7 +41,7 @@ extends Node3D
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
 const KB := preload(
-	"res://addons/godot-xr-development-kit/components/ui/keyboard/gxdk_virtual_keyboard.gd")
+	"res://addons/gxdk_advance/components/ui/keyboard/gxdk_virtual_keyboard.gd")
 
 const HAND := Vector3(0.25, 1.2, -0.1)
 

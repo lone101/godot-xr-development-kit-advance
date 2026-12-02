@@ -11,7 +11,7 @@ Reviews index.md, CLAUDE.md, README.md, DOC/**, .claude/skills/** and skills/**:
     YAML (yaml.safe_load, as Claude Code reads it), with name equal to the folder and a non-empty
     description string;
   - in the game skills (skills/*/SKILL.md): that the kit paths they quote exist
-    (addons/godot-xr-development-kit/... or <kit>/..., with their #anchor if any);
+    (addons/gxdk_advance/... or <kit>/..., with their #anchor if any);
   - DOC/ files not linked from the index.md of their folder (orphans);
   - DOC/ topic files without the line "> **When to read:**".
 Exit code 0 = all good, 1 = failures.
@@ -29,7 +29,7 @@ except ImportError:  # reported as a failure by check_skill_frontmatter()
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
 HEADING = re.compile(r"^#{1,6}\s+(.*)$")
-KIT_PATH = re.compile(r"(?:addons/godot-xr-development-kit|<kit>)/([\w./-]+(?:#[\w%-]+)?)")
+KIT_PATH = re.compile(r"(?:addons/gxdk_advance|<kit>)/([\w./-]+(?:#[\w%-]+)?)")
 WHEN_TO_READ = "> **When to read:**"
 
 

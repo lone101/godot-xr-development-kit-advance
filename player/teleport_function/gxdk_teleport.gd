@@ -462,9 +462,9 @@ func _enter_tree():
 func _ready():
 	# Create our target
 	_target_material = ShaderMaterial.new()
-	_target_material.shader = load("res://addons/godot-xr-development-kit/shaders/unshaded_texture_with_alpha.gdshader")
+	_target_material.shader = load("res://addons/gxdk_advance/shaders/unshaded_texture_with_alpha.gdshader")
 	_target_material.set_shader_parameter("albedo", can_color)
-	_target_material.set_shader_parameter("texture_albedo", load("res://addons/godot-xr-development-kit/images/teleport_target.png"))
+	_target_material.set_shader_parameter("texture_albedo", load("res://addons/gxdk_advance/images/teleport_target.png"))
 	var mesh = PlaneMesh.new()
 	mesh.size = Vector2(0.5, 0.5)
 	mesh.material = _target_material
@@ -474,9 +474,9 @@ func _ready():
 
 	# Create our arc
 	_arc_material = ShaderMaterial.new()
-	_arc_material.shader = load("res://addons/godot-xr-development-kit/shaders/teleport_arc.gdshader")
+	_arc_material.shader = load("res://addons/gxdk_advance/shaders/teleport_arc.gdshader")
 	_arc_material.set_shader_parameter("albedo_color", can_color)
-	_arc_material.set_shader_parameter("albedo_texture", load("res://addons/godot-xr-development-kit/images/teleport_arrow.png"))
+	_arc_material.set_shader_parameter("albedo_texture", load("res://addons/gxdk_advance/images/teleport_arrow.png"))
 	# GXDK Advance (P22): an arch or a straight line.
 	_arc_material.set_shader_parameter("arc_height", 0.2 if aim_mode == AimMode.ARC else 0.0)
 	mesh = PlaneMesh.new()

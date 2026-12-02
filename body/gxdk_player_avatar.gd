@@ -70,8 +70,8 @@ enum Posture { STANDING, SEATED, AUTO }
 
 #region Constants
 const GXDK_HAND_SCENES := [
-	"res://addons/godot-xr-development-kit/hands/gltf/LeftHandHumanoid.gltf",
-	"res://addons/godot-xr-development-kit/hands/gltf/RightHandHumanoid.gltf"]
+	"res://addons/gxdk_advance/hands/gltf/LeftHandHumanoid.gltf",
+	"res://addons/gxdk_advance/hands/gltf/RightHandHumanoid.gltf"]
 #endregion
 
 

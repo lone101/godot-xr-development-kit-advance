@@ -42,7 +42,7 @@ extends Node3D
 ## Usage: [code]res://tests/test_mixed_reality.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
-const STAGING_SCENE := "res://addons/godot-xr-development-kit/staging/gxdk_staging.tscn"
+const STAGING_SCENE := "res://addons/gxdk_advance/staging/gxdk_staging.tscn"
 const STAGE_SCENE := "res://tests/gxdk_test_stage.tscn"
 const STAGE_ENVIRONMENT_SCENE := "res://tests/gxdk_test_stage_environment.tscn"
 ## Maximum time of a scene change before treating it as hung.

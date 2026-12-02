@@ -21,7 +21,7 @@ we are taking it. It is organised so that an AI loads only the context of its ta
 - **Extension**: code that inherits from GXDK classes or composes them without changing them
   (for example, the body extension in `body/`).
 - **Consumer project**: a game that uses the kit, with it copied to
-  `addons/godot-xr-development-kit/`.
+  `addons/gxdk_advance/`.
 - **Decision KIT-n**: a decision of this fork, in [changes/decisions.md](changes/decisions.md).
 - **Skill**: a procedure to change the kit, in `.claude/skills/` (listed in
   [CLAUDE.md](../CLAUDE.md#project-skills-claudeskills)). The ones in `skills/` are for using the
@@ -57,3 +57,7 @@ we are taking it. It is organised so that an AI loads only the context of its ta
   patch P19, `load_scene()` without staging (#46).
 - 2026-12-01: release `1.0.0-dev3-advance.6`: game functions in the hand focus, simulator
   action aliases, named cues and `GXDKHandZone` (#47-#50, #52).
+- 2026-12-02: the plugin's own identity (KIT-29, patch P28): `plugin.cfg` says "GXDK Advance" with
+  the release's version and the kit installs in `addons/gxdk_advance/` (it was upstream's
+  `addons/godot-xr-development-kit/`); games unzip the release into their root and commit it
+  (KIT-30). First release with the new folder: `1.0.0-dev3-advance.7`.

@@ -37,7 +37,7 @@ extends Node3D
 ## Usage: [code]res://tests/test_locomotion_control.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
-const PLAYER_SCENE := "res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn"
+const PLAYER_SCENE := "res://addons/gxdk_advance/prefabs/gxdk_character_body_3d.tscn"
 const RIGHT := GXDKDesktopSimulator.RIGHT
 const PICKUP_MASK := GXDKPhysicsLayers.PICKUP_MASK
 ## Physics frames of each walking stretch (half a second at 60 Hz: 1.25 m at 2.5 m/s).

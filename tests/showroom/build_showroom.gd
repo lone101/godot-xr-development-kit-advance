@@ -32,7 +32,7 @@ extends SceneTree
 ## check.py leaves set up and copy the scene back to the repository:
 ##
 ##   godot --headless --path <output>/host --script res://tests/showroom/build_showroom.gd
-##   copy <output>/host/addons/godot-xr-development-kit/samples/showroom/gxdk_showroom.tscn
+##   copy <output>/host/addons/gxdk_advance/samples/showroom/gxdk_showroom.tscn
 ##        samples/showroom/
 ##
 ## The scene keeps its uid between runs. The grab points are solved with GXDKFingerPoseSolver, so
@@ -40,7 +40,7 @@ extends SceneTree
 ## its own because check.py's load_all.gd loads the files of tests/ before its folders, and loading
 ## it first loads the kit's classes in an order that leaks a script cycle at exit.
 
-const KIT := "res://addons/godot-xr-development-kit/"
+const KIT := "res://addons/gxdk_advance/"
 const OUTPUT := KIT + "samples/showroom/gxdk_showroom.tscn"
 const SHOWROOM_SCRIPT := KIT + "samples/showroom/gxdk_showroom.gd"
 const PLAYER_SCENE := KIT + "body/gxdk_avatar_character_body_3d.tscn"

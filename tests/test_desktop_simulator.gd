@@ -38,7 +38,7 @@ extends Node3D
 ## Usage: [code]res://tests/test_desktop_simulator.tscn -- [folder][/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
-const PLAYER_SCENE := "res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn"
+const PLAYER_SCENE := "res://addons/gxdk_advance/prefabs/gxdk_character_body_3d.tscn"
 ## Centre of the table's top face (in front of the player).
 const TABLE := Vector3(0.15, 0.75, -0.55)
 const BOX_SIZE := 0.08

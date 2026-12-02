@@ -45,7 +45,7 @@ extends Node3D
 ## (mode 0: GXDK player; 1: avatar with arms; -1: both).
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
-const PLAYER_SCENE := "res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn"
+const PLAYER_SCENE := "res://addons/gxdk_advance/prefabs/gxdk_character_body_3d.tscn"
 const RIGHT := GXDKDesktopSimulator.RIGHT
 ## Layers 2 and 19 on the pickup, like a game with handles.
 const PICKUP_MASK := GXDKPhysicsLayers.PICKUP_MASK

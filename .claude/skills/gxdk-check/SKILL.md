@@ -6,7 +6,7 @@ description: Check a change in GXDK Advance before calling the task done or comm
 # Checking the kit
 
 This repository **is not a Godot project**: it is the content of
-`addons/godot-xr-development-kit/`. Loading it needs a host project, and the script sets one up in
+`addons/gxdk_advance/`. Loading it needs a host project, and the script sets one up in
 a temporary folder, without touching the repository or any game.
 
 ## Running it
@@ -33,7 +33,7 @@ What it does, in order:
    `misc/workflow_scripts/gdlint_changed.py`, which only fails if a file has more warnings than in
    `godotvr/main` (inherited ones do not count, P10). If it is not installed:
    `python -m pip install --user "gdtoolkit==4.*"` (ask before installing).
-4. **Godot:** copies the kit to `<output>/host/addons/godot-xr-development-kit/` with the plugin
+4. **Godot:** copies the kit to `<output>/host/addons/gxdk_advance/` with the plugin
    enabled and OpenXR off. It runs `--import` **twice**, because the first gives false UID errors
    while the cache fills. Then `load_all.gd` loads every `.gd`, `.tscn`, `.tres`, `.material` and
    `.gdshader` (skipping folders with `.gdignore`). The full log stays in
@@ -70,7 +70,7 @@ artifact have each failing test's log (`gh run view <id> --log-failed`).
   bench covers), a test scene in the host (see
   [gxdk-new-component](../gxdk-new-component/SKILL.md#testing-it)) or a game.
 - **A game.** Testing the fork inside a game means replacing its
-  `addons/godot-xr-development-kit/`. Do it only if the user asks, on a branch or worktree of the
+  `addons/gxdk_advance/`. Do it only if the user asks, on a branch or worktree of the
   game, and never on its `main`.
 - **VR.** What can only be seen with the headset stays pending: say so in the summary and in the
   documentation.

@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="GXDKFingerPoses" format=3 uid="uid://dj48akm77xnn6"]
 
-[ext_resource type="Script" uid="uid://xrt22k41jo6" path="res://addons/godot-xr-development-kit/hands/poses/gxdk_finger_poses.gd" id="1"]
+[ext_resource type="Script" uid="uid://xrt22k41jo6" path="res://addons/gxdk_advance/hands/poses/gxdk_finger_poses.gd" id="1"]
 
 [resource]
 script = ExtResource("1")

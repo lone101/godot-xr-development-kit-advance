@@ -187,7 +187,7 @@ func _validate_property(property) -> void:
 # Called when the node enters the scene tree for the first time.
 func _ready():
 	_area = Area3D.new()
-	_area.set_script(load("res://addons/godot-xr-development-kit/components/ui/gxdk_ui_2d_in_3d_area.gd"))
+	_area.set_script(load("res://addons/gxdk_advance/components/ui/gxdk_ui_2d_in_3d_area.gd"))
 	add_child(_area, false, Node.INTERNAL_MODE_BACK)
 	_area.display_viewport = display_viewport
 

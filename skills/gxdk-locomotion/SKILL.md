@@ -5,7 +5,7 @@ description: "Move the player in a game with GXDK Advance — two-stick walking 
 
 # Locomotion with GXDK Advance
 
-Paths from the game's root: the kit is in `addons/godot-xr-development-kit/` (below, `<kit>`).
+Paths from the game's root: the kit is in `addons/gxdk_advance/` (below, `<kit>`).
 Read `<kit>/DOC/features/locomotion.md`; for the player tree,
 `<kit>/DOC/architecture/player-rig.md#locomotion`.
 

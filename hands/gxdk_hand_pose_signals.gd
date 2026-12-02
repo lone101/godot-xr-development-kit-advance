@@ -66,11 +66,11 @@ const THUMB_OPEN := 0.7
 const THUMB_CLOSED := 0.25
 ## The kit's poses, used while [member poses] is empty.
 const DEFAULT_POSES: Array[String] = [
-	"res://addons/godot-xr-development-kit/hands/shapes/gxdk_open_palm.tres",
-	"res://addons/godot-xr-development-kit/hands/shapes/gxdk_fist.tres",
-	"res://addons/godot-xr-development-kit/hands/shapes/gxdk_point.tres",
-	"res://addons/godot-xr-development-kit/hands/shapes/gxdk_thumbs_up.tres",
-	"res://addons/godot-xr-development-kit/hands/shapes/gxdk_palm_to_head.tres",
+	"res://addons/gxdk_advance/hands/shapes/gxdk_open_palm.tres",
+	"res://addons/gxdk_advance/hands/shapes/gxdk_fist.tres",
+	"res://addons/gxdk_advance/hands/shapes/gxdk_point.tres",
+	"res://addons/gxdk_advance/hands/shapes/gxdk_thumbs_up.tres",
+	"res://addons/gxdk_advance/hands/shapes/gxdk_palm_to_head.tres",
 ]
 
 #region Export variables

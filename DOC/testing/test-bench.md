@@ -8,10 +8,10 @@
 ## Where it is and how to run it
 
 - **`tests/`** at the repository root, with `.gdignore`: inside
-  `addons/godot-xr-development-kit/` Godot does not import it, so a game that uses the kit loads
+  `addons/gxdk_advance/` Godot does not import it, so a game that uses the kit loads
   neither the tests nor their models.
 - They run in the **host project** that `check.py` sets up: the kit in
-  `res://addons/godot-xr-development-kit/` and `tests/` copied to `res://tests/` (without
+  `res://addons/gxdk_advance/` and `tests/` copied to `res://tests/` (without
   `.gdignore`). That is why the tests use `res://tests/...` paths and do not version `.uid` files
   (the host is disposable and the scenes point to the scripts by path).
 - Each `tests/test_*.tscn` is a node with its script: it sets up what it needs, prints

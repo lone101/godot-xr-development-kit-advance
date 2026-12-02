@@ -67,7 +67,7 @@ const BOX := Vector3(0.1, 0.12, 0.1)
 ## Controller turn with the grabbed object, and the allowed difference.
 const TURN_DEG := 60.0
 const TURN_TOLERANCE_DEG := 15.0
-const POSES := "res://addons/godot-xr-development-kit/body/poses/"
+const POSES := "res://addons/gxdk_advance/body/poses/"
 
 var _tracker: XRControllerTracker
 var _origin: Node3D

@@ -28,11 +28,11 @@
 extends EditorPlugin
 
 const GRAB_POSE_DOCK := \
-	"res://addons/godot-xr-development-kit/editor/grab_pose/gxdk_grab_pose_dock.gd"
+	"res://addons/gxdk_advance/editor/grab_pose/gxdk_grab_pose_dock.gd"
 const PHYSICS_MONITOR := \
-	"res://addons/godot-xr-development-kit/debug/gxdk_physics_monitor.gd"
+	"res://addons/gxdk_advance/debug/gxdk_physics_monitor.gd"
 const HAND_INSPECTOR_DEBUGGER := \
-	"res://addons/godot-xr-development-kit/editor/hand_inspector/gxdk_hand_inspector_debugger.gd"
+	"res://addons/gxdk_advance/editor/hand_inspector/gxdk_hand_inspector_debugger.gd"
 
 var snap_zone_gizmo: EditorNode3DGizmoPlugin
 var grab_pose_dock: Control
@@ -51,7 +51,7 @@ func _disable_plugin():
 func _enter_tree():
 	# Initialization of the plugin goes here.
 
-	snap_zone_gizmo = load("res://addons/godot-xr-development-kit/components/snapping/gxdk_snap_zone_gizmo.gd").new()
+	snap_zone_gizmo = load("res://addons/gxdk_advance/components/snapping/gxdk_snap_zone_gizmo.gd").new()
 	if snap_zone_gizmo:
 		add_node_3d_gizmo_plugin(snap_zone_gizmo)
 

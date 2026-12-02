@@ -29,7 +29,7 @@ extends RefCounted
 ## Utilities of the kit's headless test bench (KIT-05).
 ##
 ## The tests live in [code]tests/[/code] (with [code].gdignore[/code], out of the addon) and run in
-## a host project where the kit is in [code]res://addons/godot-xr-development-kit/[/code] and the
+## a host project where the kit is in [code]res://addons/gxdk_advance/[/code] and the
 ## tests in [code]res://tests/[/code] ([code]check.py --tests[/code]). Each test prints
 ## [code]OK[/code] or [code]FAIL <reason>[/code] and exits with code 0 or 1.[br]
 ## Without a headset there is no tracking: the controllers are simulated with fake
@@ -40,7 +40,7 @@ extends RefCounted
 
 
 const AVATAR_SCENE := \
-	"res://addons/godot-xr-development-kit/body/gxdk_avatar_character_body_3d.tscn"
+	"res://addons/gxdk_advance/body/gxdk_avatar_character_body_3d.tscn"
 const ARMS_MODEL := "res://tests/models/gxdk_test_mannequin_arms.glb"
 const BODY_MODEL := "res://tests/models/gxdk_test_mannequin_body.glb"
 const MODE_NAMES := ["GXDK_HANDS", "IK_ARMS", "FULL_BODY"]

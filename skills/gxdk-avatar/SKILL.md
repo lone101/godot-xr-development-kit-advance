@@ -5,13 +5,13 @@ description: Give the player arms or a body in a game with GXDK Advance (the kit
 
 # Player avatar and body (`body/`)
 
-Paths from the game's root: the kit is in `addons/godot-xr-development-kit/` (below, `<kit>`). The
+Paths from the game's root: the kit is in `addons/gxdk_advance/` (below, `<kit>`). The
 body extension is in `<kit>/body/` and comes with the GXDK plugin, without a plugin of its own.
 Start with `<kit>/DOC/body/index.md`; from there, only the page you need.
 
 ## Set-up in a stage
 
-1. Instance `res://addons/godot-xr-development-kit/body/gxdk_avatar_character_body_3d.tscn` (one
+1. Instance `res://addons/gxdk_advance/body/gxdk_avatar_character_body_3d.tscn` (one
    per stage, named `Player`) instead of `gxdk_character_body_3d.tscn`.
 2. In `Player/XROrigin3D/GXDKPlayerAvatar`, set `mode` (`GXDK_HANDS`, `IK_ARMS` or `FULL_BODY`) and
    `arms_scene` and/or `body_scene`. If the model of the requested mode is missing, it falls back to

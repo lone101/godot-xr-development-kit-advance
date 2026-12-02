@@ -5,7 +5,7 @@ description: Test a game made with GXDK Advance without a VR headset — the GXD
 
 # Testing without a headset
 
-Paths from the game's root: the kit is in `addons/godot-xr-development-kit/` (below, `<kit>`).
+Paths from the game's root: the kit is in `addons/gxdk_advance/` (below, `<kit>`).
 Read `<kit>/DOC/features/desktop-simulator.md` (full controls and API). What can only be seen on
 the headset (comfort, hitches, shadows) has to be checked on the Quest: say so in the result.
 
@@ -16,7 +16,7 @@ To try the kit's components by hand (also on the Quest), run the showroom:
 (`<kit>/DOC/features/showroom.md`).
 
 1. **Autoload** (recommended): path
-   `res://addons/godot-xr-development-kit/debug/gxdk_desktop_simulator.gd`, name
+   `res://addons/gxdk_advance/debug/gxdk_desktop_simulator.gd`, name
    `DesktopSimulator` (not `GXDKDesktopSimulator`: Godot refuses an autoload named like the
    script's `class_name`). That way it is created before the player and survives scene changes;
    get it with `get_node("/root/DesktopSimulator") as GXDKDesktopSimulator`.

@@ -140,7 +140,7 @@ func _ready() -> void:
 	mesh.size = Vector2(2.0, 2.0)
 	_material = ShaderMaterial.new()
 	_material.shader = load(
-		"res://addons/godot-xr-development-kit/effects/vignette/gxdk_comfort_vignette.gdshader")
+		"res://addons/gxdk_advance/effects/vignette/gxdk_comfort_vignette.gdshader")
 	# Below GXDKEffectFade's fade (50).
 	_material.render_priority = 40
 	_quad = MeshInstance3D.new()

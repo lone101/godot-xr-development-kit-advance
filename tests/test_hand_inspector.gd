@@ -36,9 +36,9 @@ extends Node3D
 ## Usage: [code]res://tests/test_hand_inspector.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
-const PLAYER_SCENE := "res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn"
+const PLAYER_SCENE := "res://addons/gxdk_advance/prefabs/gxdk_character_body_3d.tscn"
 const VIEW_SCRIPT := \
-	"res://addons/godot-xr-development-kit/editor/hand_inspector/gxdk_hand_inspector_view.gd"
+	"res://addons/gxdk_advance/editor/hand_inspector/gxdk_hand_inspector_view.gd"
 const LEFT := GXDKDesktopSimulator.LEFT
 const RIGHT := GXDKDesktopSimulator.RIGHT
 

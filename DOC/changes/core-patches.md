@@ -21,7 +21,8 @@ recapture delay. P22 gives `GXDKTeleport` spots, no-go areas and a straight line
 what the hand inspector reads (the pointer's focus and the hand's target overrides) and
 registers its debugger tab. P24 lets a `GXDKGrabBehaviour` lock the axes of what
 `GXDKPickup` holds. P27 makes the player follow gravity in any direction (walls, ceilings,
-planets).
+planets). P28 gives the plugin its own identity and install folder, `addons/gxdk_advance/`: a
+global, mechanical patch that `rewrite_paths.py` reapplies to every upstream merge.
 
 ## P1 · `GXDKRaycastBody`: CSG floor
 
@@ -611,6 +612,46 @@ planets).
   turning over onto the ceiling; on the floor nothing changes; without P27 the wall checks fail)
   and the rest of the bench.
 - **State in this repository:** applied (2026-12-02).
+- **Upstream:** not sent (KIT-20).
+
+## P28 · Plugin identity: `plugin.cfg` and the `addons/gxdk_advance/` folder
+
+- **Files:** `plugin.cfg`, and every file that names the install folder: `plugin.gd`, the `.gd`
+  `preload()`/`load()` paths, the `ext_resource` paths of the `.tscn` and `.tres`, the
+  `source_file` (and the imported file names) of the `.import` files, plus the fork's own tests,
+  scripts and docs.
+- **Change:** `plugin.cfg` goes from `name="GXDK"`, `description="Godot XR Development Kit"`,
+  `author="Bastiaan Olij"`, `version="1.0.0"` to `name="GXDK Advance"`, a description that says it
+  is a fork of the Godot XR Development Kit, `author="Bastiaan Olij, Malcolm Nixon and
+  contributors"` and the release's version (`1.0.0-dev3-advance.7`, bumped by every release,
+  [releases](releases.md#how-to-publish-one)). Every `res://addons/godot-xr-development-kit/`
+  becomes `res://addons/gxdk_advance/` (91 files on 2026-12-02; 31 of them come from upstream). In
+  the `.import` files the imported file names (`<file>-<md5 of the res:// path>`) are recomputed
+  for the new path, as Godot does, so the editor does not re-import them. UIDs and binary
+  resources do not change (none embeds the path).
+- **Reason:** a game must be able to tell GXDK Advance from the original GXDK in Project Settings
+  > Plugins, see which release it has, and not mix both in the same folder (KIT-29).
+- **How it survives upstream merges:** it is **global and mechanical**, so it is not resolved by
+  hand. The [gxdk-sync-upstream](../../.claude/skills/gxdk-sync-upstream/SKILL.md) skill turns
+  `godotvr/main` into a rewritten commit (its tree after
+  `.claude/skills/gxdk-sync-upstream/rewrite_paths.py`, with the previous rewritten commit and
+  `godotvr/main` as parents) and merges that, so the merge base is the previous rewritten
+  upstream and only real changes conflict. The first rewritten commit, `605459a` rewritten, is
+  merged into `main` with `-s ours` together with P28 (`main` already has its content). Checked
+  on 2026-12-02: rewritten, `godotvr/main` (`605459a`) differs from this repository only in the
+  23 upstream files the fork already patched, and none of those differences is a path; a
+  simulated upstream commit (a changed line, a changed file and a new file with the old path)
+  merges cleanly with exactly its changes, the new file already rewritten. Merging the plain
+  rewrite of `godotvr/main` without that base left a false conflict in `gxdk_teleport.gd`.
+  `README.md` and the fork's own folders (`DOC/`, `skills/`, `.claude/`) are left out, so
+  `rewrite_paths.py --check` lists nothing on this repository. `plugin.cfg` conflicts only if
+  upstream changes it: keep the fork's values and note upstream's version in the history.
+- **Origin:** fork issue [#15](https://github.com/lone101/godot-xr-development-kit-advance/issues/15),
+  2026-12-02.
+- **Checked (without a headset):** `check.py --copy-uid --tests` imports the kit from
+  `addons/gxdk_advance/` in the host project with the plugin enabled, and the whole bench passes;
+  a release zip with the `addons/gxdk_advance/` prefix opens in a new project without errors.
+- **State in this repository:** applied (2026-12-02), first released in `1.0.0-dev3-advance.7`.
 - **Upstream:** not sent (KIT-20).
 
 ## Re-saved without functional change

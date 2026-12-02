@@ -30,6 +30,9 @@ merges.
   (see [origin](DOC/changes/origin-and-remotes.md)).
 - Target Godot: 4.6+ (upstream); tested with 4.7.x and the Mobile renderer.
 - Releases: `1.0.0-dev3-advance.N` pre-releases on GitHub ([releases](DOC/changes/releases.md)).
+- Install folder in a game: `addons/gxdk_advance/` since `advance.7` (KIT-29, patch P28; up to
+  `advance.6`, upstream's `addons/godot-xr-development-kit/`), from the release zip unzipped into
+  the game and committed (KIT-30). `plugin.cfg` says "GXDK Advance" and the release's version.
 - Body extension in `body/` since 2026-11-28 (English API, KIT-03 and KIT-04), tested without a
   headset with a sample mannequin in the `tests/` bench (KIT-05); the headset is still pending.
 - Full body (2026-11-28): the head is hidden by splitting its mesh, without scaling the bone,

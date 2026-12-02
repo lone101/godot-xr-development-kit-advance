@@ -36,7 +36,7 @@ extends Node3D
 ## Usage: [code]res://tests/test_wrist_panel.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
-const PLAYER_SCENE := "res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn"
+const PLAYER_SCENE := "res://addons/gxdk_advance/prefabs/gxdk_character_body_3d.tscn"
 const LEFT := GXDKDesktopSimulator.LEFT
 const RIGHT := GXDKDesktopSimulator.RIGHT
 ## Where each hand goes, in the head's space (in front and below, like looking at a watch).

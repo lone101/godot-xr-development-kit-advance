@@ -33,7 +33,7 @@ extends Node3D
 @export var show_origin_bone: bool = true
 
 var bone_nodes: Array[Node3D]
-var bone_scene: PackedScene = load("res://addons/godot-xr-development-kit/debug/gxdk_bone.tscn")
+var bone_scene: PackedScene = load("res://addons/gxdk_advance/debug/gxdk_bone.tscn")
 
 func _get_skeleton() -> Skeleton3D:
 	var parent = get_parent()

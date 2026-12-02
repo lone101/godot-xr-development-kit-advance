@@ -58,10 +58,10 @@ enum Finger { THUMB, INDEX, MIDDLE, RING, LITTLE }
 
 #region Constants
 ## Scene of the GXDK left hand.
-const LEFT_HAND_SCENE := "res://addons/godot-xr-development-kit/hands/gltf/LeftHandHumanoid.gltf"
+const LEFT_HAND_SCENE := "res://addons/gxdk_advance/hands/gltf/LeftHandHumanoid.gltf"
 ## Scene of the GXDK right hand.
 const RIGHT_HAND_SCENE := \
-	"res://addons/godot-xr-development-kit/hands/gltf/RightHandHumanoid.gltf"
+	"res://addons/gxdk_advance/hands/gltf/RightHandHumanoid.gltf"
 ## Name of each finger in the bones.
 const FINGER_NAMES: Array[String] = ["Thumb", "Index", "Middle", "Ring", "Little"]
 ## Bones of each finger that are turned, from the base to the tip.

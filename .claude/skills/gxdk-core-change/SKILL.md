@@ -37,8 +37,9 @@ If in doubt between patch and extension, ask the user and record the answer in
     `#region Private variables` and `#region Private functions`;
   - comments and API **in English** (KIT-21);
   - `_get_configuration_warnings()` to warn about a wrong set-up instead of failing in game;
-  - `res://addons/godot-xr-development-kit/...` paths: do not change them while the plugin's
-    identity is still to be decided ([backlog](../../../DOC/roadmap/backlog.md)).
+  - paths go `res://addons/gxdk_advance/...`, the fork's install folder since
+    `1.0.0-dev3-advance.7` (KIT-29, patch P28); upstream's `addons/godot-xr-development-kit/`
+    is rewritten on every merge ([gxdk-sync-upstream](../gxdk-sync-upstream/SKILL.md)).
 - Do not edit UIDs or `.import` files by hand. The `.import` files are kept as Godot 4.7.2
   writes them (KIT-22): if Godot adds keys to one on import, copy it from the `check.py` host
   project (`--output DIR`, then `DIR/host/addons/...`), without the `.png.import` ETC2/ASTC lines

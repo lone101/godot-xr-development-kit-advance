@@ -39,7 +39,7 @@ extends Node3D
 ## [code]--headless[/code], it saves a screenshot on top of the block).
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
-const PLAYER_SCENE := "res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn"
+const PLAYER_SCENE := "res://addons/gxdk_advance/prefabs/gxdk_character_body_3d.tscn"
 const RIGHT := GXDKDesktopSimulator.RIGHT
 ## Top of the block and its face towards the player (the player starts at z = 0 looking at -Z).
 const LEDGE_TOP := 1.5

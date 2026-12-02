@@ -155,7 +155,7 @@ func _ready() -> void:
 	super()
 	_ring_material = ShaderMaterial.new()
 	_ring_material.shader = \
-		preload("res://addons/godot-xr-development-kit/shaders/dwell_ring.gdshader")
+		preload("res://addons/gxdk_advance/shaders/dwell_ring.gdshader")
 	_ring_material.set_shader_parameter("color", ring_color)
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE

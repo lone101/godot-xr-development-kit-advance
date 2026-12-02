@@ -33,7 +33,7 @@ with the gaze. The player moves with the simulated sticks, through the scene's m
 
 **As an autoload** (recommended: it follows the scene when it changes, and is created before the
 player): Project → Project Settings → Autoload, path
-`res://addons/godot-xr-development-kit/debug/gxdk_desktop_simulator.gd`, name
+`res://addons/gxdk_advance/debug/gxdk_desktop_simulator.gd`, name
 `DesktopSimulator` (any name except `GXDKDesktopSimulator`: Godot refuses an autoload named like a
 `class_name`, "Autoload name conflicts with a script class"). **As a node**: add it anywhere in the scene; if it comes after the player,
 the player does not find the head tracker in its `_ready()` and warns once.

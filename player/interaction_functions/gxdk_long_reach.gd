@@ -137,7 +137,7 @@ var _exceptions: Array[PhysicsBody3D] = []
 var _highlighted: Dictionary[MeshInstance3D, Material] = {}
 var _ray_mesh: MeshInstance3D
 var _default_highlight: Material = \
-	preload("res://addons/godot-xr-development-kit/shaders/highlight_by_vertex.material")
+	preload("res://addons/gxdk_advance/shaders/highlight_by_vertex.material")
 
 
 ## The long reach that is pulling or holding [param body] at range, or null.

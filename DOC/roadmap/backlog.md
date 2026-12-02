@@ -15,11 +15,16 @@
 - [x] 2026-11-29 · **Send the P1 and P2 PRs to GodotVR**: opened
   [GodotVR#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136) with P1, P2 and P6.
   Nothing else is sent to the original (KIT-20).
-- [?] **Plugin identity:** `plugin.cfg` (name, description, author, version) and install path
-  (`addons/godot-xr-development-kit` or its own). It has to be decided before games depend on the
-  path.
-- [?] **How games consume it:** a git submodule in `addons/` (recommended by upstream) or a
-  synced copy.
+- [x] 2026-12-02 · **Plugin identity**
+  ([#15](https://github.com/lone101/godot-xr-development-kit-advance/issues/15),
+  [KIT-29](../changes/decisions.md#the-forks-own-decisions-kit-n)): `plugin.cfg` says "GXDK
+  Advance" with the release's version, and the kit installs in `addons/gxdk_advance/` instead of
+  upstream's `addons/godot-xr-development-kit/` (patch P28). `rewrite_paths.py` rewrites upstream
+  before each merge (skill `gxdk-sync-upstream`).
+- [x] 2026-12-02 · **How games consume it**
+  ([#16](https://github.com/lone101/godot-xr-development-kit-advance/issues/16),
+  [KIT-30](../changes/decisions.md#the-forks-own-decisions-kit-n)): the release zip unzipped into
+  the game's root and committed; a git submodule pinned to a tag is the documented alternative.
 
 ## P1 · Body extension
 

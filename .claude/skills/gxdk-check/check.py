@@ -12,7 +12,7 @@ Steps:
   2. LF line endings in the file types listed in .gitattributes.
   3. gdlint on the .gd files changed against origin/main (if gdtoolkit is installed); only
      warnings that are new against godotvr/main fail (misc/workflow_scripts/gdlint_changed.py).
-  4. A temporary host project with the kit in addons/godot-xr-development-kit/ and
+  4. A temporary host project with the kit in addons/gxdk_advance/ and
      `godot --headless --import`: parse errors, broken resources and missing UIDs.
   5. With --tests: copies tests/ to res://tests/ of the host and runs every tests/test_*.tscn
      (or those matching PATTERN) without a headset; each prints OK or FAIL and exits with 0 or 1
@@ -33,7 +33,7 @@ import sys
 import tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-ADDON_PATH = "addons/godot-xr-development-kit"
+ADDON_PATH = "addons/gxdk_advance"
 EXCLUDE = ("DOC/", ".claude/", ".github/", "misc/workflow_scripts/")
 LF_EXTENSIONS = (".gd", ".tscn", ".cfg", ".godot", ".tres", ".import", ".gdshader", ".yaml",
                  ".yml", ".py", ".uid", ".gltf")

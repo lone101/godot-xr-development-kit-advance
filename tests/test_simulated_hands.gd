@@ -43,7 +43,7 @@ extends Node3D
 ## Usage: [code]res://tests/test_simulated_hands.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
-const PLAYER_SCENE := "res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn"
+const PLAYER_SCENE := "res://addons/gxdk_advance/prefabs/gxdk_character_body_3d.tscn"
 const LEFT := GXDKDesktopSimulator.LEFT
 const RIGHT := GXDKDesktopSimulator.RIGHT
 const SHAPE := GXDKSimulatedHand.Shape

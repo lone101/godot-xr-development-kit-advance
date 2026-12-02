@@ -37,7 +37,7 @@ flowchart TB
 
 | Layer | Where it lives today | Rule |
 |---|---|---|
-| 1 · Core | Root of this repository (copied to the game's `addons/godot-xr-development-kit/`). | Updated from upstream. Not touched except with a documented patch. |
+| 1 · Core | Root of this repository (copied to the game's `addons/gxdk_advance/`). | Updated from upstream. Not touched except with a documented patch. |
 | 2 · Patches | Inside the core, listed in [core-patches.md](../changes/core-patches.md). | Minimal and generic. Nothing is sent upstream any more (KIT-20). |
 | 3 · Extension | `body/` in this repository (KIT-03), and the fork's new classes (`components/handles/`, `debug/`, `effects/vignette/`…). | Inherits or composes GXDK classes. Nothing game-specific (no paths, models or hard-coded bone names). |
 | 4 · Game | A project that uses the kit. | Uses layers 1 and 3. Whatever turns out generic is a candidate to move down a layer ([backlog](../roadmap/backlog.md)). |

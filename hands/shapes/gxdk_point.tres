@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="GXDKHandShape" format=3 uid="uid://c7bvypldkhddv"]
 
-[ext_resource type="Script" uid="uid://b821d57bwcymd" path="res://addons/godot-xr-development-kit/hands/gxdk_hand_shape.gd" id="1_flisg"]
+[ext_resource type="Script" uid="uid://b821d57bwcymd" path="res://addons/gxdk_advance/hands/gxdk_hand_shape.gd" id="1_flisg"]
 
 [resource]
 script = ExtResource("1_flisg")

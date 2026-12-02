@@ -9,8 +9,14 @@
 
 `<upstream version>-advance.<n>` (KIT-19): the last GodotVR tag the fork is based on and its own
 counter, which goes back to 1 when upstream's changes. Example: `1.0.0-dev3-advance.1`. It is a
-pre-release while upstream's is. `plugin.cfg` is not touched (it belongs to the core and still says
-`1.0.0`).
+pre-release while upstream's is. Since `1.0.0-dev3-advance.7`, `plugin.cfg` carries the fork's name
+and the release's version (KIT-29, patch P28); up to `advance.6` it still said upstream's `1.0.0`.
+
+## Install folder
+
+Since `1.0.0-dev3-advance.7` the zip unzips into **`addons/gxdk_advance/`** (KIT-29). Up to
+`advance.6` it was upstream's `addons/godot-xr-development-kit/`; a game that moves from one to the
+other follows the `gxdk-migrate` skill. Games commit the unzipped folder (KIT-30).
 
 ## Published
 
@@ -27,8 +33,8 @@ pre-release while upstream's is. `plugin.cfg` is not touched (it belongs to the 
 
 1. `main` clean and up to date with `origin/main`; `check.py --tests` and `check_docs.py` without
    failures (skills `gxdk-check` and `gxdk-docs`).
-2. Add the row above and mention the version in the "GXDK Advance" section of `README.md`. Commit
-   and push.
+2. Set `version` in `plugin.cfg` to the tag (`version="<tag>"`, KIT-29), add the row above and
+   mention the version in the "GXDK Advance" section of `README.md`. Commit and push.
 3. An annotated tag on that commit, pushed:
 
    ```powershell
@@ -36,14 +42,15 @@ pre-release while upstream's is. `plugin.cfg` is not touched (it belongs to the 
    git push origin <tag>
    ```
 
-4. The addon's zip, already with Godot's path (without `.claude/`, `.github/` or `CLAUDE.md`, which
+4. The addon's zip, already with Godot's path `addons/gxdk_advance/` (without `.claude/`,
+   `.github/` or `CLAUDE.md`, which
    are for maintaining the kit). `core.autocrlf=false` keeps every file as committed (LF): on
    Windows, without it, `git archive` writes the `.md` files, `LICENSE` and `.gitignore` with CRLF
    (`.gitattributes` only pins the Godot files). Do the same when a game copies a tag with
    `git archive`.
 
    ```powershell
-   git -c core.autocrlf=false archive --format=zip --prefix=addons/godot-xr-development-kit/ -o "$env:TEMP\gxdk-advance-<tag>.zip" <tag> -- . ':!.claude' ':!.github' ':!CLAUDE.md' ':!.pre-commit-config.yaml'
+   git -c core.autocrlf=false archive --format=zip --prefix=addons/gxdk_advance/ -o "$env:TEMP\gxdk-advance-<tag>.zip" <tag> -- . ':!.claude' ':!.github' ':!CLAUDE.md' ':!.pre-commit-config.yaml'
    ```
 
 5. The release, with English notes (changes against upstream and what is pending validation):

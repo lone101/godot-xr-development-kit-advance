@@ -40,9 +40,9 @@ extends Node3D
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
 const Stage := preload("res://tests/gxdk_test_stage.gd")
-const STAGING_SCENE := "res://addons/godot-xr-development-kit/staging/gxdk_staging.tscn"
+const STAGING_SCENE := "res://addons/gxdk_advance/staging/gxdk_staging.tscn"
 const STAGE_SCENE := "res://tests/gxdk_test_stage.tscn"
-const KIT_ICON := "res://addons/godot-xr-development-kit/icon.png"
+const KIT_ICON := "res://addons/gxdk_advance/icon.png"
 const DEFAULT_TEXT := "Hold trigger to continue"
 const CUSTOM_TEXT := "Hold the trigger to continue"
 ## Minimum loading screen time requested in test 3.

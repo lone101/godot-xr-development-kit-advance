@@ -32,7 +32,7 @@ extends Node3D
 ## hands, and each station is wired (a press, a signal or a snap gives what its sign promises).
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
-const SCENE := "res://addons/godot-xr-development-kit/samples/showroom/gxdk_showroom.tscn"
+const SCENE := "res://addons/gxdk_advance/samples/showroom/gxdk_showroom.tscn"
 const STATIONS: Array[String] = ["Grab", "Snap", "ButtonsAndUI", "HandFocus", "HandZone",
 	"Throw", "Handles", "LongReach", "LookToSelect", "Teleport", "Mantle", "Walking",
 	"WorldPull", "GravityWall", "ComfortVignette", "HandInspector", "MixedReality", "PhysicsMonitor",

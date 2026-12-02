@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://xrt20000008"]
 
-[ext_resource type="Script" uid="uid://xrt2vsjqr85" path="res://addons/godot-xr-development-kit/prefabs/gxdk_static_player_rig.gd" id="1_v7cup"]
-[ext_resource type="Script" uid="uid://xrt2nm5hk3x" path="res://addons/godot-xr-development-kit/effects/fade/gxdk_fade.gd" id="2_h58fk"]
+[ext_resource type="Script" uid="uid://xrt2vsjqr85" path="res://addons/gxdk_advance/prefabs/gxdk_static_player_rig.gd" id="1_v7cup"]
+[ext_resource type="Script" uid="uid://xrt2nm5hk3x" path="res://addons/gxdk_advance/effects/fade/gxdk_fade.gd" id="2_h58fk"]
 
 [node name="GXDKStaticPlayerRig" type="XROrigin3D" unique_id=1537867311]
 script = ExtResource("1_v7cup")

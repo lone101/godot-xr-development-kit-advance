@@ -31,13 +31,70 @@ If there are no new commits, record it in the history (one line saying "no chang
 
 ## 2. Merging on a branch
 
+Upstream installs the kit in `addons/godot-xr-development-kit/`; the fork, in `addons/gxdk_advance/`
+(KIT-29, patch P28). So `godotvr/main` is never merged as it is: it is first turned into a
+**rewritten commit** (upstream's tree with the paths rewritten by `rewrite_paths.py`) whose parents
+are the previous rewritten commit and `godotvr/main`, and that commit is what gets merged. The
+merge base is then the previous rewritten upstream, so the merge only sees upstream's real changes,
+with the new paths, and conflicts only where they touch a fork patch. Tested on 2026-12-02 with a
+simulated upstream commit: a clean merge with exactly its changes.
+
 ```powershell
-git switch -c sync/godotvr-YYYY-MM-DD
+git switch -c sync/godotvr-YYYY-MM-DD main
+```
+
+The previous rewritten commit is the second parent of the last merge whose message says
+"rewritten to addons/gxdk_advance" (the first one, made with P28, rewrote `605459a`):
+
+```powershell
+$prev = (git log --merges --grep "rewritten to addons/gxdk_advance" -1 --format=%P).Split(' ')[1]
 ```
 
 ```powershell
-git merge --no-ff godotvr/main -m "Merge godotvr/main (<short sha>)"
+git switch -c sync/godotvr-rewritten $prev
 ```
+
+Record `godotvr/main` as the second parent without taking anything yet, then put its whole tree
+in the checkout:
+
+```powershell
+git merge -s ours --no-commit godotvr/main
+```
+
+```powershell
+git read-tree -u --reset godotvr/main
+```
+
+Run the sync branch's script (`godotvr/main` does not have it), reading it from git:
+
+```powershell
+git show sync/godotvr-YYYY-MM-DD:.claude/skills/gxdk-sync-upstream/rewrite_paths.py | python -
+```
+
+It lists every file it rewrites; a `BINARY` line means a binary resource embeds the old folder:
+re-save it from Godot on this branch. Then commit (a merge commit, because of `MERGE_HEAD`) and go
+back:
+
+```powershell
+git add -A; git commit -m "godotvr/main (<short sha>) rewritten to addons/gxdk_advance"
+```
+
+```powershell
+git switch sync/godotvr-YYYY-MM-DD
+```
+
+```powershell
+git merge --no-ff sync/godotvr-rewritten -m "Merge godotvr/main (<short sha>) rewritten to addons/gxdk_advance"
+```
+
+```powershell
+git branch -D sync/godotvr-rewritten
+```
+
+Keep the words "rewritten to addons/gxdk_advance" in both messages: the next sync finds `$prev`
+by them. `python .claude/skills/gxdk-sync-upstream/rewrite_paths.py --check` on the merged branch
+must list nothing; if it lists files, something slipped through: run it without `--check` and
+commit.
 
 - Never `rebase` `main` on upstream or `push --force`: `main` is already published.
 - **Conflicts:** they should only show in the files of
@@ -46,6 +103,8 @@ git merge --no-ff godotvr/main -m "Merge godotvr/main (<short sha>)"
     upstream in `<sha>`";
   - if not, apply the patch on the new code, with the same idea and the smallest change;
   - if it is not clear, stop and show the user both sides.
+- `plugin.cfg` (P28) only conflicts if upstream changes it: keep the fork's name, description,
+  authors and version, and note upstream's new version in the history.
 - `DOC/`, `index.md`, `CLAUDE.md`, `.claude/`, `skills/` and `tests/` are only ours and should
   never clash. In `README.md`, only the "GXDK Advance" section above the `---` line is ours
   (KIT-16): keep it.
@@ -65,7 +124,8 @@ on the page saying which part has not been reviewed.
 
 Also look for:
 - renamed OpenXR actions (it happened once): they silently break games;
-- `plugin.cfg` (version) and `VERSIONS.md`;
+- upstream's version in `plugin.cfg` and `VERSIONS.md` (the fork's `plugin.cfg` keeps its own,
+  KIT-29; upstream's goes into the tag name, KIT-19);
 - solved `TODO`s that are in the backlog: tick them.
 
 ## 4. Checking

@@ -82,7 +82,7 @@ extends GXDKMovementProvider
 
 ## PID controller that manages our height from ground.
 @export var pid_controller : GXDKLinearPIDController = \
-	preload("res://addons/godot-xr-development-kit/player/movement_providers/default_raycast_pid_controller.tres")
+	preload("res://addons/gxdk_advance/player/movement_providers/default_raycast_pid_controller.tres")
 
 @export_group("Debug")
 
@@ -164,7 +164,7 @@ func _enter_tree():
 
 		if Engine.is_editor_hint():
 			var debug_material : ShaderMaterial = ShaderMaterial.new()
-			debug_material.shader = load("res://addons/godot-xr-development-kit/shaders/unshaded_with_alpha.gdshader")
+			debug_material.shader = load("res://addons/gxdk_advance/shaders/unshaded_with_alpha.gdshader")
 			debug_material.set_shader_parameter("albedo", Color("#00b6b71b"))
 			
 			_debug_mesh = CapsuleMesh.new()

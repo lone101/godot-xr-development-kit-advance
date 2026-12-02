@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://bpmaewbg2g4g1"]
 
-[ext_resource type="PackedScene" uid="uid://xrt2qimm3dy" path="res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn" id="1_s082h"]
-[ext_resource type="Script" uid="uid://cerytb5ljrh53" path="res://addons/godot-xr-development-kit/body/gxdk_avatar_collision_hand.gd" id="2_ri8ql"]
-[ext_resource type="Script" uid="uid://bbubhed0v3rj6" path="res://addons/godot-xr-development-kit/body/gxdk_player_avatar.gd" id="3_fs1vv"]
-[ext_resource type="Script" uid="uid://db5l728ltlrda" path="res://addons/godot-xr-development-kit/body/gxdk_forearm_collision.gd" id="4_t1uf1"]
+[ext_resource type="PackedScene" uid="uid://xrt2qimm3dy" path="res://addons/gxdk_advance/prefabs/gxdk_character_body_3d.tscn" id="1_s082h"]
+[ext_resource type="Script" uid="uid://cerytb5ljrh53" path="res://addons/gxdk_advance/body/gxdk_avatar_collision_hand.gd" id="2_ri8ql"]
+[ext_resource type="Script" uid="uid://bbubhed0v3rj6" path="res://addons/gxdk_advance/body/gxdk_player_avatar.gd" id="3_fs1vv"]
+[ext_resource type="Script" uid="uid://db5l728ltlrda" path="res://addons/gxdk_advance/body/gxdk_forearm_collision.gd" id="4_t1uf1"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_ohs51"]
 resource_local_to_scene = true

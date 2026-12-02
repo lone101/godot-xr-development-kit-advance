@@ -5,7 +5,7 @@ humanoid, without editing GXDK. It keeps the physics, grabbing, pointer and sign
 hands: the avatar only changes what is seen, and the physical hand adapts to it.
 
 - **Code:** `body/` of this repository, which in a project ends up in
-  `res://addons/godot-xr-development-kit/body/` (KIT-03): 12 scripts (about 4,000 lines with
+  `res://addons/gxdk_advance/body/` (KIT-03): 12 scripts (about 4,000 lines with
   headers), `gxdk_avatar_character_body_3d.tscn` and 4 finger poses in `body/poses/`. No
   `plugin.cfg` of its own: it comes with the GXDK plugin and nothing else has to be enabled.
 - **API** in English with the `GXDK` prefix (KIT-04), since 2026-11-28. Its decisions are in

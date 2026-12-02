@@ -37,6 +37,7 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | P25 | `GXDKCollisionHand`: inputs set from code (`set_virtual_input()`) combined with the controller's, and an aim ray (`aim_transform`) that `GXDKPointer` and `GXDKTeleport` follow. |
 | P26 | `GXDKStartXR` and `GXDKStaging`: passthrough (`enable_passthrough`, `start_in_passthrough`) with transparent environments while it is on. |
 | P27 | Gravity in any direction: the body's `up_direction` follows gravity, the body turns over under gravity upside down, `GXDKRaycastBody` sees a wall under the feet as floor, and it and `GXDKPhysicalMovementHandler` use gravity's up instead of world Y. |
+| P28 | Plugin identity: `plugin.cfg` says "GXDK Advance" with the release's version, and the kit installs in `addons/gxdk_advance/` (every `res://` path rewritten; `rewrite_paths.py` does the same to upstream before each merge). |
 
 **New components** (English API with the `GXDK` prefix):
 
@@ -63,6 +64,27 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | `misc/` | Physics layer convention with constants (`GXDKPhysicsLayers`). |
 | `tests/` | Headless test bench (`check.py --tests`) with a sample mannequin generated with Meshy, and performance measurements in `tests/bench/`. Godot does not import it (`.gdignore`). |
 
+**Installing it in a game** (KIT-29, KIT-30): download `gxdk-advance-<tag>.zip` from the
+[releases](https://github.com/lone101/godot-xr-development-kit-advance/releases) and unzip it into
+the game's root, which creates **`addons/gxdk_advance/`** (the kit's folder since
+`1.0.0-dev3-advance.7`; up to `advance.6` it was upstream's `addons/godot-xr-development-kit/`).
+Commit that folder with the game, enable "GXDK Advance" in Project Settings > Plugins (it shows the
+release's version) and restart the editor.
+
+```powershell
+Expand-Archive "$env:USERPROFILE\Downloads\gxdk-advance-<tag>.zip" -DestinationPath .
+```
+
+A tag can also be copied without the zip, from a clone of this repository, with the
+`git -c core.autocrlf=false archive --prefix=addons/gxdk_advance/` command of
+[releases](DOC/changes/releases.md#how-to-publish-one), which leaves out the files for maintaining
+the kit. To update, delete `addons/gxdk_advance/`, unzip the new release and review the diff on a branch.
+Coming from the original GXDK or from `advance.6` or earlier: skill `gxdk-migrate`. A **git
+submodule** pinned to a tag (`git submodule add https://github.com/lone101/godot-xr-development-kit-advance addons/gxdk_advance`,
+then `git -C addons/gxdk_advance checkout <tag>`) also works, but it brings the files for
+maintaining the kit into the game (`.claude/`, a `CLAUDE.md` about changing the kit, `.github/`,
+`tests/`).
+
 **Releases:** `1.0.0-dev3-advance.N` pre-releases with the addon in a zip
 ([releases](https://github.com/lone101/godot-xr-development-kit-advance/releases),
 [notes](DOC/changes/releases.md)). The P1, P2 and P6 fixes are proposed to GodotVR in
@@ -82,17 +104,17 @@ only been tested without a headset is pending validation on the Quest
 
 **To use the kit from a game with Claude Code:** `gxdk-*` skills in [skills/](skills/README.md)
 (player and staging, grab and handles, avatar, locomotion, no headset and migration; KIT-18). They
-travel with the addon (`addons/godot-xr-development-kit/skills/`, which Godot does not import), but
+travel with the addon (`addons/gxdk_advance/skills/`, which Godot does not import), but
 Claude Code **does not load them from `addons/`**: they have to be in the game's `.claude/skills/`.
 From the game's root, in PowerShell, link them with one junction per skill (they update with the
 kit):
 
 ```powershell
 New-Item -ItemType Directory -Force .claude/skills | Out-Null
-Get-ChildItem addons/godot-xr-development-kit/skills -Directory | ForEach-Object { New-Item -ItemType Junction -Path ".claude/skills/$($_.Name)" -Target $_.FullName -Force | Out-Null }
+Get-ChildItem addons/gxdk_advance/skills -Directory | ForEach-Object { New-Item -ItemType Junction -Path ".claude/skills/$($_.Name)" -Target $_.FullName -Force | Out-Null }
 ```
 
-or copy them (`Copy-Item addons/godot-xr-development-kit/skills/gxdk-* .claude/skills/ -Recurse -Force`).
+or copy them (`Copy-Item addons/gxdk_advance/skills/gxdk-* .claude/skills/ -Recurse -Force`).
 With the kit as a submodule, or after cloning the game, create the junctions again: git does not
 store them as links (better to add them to the game's `.gitignore`). The skills were renamed to
 English in `1.0.0-dev3-advance.2`: recreate the junctions if you linked the old Spanish names.

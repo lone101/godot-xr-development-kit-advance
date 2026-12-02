@@ -78,16 +78,16 @@ const ON_CONTROLLER := 0.5
 @export_group("Poses")
 ## Relaxed hand, touching nothing (closure 0).
 @export var relaxed_pose: GXDKFingerPoses = preload(
-		"res://addons/godot-xr-development-kit/body/poses/gxdk_fingers_relaxed.tres")
+		"res://addons/gxdk_advance/body/poses/gxdk_fingers_relaxed.tres")
 ## Fingers resting on the controller (closure 0.5).
 @export var controller_pose: GXDKFingerPoses = preload(
-		"res://addons/godot-xr-development-kit/body/poses/gxdk_fingers_on_controller.tres")
+		"res://addons/gxdk_advance/body/poses/gxdk_fingers_on_controller.tres")
 ## Trigger and grip fully pressed (closure 1).
 @export var closed_pose: GXDKFingerPoses = preload(
-		"res://addons/godot-xr-development-kit/body/poses/gxdk_fingers_closed.tres")
+		"res://addons/gxdk_advance/body/poses/gxdk_fingers_closed.tres")
 ## Every finger wrapping what is held.
 @export var grab_pose: GXDKFingerPoses = preload(
-		"res://addons/godot-xr-development-kit/body/poses/gxdk_fingers_grab.tres")
+		"res://addons/gxdk_advance/body/poses/gxdk_fingers_grab.tres")
 
 @export_group("Actions")
 ## Trigger (float 0..1): curls the index.

@@ -1,8 +1,12 @@
 # GXDK Advance skills for games
 
 Claude Code skills to **use** the kit in a game. They travel with the addon in
-`addons/godot-xr-development-kit/skills/`, and Godot does not import them (`.gdignore`). The skills
+`addons/gxdk_advance/skills/`, and Godot does not import them (`.gdignore`). The skills
 to **change** the kit are different: they are in the kit repository's `.claude/skills/`.
+
+The kit itself is installed by unzipping its release zip into the game's root, which creates
+`addons/gxdk_advance/`, and committing it (KIT-30). Up to `1.0.0-dev3-advance.6` the folder was
+`addons/godot-xr-development-kit/`: moving a game from it is in [gxdk-migrate](gxdk-migrate/SKILL.md).
 
 | Skill | Use it for… |
 |---|---|
@@ -11,9 +15,9 @@ to **change** the kit are different: they are in the kit repository's `.claude/s
 | [gxdk-avatar](gxdk-avatar/SKILL.md) | Arms or a full body (`body/`, `GXDKPlayerAvatar`): seated, hidden head, scale, controller fingers, shape grab and calibration. |
 | [gxdk-locomotion](gxdk-locomotion/SKILL.md) | Two-stick walking (`GXDKWalkMovement`), one stick, teleport, the comfort vignette, mantling, pulling the world or a custom movement. |
 | [gxdk-no-headset](gxdk-no-headset/SKILL.md) | Playing and testing on the PC: desktop simulator and the game's test bench. |
-| [gxdk-migrate](gxdk-migrate/SKILL.md) | Moving a game from the original GXDK or from XR Tools. |
+| [gxdk-migrate](gxdk-migrate/SKILL.md) | Installing or updating the kit, and moving a game from the original GXDK, from `addons/godot-xr-development-kit/` (advance.6 or earlier) or from XR Tools. |
 
-The skills' paths are from the game's root (`addons/godot-xr-development-kit/DOC/...`), so they
+The skills' paths are from the game's root (`addons/gxdk_advance/DOC/...`), so they
 work the same copied or linked.
 
 ## Importing them into a game
@@ -27,20 +31,22 @@ administrator rights needed):
 
 ```powershell
 New-Item -ItemType Directory -Force .claude/skills | Out-Null
-Get-ChildItem addons/godot-xr-development-kit/skills -Directory | ForEach-Object { New-Item -ItemType Junction -Path ".claude/skills/$($_.Name)" -Target $_.FullName -Force | Out-Null }
+Get-ChildItem addons/gxdk_advance/skills -Directory | ForEach-Object { New-Item -ItemType Junction -Path ".claude/skills/$($_.Name)" -Target $_.FullName -Force | Out-Null }
 ```
 
 **Copy them** (they stay fixed until you copy again):
 
 ```powershell
 New-Item -ItemType Directory -Force .claude/skills | Out-Null
-Copy-Item addons/godot-xr-development-kit/skills/gxdk-* .claude/skills/ -Recurse -Force
+Copy-Item addons/gxdk_advance/skills/gxdk-* .claude/skills/ -Recurse -Force
 ```
 
 - **Junctions and git:** a junction is a link on the local disk, not something git can store as a
   link. If you link them, add `.claude/skills/gxdk-*` to the game's `.gitignore`, and create the
-  links again after cloning the game somewhere else or after `git submodule update` if the kit is a
-  **submodule**.
+  links again after cloning the game somewhere else (or after `git submodule update`, if the game
+  has the kit as a **submodule**, the alternative to the zip). After moving from
+  `addons/godot-xr-development-kit/` to `addons/gxdk_advance/`, delete the old links and run the
+  command again: they point to the old folder.
 - **Renamed in `1.0.0-dev3-advance.2`:** `gxdk-agarre` → `gxdk-grab`, `gxdk-jugador` →
   `gxdk-player`, `gxdk-locomocion` → `gxdk-locomotion`, `gxdk-migrar` → `gxdk-migrate`,
   `gxdk-sin-casco` → `gxdk-no-headset`. Delete the old links and run the command again.

@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://xrt20000007"]
 
-[ext_resource type="Script" uid="uid://xrt2fjescsu" path="res://addons/godot-xr-development-kit/staging/base_stages/gxdk_stage_base.gd" id="1_vdt8w"]
-[ext_resource type="Environment" uid="uid://xrt20000002" path="res://addons/godot-xr-development-kit/staging/base_stages/gxdk_default_environment.tres" id="2_jqa2c"]
+[ext_resource type="Script" uid="uid://xrt2fjescsu" path="res://addons/gxdk_advance/staging/base_stages/gxdk_stage_base.gd" id="1_vdt8w"]
+[ext_resource type="Environment" uid="uid://xrt20000002" path="res://addons/gxdk_advance/staging/base_stages/gxdk_default_environment.tres" id="2_jqa2c"]
 
 [node name="GXDKSceneBase" type="Node3D" unique_id=971772542]
 script = ExtResource("1_vdt8w")

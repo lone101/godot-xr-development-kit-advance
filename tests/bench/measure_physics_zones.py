@@ -23,7 +23,7 @@ import subprocess
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-ADDON = "addons/godot-xr-development-kit"
+ADDON = "addons/gxdk_advance"
 EXCLUDE = ("DOC/", "tests/", ".claude/", ".github/")
 ENGINES = {"jolt": "Jolt Physics", "godot": "GodotPhysics3D"}
 VARIANTS = ["A", "A0", "B1", "B1s", "B2", "C1", "C2", "C3", "C4", "D"]

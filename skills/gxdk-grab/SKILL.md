@@ -5,7 +5,7 @@ description: Make objects that are grabbed with the hands in a game with GXDK Ad
 
 # Grabbables and handles with GXDK Advance
 
-Paths from the game's root: the kit is in `addons/godot-xr-development-kit/` (below, `<kit>`).
+Paths from the game's root: the kit is in `addons/gxdk_advance/` (below, `<kit>`).
 Read `<kit>/DOC/features/grab-and-snap.md` and, depending on the case,
 `<kit>/DOC/features/grab-pose-tool.md` or `<kit>/DOC/features/handles-and-joints.md`.
 

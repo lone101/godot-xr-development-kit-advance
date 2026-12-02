@@ -38,7 +38,7 @@ extends Node3D
 ## Usage: [code]res://tests/test_grab_pose_simulator.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
-const PLAYER_SCENE := "res://addons/godot-xr-development-kit/prefabs/gxdk_character_body_3d.tscn"
+const PLAYER_SCENE := "res://addons/gxdk_advance/prefabs/gxdk_character_body_3d.tscn"
 const TABLE := Vector3(0.15, 0.75, -0.55)
 const BOX := Vector3(0.06, 0.22, 0.06)
 const TIPS: Array[String] = ["ThumbTip", "IndexTip", "MiddleTip", "RingTip", "LittleTip"]
