@@ -8,7 +8,7 @@ we are taking it. It is organised so that an AI loads only the context of its ta
 | Folder | What it holds | Load it when |
 |---|---|---|
 | [architecture/](architecture/index.md) | System layers, lifecycle (staging → stage), player rig, hands and interaction, physics and `GXDK` utilities. | You need to understand or change the GXDK core. |
-| [features/](features/index.md) | Catalogue by capability: locomotion, grab and snap, handles, grab pose tool, UI and pointer, staging and loading, debugging, desktop simulator. | You need to pick the right node and learn its API. |
+| [features/](features/index.md) | Catalogue by capability: locomotion, grab and snap, handles, grab pose tool, UI and pointer, staging and loading, debugging, desktop simulator, and the showroom with every component wired. | You need to pick the right node and learn its API. |
 | [body/](body/index.md) | The player body module (`body/`): IK arms, full body, fingers, shape grab and forearm collision. | Anything about "full arms instead of hands". |
 | [testing/](testing/index.md) | Headless test bench (`tests/`), performance measurements (`tests/bench/`), the sample mannequin and asset licenses. | You need to check a change without a headset or add a test or a sample model. |
 | [changes/](changes/index.md) | Where the code comes from, core patches, decisions and releases. | Before syncing with upstream or patching the core. |

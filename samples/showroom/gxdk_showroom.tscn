@@ -1,0 +1,2722 @@
+[gd_scene format=3 uid="uid://dg8ro8ltoo6rd"]
+
+[ext_resource type="Script" uid="uid://cd0tfsgqs5hyx" path="res://addons/godot-xr-development-kit/samples/showroom/gxdk_showroom.gd" id="1_qfny3"]
+[ext_resource type="Environment" uid="uid://xrt20000002" path="res://addons/godot-xr-development-kit/staging/base_stages/gxdk_default_environment.tres" id="2_wjp1x"]
+[ext_resource type="PackedScene" uid="uid://bpmaewbg2g4g1" path="res://addons/godot-xr-development-kit/body/gxdk_avatar_character_body_3d.tscn" id="3_rainq"]
+[ext_resource type="Script" uid="uid://btc2ut4ywrxlp" path="res://addons/godot-xr-development-kit/effects/vignette/gxdk_comfort_vignette.gd" id="4_hyg6i"]
+[ext_resource type="Script" uid="uid://dl7bmon628t3w" path="res://addons/godot-xr-development-kit/player/interaction_functions/gxdk_gaze_pointer.gd" id="5_a6fml"]
+[ext_resource type="Script" uid="uid://xrt23qrb4js" path="res://addons/godot-xr-development-kit/player/interaction_functions/gxdk_pickup.gd" id="6_atvjw"]
+[ext_resource type="Script" uid="uid://xrt2cl3xuef" path="res://addons/godot-xr-development-kit/player/interaction_functions/gxdk_pointer.gd" id="7_q414j"]
+[ext_resource type="Script" uid="uid://btjvw4o2sa0le" path="res://addons/godot-xr-development-kit/player/interaction_functions/gxdk_fingertip_touch.gd" id="8_ayk3e"]
+[ext_resource type="Script" uid="uid://bw78ptwyukygw" path="res://addons/godot-xr-development-kit/player/interaction_functions/gxdk_long_reach.gd" id="9_lq6x7"]
+[ext_resource type="Script" uid="uid://kh37vl1b0gtx" path="res://addons/godot-xr-development-kit/hands/gxdk_tracked_hand_input.gd" id="10_jvc5l"]
+[ext_resource type="Script" uid="uid://bp224iwqea33b" path="res://addons/godot-xr-development-kit/hands/gxdk_hand_pose_signals.gd" id="11_05v21"]
+[ext_resource type="Script" uid="uid://d36ostkb5yd6y" path="res://addons/godot-xr-development-kit/components/ui/gxdk_wrist_panel.gd" id="12_uain6"]
+[ext_resource type="Script" uid="uid://xrt2pss26pe" path="res://addons/godot-xr-development-kit/components/ui/gxdk_ui_2d_in_3d.gd" id="13_oby4g"]
+[ext_resource type="Script" uid="uid://ddqbpiqnqt2au" path="res://addons/godot-xr-development-kit/player/interaction_functions/gxdk_hand_focus.gd" id="14_dtf2s"]
+[ext_resource type="Script" uid="uid://xrt2apc5enq" path="res://addons/godot-xr-development-kit/player/teleport_function/gxdk_teleport.gd" id="15_fiwj6"]
+[ext_resource type="Script" uid="uid://3fp0ney03cis" path="res://addons/godot-xr-development-kit/staging/mixed_reality/gxdk_room.gd" id="16_ah6x7"]
+[ext_resource type="Script" uid="uid://cuky7da7af1p0" path="res://addons/godot-xr-development-kit/player/movement_providers/gxdk_walk_movement.gd" id="17_6bq0l"]
+[ext_resource type="Script" uid="uid://buwbo1hjlhdp4" path="res://addons/godot-xr-development-kit/player/movement_providers/gxdk_mantle_movement.gd" id="18_ak6jk"]
+[ext_resource type="Script" uid="uid://ctb6w50ct5rtt" path="res://addons/godot-xr-development-kit/player/movement_providers/gxdk_world_pull_movement.gd" id="19_it40e"]
+[ext_resource type="Script" uid="uid://y2byfmqok3cf" path="res://addons/godot-xr-development-kit/player/interaction_functions/gxdk_held_action.gd" id="20_bpl1h"]
+[ext_resource type="Script" uid="uid://dtodqex1mwuv" path="res://addons/godot-xr-development-kit/player/teleport_function/gxdk_teleport_spot.gd" id="21_reern"]
+[ext_resource type="Script" uid="uid://xrt2jog5h0j" path="res://addons/godot-xr-development-kit/components/decorators/gxdk_grab_point.gd" id="22_8vnfa"]
+[ext_resource type="Script" uid="uid://xrt22k41jo6" path="res://addons/godot-xr-development-kit/hands/poses/gxdk_finger_poses.gd" id="23_ssd10"]
+[ext_resource type="Script" uid="uid://recorhxg1pay" path="res://addons/godot-xr-development-kit/components/cues/gxdk_cues.gd" id="24_g0dll"]
+[ext_resource type="Script" uid="uid://xrt2gfbq77m" path="res://addons/godot-xr-development-kit/components/snapping/gxdk_snap_zone.gd" id="25_j8pc3"]
+[ext_resource type="Script" uid="uid://xrt2pc3rnpd" path="res://addons/godot-xr-development-kit/components/snapping/gxdk_snap_point.gd" id="26_b4k41"]
+[ext_resource type="Script" uid="uid://clwl5flvvd7d6" path="res://addons/godot-xr-development-kit/components/buttons/gxdk_press_button.gd" id="27_8xise"]
+[ext_resource type="Script" uid="uid://ckvrbwtlrsxfn" path="res://addons/godot-xr-development-kit/components/ui/keyboard/gxdk_virtual_keyboard_3d.gd" id="28_pg0iv"]
+[ext_resource type="Script" uid="uid://hcc2ux1sibb1" path="res://addons/godot-xr-development-kit/components/hand_zone/gxdk_hand_zone.gd" id="29_qalpe"]
+[ext_resource type="Script" uid="uid://b2yt3uxusubjr" path="res://addons/godot-xr-development-kit/components/decorators/gxdk_grab_behaviour.gd" id="30_dumdr"]
+[ext_resource type="Script" uid="uid://cmmxy4pm5xito" path="res://addons/godot-xr-development-kit/components/handles/gxdk_handle_joint.gd" id="31_lnt2v"]
+[ext_resource type="Script" uid="uid://b7isotg541pd2" path="res://addons/godot-xr-development-kit/components/handles/gxdk_handle.gd" id="32_2vyx6"]
+[ext_resource type="Script" uid="uid://cpwgq15jtyppx" path="res://addons/godot-xr-development-kit/components/decorators/gxdk_reachable.gd" id="33_0k2hl"]
+[ext_resource type="Script" uid="uid://dhcmha5f4a8gr" path="res://addons/godot-xr-development-kit/debug/gxdk_hand_inspector.gd" id="34_5j6p6"]
+[ext_resource type="Script" uid="uid://b0nlsdtmq22sp" path="res://addons/godot-xr-development-kit/debug/gxdk_physics_monitor.gd" id="35_1it67"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_d3jlf"]
+size = Vector3(20, 0.1, 20)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t7u28"]
+albedo_color = Color(0.42, 0.43, 0.46, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_g2b16"]
+size = Vector3(20, 0.1, 20)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ql6v7"]
+size = Vector3(20.4, 1, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_70mkj"]
+albedo_color = Color(0.62, 0.6, 0.56, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1cge8"]
+size = Vector3(20.4, 1, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_igbs0"]
+size = Vector3(20.4, 1, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_meaog"]
+albedo_color = Color(0.62, 0.6, 0.56, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6aud2"]
+size = Vector3(20.4, 1, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hilsi"]
+size = Vector3(20.4, 1, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vvbgm"]
+albedo_color = Color(0.62, 0.6, 0.56, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_p6321"]
+size = Vector3(20.4, 1, 0.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_y77i3"]
+size = Vector3(20.4, 1, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_oqvce"]
+albedo_color = Color(0.62, 0.6, 0.56, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rsy6l"]
+size = Vector3(20.4, 1, 0.2)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_nbh6j"]
+resource_local_to_scene = true
+radius = 0.035
+height = 0.2
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_d0hmf"]
+resource_local_to_scene = true
+radius = 0.035
+height = 0.2
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xei3q"]
+size = Vector3(1.4, 0.8, 0.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mdllt"]
+albedo_color = Color(0.55, 0.42, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_savsc"]
+size = Vector3(1.4, 0.8, 0.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mnv17"]
+size = Vector3(0.1, 0.14, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_odlmg"]
+albedo_color = Color(0.25, 0.5, 0.85, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_merlk"]
+size = Vector3(0.1, 0.14, 0.1)
+
+[sub_resource type="Resource" id="Resource_wgc1q"]
+script = ExtResource("23_ssd10")
+thumb_enabled = true
+thumb_spread = -0.24993658
+thumb_metacarpal_curl = 0.3490658503988659
+thumb_proximal_curl = 0.09912925
+thumb_distal_curl = 0.09912925
+index_enabled = true
+index_proximal_curl = 0.5189628
+index_intermediate_curl = 0.5189628
+index_distal_curl = 0.48085183
+middle_enabled = true
+middle_proximal_curl = 0.5777313
+middle_intermediate_curl = 0.5777313
+middle_distal_curl = 0.555301
+ring_enabled = true
+ring_proximal_curl = 0.44751337
+ring_intermediate_curl = 0.44751337
+ring_distal_curl = 0.69888145
+little_enabled = true
+little_proximal_curl = 0.15298901
+little_intermediate_curl = 0.15298901
+little_distal_curl = 0.114741765
+
+[sub_resource type="Resource" id="Resource_r2mw4"]
+script = ExtResource("23_ssd10")
+thumb_enabled = true
+thumb_spread = -0.24993658
+thumb_metacarpal_curl = 0.3490658503988659
+thumb_proximal_curl = 0.09912925
+thumb_distal_curl = 0.09912925
+index_enabled = true
+index_proximal_curl = 0.5275531
+index_intermediate_curl = 0.5275531
+index_distal_curl = 0.46152368
+middle_enabled = true
+middle_proximal_curl = 0.5863216
+middle_intermediate_curl = 0.5863216
+middle_distal_curl = 0.52451915
+ring_enabled = true
+ring_proximal_curl = 0.45569462
+ring_intermediate_curl = 0.45569462
+ring_distal_curl = 0.6831326
+little_enabled = true
+little_proximal_curl = 0.1580341
+little_intermediate_curl = 0.1580341
+little_distal_curl = 0.11852559
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hly65"]
+transparency = 1
+cull_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.85, 0.3, 0.25)
+grow = true
+grow_amount = 0.006
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_yee3y"]
+height = 0.2
+radius = 0.035
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vnnxs"]
+albedo_color = Color(0.3, 0.7, 0.4, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_k7tly"]
+top_radius = 0.035
+bottom_radius = 0.035
+height = 0.2
+
+[sub_resource type="Resource" id="Resource_1k237"]
+script = ExtResource("23_ssd10")
+thumb_enabled = true
+thumb_spread = -0.20493981
+thumb_metacarpal_curl = 0.3490658503988659
+thumb_proximal_curl = 0.14412601
+thumb_distal_curl = 0.6786331
+index_enabled = true
+index_proximal_curl = 0.6484989
+index_intermediate_curl = 0.6484989
+index_distal_curl = 0.4863742
+middle_enabled = true
+middle_proximal_curl = 0.7086309
+middle_intermediate_curl = 0.7086309
+middle_distal_curl = 0.5314732
+ring_enabled = true
+ring_proximal_curl = 0.6238189
+ring_intermediate_curl = 0.6238189
+ring_distal_curl = 0.46786416
+little_enabled = true
+little_proximal_curl = 0.44819516
+little_intermediate_curl = 0.44819516
+little_distal_curl = 0.33614632
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_2rguu"]
+height = 0.24
+radius = 0.025
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mcd5k"]
+albedo_color = Color(0.2, 0.2, 0.22, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_m0ww0"]
+top_radius = 0.025
+bottom_radius = 0.025
+height = 0.24
+
+[sub_resource type="Resource" id="Resource_1a6tw"]
+script = ExtResource("23_ssd10")
+thumb_enabled = true
+thumb_spread = -0.20003107
+thumb_metacarpal_curl = 0.3490658503988659
+thumb_proximal_curl = 0.14903475
+thumb_distal_curl = 1.0222446
+index_enabled = true
+index_proximal_curl = 0.7428557
+index_intermediate_curl = 0.7428557
+index_distal_curl = 0.5571418
+middle_enabled = true
+middle_proximal_curl = 0.8136233
+middle_intermediate_curl = 0.8136233
+middle_distal_curl = 0.61021745
+ring_enabled = true
+ring_proximal_curl = 0.7305839
+ring_intermediate_curl = 0.7305839
+ring_distal_curl = 0.5479379
+little_enabled = true
+little_proximal_curl = 0.55509657
+little_intermediate_curl = 0.55509657
+little_distal_curl = 0.4163224
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x6fcn"]
+albedo_color = Color(1, 0.95, 0.6, 1)
+emission_enabled = true
+emission = Color(1, 0.9, 0.5, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_s4i6n"]
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.02
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xdj0h"]
+size = Vector3(1.4, 0.8, 0.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bfncn"]
+albedo_color = Color(0.55, 0.42, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_pfljq"]
+size = Vector3(1.4, 0.8, 0.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7u0nq"]
+albedo_color = Color(0.3, 0.3, 0.32, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_thwvf"]
+size = Vector3(0.12, 0.02, 0.12)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_necct"]
+size = Vector3(0.05, 0.1, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8f7sg"]
+albedo_color = Color(0.95, 0.75, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_uo6wr"]
+size = Vector3(0.05, 0.1, 0.05)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_btge2"]
+size = Vector3(0.05, 0.1, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ghui8"]
+albedo_color = Color(0.95, 0.75, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_p4tvx"]
+size = Vector3(0.05, 0.1, 0.05)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lxnua"]
+size = Vector3(0.2, 0.2, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fevli"]
+albedo_color = Color(0.3, 0.3, 0.32, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cpv6k"]
+size = Vector3(0.2, 0.2, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xvifd"]
+resource_local_to_scene = true
+albedo_color = Color(0.8, 0.25, 0.2, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_848we"]
+radius = 0.02
+height = 0.04
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tre6a"]
+size = Vector3(0.03, 0.02, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tjwff"]
+albedo_color = Color(0.85, 0.2, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ac44f"]
+size = Vector3(0.03, 0.02, 0.1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ouddr"]
+size = Vector3(0.03, 0.02, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1a47s"]
+albedo_color = Color(0.2, 0.35, 0.85, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_q8oko"]
+size = Vector3(0.03, 0.02, 0.1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2sym2"]
+size = Vector3(1.4, 0.8, 0.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lvl6f"]
+albedo_color = Color(0.55, 0.42, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rf2rc"]
+size = Vector3(1.4, 0.8, 0.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6tl6w"]
+albedo_color = Color(0.3, 0.3, 0.32, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_e7wyu"]
+size = Vector3(0.07, 0.02, 0.07)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xdlob"]
+albedo_color = Color(0.85, 0.2, 0.2, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_56jdl"]
+top_radius = 0.02
+bottom_radius = 0.02
+height = 0.016
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_e31lk"]
+size = Vector3(0.03, 0.5, 0.03)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wdkxh"]
+albedo_color = Color(0.3, 0.3, 0.32, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_srn3v"]
+size = Vector3(0.03, 0.5, 0.03)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ogs71"]
+albedo_color = Color(1, 0.95, 0.8, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_ugjth"]
+radius = 0.05
+height = 0.1
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_vmwfl"]
+size = Vector3(1.4, 0.8, 0.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cym1e"]
+albedo_color = Color(0.55, 0.42, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_vxa2u"]
+size = Vector3(1.4, 0.8, 0.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7foav"]
+size = Vector3(0.08, 0.1, 0.08)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8tifj"]
+albedo_color = Color(0.6, 0.35, 0.75, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_t1au8"]
+size = Vector3(0.08, 0.1, 0.08)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hhv5q"]
+albedo_color = Color(0.3, 0.3, 0.32, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_nlx2a"]
+size = Vector3(0.07, 0.02, 0.07)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qjhle"]
+albedo_color = Color(0.85, 0.2, 0.2, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_b3cl3"]
+top_radius = 0.02
+bottom_radius = 0.02
+height = 0.016
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_qy5m7"]
+size = Vector3(1, 0.8, 0.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gbb1d"]
+albedo_color = Color(0.55, 0.42, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_n8ewr"]
+size = Vector3(1, 0.8, 0.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fxp8t"]
+resource_local_to_scene = true
+albedo_color = Color(0.35, 0.35, 0.38, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_eio3y"]
+size = Vector3(0.25, 0.01, 0.25)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_npy4k"]
+size = Vector3(1.6, 0.8, 0.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n2vlv"]
+albedo_color = Color(0.55, 0.42, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_jq12d"]
+size = Vector3(1.6, 0.8, 0.6)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_1db56"]
+radius = 0.04
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mkr3d"]
+albedo_color = Color(0.9, 0.45, 0.2, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_b5701"]
+radius = 0.04
+height = 0.08
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_45uqj"]
+radius = 0.04
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e5s1y"]
+albedo_color = Color(0.9, 0.45, 0.2, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_2bc0x"]
+radius = 0.04
+height = 0.08
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_m26p3"]
+radius = 0.04
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_psq4u"]
+albedo_color = Color(0.9, 0.45, 0.2, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_7vktt"]
+radius = 0.04
+height = 0.08
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_3r1bk"]
+size = Vector3(0.3, 0.02, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pud3j"]
+albedo_color = Color(0.75, 0.75, 0.78, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_xwmk5"]
+size = Vector3(0.3, 0.02, 0.2)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_6v17l"]
+height = 0.03
+radius = 0.04
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_su81l"]
+albedo_color = Color(0.15, 0.15, 0.17, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_shdk1"]
+top_radius = 0.04
+bottom_radius = 0.04
+height = 0.03
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_x7r4d"]
+size = Vector3(0.36, 0.08, 0.08)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2p7k1"]
+albedo_color = Color(0.3, 0.65, 0.7, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_w71qi"]
+size = Vector3(0.36, 0.08, 0.08)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_qouje"]
+size = Vector3(0.6, 0.04, 0.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xyp5v"]
+albedo_color = Color(0.3, 0.3, 0.32, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_k4ma3"]
+size = Vector3(0.6, 0.04, 0.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_a2tdn"]
+size = Vector3(0.6, 0.3, 0.02)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_10f6v"]
+albedo_color = Color(0.85, 0.5, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_fslww"]
+size = Vector3(0.6, 0.3, 0.02)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xehws"]
+size = Vector3(0.6, 0.3, 0.02)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dorq4"]
+albedo_color = Color(0.85, 0.5, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lpf6x"]
+size = Vector3(0.6, 0.3, 0.02)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7dvko"]
+size = Vector3(0.6, 0.3, 0.02)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cxxwb"]
+albedo_color = Color(0.85, 0.5, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_din68"]
+size = Vector3(0.6, 0.3, 0.02)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sv362"]
+size = Vector3(0.6, 0.3, 0.02)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e6t4a"]
+albedo_color = Color(0.85, 0.5, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_2jggm"]
+size = Vector3(0.6, 0.3, 0.02)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xgthn"]
+size = Vector3(0.8, 2, 0.04)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_oh22o"]
+albedo_color = Color(0.75, 0.7, 0.6, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_56nax"]
+size = Vector3(0.8, 2, 0.04)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_lik1r"]
+radius = 0.04
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wj7aq"]
+albedo_color = Color(0.3, 0.3, 0.32, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_7ndkb"]
+radius = 0.025
+height = 0.05
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ayxa3"]
+size = Vector3(0.08, 2.1, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_j5rog"]
+albedo_color = Color(0.62, 0.6, 0.56, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ugmqu"]
+size = Vector3(0.08, 2.1, 0.1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_0tiy1"]
+size = Vector3(0.08, 2.1, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uy3fq"]
+albedo_color = Color(0.62, 0.6, 0.56, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_qfl3f"]
+size = Vector3(0.08, 2.1, 0.1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_iuu8a"]
+size = Vector3(0.98, 0.08, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8dj6y"]
+albedo_color = Color(0.62, 0.6, 0.56, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_fd8xd"]
+size = Vector3(0.98, 0.08, 0.1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8ss68"]
+size = Vector3(0.5, 0.72, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_acuq8"]
+albedo_color = Color(0.55, 0.42, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ajwy6"]
+size = Vector3(0.5, 0.72, 0.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hs7gl"]
+size = Vector3(0.4, 0.15, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6v5vr"]
+albedo_color = Color(0.65, 0.5, 0.35, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1mr64"]
+size = Vector3(0.4, 0.15, 0.4)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_mjur4"]
+radius = 0.04
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_h6hjg"]
+albedo_color = Color(0.3, 0.3, 0.32, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_xtc0v"]
+radius = 0.025
+height = 0.05
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_c17gi"]
+size = Vector3(0.1, 0.9, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e4yyc"]
+albedo_color = Color(0.3, 0.3, 0.32, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0vad2"]
+size = Vector3(0.1, 0.9, 0.1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2i8c3"]
+size = Vector3(0.03, 0.3, 0.03)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5rm4x"]
+albedo_color = Color(0.3, 0.3, 0.32, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_kr4b8"]
+size = Vector3(0.03, 0.3, 0.03)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_bpln0"]
+radius = 0.04
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jqdib"]
+albedo_color = Color(0.3, 0.3, 0.32, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_a0gn2"]
+radius = 0.025
+height = 0.05
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cftlr"]
+size = Vector3(0.3, 0.3, 0.04)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jjf0y"]
+albedo_color = Color(0.62, 0.6, 0.56, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_540nu"]
+size = Vector3(0.3, 0.3, 0.04)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_orlso"]
+albedo_color = Color(0.85, 0.2, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ehjsu"]
+size = Vector3(0.01, 0.05, 0.01)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_v2i8b"]
+radius = 0.04
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ykpxm"]
+albedo_color = Color(0.3, 0.3, 0.32, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_03tic"]
+radius = 0.025
+height = 0.05
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_r3hd4"]
+size = Vector3(1.2, 1.2, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_38ipa"]
+albedo_color = Color(0.55, 0.42, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rwmvx"]
+size = Vector3(1.2, 1.2, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_a1k5c"]
+size = Vector3(0.12, 0.12, 0.12)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ttm1n"]
+albedo_color = Color(0.3, 0.6, 0.9, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_hs4c1"]
+size = Vector3(0.12, 0.12, 0.12)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_etlxh"]
+size = Vector3(0.12, 0.12, 0.12)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ij8ft"]
+albedo_color = Color(0.9, 0.6, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_26mrd"]
+size = Vector3(0.12, 0.12, 0.12)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mmc70"]
+size = Vector3(0.6, 0.8, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ipbmt"]
+albedo_color = Color(0.55, 0.42, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cfokb"]
+size = Vector3(0.6, 0.8, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ge8cx"]
+albedo_color = Color(0.3, 0.3, 0.32, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_h0ebc"]
+size = Vector3(0.07, 0.02, 0.07)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e6kum"]
+albedo_color = Color(0.85, 0.2, 0.2, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_nrrq5"]
+top_radius = 0.02
+bottom_radius = 0.02
+height = 0.016
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_q6k7r"]
+size = Vector3(0.3, 0.3, 0.3)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_627op"]
+resource_local_to_scene = true
+albedo_color = Color(0.3, 0.5, 0.9, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0ny5b"]
+size = Vector3(0.3, 0.3, 0.3)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_06pjy"]
+albedo_color = Color(0.8, 0.2, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_j1ona"]
+size = Vector3(1.6, 0.01, 1.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_vnv2p"]
+size = Vector3(1.6, 0.5, 1.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_uohhl"]
+size = Vector3(2, 1.3, 1.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ycfa6"]
+albedo_color = Color(0.6, 0.45, 0.35, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_74xyl"]
+size = Vector3(2, 1.3, 1.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bqf1p"]
+size = Vector3(1, 0.1, 2.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_be0v2"]
+albedo_color = Color(0.62, 0.6, 0.56, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_xobns"]
+size = Vector3(1, 0.1, 2.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_y66ta"]
+size = Vector3(1, 0.15, 0.35)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aa8jf"]
+albedo_color = Color(0.62, 0.6, 0.56, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_typbi"]
+size = Vector3(1, 0.15, 0.35)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_iin76"]
+size = Vector3(1, 0.3, 0.35)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6n751"]
+albedo_color = Color(0.62, 0.6, 0.56, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_8a5b3"]
+size = Vector3(1, 0.3, 0.35)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_c23n7"]
+size = Vector3(1, 0.45, 0.35)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dyfd1"]
+albedo_color = Color(0.62, 0.6, 0.56, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_imow7"]
+size = Vector3(1, 0.45, 0.35)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_o3sy4"]
+size = Vector3(0.6, 0.8, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qlvvw"]
+albedo_color = Color(0.55, 0.42, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_xuycl"]
+size = Vector3(0.6, 0.8, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1mjuo"]
+albedo_color = Color(0.3, 0.3, 0.32, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_76njg"]
+size = Vector3(0.07, 0.02, 0.07)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dh5i8"]
+albedo_color = Color(0.85, 0.2, 0.2, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_x24mb"]
+top_radius = 0.02
+bottom_radius = 0.02
+height = 0.016
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2ab8g"]
+size = Vector3(1.2, 0.2, 1.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_57oiq"]
+albedo_color = Color(0.62, 0.6, 0.56, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_fnuuf"]
+size = Vector3(1.2, 0.2, 1.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lnofj"]
+size = Vector3(1.1, 2.2, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iyect"]
+albedo_color = Color(0.62, 0.6, 0.56, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_xdk8d"]
+size = Vector3(1.1, 2.2, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_28jix"]
+albedo_color = Color(0.3, 0.3, 0.32, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3b128"]
+size = Vector3(0.07, 0.02, 0.07)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5e7ld"]
+albedo_color = Color(0.85, 0.2, 0.2, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_j1mqw"]
+top_radius = 0.02
+bottom_radius = 0.02
+height = 0.016
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_isl00"]
+size = Vector3(1.1, 2.2, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fbnls"]
+albedo_color = Color(0.62, 0.6, 0.56, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_l64x2"]
+size = Vector3(1.1, 2.2, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mutrf"]
+albedo_color = Color(0.3, 0.3, 0.32, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bfvbb"]
+size = Vector3(0.07, 0.02, 0.07)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6bwbo"]
+albedo_color = Color(0.85, 0.2, 0.2, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_qhoxt"]
+top_radius = 0.02
+bottom_radius = 0.02
+height = 0.016
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_s6ksr"]
+size = Vector3(1.1, 2.2, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_y3f56"]
+albedo_color = Color(0.62, 0.6, 0.56, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_vel8t"]
+size = Vector3(1.1, 2.2, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ttudo"]
+albedo_color = Color(0.3, 0.3, 0.32, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_asg76"]
+size = Vector3(0.07, 0.02, 0.07)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ie042"]
+albedo_color = Color(0.85, 0.2, 0.2, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_xryl3"]
+top_radius = 0.02
+bottom_radius = 0.02
+height = 0.016
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1jw8g"]
+size = Vector3(1.1, 2.2, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vapj8"]
+albedo_color = Color(0.62, 0.6, 0.56, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_f66ec"]
+size = Vector3(1.1, 2.2, 0.1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_y6xcd"]
+size = Vector3(1.1, 2.2, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7gs7g"]
+albedo_color = Color(0.62, 0.6, 0.56, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_but2r"]
+size = Vector3(1.1, 2.2, 0.1)
+
+[node name="Showroom" type="Node3D" unique_id=1162446313]
+script = ExtResource("1_qfny3")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=638809464]
+environment = ExtResource("2_wjp1x")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1241902288]
+transform = Transform3D(0.81915206, -0.46984634, 0.32898995, 0, 0.57357645, 0.81915206, -0.57357645, -0.6710101, 0.46984634, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Building" type="Node3D" parent="." unique_id=1911544654]
+unique_name_in_owner = true
+
+[node name="Floor" type="StaticBody3D" parent="Building" unique_id=1116319154]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Building/Floor" unique_id=310967748]
+shape = SubResource("BoxShape3D_d3jlf")
+
+[node name="Mesh" type="MeshInstance3D" parent="Building/Floor" unique_id=1006818305]
+material_override = SubResource("StandardMaterial3D_t7u28")
+mesh = SubResource("BoxMesh_g2b16")
+
+[node name="Wall1" type="StaticBody3D" parent="Building" unique_id=600864941]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -10.1)
+
+[node name="Shape" type="CollisionShape3D" parent="Building/Wall1" unique_id=1556358368]
+shape = SubResource("BoxShape3D_ql6v7")
+
+[node name="Mesh" type="MeshInstance3D" parent="Building/Wall1" unique_id=1466025756]
+material_override = SubResource("StandardMaterial3D_70mkj")
+mesh = SubResource("BoxMesh_1cge8")
+
+[node name="Wall2" type="StaticBody3D" parent="Building" unique_id=1684403199]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -10.1, 0.5, 4.4148504e-07)
+
+[node name="Shape" type="CollisionShape3D" parent="Building/Wall2" unique_id=493575266]
+shape = SubResource("BoxShape3D_igbs0")
+
+[node name="Mesh" type="MeshInstance3D" parent="Building/Wall2" unique_id=879216804]
+material_override = SubResource("StandardMaterial3D_meaog")
+mesh = SubResource("BoxMesh_6aud2")
+
+[node name="Wall3" type="StaticBody3D" parent="Building" unique_id=1597008246]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 8.829701e-07, 0.5, 10.1)
+
+[node name="Shape" type="CollisionShape3D" parent="Building/Wall3" unique_id=392228318]
+shape = SubResource("BoxShape3D_hilsi")
+
+[node name="Mesh" type="MeshInstance3D" parent="Building/Wall3" unique_id=973448262]
+material_override = SubResource("StandardMaterial3D_vvbgm")
+mesh = SubResource("BoxMesh_p6321")
+
+[node name="Wall4" type="StaticBody3D" parent="Building" unique_id=1749040339]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 10.1, 0.5, -1.204413e-07)
+
+[node name="Shape" type="CollisionShape3D" parent="Building/Wall4" unique_id=499811133]
+shape = SubResource("BoxShape3D_y77i3")
+
+[node name="Mesh" type="MeshInstance3D" parent="Building/Wall4" unique_id=1521722561]
+material_override = SubResource("StandardMaterial3D_oqvce")
+mesh = SubResource("BoxMesh_rsy6l")
+
+[node name="Player" parent="." unique_id=795871005 instance=ExtResource("3_rainq")]
+unique_name_in_owner = true
+
+[node name="GXDKRaycastBody" parent="Player" index="1" unique_id=577890577]
+pauses_for_others = false
+
+[node name="Vignette" type="Node3D" parent="Player/XROrigin3D/XRCamera3D" parent_id_path=PackedInt32Array(795871005, 1350035131) index="1" unique_id=951414487]
+unique_name_in_owner = true
+script = ExtResource("4_hyg6i")
+
+[node name="GazePointer" type="Node3D" parent="Player/XROrigin3D/XRCamera3D" parent_id_path=PackedInt32Array(795871005, 1350035131) index="2" unique_id=1671468372]
+unique_name_in_owner = true
+script = ExtResource("5_a6fml")
+enabled = false
+cast_distance = 10.0
+collision_mask = 524289
+collide_with_bodies = true
+show_laser = false
+
+[node name="GXDKPickup" type="Node3D" parent="Player/XROrigin3D/LeftCollisionHand" parent_id_path=PackedInt32Array(795871005, 360497191) index="0" unique_id=991436851]
+script = ExtResource("6_atvjw")
+collision_mask = 262146
+
+[node name="GXDKPointer" type="Node3D" parent="Player/XROrigin3D/LeftCollisionHand" parent_id_path=PackedInt32Array(795871005, 360497191) index="1" unique_id=1633483924]
+script = ExtResource("7_q414j")
+follow_hand_aim = true
+
+[node name="GXDKFingertipTouch" type="Node3D" parent="Player/XROrigin3D/LeftCollisionHand" parent_id_path=PackedInt32Array(795871005, 360497191) index="2" unique_id=1075072218]
+script = ExtResource("8_ayk3e")
+collision_mask = 524289
+show_laser = false
+
+[node name="GXDKLongReach" type="Node3D" parent="Player/XROrigin3D/LeftCollisionHand" parent_id_path=PackedInt32Array(795871005, 360497191) index="3" unique_id=51681609]
+script = ExtResource("9_lq6x7")
+
+[node name="GXDKTrackedHandInput" type="Node3D" parent="Player/XROrigin3D/LeftCollisionHand" parent_id_path=PackedInt32Array(795871005, 360497191) index="4" unique_id=1675424637]
+script = ExtResource("10_jvc5l")
+
+[node name="LeftPoseSignals" type="Node3D" parent="Player/XROrigin3D/LeftCollisionHand" parent_id_path=PackedInt32Array(795871005, 360497191) index="5" unique_id=1751166923]
+unique_name_in_owner = true
+script = ExtResource("11_05v21")
+
+[node name="WristPanel" type="Node3D" parent="Player/XROrigin3D/LeftCollisionHand" parent_id_path=PackedInt32Array(795871005, 360497191) index="6" unique_id=1254379122]
+unique_name_in_owner = true
+script = ExtResource("12_uain6")
+position_offset = Vector3(0, 0.05, 0.05)
+
+[node name="WristMenu" type="Node3D" parent="Player/XROrigin3D/LeftCollisionHand/WristPanel" unique_id=1959925816 node_paths=PackedStringArray("display_viewport")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0.04, 0, 0)
+script = ExtResource("13_oby4g")
+display_size = Vector2(0.16, 0.12)
+display_viewport = NodePath("WristViewport")
+
+[node name="WristViewport" type="SubViewport" parent="Player/XROrigin3D/LeftCollisionHand/WristPanel/WristMenu" unique_id=1501678633]
+gui_embed_subwindows = true
+size = Vector2i(320, 240)
+
+[node name="Panel" type="PanelContainer" parent="Player/XROrigin3D/LeftCollisionHand/WristPanel/WristMenu/WristViewport" unique_id=318753762]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Margins" type="MarginContainer" parent="Player/XROrigin3D/LeftCollisionHand/WristPanel/WristMenu/WristViewport/Panel" unique_id=1822890496]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="Box" type="VBoxContainer" parent="Player/XROrigin3D/LeftCollisionHand/WristPanel/WristMenu/WristViewport/Panel/Margins" unique_id=1700482573]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Player/XROrigin3D/LeftCollisionHand/WristPanel/WristMenu/WristViewport/Panel/Margins/Box" unique_id=1312241286]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Showroom"
+horizontal_alignment = 1
+
+[node name="WristReset" type="Button" parent="Player/XROrigin3D/LeftCollisionHand/WristPanel/WristMenu/WristViewport/Panel/Margins/Box" unique_id=1068803401]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 24
+text = "Reset showroom"
+
+[node name="WristVignette" type="Button" parent="Player/XROrigin3D/LeftCollisionHand/WristPanel/WristMenu/WristViewport/Panel/Margins/Box" unique_id=304031988]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 24
+text = "Comfort vignette"
+
+[node name="WristInspector" type="Button" parent="Player/XROrigin3D/LeftCollisionHand/WristPanel/WristMenu/WristViewport/Panel/Margins/Box" unique_id=230908974]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 24
+text = "Hand inspector"
+
+[node name="GXDKHandFocus" type="Node" parent="Player/XROrigin3D/LeftCollisionHand" parent_id_path=PackedInt32Array(795871005, 360497191) index="7" unique_id=131587768]
+script = ExtResource("14_dtf2s")
+
+[node name="GXDKPickup" type="Node3D" parent="Player/XROrigin3D/RightCollisionHand" parent_id_path=PackedInt32Array(795871005, 709012286) index="0" unique_id=1211649155]
+script = ExtResource("6_atvjw")
+collision_mask = 262146
+
+[node name="GXDKPointer" type="Node3D" parent="Player/XROrigin3D/RightCollisionHand" parent_id_path=PackedInt32Array(795871005, 709012286) index="1" unique_id=157023016]
+script = ExtResource("7_q414j")
+follow_hand_aim = true
+
+[node name="GXDKFingertipTouch" type="Node3D" parent="Player/XROrigin3D/RightCollisionHand" parent_id_path=PackedInt32Array(795871005, 709012286) index="2" unique_id=174195355]
+script = ExtResource("8_ayk3e")
+collision_mask = 524289
+show_laser = false
+
+[node name="GXDKLongReach" type="Node3D" parent="Player/XROrigin3D/RightCollisionHand" parent_id_path=PackedInt32Array(795871005, 709012286) index="3" unique_id=2056634743]
+script = ExtResource("9_lq6x7")
+
+[node name="GXDKTrackedHandInput" type="Node3D" parent="Player/XROrigin3D/RightCollisionHand" parent_id_path=PackedInt32Array(795871005, 709012286) index="4" unique_id=2135678066]
+script = ExtResource("10_jvc5l")
+
+[node name="RightPoseSignals" type="Node3D" parent="Player/XROrigin3D/RightCollisionHand" parent_id_path=PackedInt32Array(795871005, 709012286) index="5" unique_id=1726226401]
+unique_name_in_owner = true
+script = ExtResource("11_05v21")
+
+[node name="GXDKTeleport" type="Node3D" parent="Player/XROrigin3D/RightCollisionHand" parent_id_path=PackedInt32Array(795871005, 709012286) index="6" unique_id=2077483270]
+script = ExtResource("15_fiwj6")
+follow_hand_aim = true
+
+[node name="GXDKHandFocus" type="Node" parent="Player/XROrigin3D/RightCollisionHand" parent_id_path=PackedInt32Array(795871005, 709012286) index="7" unique_id=1482699825]
+script = ExtResource("14_dtf2s")
+
+[node name="LeftForearmCollision" parent="Player/XROrigin3D" parent_id_path=PackedInt32Array(795871005, 1272081866) index="5" unique_id=383094668]
+shape = SubResource("CapsuleShape3D_nbh6j")
+
+[node name="RightForearmCollision" parent="Player/XROrigin3D" parent_id_path=PackedInt32Array(795871005, 1272081866) index="6" unique_id=1830894709]
+shape = SubResource("CapsuleShape3D_d0hmf")
+
+[node name="GXDKRoom" type="Node3D" parent="Player/XROrigin3D" parent_id_path=PackedInt32Array(795871005, 1272081866) index="7" unique_id=1447736232]
+script = ExtResource("16_ah6x7")
+show_planes = true
+
+[node name="GXDKWalkMovement" type="Node3D" parent="Player" unique_id=513561640]
+script = ExtResource("17_6bq0l")
+
+[node name="GXDKMantleMovement" type="Node3D" parent="Player" unique_id=1391821613]
+script = ExtResource("18_ak6jk")
+priority = 30
+
+[node name="WorldPull" type="Node3D" parent="Player" unique_id=905499979]
+unique_name_in_owner = true
+script = ExtResource("19_it40e")
+enabled = false
+priority = 5
+
+[node name="HeldAction" type="Node" parent="Player" unique_id=1079616119]
+unique_name_in_owner = true
+script = ExtResource("20_bpl1h")
+
+[node name="Stations" type="Node3D" parent="." unique_id=25870651]
+
+[node name="Grab" type="Node3D" parent="Stations" unique_id=998229182]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -3)
+
+[node name="Title" type="Label3D" parent="Stations/Grab" unique_id=370971237]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.07, -0.9)
+pixel_size = 0.0018
+modulate = Color(1, 0.85, 0.4, 1)
+text = "GRAB"
+font_size = 64
+outline_size = 10
+
+[node name="Sign" type="Label3D" parent="Stations/Grab" unique_id=378491528]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, -0.9)
+pixel_size = 0.0018
+text = "Grip near an object to take it: each one has a grab point
+with its finger pose, cues and a highlight.
+Trigger while holding the torch: light on and off (held action)."
+font_size = 30
+outline_size = 10
+
+[node name="Spot" type="Node3D" parent="Stations/Grab" unique_id=752205763]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+script = ExtResource("21_reern")
+
+[node name="Table" type="StaticBody3D" parent="Stations/Grab" unique_id=1315624417]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -0.45000002)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Grab/Table" unique_id=720059540]
+shape = SubResource("BoxShape3D_xei3q")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Grab/Table" unique_id=1125202439]
+material_override = SubResource("StandardMaterial3D_mdllt")
+mesh = SubResource("BoxMesh_savsc")
+
+[node name="Box" type="RigidBody3D" parent="Stations/Grab" unique_id=402724312]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 0.87, -0.35)
+collision_layer = 3
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Grab/Box" unique_id=813006193]
+shape = SubResource("BoxShape3D_mnv17")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Grab/Box" unique_id=791955809]
+material_override = SubResource("StandardMaterial3D_odlmg")
+mesh = SubResource("BoxMesh_merlk")
+
+[node name="GrabPoint1" type="Node3D" parent="Stations/Grab/Box" unique_id=1948231735]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.055, 0, 0.090641655)
+script = ExtResource("22_8vnfa")
+left_hand = false
+finger_poses = SubResource("Resource_wgc1q")
+
+[node name="GrabPoint2" type="Node3D" parent="Stations/Grab/Box" unique_id=575544493]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.055, 0, 0.090055555)
+script = ExtResource("22_8vnfa")
+right_hand = false
+finger_poses = SubResource("Resource_r2mw4")
+
+[node name="Cues" type="Node3D" parent="Stations/Grab/Box" unique_id=113736477]
+script = ExtResource("24_g0dll")
+held_highlight = SubResource("StandardMaterial3D_hly65")
+
+[node name="Bottle" type="RigidBody3D" parent="Stations/Grab" unique_id=2008658934]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -0.35)
+collision_layer = 3
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Grab/Bottle" unique_id=1458476150]
+shape = SubResource("CylinderShape3D_yee3y")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Grab/Bottle" unique_id=71440926]
+material_override = SubResource("StandardMaterial3D_vnnxs")
+mesh = SubResource("CylinderMesh_k7tly")
+
+[node name="GrabPoint1" type="Node3D" parent="Stations/Grab/Bottle" unique_id=635066789]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.055, 0, 0.069641665)
+script = ExtResource("22_8vnfa")
+finger_poses = SubResource("Resource_1k237")
+
+[node name="Cues" type="Node3D" parent="Stations/Grab/Bottle" unique_id=1307667249]
+script = ExtResource("24_g0dll")
+held_highlight = SubResource("StandardMaterial3D_hly65")
+
+[node name="Torch" type="RigidBody3D" parent="Stations/Grab" unique_id=1743423040]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.92, -0.35)
+collision_layer = 3
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Grab/Torch" unique_id=618857388]
+shape = SubResource("CylinderShape3D_2rguu")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Grab/Torch" unique_id=655127621]
+material_override = SubResource("StandardMaterial3D_mcd5k")
+mesh = SubResource("CylinderMesh_m0ww0")
+
+[node name="GrabPoint1" type="Node3D" parent="Stations/Grab/Torch" unique_id=103421392]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.055, 0, 0.059641667)
+script = ExtResource("22_8vnfa")
+finger_poses = SubResource("Resource_1a6tw")
+
+[node name="Lens" type="MeshInstance3D" parent="Stations/Grab/Torch" unique_id=385823011]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.13, 0)
+material_override = SubResource("StandardMaterial3D_x6fcn")
+mesh = SubResource("CylinderMesh_s4i6n")
+
+[node name="TorchLight" type="SpotLight3D" parent="Stations/Grab/Torch" unique_id=711495659]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.14, 0)
+visible = false
+light_energy = 4.0
+spot_range = 6.0
+
+[node name="Cues" type="Node3D" parent="Stations/Grab/Torch" unique_id=829102591]
+script = ExtResource("24_g0dll")
+held_highlight = SubResource("StandardMaterial3D_hly65")
+
+[node name="Snap" type="Node3D" parent="Stations" unique_id=680471940]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0, -3)
+
+[node name="Title" type="Label3D" parent="Stations/Snap" unique_id=1815491483]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.07, -0.9)
+pixel_size = 0.0018
+modulate = Color(1, 0.85, 0.4, 1)
+text = "SNAP"
+font_size = 64
+outline_size = 10
+
+[node name="Sign" type="Label3D" parent="Stations/Snap" unique_id=1633926728]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, -0.9)
+pixel_size = 0.0018
+text = "Bring a battery to the charger: a ghost shows where it goes.
+Take it out: it is not pulled back for a moment.
+Only the red key opens the lock (snap point group)."
+font_size = 30
+outline_size = 10
+
+[node name="Spot" type="Node3D" parent="Stations/Snap" unique_id=1224276404]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+script = ExtResource("21_reern")
+
+[node name="Table" type="StaticBody3D" parent="Stations/Snap" unique_id=856533230]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -0.45000002)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Snap/Table" unique_id=1216711788]
+shape = SubResource("BoxShape3D_xdj0h")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Snap/Table" unique_id=2113574134]
+material_override = SubResource("StandardMaterial3D_bfncn")
+mesh = SubResource("BoxMesh_pfljq")
+
+[node name="Charger" type="MeshInstance3D" parent="Stations/Snap" unique_id=588222351]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 0.81, -0.45)
+material_override = SubResource("StandardMaterial3D_7u0nq")
+mesh = SubResource("BoxMesh_thwvf")
+
+[node name="Battery1" type="RigidBody3D" parent="Stations/Snap" unique_id=1158819692 groups=["showroom_battery"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 0.87, -0.45)
+collision_layer = 3
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Snap/Battery1" unique_id=315723489]
+shape = SubResource("BoxShape3D_necct")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Snap/Battery1" unique_id=114612942]
+material_override = SubResource("StandardMaterial3D_8f7sg")
+mesh = SubResource("BoxMesh_uo6wr")
+
+[node name="Cues" type="Node3D" parent="Stations/Snap/Battery1" unique_id=782090449]
+script = ExtResource("24_g0dll")
+held_highlight = SubResource("StandardMaterial3D_hly65")
+
+[node name="Battery2" type="RigidBody3D" parent="Stations/Snap" unique_id=1131900833 groups=["showroom_battery"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 0.87, -0.3)
+collision_layer = 3
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Snap/Battery2" unique_id=1430156284]
+shape = SubResource("BoxShape3D_btge2")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Snap/Battery2" unique_id=711066714]
+material_override = SubResource("StandardMaterial3D_ghui8")
+mesh = SubResource("BoxMesh_p4tvx")
+
+[node name="Cues" type="Node3D" parent="Stations/Snap/Battery2" unique_id=1619971425]
+script = ExtResource("24_g0dll")
+held_highlight = SubResource("StandardMaterial3D_hly65")
+
+[node name="ChargerZone" type="Node3D" parent="Stations/Snap" unique_id=793128203 node_paths=PackedStringArray("initial_body")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.35, 0.87, -0.45)
+script = ExtResource("25_j8pc3")
+radius = 0.1
+require_group = "showroom_battery"
+initial_body = NodePath("../Battery1")
+recapture_delay = 0.6
+show_preview = true
+
+[node name="Cues" type="Node3D" parent="Stations/Snap/ChargerZone" unique_id=935921224]
+script = ExtResource("24_g0dll")
+
+[node name="Lock" type="StaticBody3D" parent="Stations/Snap" unique_id=1419043592]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.9, -0.6)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Snap/Lock" unique_id=1186475875]
+shape = SubResource("BoxShape3D_lxnua")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Snap/Lock" unique_id=1954722762]
+material_override = SubResource("StandardMaterial3D_fevli")
+mesh = SubResource("BoxMesh_cpv6k")
+
+[node name="LockLight" type="MeshInstance3D" parent="Stations/Snap" unique_id=401920962]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 1.04, -0.6)
+material_override = SubResource("StandardMaterial3D_xvifd")
+mesh = SubResource("SphereMesh_848we")
+
+[node name="LockZone" type="Node3D" parent="Stations/Snap" unique_id=932272650]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.9, -0.5)
+script = ExtResource("25_j8pc3")
+radius = 0.08
+require_snap_point_group = "showroom_red_key"
+recapture_delay = 0.6
+show_preview = true
+
+[node name="RedKey" type="RigidBody3D" parent="Stations/Snap" unique_id=1410294575]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.82, -0.3)
+collision_layer = 3
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Snap/RedKey" unique_id=1331051224]
+shape = SubResource("BoxShape3D_tre6a")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Snap/RedKey" unique_id=1987202200]
+material_override = SubResource("StandardMaterial3D_tjwff")
+mesh = SubResource("BoxMesh_ac44f")
+
+[node name="SnapPoint" type="Node3D" parent="Stations/Snap/RedKey" unique_id=212451540 groups=["showroom_red_key"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.05)
+script = ExtResource("26_b4k41")
+
+[node name="Cues" type="Node3D" parent="Stations/Snap/RedKey" unique_id=1477277564]
+script = ExtResource("24_g0dll")
+held_highlight = SubResource("StandardMaterial3D_hly65")
+
+[node name="BlueKey" type="RigidBody3D" parent="Stations/Snap" unique_id=1859270687]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.82, -0.3)
+collision_layer = 3
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Snap/BlueKey" unique_id=1009861953]
+shape = SubResource("BoxShape3D_ouddr")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Snap/BlueKey" unique_id=1563867761]
+material_override = SubResource("StandardMaterial3D_1a47s")
+mesh = SubResource("BoxMesh_q8oko")
+
+[node name="SnapPoint" type="Node3D" parent="Stations/Snap/BlueKey" unique_id=218288759]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.05)
+script = ExtResource("26_b4k41")
+
+[node name="Cues" type="Node3D" parent="Stations/Snap/BlueKey" unique_id=1265131805]
+script = ExtResource("24_g0dll")
+held_highlight = SubResource("StandardMaterial3D_hly65")
+
+[node name="ButtonsAndUI" type="Node3D" parent="Stations" unique_id=503068969]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
+
+[node name="Title" type="Label3D" parent="Stations/ButtonsAndUI" unique_id=1744580876]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.07, -0.9)
+pixel_size = 0.0018
+modulate = Color(1, 0.85, 0.4, 1)
+text = "BUTTONS AND UI"
+font_size = 64
+outline_size = 10
+
+[node name="Sign" type="Label3D" parent="Stations/ButtonsAndUI" unique_id=1950975119]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, -0.9)
+pixel_size = 0.0018
+text = "Press the red button with a fingertip: it lights the lamp.
+Point at the panel, or touch it, and select the name field:
+the virtual keyboard opens below it."
+font_size = 30
+outline_size = 10
+
+[node name="Spot" type="Node3D" parent="Stations/ButtonsAndUI" unique_id=418457344]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+script = ExtResource("21_reern")
+
+[node name="Table" type="StaticBody3D" parent="Stations/ButtonsAndUI" unique_id=431531187]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -0.45000002)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/ButtonsAndUI/Table" unique_id=318160534]
+shape = SubResource("BoxShape3D_2sym2")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/ButtonsAndUI/Table" unique_id=1541445891]
+material_override = SubResource("StandardMaterial3D_lvl6f")
+mesh = SubResource("BoxMesh_rf2rc")
+
+[node name="LampButton" type="Node3D" parent="Stations/ButtonsAndUI" unique_id=809791931 node_paths=PackedStringArray("cap")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.83, -0.3)
+script = ExtResource("27_8xise")
+cap = NodePath("Cap")
+toggle_mode = true
+
+[node name="Base" type="MeshInstance3D" parent="Stations/ButtonsAndUI/LampButton" unique_id=152587418]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, 0)
+material_override = SubResource("StandardMaterial3D_6tl6w")
+mesh = SubResource("BoxMesh_e7wyu")
+
+[node name="Cap" type="MeshInstance3D" parent="Stations/ButtonsAndUI/LampButton" unique_id=1082867675]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.008, 0)
+material_override = SubResource("StandardMaterial3D_xdlob")
+mesh = SubResource("CylinderMesh_56jdl")
+
+[node name="LampPost" type="StaticBody3D" parent="Stations/ButtonsAndUI" unique_id=852873506]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.05, -0.65)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/ButtonsAndUI/LampPost" unique_id=518031927]
+shape = SubResource("BoxShape3D_e31lk")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/ButtonsAndUI/LampPost" unique_id=1188185134]
+material_override = SubResource("StandardMaterial3D_wdkxh")
+mesh = SubResource("BoxMesh_srn3v")
+
+[node name="Bulb" type="MeshInstance3D" parent="Stations/ButtonsAndUI" unique_id=1166302340]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.33, -0.65)
+material_override = SubResource("StandardMaterial3D_ogs71")
+mesh = SubResource("SphereMesh_ugjth")
+
+[node name="Lamp" type="OmniLight3D" parent="Stations/ButtonsAndUI" unique_id=489026528]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.4, -0.55)
+visible = false
+light_color = Color(1, 0.85, 0.6, 1)
+light_energy = 2.0
+omni_range = 3.0
+
+[node name="FormPanel" type="Node3D" parent="Stations/ButtonsAndUI" unique_id=565689392 node_paths=PackedStringArray("display_viewport")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 1.3, -0.65)
+script = ExtResource("13_oby4g")
+display_size = Vector2(0.6, 0.3)
+display_viewport = NodePath("FormViewport")
+
+[node name="FormViewport" type="SubViewport" parent="Stations/ButtonsAndUI/FormPanel" unique_id=747848734]
+gui_embed_subwindows = true
+size = Vector2i(600, 300)
+
+[node name="Panel" type="PanelContainer" parent="Stations/ButtonsAndUI/FormPanel/FormViewport" unique_id=1270229435]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Margins" type="MarginContainer" parent="Stations/ButtonsAndUI/FormPanel/FormViewport/Panel" unique_id=1407929918]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="Box" type="VBoxContainer" parent="Stations/ButtonsAndUI/FormPanel/FormViewport/Panel/Margins" unique_id=730230107]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Greeting" type="Label" parent="Stations/ButtonsAndUI/FormPanel/FormViewport/Panel/Margins/Box" unique_id=1365305845]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "Type your name"
+horizontal_alignment = 1
+
+[node name="NameField" type="LineEdit" parent="Stations/ButtonsAndUI/FormPanel/FormViewport/Panel/Margins/Box" unique_id=1937893722]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+placeholder_text = "Name"
+
+[node name="Label" type="Label" parent="Stations/ButtonsAndUI/FormPanel/FormViewport/Panel/Margins/Box" unique_id=1363460184]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Enter on the keyboard submits it."
+horizontal_alignment = 1
+
+[node name="Keyboard" type="Node3D" parent="Stations/ButtonsAndUI" unique_id=235566218]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 0.64278764, 0.76604444, 0, -0.76604444, 0.64278764, 0.15, 1, -0.4)
+script = ExtResource("28_pg0iv")
+open_on_start = false
+
+[node name="HandFocus" type="Node3D" parent="Stations" unique_id=245745488]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, -3)
+
+[node name="Title" type="Label3D" parent="Stations/HandFocus" unique_id=1410417414]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.07, -0.9)
+pixel_size = 0.0018
+modulate = Color(1, 0.85, 0.4, 1)
+text = "HAND FOCUS"
+font_size = 64
+outline_size = 10
+
+[node name="Sign" type="Label3D" parent="Stations/HandFocus" unique_id=2012424712]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, -0.9)
+pixel_size = 0.0018
+text = "One function per hand at a time: press the button next to the box
+without grabbing it, or grab the box and the pointer turns off.
+The laser only shows on a panel."
+font_size = 30
+outline_size = 10
+
+[node name="Spot" type="Node3D" parent="Stations/HandFocus" unique_id=1658752629]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+script = ExtResource("21_reern")
+
+[node name="Table" type="StaticBody3D" parent="Stations/HandFocus" unique_id=1717511327]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -0.45000002)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/HandFocus/Table" unique_id=999540221]
+shape = SubResource("BoxShape3D_vmwfl")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/HandFocus/Table" unique_id=57233545]
+material_override = SubResource("StandardMaterial3D_cym1e")
+mesh = SubResource("BoxMesh_vxa2u")
+
+[node name="FocusBox" type="RigidBody3D" parent="Stations/HandFocus" unique_id=1198144498]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.85, -0.35)
+collision_layer = 3
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/HandFocus/FocusBox" unique_id=938414253]
+shape = SubResource("BoxShape3D_7foav")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/HandFocus/FocusBox" unique_id=1399454112]
+material_override = SubResource("StandardMaterial3D_8tifj")
+mesh = SubResource("BoxMesh_t1au8")
+
+[node name="Cues" type="Node3D" parent="Stations/HandFocus/FocusBox" unique_id=1282797316]
+script = ExtResource("24_g0dll")
+held_highlight = SubResource("StandardMaterial3D_hly65")
+
+[node name="FocusButton" type="Node3D" parent="Stations/HandFocus" unique_id=505595462 node_paths=PackedStringArray("cap")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.83, -0.35)
+script = ExtResource("27_8xise")
+cap = NodePath("Cap")
+
+[node name="Base" type="MeshInstance3D" parent="Stations/HandFocus/FocusButton" unique_id=887495977]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, 0)
+material_override = SubResource("StandardMaterial3D_hhv5q")
+mesh = SubResource("BoxMesh_nlx2a")
+
+[node name="Cap" type="MeshInstance3D" parent="Stations/HandFocus/FocusButton" unique_id=1939104730]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.008, 0)
+material_override = SubResource("StandardMaterial3D_qjhle")
+mesh = SubResource("CylinderMesh_b3cl3")
+
+[node name="FocusLabel" type="Label3D" parent="Stations/HandFocus" unique_id=1147657622]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -0.5)
+pixel_size = 0.0018
+text = "Button pressed 0 times"
+outline_size = 10
+
+[node name="FocusPanel" type="Node3D" parent="Stations/HandFocus" unique_id=1873646751 node_paths=PackedStringArray("display_viewport")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 1.15, -0.6)
+script = ExtResource("13_oby4g")
+display_size = Vector2(0.3, 0.2)
+display_viewport = NodePath("FocusViewport")
+
+[node name="FocusViewport" type="SubViewport" parent="Stations/HandFocus/FocusPanel" unique_id=2023772179]
+gui_embed_subwindows = true
+size = Vector2i(300, 200)
+
+[node name="PointMe" type="Button" parent="Stations/HandFocus/FocusPanel/FocusViewport" unique_id=596879524]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 32
+text = "Point or touch"
+
+[node name="HandZone" type="Node3D" parent="Stations" unique_id=643847048]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, -3)
+
+[node name="Title" type="Label3D" parent="Stations/HandZone" unique_id=1356223544]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.07, -0.9)
+pixel_size = 0.0018
+modulate = Color(1, 0.85, 0.4, 1)
+text = "HAND ZONE"
+font_size = 64
+outline_size = 10
+
+[node name="Sign" type="Label3D" parent="Stations/HandZone" unique_id=867570005]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, -0.9)
+pixel_size = 0.0018
+text = "Rest a hand on the pad and keep it still for a second."
+font_size = 30
+outline_size = 10
+
+[node name="Spot" type="Node3D" parent="Stations/HandZone" unique_id=2051393642]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+script = ExtResource("21_reern")
+
+[node name="Table" type="StaticBody3D" parent="Stations/HandZone" unique_id=341881904]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -0.45000002)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/HandZone/Table" unique_id=815363574]
+shape = SubResource("BoxShape3D_qy5m7")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/HandZone/Table" unique_id=1086350218]
+material_override = SubResource("StandardMaterial3D_gbb1d")
+mesh = SubResource("BoxMesh_n8ewr")
+
+[node name="ZonePad" type="MeshInstance3D" parent="Stations/HandZone" unique_id=1178218129]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.805, -0.4)
+material_override = SubResource("StandardMaterial3D_fxp8t")
+mesh = SubResource("BoxMesh_eio3y")
+
+[node name="HandZone" type="Node3D" parent="Stations/HandZone" unique_id=1243864963]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, -0.4)
+script = ExtResource("29_qalpe")
+max_speed = 0.05
+
+[node name="Cues" type="Node3D" parent="Stations/HandZone/HandZone" unique_id=45486790]
+script = ExtResource("24_g0dll")
+
+[node name="ZoneLabel" type="Label3D" parent="Stations/HandZone" unique_id=1785950976]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, -0.6)
+pixel_size = 0.0018
+text = "Rest a hand on the pad"
+outline_size = 10
+
+[node name="Throw" type="Node3D" parent="Stations" unique_id=446487989]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -5, 0, 3)
+
+[node name="Title" type="Label3D" parent="Stations/Throw" unique_id=1427771014]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.07, -0.9)
+pixel_size = 0.0018
+modulate = Color(1, 0.85, 0.4, 1)
+text = "THROW AND CONSTRAINTS"
+font_size = 64
+outline_size = 10
+
+[node name="Sign" type="Label3D" parent="Stations/Throw" unique_id=597514847]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, -0.9)
+pixel_size = 0.0018
+text = "Balls bend towards the basket (throw help). The tray stays level,
+the puck slides on the table, the long box scales with two hands."
+font_size = 30
+outline_size = 10
+
+[node name="Spot" type="Node3D" parent="Stations/Throw" unique_id=164073477]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+script = ExtResource("21_reern")
+
+[node name="Table" type="StaticBody3D" parent="Stations/Throw" unique_id=1983924147]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -0.45000002)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Throw/Table" unique_id=95580509]
+shape = SubResource("BoxShape3D_npy4k")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Throw/Table" unique_id=376818651]
+material_override = SubResource("StandardMaterial3D_n2vlv")
+mesh = SubResource("BoxMesh_jq12d")
+
+[node name="Ball1" type="RigidBody3D" parent="Stations/Throw" unique_id=1288428801]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.65, 0.84, -0.3)
+collision_layer = 3
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Throw/Ball1" unique_id=424294067]
+shape = SubResource("SphereShape3D_1db56")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Throw/Ball1" unique_id=8450336]
+material_override = SubResource("StandardMaterial3D_mkr3d")
+mesh = SubResource("SphereMesh_b5701")
+
+[node name="GXDKGrabBehaviour" type="Node" parent="Stations/Throw/Ball1" unique_id=2058424755]
+script = ExtResource("30_dumdr")
+throw_help_group = &"showroom_throw_target"
+
+[node name="Cues" type="Node3D" parent="Stations/Throw/Ball1" unique_id=498739876]
+script = ExtResource("24_g0dll")
+held_highlight = SubResource("StandardMaterial3D_hly65")
+
+[node name="Ball2" type="RigidBody3D" parent="Stations/Throw" unique_id=55985970]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 0.84, -0.3)
+collision_layer = 3
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Throw/Ball2" unique_id=457896236]
+shape = SubResource("SphereShape3D_45uqj")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Throw/Ball2" unique_id=1477985038]
+material_override = SubResource("StandardMaterial3D_e5s1y")
+mesh = SubResource("SphereMesh_2bc0x")
+
+[node name="GXDKGrabBehaviour" type="Node" parent="Stations/Throw/Ball2" unique_id=348559746]
+script = ExtResource("30_dumdr")
+throw_help_group = &"showroom_throw_target"
+
+[node name="Cues" type="Node3D" parent="Stations/Throw/Ball2" unique_id=1735457579]
+script = ExtResource("24_g0dll")
+held_highlight = SubResource("StandardMaterial3D_hly65")
+
+[node name="Ball3" type="RigidBody3D" parent="Stations/Throw" unique_id=454084732]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.84, -0.3)
+collision_layer = 3
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Throw/Ball3" unique_id=1871897277]
+shape = SubResource("SphereShape3D_m26p3")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Throw/Ball3" unique_id=264696833]
+material_override = SubResource("StandardMaterial3D_psq4u")
+mesh = SubResource("SphereMesh_7vktt")
+
+[node name="GXDKGrabBehaviour" type="Node" parent="Stations/Throw/Ball3" unique_id=994748612]
+script = ExtResource("30_dumdr")
+throw_help_group = &"showroom_throw_target"
+
+[node name="Cues" type="Node3D" parent="Stations/Throw/Ball3" unique_id=196753796]
+script = ExtResource("24_g0dll")
+held_highlight = SubResource("StandardMaterial3D_hly65")
+
+[node name="Tray" type="RigidBody3D" parent="Stations/Throw" unique_id=185991746]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 0.81, -0.4)
+collision_layer = 3
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Throw/Tray" unique_id=962327959]
+shape = SubResource("BoxShape3D_3r1bk")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Throw/Tray" unique_id=329026925]
+material_override = SubResource("StandardMaterial3D_pud3j")
+mesh = SubResource("BoxMesh_xwmk5")
+
+[node name="GXDKGrabBehaviour" type="Node" parent="Stations/Throw/Tray" unique_id=1852599791]
+script = ExtResource("30_dumdr")
+lock_rotation = 5
+constraint_space = 0
+
+[node name="Cues" type="Node3D" parent="Stations/Throw/Tray" unique_id=990684440]
+script = ExtResource("24_g0dll")
+held_highlight = SubResource("StandardMaterial3D_hly65")
+
+[node name="Puck" type="RigidBody3D" parent="Stations/Throw" unique_id=1851329449]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 0.815, -0.3)
+collision_layer = 3
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Throw/Puck" unique_id=433073035]
+shape = SubResource("CylinderShape3D_6v17l")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Throw/Puck" unique_id=1094158515]
+material_override = SubResource("StandardMaterial3D_su81l")
+mesh = SubResource("CylinderMesh_shdk1")
+
+[node name="GXDKGrabBehaviour" type="Node" parent="Stations/Throw/Puck" unique_id=1789202975]
+script = ExtResource("30_dumdr")
+lock_position = 2
+lock_rotation = 5
+constraint_space = 0
+
+[node name="Cues" type="Node3D" parent="Stations/Throw/Puck" unique_id=731695929]
+script = ExtResource("24_g0dll")
+held_highlight = SubResource("StandardMaterial3D_hly65")
+
+[node name="ScalableBox" type="RigidBody3D" parent="Stations/Throw" unique_id=1096790542]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.84, -0.45)
+collision_layer = 3
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Throw/ScalableBox" unique_id=217390153]
+shape = SubResource("BoxShape3D_x7r4d")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Throw/ScalableBox" unique_id=1815256452]
+material_override = SubResource("StandardMaterial3D_2p7k1")
+mesh = SubResource("BoxMesh_w71qi")
+
+[node name="GXDKGrabBehaviour" type="Node" parent="Stations/Throw/ScalableBox" unique_id=1453226376]
+script = ExtResource("30_dumdr")
+two_hand_scale = true
+
+[node name="Cues" type="Node3D" parent="Stations/Throw/ScalableBox" unique_id=1937615326]
+script = ExtResource("24_g0dll")
+held_highlight = SubResource("StandardMaterial3D_hly65")
+
+[node name="Basket" type="Node3D" parent="Stations/Throw" unique_id=305265533]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3.5)
+
+[node name="Bottom" type="StaticBody3D" parent="Stations/Throw/Basket" unique_id=1152361090]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Throw/Basket/Bottom" unique_id=329027351]
+shape = SubResource("BoxShape3D_qouje")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Throw/Basket/Bottom" unique_id=587312504]
+material_override = SubResource("StandardMaterial3D_xyp5v")
+mesh = SubResource("BoxMesh_k4ma3")
+
+[node name="Side1" type="StaticBody3D" parent="Stations/Throw/Basket" unique_id=2054964654]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, -0.29)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Throw/Basket/Side1" unique_id=862897181]
+shape = SubResource("BoxShape3D_a2tdn")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Throw/Basket/Side1" unique_id=2121266453]
+material_override = SubResource("StandardMaterial3D_10f6v")
+mesh = SubResource("BoxMesh_fslww")
+
+[node name="Side2" type="StaticBody3D" parent="Stations/Throw/Basket" unique_id=22475472]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -0.29, 0.15, 1.2676303e-08)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Throw/Basket/Side2" unique_id=7894418]
+shape = SubResource("BoxShape3D_xehws")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Throw/Basket/Side2" unique_id=1273206134]
+material_override = SubResource("StandardMaterial3D_dorq4")
+mesh = SubResource("BoxMesh_lpf6x")
+
+[node name="Side3" type="StaticBody3D" parent="Stations/Throw/Basket" unique_id=1500490724]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.5352605e-08, 0.15, 0.29)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Throw/Basket/Side3" unique_id=1711661170]
+shape = SubResource("BoxShape3D_7dvko")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Throw/Basket/Side3" unique_id=1139836775]
+material_override = SubResource("StandardMaterial3D_cxxwb")
+mesh = SubResource("BoxMesh_din68")
+
+[node name="Side4" type="StaticBody3D" parent="Stations/Throw/Basket" unique_id=313241824]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 0.29, 0.15, -3.4582153e-09)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Throw/Basket/Side4" unique_id=1790720182]
+shape = SubResource("BoxShape3D_sv362")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Throw/Basket/Side4" unique_id=1475499218]
+material_override = SubResource("StandardMaterial3D_e6t4a")
+mesh = SubResource("BoxMesh_2jggm")
+
+[node name="ThrowTarget" type="Node3D" parent="Stations/Throw/Basket" unique_id=1571218547 groups=["showroom_throw_target"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+
+[node name="Handles" type="Node3D" parent="Stations" unique_id=1225399387]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 3.2)
+
+[node name="Title" type="Label3D" parent="Stations/Handles" unique_id=1121347074]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.77, -1)
+pixel_size = 0.0018
+modulate = Color(1, 0.85, 0.4, 1)
+text = "HANDLES"
+font_size = 64
+outline_size = 10
+
+[node name="Sign" type="Label3D" parent="Stations/Handles" unique_id=963795235]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.45, -1)
+pixel_size = 0.0018
+text = "A door (grab the lever handle, or trigger next to it), a drawer,
+a spring lever and a knob: they move within their limits
+and never push the player."
+font_size = 30
+outline_size = 10
+
+[node name="Spot" type="Node3D" parent="Stations/Handles" unique_id=808124855]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+script = ExtResource("21_reern")
+
+[node name="Door" type="Node3D" parent="Stations/Handles" unique_id=1104572393]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 0, -0.7)
+script = ExtResource("31_lnt2v")
+
+[node name="Leaf" type="AnimatableBody3D" parent="Stations/Handles/Door" unique_id=1453495958]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 1, 0)
+sync_to_physics = false
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Handles/Door/Leaf" unique_id=1256325866]
+shape = SubResource("BoxShape3D_xgthn")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Handles/Door/Leaf" unique_id=1574065681]
+material_override = SubResource("StandardMaterial3D_oh22o")
+mesh = SubResource("BoxMesh_56nax")
+
+[node name="Handle" type="StaticBody3D" parent="Stations/Handles/Door" unique_id=422781936 node_paths=PackedStringArray("turn_node")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.72, 1, 0.05)
+collision_layer = 262144
+collision_mask = 0
+script = ExtResource("32_2vyx6")
+palm_normal = Vector3(0, 0, 1)
+bar_axis = Vector3(0, 1, 0)
+turn_node = NodePath("Mesh")
+turn_axis = Vector3(0, 0, 1)
+turn_degrees = -40.0
+press_action = "trigger"
+press_radius = 0.15
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Handles/Door/Handle" unique_id=140091853]
+shape = SubResource("SphereShape3D_lik1r")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Handles/Door/Handle" unique_id=1662055822]
+material_override = SubResource("StandardMaterial3D_wj7aq")
+mesh = SubResource("SphereMesh_7ndkb")
+
+[node name="FrameLeft" type="StaticBody3D" parent="Stations/Handles" unique_id=1919472322]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.45, 1.05, -0.7)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Handles/FrameLeft" unique_id=41538435]
+shape = SubResource("BoxShape3D_ayxa3")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Handles/FrameLeft" unique_id=1133897206]
+material_override = SubResource("StandardMaterial3D_j5rog")
+mesh = SubResource("BoxMesh_ugmqu")
+
+[node name="FrameRight" type="StaticBody3D" parent="Stations/Handles" unique_id=1040121024]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 1.05, -0.7)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Handles/FrameRight" unique_id=1508811891]
+shape = SubResource("BoxShape3D_0tiy1")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Handles/FrameRight" unique_id=1701731098]
+material_override = SubResource("StandardMaterial3D_uy3fq")
+mesh = SubResource("BoxMesh_qfl3f")
+
+[node name="FrameTop" type="StaticBody3D" parent="Stations/Handles" unique_id=277907631]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 2.14, -0.7)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Handles/FrameTop" unique_id=1693968276]
+shape = SubResource("BoxShape3D_iuu8a")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Handles/FrameTop" unique_id=767757548]
+material_override = SubResource("StandardMaterial3D_8dj6y")
+mesh = SubResource("BoxMesh_fd8xd")
+
+[node name="DoorLabel" type="Label3D" parent="Stations/Handles" unique_id=538501051]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 2.3, -0.65)
+pixel_size = 0.0018
+text = "Door"
+outline_size = 10
+
+[node name="Cabinet" type="StaticBody3D" parent="Stations/Handles" unique_id=673446594]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, -0.75)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Handles/Cabinet" unique_id=450604015]
+shape = SubResource("BoxShape3D_8ss68")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Handles/Cabinet" unique_id=1415476316]
+material_override = SubResource("StandardMaterial3D_acuq8")
+mesh = SubResource("BoxMesh_ajwy6")
+
+[node name="Drawer" type="Node3D" parent="Stations/Handles" unique_id=170090554]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -0.55)
+script = ExtResource("31_lnt2v")
+motion = 1
+axis = Vector3(0, 0, 1)
+max_value = 0.35
+
+[node name="Box" type="AnimatableBody3D" parent="Stations/Handles/Drawer" unique_id=1111429154]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.2)
+sync_to_physics = false
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Handles/Drawer/Box" unique_id=1891255442]
+shape = SubResource("BoxShape3D_hs7gl")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Handles/Drawer/Box" unique_id=934319315]
+material_override = SubResource("StandardMaterial3D_6v5vr")
+mesh = SubResource("BoxMesh_1mr64")
+
+[node name="Handle" type="StaticBody3D" parent="Stations/Handles/Drawer" unique_id=2056565356]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.05)
+collision_layer = 262144
+collision_mask = 0
+script = ExtResource("32_2vyx6")
+palm_normal = Vector3(0, 0, 1)
+bar_axis = Vector3(1, 0, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Handles/Drawer/Handle" unique_id=1432523670]
+shape = SubResource("SphereShape3D_mjur4")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Handles/Drawer/Handle" unique_id=623227988]
+material_override = SubResource("StandardMaterial3D_h6hjg")
+mesh = SubResource("SphereMesh_xtc0v")
+
+[node name="Cues" type="Node3D" parent="Stations/Handles/Drawer/Handle" unique_id=1399973731]
+script = ExtResource("24_g0dll")
+held_highlight = SubResource("StandardMaterial3D_hly65")
+detent_step = 0.05
+
+[node name="DrawerLabel" type="Label3D" parent="Stations/Handles" unique_id=1136587459]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, -0.6)
+pixel_size = 0.0018
+text = "Drawer"
+outline_size = 10
+
+[node name="LeverBase" type="StaticBody3D" parent="Stations/Handles" unique_id=1380050464]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 0.45, -0.45)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Handles/LeverBase" unique_id=1105778021]
+shape = SubResource("BoxShape3D_c17gi")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Handles/LeverBase" unique_id=1461099354]
+material_override = SubResource("StandardMaterial3D_e4yyc")
+mesh = SubResource("BoxMesh_0vad2")
+
+[node name="Lever" type="Node3D" parent="Stations/Handles" unique_id=431279332]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 0.9, -0.45)
+script = ExtResource("31_lnt2v")
+axis = Vector3(1, 0, 0)
+min_value = -45.0
+max_value = 45.0
+return_speed = 120.0
+
+[node name="Arm" type="AnimatableBody3D" parent="Stations/Handles/Lever" unique_id=1283073175]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+sync_to_physics = false
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Handles/Lever/Arm" unique_id=241370810]
+shape = SubResource("BoxShape3D_2i8c3")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Handles/Lever/Arm" unique_id=1731845375]
+material_override = SubResource("StandardMaterial3D_5rm4x")
+mesh = SubResource("BoxMesh_kr4b8")
+
+[node name="Handle" type="StaticBody3D" parent="Stations/Handles/Lever" unique_id=1920081261]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+collision_layer = 262144
+collision_mask = 0
+script = ExtResource("32_2vyx6")
+palm_normal = Vector3(0, 0, 1)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Handles/Lever/Handle" unique_id=218495115]
+shape = SubResource("SphereShape3D_bpln0")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Handles/Lever/Handle" unique_id=1944052324]
+material_override = SubResource("StandardMaterial3D_jqdib")
+mesh = SubResource("SphereMesh_a0gn2")
+
+[node name="LeverLabel" type="Label3D" parent="Stations/Handles" unique_id=450133282]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 1.4, -0.45)
+pixel_size = 0.0018
+text = "Spring lever"
+outline_size = 10
+
+[node name="KnobPlate" type="StaticBody3D" parent="Stations/Handles" unique_id=781999528]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 1.3, -0.64)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Handles/KnobPlate" unique_id=1242079888]
+shape = SubResource("BoxShape3D_cftlr")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Handles/KnobPlate" unique_id=1972388025]
+material_override = SubResource("StandardMaterial3D_jjf0y")
+mesh = SubResource("BoxMesh_540nu")
+
+[node name="Knob" type="Node3D" parent="Stations/Handles" unique_id=923156584]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 1.3, -0.6)
+script = ExtResource("31_lnt2v")
+motion = 2
+axis = Vector3(0, 0, 1)
+max_value = 180.0
+
+[node name="Pointer" type="MeshInstance3D" parent="Stations/Handles/Knob" unique_id=717679047]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, 0.03)
+material_override = SubResource("StandardMaterial3D_orlso")
+mesh = SubResource("BoxMesh_ehjsu")
+
+[node name="Handle" type="StaticBody3D" parent="Stations/Handles/Knob" unique_id=441668925]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.04)
+collision_layer = 262144
+collision_mask = 0
+script = ExtResource("32_2vyx6")
+palm_normal = Vector3(0, 0, 1)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Handles/Knob/Handle" unique_id=1629911860]
+shape = SubResource("SphereShape3D_v2i8b")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Handles/Knob/Handle" unique_id=1873070804]
+material_override = SubResource("StandardMaterial3D_ykpxm")
+mesh = SubResource("SphereMesh_03tic")
+
+[node name="Cues" type="Node3D" parent="Stations/Handles/Knob/Handle" unique_id=320089885]
+script = ExtResource("24_g0dll")
+held_highlight = SubResource("StandardMaterial3D_hly65")
+detent_step = 15.0
+
+[node name="KnobLabel" type="Label3D" parent="Stations/Handles" unique_id=818133218]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 1.55, -0.6)
+pixel_size = 0.0018
+text = "Knob"
+outline_size = 10
+
+[node name="LongReach" type="Node3D" parent="Stations" unique_id=1402053134]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -6.5, 0, -0.8)
+
+[node name="Title" type="Label3D" parent="Stations/LongReach" unique_id=144118281]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.07, -0.9)
+pixel_size = 0.0018
+modulate = Color(1, 0.85, 0.4, 1)
+text = "LONG REACH"
+font_size = 64
+outline_size = 10
+
+[node name="Sign" type="Label3D" parent="Stations/LongReach" unique_id=1658972761]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, -0.9)
+pixel_size = 0.0018
+text = "Aim at a box on the shelf and grip: the left one flies to the hand,
+the right one stays at its distance and follows the hand."
+font_size = 30
+outline_size = 10
+
+[node name="Spot" type="Node3D" parent="Stations/LongReach" unique_id=1415906830]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+script = ExtResource("21_reern")
+
+[node name="Shelf" type="StaticBody3D" parent="Stations/LongReach" unique_id=1984476474]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -3.2)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/LongReach/Shelf" unique_id=47841878]
+shape = SubResource("BoxShape3D_r3hd4")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/LongReach/Shelf" unique_id=1457636543]
+material_override = SubResource("StandardMaterial3D_38ipa")
+mesh = SubResource("BoxMesh_rwmvx")
+
+[node name="PullBox" type="RigidBody3D" parent="Stations/LongReach" unique_id=1878120590]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 1.26, -3.2)
+collision_layer = 3
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/LongReach/PullBox" unique_id=565671494]
+shape = SubResource("BoxShape3D_a1k5c")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/LongReach/PullBox" unique_id=1920159850]
+material_override = SubResource("StandardMaterial3D_ttm1n")
+mesh = SubResource("BoxMesh_hs4c1")
+
+[node name="GXDKReachable" type="Node" parent="Stations/LongReach/PullBox" unique_id=933681814]
+script = ExtResource("33_0k2hl")
+
+[node name="Cues" type="Node3D" parent="Stations/LongReach/PullBox" unique_id=1292326417]
+script = ExtResource("24_g0dll")
+held_highlight = SubResource("StandardMaterial3D_hly65")
+
+[node name="RangeBox" type="RigidBody3D" parent="Stations/LongReach" unique_id=15872028]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.26, -3.2)
+collision_layer = 3
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/LongReach/RangeBox" unique_id=1751693826]
+shape = SubResource("BoxShape3D_etlxh")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/LongReach/RangeBox" unique_id=1094578440]
+material_override = SubResource("StandardMaterial3D_ij8ft")
+mesh = SubResource("BoxMesh_26mrd")
+
+[node name="GXDKReachable" type="Node" parent="Stations/LongReach/RangeBox" unique_id=1550022334]
+script = ExtResource("33_0k2hl")
+mode = 1
+
+[node name="Cues" type="Node3D" parent="Stations/LongReach/RangeBox" unique_id=553843153]
+script = ExtResource("24_g0dll")
+held_highlight = SubResource("StandardMaterial3D_hly65")
+
+[node name="LookToSelect" type="Node3D" parent="Stations" unique_id=1393217677]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -6.5, 0, 2.2)
+
+[node name="Title" type="Label3D" parent="Stations/LookToSelect" unique_id=505641065]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.07, -0.9)
+pixel_size = 0.0018
+modulate = Color(1, 0.85, 0.4, 1)
+text = "LOOK TO SELECT"
+font_size = 64
+outline_size = 10
+
+[node name="Sign" type="Label3D" parent="Stations/LookToSelect" unique_id=1806110087]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, -0.9)
+pixel_size = 0.0018
+text = "Press the button to turn on selecting by looking (dwell),
+then keep looking at the cube: a ring fills and it changes colour."
+font_size = 30
+outline_size = 10
+
+[node name="Spot" type="Node3D" parent="Stations/LookToSelect" unique_id=820002004]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+script = ExtResource("21_reern")
+
+[node name="Table" type="StaticBody3D" parent="Stations/LookToSelect" unique_id=647785592]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -0.4)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/LookToSelect/Table" unique_id=380206064]
+shape = SubResource("BoxShape3D_mmc70")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/LookToSelect/Table" unique_id=1499285063]
+material_override = SubResource("StandardMaterial3D_ipbmt")
+mesh = SubResource("BoxMesh_cfokb")
+
+[node name="GazeButton" type="Node3D" parent="Stations/LookToSelect" unique_id=83679537 node_paths=PackedStringArray("cap")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.83, -0.35)
+script = ExtResource("27_8xise")
+cap = NodePath("Cap")
+toggle_mode = true
+
+[node name="Base" type="MeshInstance3D" parent="Stations/LookToSelect/GazeButton" unique_id=572162307]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, 0)
+material_override = SubResource("StandardMaterial3D_ge8cx")
+mesh = SubResource("BoxMesh_h0ebc")
+
+[node name="Cap" type="MeshInstance3D" parent="Stations/LookToSelect/GazeButton" unique_id=1339862363]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.008, 0)
+material_override = SubResource("StandardMaterial3D_e6kum")
+mesh = SubResource("CylinderMesh_nrrq5")
+
+[node name="GazeLabel" type="Label3D" parent="Stations/LookToSelect" unique_id=585733025]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -0.5)
+pixel_size = 0.0018
+text = "Look to select: off"
+outline_size = 10
+
+[node name="GazeCube" type="StaticBody3D" parent="Stations/LookToSelect" unique_id=1212994934 groups=["gxdk_dwell_select"]]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -2)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/LookToSelect/GazeCube" unique_id=766256758]
+shape = SubResource("BoxShape3D_q6k7r")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/LookToSelect/GazeCube" unique_id=1018580821]
+material_override = SubResource("StandardMaterial3D_627op")
+mesh = SubResource("BoxMesh_0ny5b")
+
+[node name="Teleport" type="Node3D" parent="Stations" unique_id=141906396]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 6.5, 0, -2)
+
+[node name="Title" type="Label3D" parent="Stations/Teleport" unique_id=1014024079]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.07, -0.9)
+pixel_size = 0.0018
+modulate = Color(1, 0.85, 0.4, 1)
+text = "TELEPORT"
+font_size = 64
+outline_size = 10
+
+[node name="Sign" type="Label3D" parent="Stations/Teleport" unique_id=510908377]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, -0.9)
+pixel_size = 0.0018
+text = "Click the right stick and aim: the discs are teleport spots
+(you arrive facing the arrow); the red floor is a no-go area."
+font_size = 30
+outline_size = 10
+
+[node name="Spot" type="Node3D" parent="Stations/Teleport" unique_id=1804654949]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+script = ExtResource("21_reern")
+
+[node name="NoGoFloor" type="MeshInstance3D" parent="Stations/Teleport" unique_id=310484094]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.005, -2)
+material_override = SubResource("StandardMaterial3D_06pjy")
+mesh = SubResource("BoxMesh_j1ona")
+
+[node name="NoGoArea" type="Area3D" parent="Stations/Teleport" unique_id=1864597232 groups=["gxdk_no_teleport"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.25, -2)
+collision_layer = 1048576
+collision_mask = 0
+monitoring = false
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Teleport/NoGoArea" unique_id=515421418]
+shape = SubResource("BoxShape3D_vnv2p")
+
+[node name="FarSpot" type="Node3D" parent="Stations/Teleport" unique_id=337270861]
+transform = Transform3D(-0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, -0.70710677, 1, 0, -3)
+script = ExtResource("21_reern")
+
+[node name="Mantle" type="Node3D" parent="Stations" unique_id=253698214]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 6.5, 0, 1.5)
+
+[node name="Title" type="Label3D" parent="Stations/Mantle" unique_id=1303031477]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6699998, -0.3)
+pixel_size = 0.0018
+modulate = Color(1, 0.85, 0.4, 1)
+text = "CLIMB AND MANTLE"
+font_size = 64
+outline_size = 10
+
+[node name="Sign" type="Label3D" parent="Stations/Mantle" unique_id=942371959]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.35, -0.3)
+pixel_size = 0.0018
+text = "Grab the top edge of the block with both hands and pull down:
+the body climbs; push the head over the edge to get on top."
+font_size = 30
+outline_size = 10
+
+[node name="Spot" type="Node3D" parent="Stations/Mantle" unique_id=661646587]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+script = ExtResource("21_reern")
+
+[node name="Ledge" type="StaticBody3D" parent="Stations/Mantle" unique_id=1418858330]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, -1.15)
+collision_layer = 262145
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Mantle/Ledge" unique_id=356196723]
+shape = SubResource("BoxShape3D_uohhl")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Mantle/Ledge" unique_id=2104973286]
+material_override = SubResource("StandardMaterial3D_ycfa6")
+mesh = SubResource("BoxMesh_74xyl")
+
+[node name="Walking" type="Node3D" parent="Stations" unique_id=1364333783]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 6.5, 0, 6)
+
+[node name="Title" type="Label3D" parent="Stations/Walking" unique_id=1507571149]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.07, -0.9)
+pixel_size = 0.0018
+modulate = Color(1, 0.85, 0.4, 1)
+text = "WALKING"
+font_size = 64
+outline_size = 10
+
+[node name="Sign" type="Label3D" parent="Stations/Walking" unique_id=417207847]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, -0.9)
+pixel_size = 0.0018
+text = "Left stick walks where you look; right stick turns in 30 degree steps.
+Walk up the ramp and the steps; the vignette darkens the edges."
+font_size = 30
+outline_size = 10
+
+[node name="Spot" type="Node3D" parent="Stations/Walking" unique_id=891216305]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+script = ExtResource("21_reern")
+
+[node name="Ramp" type="StaticBody3D" parent="Stations/Walking" unique_id=510993770]
+transform = Transform3D(1, 0, 0, 0, 0.9781476, -0.2079117, 0, 0.2079117, 0.9781476, -0.8, 0.25, -2)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Walking/Ramp" unique_id=102168536]
+shape = SubResource("BoxShape3D_bqf1p")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Walking/Ramp" unique_id=100114217]
+material_override = SubResource("StandardMaterial3D_be0v2")
+mesh = SubResource("BoxMesh_xobns")
+
+[node name="Step1" type="StaticBody3D" parent="Stations/Walking" unique_id=1722921696]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.075, -1.2)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Walking/Step1" unique_id=2049574494]
+shape = SubResource("BoxShape3D_y66ta")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Walking/Step1" unique_id=1798923752]
+material_override = SubResource("StandardMaterial3D_aa8jf")
+mesh = SubResource("BoxMesh_typbi")
+
+[node name="Step2" type="StaticBody3D" parent="Stations/Walking" unique_id=265484772]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.15, -1.55)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Walking/Step2" unique_id=1499152044]
+shape = SubResource("BoxShape3D_iin76")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Walking/Step2" unique_id=1662118676]
+material_override = SubResource("StandardMaterial3D_6n751")
+mesh = SubResource("BoxMesh_8a5b3")
+
+[node name="Step3" type="StaticBody3D" parent="Stations/Walking" unique_id=1134899710]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.225, -1.9)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/Walking/Step3" unique_id=150149099]
+shape = SubResource("BoxShape3D_c23n7")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/Walking/Step3" unique_id=1746100546]
+material_override = SubResource("StandardMaterial3D_dyfd1")
+mesh = SubResource("BoxMesh_imow7")
+
+[node name="WorldPull" type="Node3D" parent="Stations" unique_id=1634598705]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -3, 0, 3)
+
+[node name="Title" type="Label3D" parent="Stations/WorldPull" unique_id=2140219053]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.07, -0.9)
+pixel_size = 0.0018
+modulate = Color(1, 0.85, 0.4, 1)
+text = "WORLD PULL"
+font_size = 64
+outline_size = 10
+
+[node name="Sign" type="Label3D" parent="Stations/WorldPull" unique_id=382108638]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, -0.9)
+pixel_size = 0.0018
+text = "Press the button, then grip with an empty hand and pull:
+the world moves the other way. Pull down to float up to the slab,
+turn with two hands. Press it again to walk normally."
+font_size = 30
+outline_size = 10
+
+[node name="Spot" type="Node3D" parent="Stations/WorldPull" unique_id=540216627]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+script = ExtResource("21_reern")
+
+[node name="Table" type="StaticBody3D" parent="Stations/WorldPull" unique_id=854320377]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -0.4)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/WorldPull/Table" unique_id=1252564829]
+shape = SubResource("BoxShape3D_o3sy4")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/WorldPull/Table" unique_id=372790154]
+material_override = SubResource("StandardMaterial3D_qlvvw")
+mesh = SubResource("BoxMesh_xuycl")
+
+[node name="WorldPullButton" type="Node3D" parent="Stations/WorldPull" unique_id=1029417468 node_paths=PackedStringArray("cap")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.83, -0.35)
+script = ExtResource("27_8xise")
+cap = NodePath("Cap")
+toggle_mode = true
+
+[node name="Base" type="MeshInstance3D" parent="Stations/WorldPull/WorldPullButton" unique_id=1239782138]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, 0)
+material_override = SubResource("StandardMaterial3D_1mjuo")
+mesh = SubResource("BoxMesh_76njg")
+
+[node name="Cap" type="MeshInstance3D" parent="Stations/WorldPull/WorldPullButton" unique_id=364527170]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.008, 0)
+material_override = SubResource("StandardMaterial3D_dh5i8")
+mesh = SubResource("CylinderMesh_x24mb")
+
+[node name="WorldPullLabel" type="Label3D" parent="Stations/WorldPull" unique_id=1104723502]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -0.5)
+pixel_size = 0.0018
+text = "World pull: off"
+outline_size = 10
+
+[node name="Platform" type="StaticBody3D" parent="Stations/WorldPull" unique_id=1382186102]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -2.5)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/WorldPull/Platform" unique_id=582419077]
+shape = SubResource("BoxShape3D_2ab8g")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/WorldPull/Platform" unique_id=249035676]
+material_override = SubResource("StandardMaterial3D_57oiq")
+mesh = SubResource("BoxMesh_fnuuf")
+
+[node name="ComfortVignette" type="Node3D" parent="Stations" unique_id=820579604]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.8, 0, 3.2)
+
+[node name="Title" type="Label3D" parent="Stations/ComfortVignette" unique_id=845764538]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.27, -0.7)
+pixel_size = 0.0018
+modulate = Color(1, 0.85, 0.4, 1)
+text = "COMFORT VIGNETTE"
+font_size = 64
+outline_size = 10
+
+[node name="Sign" type="Label3D" parent="Stations/ComfortVignette" unique_id=1394444211]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.7)
+pixel_size = 0.0018
+text = "Darkens the edges while
+you walk or turn."
+font_size = 30
+outline_size = 10
+
+[node name="Spot" type="Node3D" parent="Stations/ComfortVignette" unique_id=1289646610]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+script = ExtResource("21_reern")
+
+[node name="Board" type="StaticBody3D" parent="Stations/ComfortVignette" unique_id=1286776255]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -0.8)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/ComfortVignette/Board" unique_id=639822076]
+shape = SubResource("BoxShape3D_lnofj")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/ComfortVignette/Board" unique_id=1359946221]
+material_override = SubResource("StandardMaterial3D_iyect")
+mesh = SubResource("BoxMesh_xdk8d")
+
+[node name="VignetteButton" type="Node3D" parent="Stations/ComfortVignette" unique_id=1565440953 node_paths=PackedStringArray("cap")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 1.2, -0.73)
+script = ExtResource("27_8xise")
+cap = NodePath("Cap")
+toggle_mode = true
+button_pressed = true
+
+[node name="Base" type="MeshInstance3D" parent="Stations/ComfortVignette/VignetteButton" unique_id=1749419934]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, 0)
+material_override = SubResource("StandardMaterial3D_28jix")
+mesh = SubResource("BoxMesh_3b128")
+
+[node name="Cap" type="MeshInstance3D" parent="Stations/ComfortVignette/VignetteButton" unique_id=1402593749]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.008, 0)
+material_override = SubResource("StandardMaterial3D_5e7ld")
+mesh = SubResource("CylinderMesh_j1mqw")
+
+[node name="VignetteLabel" type="Label3D" parent="Stations/ComfortVignette" unique_id=131634895]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, -0.74)
+pixel_size = 0.0018
+text = "-"
+font_size = 30
+outline_size = 10
+
+[node name="HandInspector" type="Node3D" parent="Stations" unique_id=130672437]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 4, 0, 3.2)
+
+[node name="Title" type="Label3D" parent="Stations/HandInspector" unique_id=1078714796]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.27, -0.7)
+pixel_size = 0.0018
+modulate = Color(1, 0.85, 0.4, 1)
+text = "HAND INSPECTOR"
+font_size = 64
+outline_size = 10
+
+[node name="Sign" type="Label3D" parent="Stations/HandInspector" unique_id=1484086208]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.7)
+pixel_size = 0.0018
+text = "What each hand points at,
+holds and snaps."
+font_size = 30
+outline_size = 10
+
+[node name="Spot" type="Node3D" parent="Stations/HandInspector" unique_id=664380427]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+script = ExtResource("21_reern")
+
+[node name="Board" type="StaticBody3D" parent="Stations/HandInspector" unique_id=2109418990]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -0.8)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/HandInspector/Board" unique_id=471022876]
+shape = SubResource("BoxShape3D_isl00")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/HandInspector/Board" unique_id=789777453]
+material_override = SubResource("StandardMaterial3D_fbnls")
+mesh = SubResource("BoxMesh_l64x2")
+
+[node name="InspectorButton" type="Node3D" parent="Stations/HandInspector" unique_id=1495386495 node_paths=PackedStringArray("cap")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 1.2, -0.73)
+script = ExtResource("27_8xise")
+cap = NodePath("Cap")
+toggle_mode = true
+
+[node name="Base" type="MeshInstance3D" parent="Stations/HandInspector/InspectorButton" unique_id=1038307393]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, 0)
+material_override = SubResource("StandardMaterial3D_mutrf")
+mesh = SubResource("BoxMesh_bfvbb")
+
+[node name="Cap" type="MeshInstance3D" parent="Stations/HandInspector/InspectorButton" unique_id=2114599017]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.008, 0)
+material_override = SubResource("StandardMaterial3D_6bwbo")
+mesh = SubResource("CylinderMesh_qhoxt")
+
+[node name="InspectorLabel" type="Label3D" parent="Stations/HandInspector" unique_id=1034602429]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, -0.74)
+pixel_size = 0.0018
+text = "-"
+font_size = 30
+outline_size = 10
+
+[node name="Inspector" type="Node" parent="Stations/HandInspector" unique_id=1353698071]
+unique_name_in_owner = true
+script = ExtResource("34_5j6p6")
+
+[node name="MixedReality" type="Node3D" parent="Stations" unique_id=129065672]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 5.2, 0, 3.2)
+
+[node name="Title" type="Label3D" parent="Stations/MixedReality" unique_id=757342939]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.27, -0.7)
+pixel_size = 0.0018
+modulate = Color(1, 0.85, 0.4, 1)
+text = "MIXED REALITY"
+font_size = 64
+outline_size = 10
+
+[node name="Sign" type="Label3D" parent="Stations/MixedReality" unique_id=1886948379]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.7)
+pixel_size = 0.0018
+text = "Passthrough on the Quest;
+real room planes."
+font_size = 30
+outline_size = 10
+
+[node name="Spot" type="Node3D" parent="Stations/MixedReality" unique_id=1196786936]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+script = ExtResource("21_reern")
+
+[node name="Board" type="StaticBody3D" parent="Stations/MixedReality" unique_id=1166070390]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -0.8)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/MixedReality/Board" unique_id=684111720]
+shape = SubResource("BoxShape3D_s6ksr")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/MixedReality/Board" unique_id=1844489616]
+material_override = SubResource("StandardMaterial3D_y3f56")
+mesh = SubResource("BoxMesh_vel8t")
+
+[node name="PassthroughButton" type="Node3D" parent="Stations/MixedReality" unique_id=1081900164 node_paths=PackedStringArray("cap")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 1.2, -0.73)
+script = ExtResource("27_8xise")
+cap = NodePath("Cap")
+
+[node name="Base" type="MeshInstance3D" parent="Stations/MixedReality/PassthroughButton" unique_id=1852844764]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, 0)
+material_override = SubResource("StandardMaterial3D_ttudo")
+mesh = SubResource("BoxMesh_asg76")
+
+[node name="Cap" type="MeshInstance3D" parent="Stations/MixedReality/PassthroughButton" unique_id=510305407]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.008, 0)
+material_override = SubResource("StandardMaterial3D_ie042")
+mesh = SubResource("CylinderMesh_xryl3")
+
+[node name="PassthroughLabel" type="Label3D" parent="Stations/MixedReality" unique_id=1376254283]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, -0.74)
+pixel_size = 0.0018
+text = "-"
+font_size = 30
+outline_size = 10
+
+[node name="PhysicsMonitor" type="Node3D" parent="Stations" unique_id=1691569609]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 6.4, 0, 3.2)
+
+[node name="Title" type="Label3D" parent="Stations/PhysicsMonitor" unique_id=1025394422]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.27, -0.7)
+pixel_size = 0.0018
+modulate = Color(1, 0.85, 0.4, 1)
+text = "PHYSICS MONITOR"
+font_size = 64
+outline_size = 10
+
+[node name="Sign" type="Label3D" parent="Stations/PhysicsMonitor" unique_id=1859226132]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.7)
+pixel_size = 0.0018
+text = "Awake bodies cost CPU:
+leave them to sleep."
+font_size = 30
+outline_size = 10
+
+[node name="Spot" type="Node3D" parent="Stations/PhysicsMonitor" unique_id=1542468419]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+script = ExtResource("21_reern")
+
+[node name="Board" type="StaticBody3D" parent="Stations/PhysicsMonitor" unique_id=32620131]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -0.8)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/PhysicsMonitor/Board" unique_id=896430559]
+shape = SubResource("BoxShape3D_1jw8g")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/PhysicsMonitor/Board" unique_id=636982239]
+material_override = SubResource("StandardMaterial3D_vapj8")
+mesh = SubResource("BoxMesh_f66ec")
+
+[node name="PhysicsLabel" type="Label3D" parent="Stations/PhysicsMonitor" unique_id=719702591]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, -0.74)
+pixel_size = 0.0018
+text = "-"
+font_size = 30
+outline_size = 10
+
+[node name="PhysicsMonitor" type="Node" parent="Stations/PhysicsMonitor" unique_id=1177959652]
+unique_name_in_owner = true
+script = ExtResource("35_1it67")
+
+[node name="TrackedHands" type="Node3D" parent="Stations" unique_id=681378040]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 7.6, 0, 3.2)
+
+[node name="Title" type="Label3D" parent="Stations/TrackedHands" unique_id=1681438378]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.27, -0.7)
+pixel_size = 0.0018
+modulate = Color(1, 0.85, 0.4, 1)
+text = "TRACKED HANDS"
+font_size = 64
+outline_size = 10
+
+[node name="Sign" type="Label3D" parent="Stations/TrackedHands" unique_id=145933839]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, -0.7)
+pixel_size = 0.0018
+text = "Put the controllers down:
+pinch to grab and press."
+font_size = 30
+outline_size = 10
+
+[node name="Spot" type="Node3D" parent="Stations/TrackedHands" unique_id=566436609]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.3)
+script = ExtResource("21_reern")
+
+[node name="Board" type="StaticBody3D" parent="Stations/TrackedHands" unique_id=1714137758]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -0.8)
+
+[node name="Shape" type="CollisionShape3D" parent="Stations/TrackedHands/Board" unique_id=802191956]
+shape = SubResource("BoxShape3D_y6xcd")
+
+[node name="Mesh" type="MeshInstance3D" parent="Stations/TrackedHands/Board" unique_id=880937606]
+material_override = SubResource("StandardMaterial3D_7gs7g")
+mesh = SubResource("BoxMesh_but2r")
+
+[node name="PoseLabel" type="Label3D" parent="Stations/TrackedHands" unique_id=849626110]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, -0.74)
+pixel_size = 0.0018
+text = "-"
+font_size = 30
+outline_size = 10
+
+[node name="Welcome" type="Label3D" parent="." unique_id=666878446]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -4.6)
+pixel_size = 0.003
+text = "GXDK ADVANCE SHOWROOM"
+font_size = 96
+outline_size = 10
+
+[node name="Help" type="Label3D" parent="." unique_id=240575524]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, -4.6)
+pixel_size = 0.0018
+text = "Each station has a teleport spot in front of it.
+Left stick walks, right stick turns; click the right stick to teleport.
+Look at your left palm for the wrist menu."
+font_size = 40
+outline_size = 10
+
+[editable path="Player"]

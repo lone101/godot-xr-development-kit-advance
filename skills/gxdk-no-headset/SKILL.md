@@ -11,6 +11,10 @@ the headset (comfort, hitches, shadows) has to be checked on the Quest: say so i
 
 ## Desktop simulator
 
+To try the kit's components by hand (also on the Quest), run the showroom:
+`<kit>/samples/showroom/gxdk_showroom.tscn` with F6 adds a simulator if the project has none
+(`<kit>/DOC/features/showroom.md`).
+
 1. **Autoload** (recommended): path
    `res://addons/godot-xr-development-kit/debug/gxdk_desktop_simulator.gd`, name
    `DesktopSimulator` (not `GXDKDesktopSimulator`: Godot refuses an autoload named like the

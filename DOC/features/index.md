@@ -17,6 +17,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | [staging-and-loading.md](staging-and-loading.md) | Start-up, scene switching, loading screen, fade. |
 | [mixed-reality.md](mixed-reality.md) | Passthrough from the staging (`start_in_passthrough`, `GXDKPassthrough`) and the real room: planes, mesh, spatial anchors and colliders (`GXDKRoom`, `GXDKRoomPlane`, `GXDKRoomAnchor`). |
 | [debug-and-spectator.md](debug-and-spectator.md) | In-headset log, axes, vectors, bones, awake body counter, what each hand points at, holds and snaps (`GXDKHandInspector`), spectator cameras. |
+| [showroom.md](showroom.md) | A stage with every component wired, made of primitives (`samples/showroom/`): a station per capability with its sign and teleport spot, run with F6 or from a staging; how it is generated and tested. |
 | [desktop-simulator.md](desktop-simulator.md) | Playing without a headset: head and controllers driven by keyboard and mouse (analog trigger and grip, proximity and capacitive touches), simulated hand tracking with hand shapes and a pinch (`GXDKSimulatedHand`), free camera and screenshots; controls and API. |
 
 ## Quick decision map
@@ -57,6 +58,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | To show the real world behind the scene (passthrough) | `GXDKStaging.start_in_passthrough`, or `GXDKStartXR.enable_passthrough` ([mixed reality](mixed-reality.md#passthrough)) |
 | The real room's floor, walls and tables (and colliders on them), or spatial anchors | `GXDKRoom` under the `XROrigin3D` ([mixed reality](mixed-reality.md#the-real-room-gxdkroom-node3d)) |
 | To watch the game on the PC | `GXDKStabilizedCamera` or the spectator scene |
+| To see every component working together, try them by hand on the Quest, or copy how one is wired | The showroom, `samples/showroom/gxdk_showroom.tscn` ([showroom](showroom.md)) |
 | To play or test without a headset | `GXDKDesktopSimulator` (autoload); free camera `GXDKFreeCamera` |
 | To test hand tracking (pinch, poses, fingertip) without a headset | `GXDKDesktopSimulator.hand_tracking` (`H`), or `GXDKSimulatedHand` in a test ([simulator](desktop-simulator.md#simulated-hand-tracking-fork-issue-32)) |
 | To watch how many bodies are awake (performance) | `GXDKPhysicsMonitor` ([debugging](debug-and-spectator.md)) |
@@ -89,6 +91,6 @@ From the body extension (`body/`, see [body](../body/index.md)):
 
 **Without `class_name`** (instanced by path, not used as a type): `debug/gxdk_log.gd`,
 `debug/gxdk_axis.gd`, `debug/gxdk_vector.gd`, `spectator/gxdk_spectator_camera.gd`,
-`components/ui/gxdk_ui_2d_in_3d_area.gd`, `editor/grab_pose/gxdk_grab_pose_dock.gd` (editor only,
+`components/ui/gxdk_ui_2d_in_3d_area.gd`, `samples/showroom/gxdk_showroom.gd` (the showroom's root), `editor/grab_pose/gxdk_grab_pose_dock.gd` (editor only,
 created by `plugin.gd`), `editor/hand_inspector/gxdk_hand_inspector_debugger.gd` and
 `gxdk_hand_inspector_view.gd` (the debugger's "GXDK Hands" tab, created by `plugin.gd`).

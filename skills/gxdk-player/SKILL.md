@@ -12,6 +12,10 @@ goes on the instance (inspector properties) or in a game subclass.
 
 ## Set-up
 
+To see every component wired in one scene before building your own, open
+`<kit>/samples/showroom/gxdk_showroom.tscn` (F6) and read its root script and
+`<kit>/DOC/features/showroom.md`. Copy the wiring, not the scene: it is regenerated with the kit.
+
 1. **`main.tscn`** instances `res://addons/godot-xr-development-kit/staging/gxdk_staging.tscn` and
    sets the first stage in `main_scene`. Make it the project's main scene.
 2. **Each level (stage)** is a scene whose root extends `GXDKStageBase`
