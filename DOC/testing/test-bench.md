@@ -40,8 +40,9 @@ It runs on pushes to `main` and pull requests against it, except when they only 
 `gh workflow run test_bench.yml --repo lone101/godot-xr-development-kit-advance`). It fails when
 `check.py` does (any `FAIL`, a `SCRIPT ERROR`, a Godot load error or a missing `.uid`); then the
 "Logs of the failing tests" step prints the last 200 lines of each failing test's log, and every
-log is uploaded as the `test-bench-logs` artifact. gdlint runs in the other workflow,
-**Static checks**. To move to another Godot version, change `GODOT_VERSION` and `GODOT_RELEASE`.
+log is uploaded as the `test-bench-logs` artifact. gdlint runs in another workflow,
+**Static checks**, and the documentation check (`check_docs.py`, with PyYAML) in **Docs checks**
+(`.github/workflows/docs_checks.yml`), on every push and pull request. To move to another Godot version, change `GODOT_VERSION` and `GODOT_RELEASE`.
 
 Without a headset there are two `ERROR: GXDK: Couldn't locate head tracker!` per player, from
 `GXDKPhysicalMovementHandler`, and one `ERROR: OpenXR: Failed to initialize` per `GXDKStartXR`

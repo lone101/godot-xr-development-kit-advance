@@ -1,0 +1,29 @@
+# GXDK Advance: the documentation check (.claude/skills/gxdk-docs/check_docs.py) on every push and
+# pull request: broken links and anchors, orphan DOC/ pages, the "When to read" line, the
+# frontmatter of every skill and the kit paths the game skills quote. A separate workflow, not a
+# step of upstream's static_checks.yml, so that file keeps only patch P10.
+name: Docs checks
+
+on:
+  [push, pull_request]
+
+jobs:
+  docs-checks:
+    name: Links, anchors and skill frontmatter
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      # check_docs.py loads the skills' frontmatter with yaml.safe_load, as Claude Code does.
+      - name: Install PyYAML
+        run: python -m pip install pyyaml
+
+      - name: Check the documentation
+        run: python .claude/skills/gxdk-docs/check_docs.py

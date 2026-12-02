@@ -69,7 +69,9 @@ It reviews `index.md`, `CLAUDE.md`, `README.md`, `DOC/**`, `.claude/skills/**` a
 detects broken relative links, `#section` anchors that do not exist, `DOC/` pages their `index.md`
 does not link and pages without "When to read". It also loads the frontmatter of every
 `SKILL.md` with `yaml.safe_load` (it needs PyYAML): a value with `: ` inside has to go between
-double quotes, or Claude Code drops the description. It has to end with `0 failures`.
+double quotes, or Claude Code drops the description. It has to end with `0 failures`. In GitHub
+Actions the **Docs checks** workflow (`.github/workflows/docs_checks.yml`) runs it with PyYAML on
+every push and pull request.
 
 ## 5. Closing
 
