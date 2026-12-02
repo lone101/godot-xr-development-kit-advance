@@ -684,6 +684,26 @@ path migration tool to the editor's Project > Tools menu.
 - **State in this repository:** applied (2026-12-02).
 - **Upstream:** not sent (KIT-20).
 
+## P30 · `GXDKPickup`: the highlight goes through `GXDKHighlight`
+
+- **File:** `player/interaction_functions/gxdk_pickup.gd`, in `_highlight_meshes()` and
+  `_remove_highlight()`.
+- **Change:** `mesh_instance.material_overlay = _highlight_material` →
+  `GXDKHighlight.add(&"GXDKPickup", mesh_instance, _highlight_material)`, and the restore of the
+  saved overlay → `GXDKHighlight.remove(&"GXDKPickup", mesh_instance)`. Three lines;
+  `misc/gxdk_highlight.gd` is new (not core).
+- **Reason:** `GXDKPickup`, `GXDKLongReach` and `GXDKCues` each saved `material_overlay` as the
+  original and wrote it back later, so interleaved they restored each other's material: a
+  long-reach candidate inside grab range lost its highlight, and stayed highlighted after the hand
+  left. `GXDKHighlight` keeps one stack of requests per mesh
+  ([highlight overlay](../architecture/physics-and-utilities.md#highlight-overlay)).
+- **Origin:** whole-kit code review, 2026-12-02.
+- **Checked (without a headset):** `tests/test_highlight` (fails before the change: no highlight
+  when the long reach drops the candidate, and a highlight left behind), `test_long_reach`,
+  `test_cues`.
+- **State in this repository:** applied (2026-12-02).
+- **Upstream:** not sent (KIT-20).
+
 ## Re-saved without functional change
 
 Godot 4.7 re-saved `hands/gxdk_hand_palm.shape`, `hands/gxdk_hand_digit.shape`,

@@ -1042,7 +1042,7 @@ func _highlight_meshes(node : Node3D) -> Dictionary[MeshInstance3D, Material]:
 		var mesh_instances : Array[MeshInstance3D] = node.get_highlight_meshes()
 		for mesh_instance : MeshInstance3D in mesh_instances:
 			ret[mesh_instance] = mesh_instance.material_overlay
-			mesh_instance.material_overlay = _highlight_material
+			GXDKHighlight.add(&"GXDKPickup", mesh_instance, _highlight_material)
 	else:
 		for child in node.get_children():
 			if child.is_in_group("gxdk_no_highlight"):
@@ -1053,7 +1053,7 @@ func _highlight_meshes(node : Node3D) -> Dictionary[MeshInstance3D, Material]:
 				var mesh_instance : MeshInstance3D = child
 				if mesh_instance.visible:
 					ret[mesh_instance] = mesh_instance.material_overlay
-					mesh_instance.material_overlay = _highlight_material
+					GXDKHighlight.add(&"GXDKPickup", mesh_instance, _highlight_material)
 
 			if child is Node3D and not child is PhysicsBody3D:
 				# Find mesh instances any level deep, but not into a new physics body
@@ -1087,7 +1087,7 @@ func _remove_highlight(node : Node3D):
 		if _highlighted_bodies[node].pickups.is_empty():
 			for mesh_instance in _highlighted_bodies[node].original_materials:
 				if is_instance_valid(mesh_instance) and is_instance_valid(_highlighted_bodies[node]):
-					mesh_instance.material_overlay = _highlighted_bodies[node].original_materials[mesh_instance]
+					GXDKHighlight.remove(&"GXDKPickup", mesh_instance)
 
 			_highlighted_bodies.erase(node)
 

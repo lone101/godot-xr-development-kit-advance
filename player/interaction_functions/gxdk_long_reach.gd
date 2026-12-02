@@ -134,7 +134,6 @@ var _was_pressed: bool = false
 var _pull_time: float = 0.0
 var _range_offset: Transform3D
 var _exceptions: Array[PhysicsBody3D] = []
-var _highlighted: Dictionary[MeshInstance3D, Material] = {}
 var _ray_mesh: MeshInstance3D
 var _default_highlight: Material = \
 	preload("res://addons/gxdk_advance/shaders/highlight_by_vertex.material")
@@ -475,31 +474,12 @@ func _set_candidate(body: RigidBody3D) -> void:
 
 func _add_highlight(body: Node3D) -> void:
 	var material := highlight_material if highlight_material else _default_highlight
-	var meshes: Array[MeshInstance3D] = []
-	if body.has_method("get_highlight_meshes"):
-		meshes.assign(body.get_highlight_meshes())
-	else:
-		_collect_meshes(body, meshes)
-	for mesh in meshes:
-		_highlighted[mesh] = mesh.material_overlay
-		mesh.material_overlay = material
-
-
-func _collect_meshes(node: Node, meshes: Array[MeshInstance3D]) -> void:
-	for child in node.get_children():
-		if child.is_in_group("gxdk_no_highlight"):
-			continue
-		if child is MeshInstance3D and child.visible:
-			meshes.push_back(child)
-		if child is Node3D and not child is PhysicsBody3D:
-			_collect_meshes(child, meshes)
+	for mesh in GXDKHighlight.get_meshes(body):
+		GXDKHighlight.add(self, mesh, material)
 
 
 func _remove_highlight() -> void:
-	for mesh: Variant in _highlighted.keys():
-		if is_instance_valid(mesh):
-			mesh.material_overlay = _highlighted[mesh]
-	_highlighted.clear()
+	GXDKHighlight.remove_all(self)
 
 
 func _update_ray() -> void:

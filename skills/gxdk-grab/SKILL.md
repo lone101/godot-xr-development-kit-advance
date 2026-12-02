@@ -73,7 +73,9 @@ A `GXDKCues` child of the grabbable (or of a `GXDKSnapZone`, a `GXDKHandle` or a
 `collide_with_bodies`. Under a `GXDKPressButton` or a `GXDKHandZone` it plays the named cues
 `button_pressed`/`button_released` and `hand_entered`/`hand_held`/`hand_exited`; for the game's own
 moments, `play_named(&"name", hand)` with a `GXDKCue` (amplitude, duration, sound) per name in
-`custom_cues`. Details: `DOC/features/cues.md` of the kit.
+`custom_cues`. Details: `DOC/features/cues.md` of the kit. A highlight of the game's own goes
+through `GXDKHighlight.add(self, mesh, material)` and `GXDKHighlight.remove_all(self)`, never by
+writing `material_overlay`, so it does not wipe or restore the kit's highlights.
 
 A spot that reacts to a hand coming close, resting or holding there (a palm reader, a scanner):
 `GXDKHandZone` (`radius`, `hold_time`, `max_speed`; signals `hand_entered`, `hand_held`,

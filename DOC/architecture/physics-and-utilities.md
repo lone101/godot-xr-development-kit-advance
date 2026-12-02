@@ -2,7 +2,8 @@
 
 > **When to read:** you touch hand or object physics, or see odd collisions or rotations.
 > **Sources:** `gxdk.gd` (`class_name GXDK`, all `static`), `misc/gxdk_linear_pid_controller.gd`,
-> `misc/gxdk_physics_layers.gd`, `misc/gxdk_subtree_watcher.gd`, `debug/gxdk_physics_monitor.gd`.
+> `misc/gxdk_physics_layers.gd`, `misc/gxdk_subtree_watcher.gd`, `misc/gxdk_highlight.gd`,
+> `debug/gxdk_physics_monitor.gd`.
 
 ## Ancestor lookup
 
@@ -88,6 +89,22 @@ below the player (hands, pickups, the camera) keeps them in a cache, marks it di
 and rebuilds it on the next use, instead of calling `find_children()` every physics frame.
 `SceneTree.node_added` would also work, but it runs for every node the game adds anywhere
 (bullets, particles). Used by `GXDKLocomotionHandler` (P20), `GXDKWorldPullMovement` and `GXDKMantleMovement`.
+
+## Highlight overlay
+
+`GXDKHighlight` (`misc/gxdk_highlight.gd`, all `static`) is the one owner of the highlight
+`material_overlay` of meshes. `GXDKPickup` (patch P30), `GXDKLongReach` and `GXDKCues` ask for
+their material with `add(owner, mesh, material)` and withdraw it with `remove(owner, mesh)` or
+`remove_all(owner)`. Per mesh, the last request still active wins; when the last one goes, the mesh
+gets back the overlay it had before (or the one something else set while it was highlighted).
+Requests of freed owners are dropped. `get_meshes(node)` gives the meshes a highlight covers:
+`get_highlight_meshes()` if the node has it, otherwise its visible `MeshInstance3D`s without going
+into other physics bodies or the `gxdk_no_highlight` group. A game's own highlight goes through
+it too, so it does not restore or wipe the kit's.
+
+Before (up to `1.0.0-dev3-advance.6`) each one saved and restored the overlay itself: a long-reach
+candidate inside grab range showed no highlight, and stayed highlighted after the hand left.
+Covered by `tests/test_highlight`.
 
 ## PID
 

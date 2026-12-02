@@ -27,7 +27,9 @@ now, patch P18), `get_picked_up_grab_point()`, `is_primary()`,
 **Hooks on the grabbed object** (via `has_method`): `picked_up()`, `dropped()`,
 `_xr_custom_pickup_handler(pickup, delta, controller_target, global_target) -> bool` (return
 `true` to drive the movement yourself; `false` lets GXDK apply its static body logic, also with a
-locomotion handler since patch P15) and `get_highlight_meshes()` (highlight).
+locomotion handler since patch P15) and `get_highlight_meshes()` (highlight). The proximity
+highlight goes through [`GXDKHighlight`](../architecture/physics-and-utilities.md#highlight-overlay)
+(patch P30), shared with `GXDKLongReach` and `GXDKCues`.
 
 ## `GXDKHeldAction` (the trigger reaches what the hand holds)
 

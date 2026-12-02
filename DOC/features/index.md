@@ -73,7 +73,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 `GXDKFrameLimitedSubViewport`, `GXDKFreeCamera`, `GXDKGazePointer`, `GXDKGrabBehaviour`, `GXDKGrabPoint`, `GXDKGrabSurface`,
 `GXDKHandAttachment`, `GXDKHandFocus`, `GXDKHandInspector`, `GXDKHandPoseSignals`, `GXDKHandShape`,
 `GXDKHandZone`, `GXDKHandle`, `GXDKHandleJoint`, `GXDKHandModifier3D`, `GXDKHandPose`,
-`GXDKHeldAction`, `GXDKHoldButton`, `GXDKLinearPIDController`, `GXDKLoadingScreen`,
+`GXDKHeldAction`, `GXDKHighlight`, `GXDKHoldButton`, `GXDKLinearPIDController`, `GXDKLoadingScreen`,
 `GXDKLongReach`,
 `GXDKLocomotionHandler`, `GXDKLogger`, `GXDKMantleMovement`, `GXDKMovementProvider`, `GXDKPhysicalMovementHandler`,
 `GXDKPassthrough`, `GXDKPhysicsLayers`, `GXDKPhysicsMonitor`, `GXDKPickup`, `GXDKPointer`, `GXDKPressButton`,

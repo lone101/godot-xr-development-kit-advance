@@ -84,7 +84,9 @@ $Lamp/GXDKCues.play_named(&"charging", pickup)   # a game moment
 - `HELD_ACTION` needs a [`GXDKHeldAction`](grab-and-snap.md#gxdkheldaction-the-trigger-reaches-what-the-hand-holds)
   serving that hand.
 - `GXDKPickup` keeps its own proximity highlight; `held_highlight` replaces it while the object is
-  held. If both should never mix, set the grab point's `highlight_mode` to disabled.
+  held. If both should never mix, set the grab point's `highlight_mode` to disabled. Every
+  highlight goes through [`GXDKHighlight`](../architecture/physics-and-utilities.md#highlight-overlay):
+  the latest one shows, and none restores or wipes another's.
 - On a hand without haptics, or without XR (desktop simulator, tests), the pulse does nothing; the
   sound, the highlight and the signal still happen.
 - Pending validation on the headset: that the default amplitudes feel right on Quest 3 controllers.

@@ -9,7 +9,7 @@ only the file you need.
 | [lifecycle.md](lifecycle.md) | OpenXR start-up, `GXDKStaging`, loading stages, `GXDKStageBase` hooks. | You touch start-up, transitions or the loading screen. |
 | [player-rig.md](player-rig.md) | Tree of the `GXDKCharacterBody3D` prefab, locomotion, physical body, eye height. | You touch the player, its movement or its collision with the world. |
 | [hands-and-interaction.md](hands-and-interaction.md) | `GXDKCollisionHand`, hand and controller tracking, fingers, target overrides, grab flow. | You touch hands, grabbing, snapping or the pointer. |
-| [physics-and-utilities.md](physics-and-utilities.md) | `GXDK` static utilities, forces and torques towards a target, counted and inferred collision exceptions, layers, Jolt. | You touch hand or object physics, or see odd collisions. |
+| [physics-and-utilities.md](physics-and-utilities.md) | `GXDK` static utilities, forces and torques towards a target, counted and inferred collision exceptions, layers, the shared highlight overlay (`GXDKHighlight`), Jolt. | You touch hand or object physics, or see odd collisions. |
 
 For the detailed API of each node, see [features/](../features/index.md). For arms and body,
 see [body/](../body/index.md).

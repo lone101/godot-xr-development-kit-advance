@@ -146,7 +146,6 @@ var _last_hand: Node
 var _snapped_in: GXDKSnapZone
 var _detent := 0
 var _highlight: Material
-var _overlays: Dictionary = {}
 
 
 ## Plays the cue of [param event] as if it had happened, caused by [param by]. [constant CUSTOM]
@@ -352,34 +351,13 @@ func _wanted_highlight() -> Material:
 func _set_highlight(material: Material) -> void:
 	if material == _highlight:
 		return
-	for mesh: Variant in _overlays:
-		if is_instance_valid(mesh):
-			(mesh as MeshInstance3D).material_overlay = _overlays[mesh]
-	_overlays.clear()
+	GXDKHighlight.remove_all(self)
 	_highlight = material
 	var target := get_target() as Node3D
 	if not material or not target:
 		return
-	for mesh in _meshes(target):
-		_overlays[mesh] = mesh.material_overlay
-		mesh.material_overlay = material
-
-
-# The target's meshes, like GXDKPickup's highlight: get_highlight_meshes() if it has it, otherwise
-# the visible MeshInstance3D below it without going into other bodies.
-func _meshes(node: Node) -> Array[MeshInstance3D]:
-	var out: Array[MeshInstance3D] = []
-	if node.has_method("get_highlight_meshes"):
-		out.assign(node.get_highlight_meshes())
-		return out
-	for child in node.get_children():
-		if child.is_in_group("gxdk_no_highlight") or child is PhysicsBody3D:
-			continue
-		if child is MeshInstance3D and (child as MeshInstance3D).visible:
-			out.push_back(child)
-		if child is Node3D:
-			out.append_array(_meshes(child))
-	return out
+	for mesh in GXDKHighlight.get_meshes(target):
+		GXDKHighlight.add(self, mesh, material)
 
 
 func _amplitude(event: Event) -> float:
