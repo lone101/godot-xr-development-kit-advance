@@ -125,7 +125,7 @@ var _hand_body: PhysicsBody3D
 var _exclude: Array[RID] = []
 # The rig's colliders (_exclude) are gathered again only after one enters or leaves the rig.
 var _exclude_dirty: bool = true
-var _exclude_origin: Node3D
+var _exclude_watcher := GXDKSubtreeWatcher.new()
 var _ray_query := PhysicsRayQueryParameters3D.new()
 var _shape_query := PhysicsShapeQueryParameters3D.new()
 var _sphere := SphereShape3D.new()
@@ -204,9 +204,9 @@ func _enter_tree() -> void:
 	if not _instances.has(self):
 		_instances.push_back(self)
 	_exclude_dirty = true
-	if not get_tree().node_added.is_connected(_on_tree_node_changed):
-		get_tree().node_added.connect(_on_tree_node_changed)
-		get_tree().node_removed.connect(_on_tree_node_changed)
+	if not _exclude_watcher.changed.is_connected(_on_rig_changed):
+		_exclude_watcher.changed.connect(_on_rig_changed)
+	_exclude_watcher.watch(GXDK.get_xr_origin(self))
 	_player_body = null
 	_hand_body = null
 	if _xr_collision_hand:
@@ -249,9 +249,7 @@ func _exit_tree() -> void:
 		release()
 		_set_candidate(null)
 		_instances.erase(self)
-		if get_tree().node_added.is_connected(_on_tree_node_changed):
-			get_tree().node_added.disconnect(_on_tree_node_changed)
-			get_tree().node_removed.disconnect(_on_tree_node_changed)
+		_exclude_watcher.unwatch()
 	_xr_controller = null
 	_pickup = null
 	super()
@@ -557,17 +555,15 @@ func _exclude_list() -> Array[RID]:
 		_exclude.push_back(_player_body.get_rid())
 	if _hand_body:
 		_exclude.push_back(_hand_body.get_rid())
-	_exclude_origin = GXDK.get_xr_origin(self)
-	if _exclude_origin:
-		for node in _exclude_origin.find_children("*", "CollisionObject3D", true, false):
+	var origin := GXDK.get_xr_origin(self)
+	if origin:
+		for node in origin.find_children("*", "CollisionObject3D", true, false):
 			_exclude.push_back((node as CollisionObject3D).get_rid())
 	return _exclude
 
 
-func _on_tree_node_changed(node: Node) -> void:
-	if _exclude_dirty or not node is CollisionObject3D:
-		return
-	if not is_instance_valid(_exclude_origin) or _exclude_origin.is_ancestor_of(node):
+func _on_rig_changed(node: Node) -> void:
+	if node is CollisionObject3D:
 		_exclude_dirty = true
 
 

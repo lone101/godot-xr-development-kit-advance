@@ -88,7 +88,8 @@ nodes that enter later as they arrive; `unwatch()` disconnects. A node that need
 below the player (hands, pickups, the camera) keeps them in a cache, marks it dirty on `changed`
 and rebuilds it on the next use, instead of calling `find_children()` every physics frame.
 `SceneTree.node_added` would also work, but it runs for every node the game adds anywhere
-(bullets, particles). Used by `GXDKLocomotionHandler` (P20), `GXDKWorldPullMovement` and `GXDKMantleMovement`.
+(bullets, particles). Used by `GXDKLocomotionHandler` (P20), `GXDKWorldPullMovement`, `GXDKMantleMovement` and
+`GXDKLongReach` (its ray exclusion list).
 
 ## Highlight overlay
 
