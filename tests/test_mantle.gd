@@ -34,7 +34,9 @@ extends Node3D
 ## the hand lets go and the handler gets control back, with [constant GXDKMantleMovement.FADE] and
 ## [constant GXDKMantleMovement.SMOOTH]; that a low ceiling over the ledge blocks it
 ## ([signal GXDKMantleMovement.mantle_blocked]) and that a handhold in the
-## [code]gxdk_no_mantle[/code] group never mantles.
+## [code]gxdk_no_mantle[/code] group never mantles; and that turning
+## [member GXDKLocomotionHandler.locomotion_enabled] off in the middle of the fade finishes the
+## mantle at once (on top, the fade cleared) instead of leaving the screen half dark.
 ## Usage: [code]res://tests/test_mantle.tscn -- [folder][/code] (with a folder and without
 ## [code]--headless[/code], it saves a screenshot on top of the block).
 
@@ -102,6 +104,7 @@ func _ready() -> void:
 	await _check_mantle(GXDKMantleMovement.Mode.SMOOTH, "smooth")
 	await _check_blocked()
 	await _check_excluded()
+	await _check_paused()
 	Bench.finish(get_tree(), "mantle", _failures)
 
 
@@ -161,6 +164,37 @@ func _check_excluded() -> void:
 	if not _events.is_empty():
 		_failures.append("a handhold in gxdk_no_mantle gives %s" % [_events])
 	_ledge.remove_from_group(&"gxdk_no_mantle")
+
+
+## Locomotion goes off during the fade out: the mantle finishes now, the screen is not left dark.
+func _check_paused() -> void:
+	await _reset_player()
+	_mantle.mode = GXDKMantleMovement.Mode.FADE
+	_events.clear()
+	await _climb_and_push()
+	await _physics(3)
+	var fade_before: float = _mantle._fade.fade if _mantle._fade else 0.0
+	_handler.locomotion_enabled = false
+	await _physics(5)
+	var fade_after: float = _mantle._fade.fade if _mantle._fade else 0.0
+	# The raycast body never pauses: it settles the body on the top.
+	await _physics(60)
+	var pos := _player.global_position
+	print("paused: fade %.2f when locomotion goes off, %.2f after; events %s, mantling %s, " % [
+		fade_before, fade_after, _events, _mantle.is_mantling()]
+		+ "feet at y %.3f, control %s" % [pos.y, _handler.get_active_provider()])
+	if fade_before <= 0.0:
+		_failures.append("paused: the fade had not started (%.2f)" % fade_before)
+	if fade_after > 0.0 or _mantle.is_mantling() or _events != ["started", "finished"]:
+		_failures.append("paused: the fade stays at %.2f, mantling %s, events %s" % [fade_after,
+			_mantle.is_mantling(), _events])
+	if absf(pos.y - (LEDGE_TOP + _rest_y)) > FEET_TOLERANCE:
+		_failures.append("paused: the body is at %.3f m, not on the top (%.3f)" % [pos.y,
+			LEDGE_TOP + _rest_y])
+	if _handler.get_active_provider() != null:
+		_failures.append("paused: the mantle keeps control")
+	_handler.locomotion_enabled = true
+	await _physics(30)
 
 
 ## Grabs the top edge with the right hand and lowers the hand 40 cm (in the origin), which pushes

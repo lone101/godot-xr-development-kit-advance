@@ -39,6 +39,9 @@ extends GXDKMovementProvider
 ## It goes as a child of the player's [CharacterBody3D], next to its [GXDKLocomotionHandler] and
 ## [b]after[/b] [GXDKRaycastBody]. It takes control of the handler with [member priority] (30 by
 ## default), so climbing (10), a teleport (20) and walking (0) pause while it moves the player.
+## If it pauses anyway in the middle (a node with a higher priority takes control, or
+## [member GXDKLocomotionHandler.locomotion_enabled] or [member enabled] goes off), it finishes at
+## once: the player is put on top and the fade cleared, so the screen never stays dark.
 ## [br][br]
 ## [b]Per surface:[/b] a handhold in the [member exclude_group] group ([code]gxdk_no_mantle[/code])
 ## never mantles; with [member require_group] set, only the handholds in that group do.
@@ -103,6 +106,11 @@ var _target: Vector3
 var _fade: GXDKEffectFade
 # The ledge last reported as blocked, so mantle_blocked is emitted once per attempt.
 var _blocked_target: Variant = null
+# Pickups and camera under the body, found again only when a node enters or leaves it
+var _watcher := GXDKSubtreeWatcher.new()
+var _cache_dirty: bool = true
+var _pickups: Array[GXDKPickup] = []
+var _camera: XRCamera3D
 #endregion
 
 
@@ -162,6 +170,8 @@ func mantle_to(target: Vector3) -> bool:
 	take_control()
 	_let_go()
 	_state = MantleState.FADE_OUT if mode == Mode.FADE else MantleState.MOVE
+	# Watches for a pause while it runs (see _physics_process()).
+	set_physics_process(true)
 	mantle_started.emit(target)
 	return true
 #endregion
@@ -183,11 +193,42 @@ func _get_configuration_warnings() -> PackedStringArray:
 	return warnings
 
 
+func _enter_tree() -> void:
+	super()
+	_cache_dirty = true
+	if not Engine.is_editor_hint() and _character_body:
+		if not _watcher.changed.is_connected(_on_subtree_changed):
+			_watcher.changed.connect(_on_subtree_changed)
+		_watcher.watch(_character_body)
+
+
+func _ready() -> void:
+	set_physics_process(false)
+
+
 func _exit_tree() -> void:
 	if _fade:
 		_fade.fade = 0.0
 	_state = MantleState.IDLE
+	set_physics_process(false)
+	_watcher.unwatch()
+	_cache_dirty = true
+	_pickups.clear()
+	_camera = null
 	super()
+
+
+# Only while mantling: the handler does not call a paused provider, so a mantle paused in the
+# middle would leave the fade half way and the player hanging. It finishes it instead.
+func _physics_process(_delta: float) -> void:
+	if not is_mantling():
+		set_physics_process(false)
+		return
+	if not enabled or not _character_body or not _locomotion_handler or is_paused():
+		if _state != MantleState.FADE_IN and _character_body:
+			_character_body.global_position = _target
+			_character_body.velocity = Vector3()
+		_finish()
 
 
 func _process_locomotion(delta: float) -> void:
@@ -245,11 +286,31 @@ func _check_climbing() -> void:
 
 
 func _climbing_pickups() -> Array[GXDKPickup]:
+	_update_cache()
 	var result: Array[GXDKPickup] = []
-	for node in _character_body.find_children("*", "GXDKPickup", true, false):
-		if node.is_climbing():
-			result.append(node)
+	for pickup in _pickups:
+		if is_instance_valid(pickup) and pickup.is_climbing():
+			result.append(pickup)
 	return result
+
+
+func _on_subtree_changed(_node: Node) -> void:
+	_cache_dirty = true
+
+
+func _update_cache() -> void:
+	if not _cache_dirty:
+		return
+	_cache_dirty = false
+	_pickups.clear()
+	_camera = null
+	if not _character_body:
+		return
+	for node in _character_body.find_children("*", "GXDKPickup", true, false):
+		_pickups.append(node as GXDKPickup)
+	for node in _character_body.find_children("*", "XRCamera3D", true, false):
+		_camera = node as XRCamera3D
+		break
 
 
 func _surface_allows(body: Node) -> bool:
@@ -261,8 +322,9 @@ func _surface_allows(body: Node) -> bool:
 
 
 func _head_position() -> Vector3:
-	for node in _character_body.find_children("*", "XRCamera3D", true, false):
-		return (node as XRCamera3D).global_position
+	_update_cache()
+	if is_instance_valid(_camera):
+		return _camera.global_position
 	return _character_body.global_position + _character_body.global_basis.y * 1.6
 
 
@@ -298,6 +360,7 @@ func _finish() -> void:
 	if _fade:
 		_fade.fade = 0.0
 	_state = MantleState.IDLE
+	set_physics_process(false)
 	release_control()
 	mantle_finished.emit(_target)
 #endregion

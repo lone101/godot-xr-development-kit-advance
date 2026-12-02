@@ -59,7 +59,8 @@ Before changing the comfort values, read why they are what they are:
 - **Climbing up over a ledge:** add a `GXDKMantleMovement` to the `CharacterBody3D`, after
   `GXDKRaycastBody`. While a hand climbs and the head is pushed 0.3 m above a walkable top, it puts
   the player on top (`mode` `FADE` or `SMOOTH`). Handholds in the `gxdk_no_mantle` group never
-  mantle. Read `<kit>/DOC/features/locomotion.md#gxdkmantlemovement-gxdkmovementprovider`.
+  mantle. Pausing it mid-way (`locomotion_enabled` off for a menu) finishes it at once, fade
+  cleared. Read `<kit>/DOC/features/locomotion.md#gxdkmantlemovement-gxdkmovementprovider`.
 - **Pulling the world with the hands** (zero gravity, swimming, flying): add a
   `GXDKWorldPullMovement` to the `CharacterBody3D`. Holding the grip with an empty hand and moving
   it moves the player the other way; two hands also turn the player (`two_hand_turn`) and, with

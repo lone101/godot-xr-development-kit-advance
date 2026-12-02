@@ -140,7 +140,12 @@ It goes as a **child of the `CharacterBody3D`, after `GXDKRaycastBody`** (it war
 otherwise). It is built on [one movement at a time](#one-movement-at-a-time-patch-p20): it takes
 control with `priority` 30 while it moves the player, so climbing (10), a teleport (20) and
 walking (0) pause, and it releases it at the end. It only looks for a ledge while climbing has
-control.
+control. If it pauses anyway in the middle (a node above 30 takes control, or `locomotion_enabled`
+or its `enabled` goes off, for a menu or a cutscene), it finishes at once: the player is put on
+top, the fade is cleared and `mantle_finished` is emitted, so the screen is never left dark with
+the player hanging (before, the fade stayed where it was until locomotion came back). While
+climbing it finds the body's pickups and camera once, and again only when a node enters or leaves
+the body ([`GXDKSubtreeWatcher`](../architecture/physics-and-utilities.md#watching-a-subtree-gxdksubtreewatcher)).
 
 How it finds the ledge: from the climbing hand, `ledge_depth` further from the body, a ray goes
 down from `max_ledge_above_hand` above the hand to `max_ledge_below_hand` below it; it has to hit
@@ -173,7 +178,9 @@ grabs the top edge of a 1.5 m block and goes down 40 cm, which pushes the body u
 With `FADE` and with `SMOOTH` the mantle starts once, the body ends on the block 0.4 m past the
 edge resting as on the ground (1.308 m, the ground's −0.197 m plus 1.5), the hand has let go and
 nobody keeps control. With a ceiling 1.2 m above the ledge it reports `mantle_blocked` once and does
-not move; a block in `gxdk_no_mantle` does not mantle. **Pending on the headset:** whether pushing
+not move; a block in `gxdk_no_mantle` does not mantle. Turning `locomotion_enabled` off during the
+fade (at 0.11) clears it and puts the player on the block (1.308 m) with `started` and `finished`
+(2026-12-02; before, the fade stayed at 0.11 and the player fell). **Pending on the headset:** whether pushing
 the head 0.3 m above the edge feels natural, the comfort of `SMOOTH`, and the settling of the body
 on the ledge at the end of the fade.
 
