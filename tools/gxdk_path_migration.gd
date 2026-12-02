@@ -33,8 +33,12 @@ extends RefCounted
 ## ([code]addons/[/code] + [code]godot-xr-development-kit/[/code]); since advance.7 it is
 ## [code]addons/gxdk_advance/[/code]. [method migrate] rewrites the old [code]res://[/code] prefix
 ## in the game's own text files ([code].tscn[/code], [code].tres[/code], [code].gd[/code],
-## shaders, [code].cfg[/code] and [code]project.godot[/code] with its autoloads and enabled
-## plugins), skipping hidden folders such as [code].godot/[/code] and both kit folders.
+## [code].cs[/code], shaders, [code].cfg[/code] and [code]project.godot[/code] with its autoloads
+## and enabled plugins), skipping hidden folders such as [code].godot/[/code] and both kit folders.
+## A text file that is not valid UTF-8 is left as it is and reported (rewriting it would corrupt
+## it), and binary resources ([code].scn[/code], [code].res[/code]...) that name the old folder are
+## listed to be opened and saved again in the editor. Each file is written to a temporary file
+## next to it and then renamed over it.
 ## [br]Used by [code]gxdk_migrate_paths.gd[/code] (command line) and by the plugin's
 ## "Project > Tools" entry ([method open_editor_dialog]). No [code]class_name[/code]: it has to run
 ## in a game whose class cache still points to the old folder.
@@ -47,8 +51,20 @@ const NEW_FOLDER := "addons/gxdk_advance"
 
 ## Text files that can hold a [code]res://[/code] path of the kit.
 const EXTENSIONS: PackedStringArray = [
-	"tscn", "tres", "gd", "gdshader", "gdshaderinc", "cfg", "godot",
+	"tscn", "tres", "gd", "cs", "gdshader", "gdshaderinc", "cfg", "godot",
 ]
+
+## Binary resources that can hold a path of the kit: listed, not rewritten (an editor re-save
+## writes the new path, found by its UID).
+const BINARY_EXTENSIONS: PackedStringArray = [
+	"scn", "res", "material", "mesh", "shape", "anim",
+]
+
+## Suffix of the temporary file each file is written to before it replaces the original.
+const TEMP_SUFFIX := ".gxdk_migration_tmp"
+
+## UTF-8 byte order mark, kept when a file starts with it (common in [code].cs[/code] files).
+const BOM := [0xEF, 0xBB, 0xBF]
 
 ## Text shown in the editor's "Project > Tools" menu.
 const MENU_NAME := "GXDK Advance: Migrate Paths from GXDK..."
@@ -60,21 +76,39 @@ const MENU_NAME := "GXDK Advance: Migrate Paths from GXDK..."
 ## files that change and how many paths each one has;
 ## [br]- [code]manual[/code]: [PackedStringArray] of files that still name the old folder
 ## without [code]res://[/code] (tools, export presets): check them by hand;
+## [br]- [code]not_utf8[/code]: [PackedStringArray] of text files that name the old folder but are
+## not valid UTF-8: left untouched, to fix by hand;
+## [br]- [code]binary[/code]: [PackedStringArray] of binary resources that name the old folder:
+## open and save them again in the editor;
 ## [br]- [code]errors[/code]: [PackedStringArray] of files that could not be written;
 ## [br]- [code]old_folder_exists[/code]: whether the old kit folder is still in the game.
 static func migrate(root_dir: String, dry_run: bool) -> Dictionary:
 	var files: Array = []
 	var manual := PackedStringArray()
+	var not_utf8 := PackedStringArray()
+	var binary := PackedStringArray()
 	var errors := PackedStringArray()
 	var paths := PackedStringArray()
 	_collect(root_dir, "", paths)
 	paths.sort()
 	var old_res := "res://" + OLD_FOLDER
 	var new_res := "res://" + NEW_FOLDER
+	var old_bytes := OLD_FOLDER.to_utf8_buffer()
 	for rel in paths:
 		var full := root_dir.path_join(rel)
-		var text := FileAccess.get_file_as_bytes(full).get_string_from_utf8()
-		if not text.contains(OLD_FOLDER):
+		var bytes := FileAccess.get_file_as_bytes(full)
+		if rel.get_extension().to_lower() in BINARY_EXTENSIONS:
+			if _contains_bytes(bytes, old_bytes):
+				binary.append("res://" + rel)
+			continue
+		if not _contains_bytes(bytes, old_bytes):
+			continue
+		var bom := bytes.size() >= 3 and bytes[0] == BOM[0] and bytes[1] == BOM[1] \
+				and bytes[2] == BOM[2]
+		var body := bytes.slice(3) if bom else bytes
+		var text := body.get_string_from_utf8()
+		if text.to_utf8_buffer() != body:
+			not_utf8.append("res://" + rel)
 			continue
 		var count := text.count(old_res + "/") + text.count(old_res + "\"")
 		var new_text := text.replace(old_res + "/", new_res + "/").replace(
@@ -86,15 +120,15 @@ static func migrate(root_dir: String, dry_run: bool) -> Dictionary:
 		files.append({"path": "res://" + rel, "count": count})
 		if dry_run:
 			continue
-		var file := FileAccess.open(full, FileAccess.WRITE)
-		if not file:
+		var out := PackedByteArray(BOM) if bom else PackedByteArray()
+		out.append_array(new_text.to_utf8_buffer())
+		if not _write_replacing(full, out):
 			errors.append("res://" + rel)
-			continue
-		file.store_buffer(new_text.to_utf8_buffer())
-		file.close()
 	return {
 		"files": files,
 		"manual": manual,
+		"not_utf8": not_utf8,
+		"binary": binary,
 		"errors": errors,
 		"old_folder_exists": DirAccess.dir_exists_absolute(root_dir.path_join(OLD_FOLDER)),
 	}
@@ -113,6 +147,12 @@ static func format_report(result: Dictionary, dry_run: bool) -> String:
 		verb, total, files.size(), OLD_FOLDER, NEW_FOLDER])
 	for path in result["errors"]:
 		lines.append("ERROR: could not write %s" % path)
+	for path in result.get("not_utf8", []):
+		lines.append("NOT MIGRATED: %s names %s but is not valid UTF-8; " % [path, OLD_FOLDER]
+			+ "it was left as it is: change its paths by hand")
+	for path in result.get("binary", []):
+		lines.append("RE-SAVE IN THE EDITOR: %s is a binary resource that names %s" % [path,
+			OLD_FOLDER])
 	for path in result["manual"]:
 		lines.append("CHECK BY HAND: %s still names %s without res://" % [path, OLD_FOLDER])
 	if result["old_folder_exists"]:
@@ -188,7 +228,40 @@ static func _popup(dialog: AcceptDialog, text: String, on_ok: Callable) -> void:
 	EditorInterface.popup_dialog_centered(dialog, Vector2i(720, 0))
 
 
-# Text files under root_dir/rel, without hidden folders (.godot, .git) or the kit's folders.
+# True if [param needle] appears in [param bytes] (ASCII text in any file).
+static func _contains_bytes(bytes: PackedByteArray, needle: PackedByteArray) -> bool:
+	var size := needle.size()
+	if size == 0 or bytes.size() < size:
+		return false
+	var first := needle[0]
+	var at := bytes.find(first)
+	while at >= 0 and at + size <= bytes.size():
+		if bytes.slice(at, at + size) == needle:
+			return true
+		at = bytes.find(first, at + 1)
+	return false
+
+
+# Writes [param data] to a temporary file next to [param full] and renames it over it, so an
+# interrupted write never leaves the game's file cut in half.
+static func _write_replacing(full: String, data: PackedByteArray) -> bool:
+	var temp := full + TEMP_SUFFIX
+	var file := FileAccess.open(temp, FileAccess.WRITE)
+	if not file:
+		return false
+	var stored := file.store_buffer(data)
+	file.close()
+	if not stored or FileAccess.get_file_as_bytes(temp) != data:
+		DirAccess.remove_absolute(temp)
+		return false
+	if DirAccess.rename_absolute(temp, full) != OK:
+		DirAccess.remove_absolute(temp)
+		return false
+	return true
+
+
+# Text files and binary resources under root_dir/rel, without hidden folders (.godot, .git) or the
+# kit's folders.
 static func _collect(root_dir: String, rel: String, out: PackedStringArray) -> void:
 	var dir := DirAccess.open(root_dir.path_join(rel))
 	if not dir:
@@ -199,5 +272,6 @@ static func _collect(root_dir: String, rel: String, out: PackedStringArray) -> v
 			continue
 		_collect(root_dir, child, out)
 	for name in dir.get_files():
-		if name.get_extension().to_lower() in EXTENSIONS:
+		var extension := name.get_extension().to_lower()
+		if extension in EXTENSIONS or extension in BINARY_EXTENSIONS:
 			out.append(rel.path_join(name) if not rel.is_empty() else name)

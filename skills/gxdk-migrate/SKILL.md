@@ -42,13 +42,15 @@ replaces the other.
    godot --headless --path . -s res://addons/gxdk_advance/tools/gxdk_migrate_paths.gd -- --dry-run
    ```
 
-   It lists every file of the game (scenes, resources, scripts, shaders, `.cfg`, `project.godot`
-   with its autoloads and `editor_plugins/enabled`) that names
+   It lists every file of the game (scenes, resources, `.gd` and `.cs` scripts, shaders, `.cfg`,
+   `project.godot` with its autoloads and `editor_plugins/enabled`) that names
    `res://addons/godot-xr-development-kit/`, skipping `.godot/` and the kit folders. Errors after
    the report about the old folder come from the game's `project.godot` itself: expected.
 3. Run it again without `--dry-run`: it rewrites them as `res://addons/gxdk_advance/`, keeping
    encodings and line endings. Fix by hand what it lists as `CHECK BY HAND` (mentions without
-   `res://`: export presets, tools, `.gitignore`), delete the old folder if it warns about it, and
+   `res://`: export presets, tools, `.gitignore`) and `NOT MIGRATED` (text files that are not valid
+   UTF-8, left untouched), open and save again in the editor each `RE-SAVE IN THE EDITOR` (binary
+   `.scn`/`.res` resources), delete the old folder if it warns about it, and
    update the game's skill junctions (`<kit>/skills/README.md`).
 4. Delete the game's `.godot/` folder (the import cache, with the old paths) and reopen the editor:
    it re-imports, rebuilds the UID cache and lists "GXDK Advance" in Project Settings > Plugins.
@@ -116,7 +118,8 @@ If the game comes from **XR Tools**, there is no direct equivalence: look for le
 - **"Could not find type ..." or a `.tscn` that does not open:** an old reference is left. Search for the name in the whole project, `.tscn` files included.
 - **`res://addons/godot-xr-development-kit/...` not found after moving to advance.7:** a file of
   the game kept the old folder. Run the migration tool again (step 3), and fix by hand what it
-  lists as `CHECK BY HAND` or a file type it does not read.
+  lists as `CHECK BY HAND`, `NOT MIGRATED` or `RE-SAVE IN THE EDITOR`, or a file type it does not
+  read.
 - **No arms after exporting:** `[editable path="Player"]` is missing in the stage.
 - **Invalid UIDs after copying the addon:** open the project once in the editor so Godot rebuilds
   the cache. Do not edit UIDs by hand.

@@ -28,13 +28,17 @@ extends Node
 
 ## Headless test of the path migration tool (KIT-29, [code]tools/gxdk_migrate_paths.gd[/code]):
 ## [br]1. A fake game in [code]user://[/code] with the original GXDK's paths in a scene (with and
-## without [code]uid=[/code], CRLF), a script, a shader, a resource and [code]project.godot[/code]
-## (autoload and enabled plugin), plus files that must not change ([code].godot/[/code], the old
-## kit folder, a [code].txt[/code]) and a bare mention in [code]export_presets.cfg[/code].
+## without [code]uid=[/code], CRLF), a script, a C# script with a byte order mark, a shader, a
+## resource and [code]project.godot[/code] (autoload and enabled plugin), plus files that must not
+## change ([code].godot/[/code], the old kit folder, a [code].txt[/code], a Latin-1 script and a
+## binary [code].scn[/code], both with the old path) and a bare mention in
+## [code]export_presets.cfg[/code].
 ## [br]2. The command line with [code]--dry-run[/code], in a second Godot process on that game:
 ## it lists the changes and writes nothing.
-## [br]3. The real run: only the [code]res://[/code] paths change, line endings kept, warnings for
-## the old folder and for the bare mention; a second run changes nothing.
+## [br]3. The real run: only the [code]res://[/code] paths change, line endings and the byte
+## order mark kept, the Latin-1 script reported and left byte for byte, the binary scene listed to
+## re-save, warnings for the old folder and for the bare mention, no temporary file left behind
+## (exit code 1, for the Latin-1 script); a second run changes nothing.
 ## [br]4. A scene that still has an old path with its [code]uid=[/code] loads the kit's file from
 ## [code]addons/gxdk_advance/[/code]: Godot resolves it by UID.
 ## Usage: [code]res://tests/test_path_migration.tscn[/code]
@@ -44,7 +48,9 @@ const TOOLS := "res://addons/gxdk_advance/tools/"
 const OLD := "res://addons/" + "godot-xr-development-kit/"
 const NEW := "res://addons/gxdk_advance/"
 const CHANGED := ["project.godot", "scenes/main.tscn", "scripts/player.gd",
-	"shaders/fade.gdshader", "data/pose.tres"]
+	"scripts/Player.cs", "shaders/fade.gdshader", "data/pose.tres"]
+## Summary line of the run (dry or real).
+const SUMMARY := "8 paths in 6 files"
 
 var _failures: Array[String] = []
 var _game := ProjectSettings.globalize_path("user://path_migration_game")
@@ -83,11 +89,34 @@ func _files() -> Dictionary:
 	}
 
 
+# Files given as bytes: a C# script with a BOM (migrated), a Latin-1 script and a binary scene
+# (both left untouched).
+func _byte_files() -> Dictionary:
+	var cs := PackedByteArray([0xEF, 0xBB, 0xBF])
+	cs.append_array(("using Godot;\r\nclass Player { const string Rig = \"%s%s\"; }\r\n" % [OLD,
+		"prefabs/gxdk_character_body_3d.tscn"]).to_utf8_buffer())
+	var latin1 := "# caf".to_utf8_buffer()
+	latin1.append(0xE9)
+	latin1.append_array(("\nconst Kit := preload(\"%sgxdk.gd\")\n" % OLD).to_utf8_buffer())
+	var scn := "RSRC".to_utf8_buffer()
+	scn.append_array(PackedByteArray([0, 0, 0, 4, 0xFF, 0x80]))
+	scn.append_array(("%sstaging/gxdk_staging.tscn" % OLD).to_utf8_buffer())
+	scn.append_array(PackedByteArray([0, 0xC3]))
+	return {
+		"scripts/Player.cs": cs,
+		"scripts/legacy.gd": latin1,
+		"scenes/old.scn": scn,
+	}
+
+
 func _make_game() -> void:
 	_remove(_game)
 	var files := _files()
 	for rel in files:
 		_write(_game.path_join(rel), files[rel])
+	var bytes := _byte_files()
+	for rel in bytes:
+		_write_bytes(_game.path_join(rel), bytes[rel])
 	for name in ["gxdk_migrate_paths.gd", "gxdk_path_migration.gd"]:
 		_write(_game.path_join("addons/gxdk_advance/tools").path_join(name),
 			FileAccess.get_file_as_string(TOOLS + name))
@@ -97,6 +126,8 @@ func _snapshot() -> Dictionary:
 	var out := {}
 	for rel in _files():
 		out[rel] = FileAccess.get_file_as_bytes(_game.path_join(rel)).get_string_from_utf8()
+	for rel in _byte_files():
+		out[rel] = FileAccess.get_file_as_bytes(_game.path_join(rel))
 	return out
 
 
@@ -114,9 +145,9 @@ func _run(args: Array) -> Dictionary:
 func _test_dry_run(before: Dictionary) -> void:
 	var run := _run(["--dry-run"])
 	var out: String = run["output"]
-	if run["code"] != 0:
-		_failures.append("dry run: exit code %d" % run["code"])
-	if not out.contains("Would change 7 paths in 5 files"):
+	if run["code"] != 1:
+		_failures.append("dry run: exit code %d, not 1 (the Latin-1 script)" % run["code"])
+	if not out.contains("Would change " + SUMMARY):
 		_failures.append("dry run: unexpected report: %s" % out.right(600))
 	for rel in CHANGED:
 		if not out.contains("res://" + rel):
@@ -129,17 +160,29 @@ func _test_dry_run(before: Dictionary) -> void:
 func _test_run(before: Dictionary) -> void:
 	var run := _run([])
 	var out: String = run["output"]
-	if run["code"] != 0:
-		_failures.append("run: exit code %d" % run["code"])
-	if not out.contains("Changed 7 paths in 5 files"):
+	print("run: exit code %d, report:\n%s" % [run["code"], _report(out)])
+	if run["code"] != 1:
+		_failures.append("run: exit code %d, not 1 (the Latin-1 script)" % run["code"])
+	if not out.contains("Changed " + SUMMARY):
 		_failures.append("run: unexpected report: %s" % out.right(600))
 	var after := _snapshot()
 	for rel in before:
-		var expected: String = before[rel]
-		if rel in CHANGED:
-			expected = expected.replace(OLD, NEW)
+		var expected: Variant = before[rel]
+		if rel == "scripts/Player.cs":
+			var text := (expected as PackedByteArray).slice(3).get_string_from_utf8()
+			expected = PackedByteArray([0xEF, 0xBB, 0xBF])
+			expected.append_array(text.replace(OLD, NEW).to_utf8_buffer())
+		elif rel in CHANGED:
+			expected = (expected as String).replace(OLD, NEW)
 		if after[rel] != expected:
 			_failures.append("run: %s is not as expected" % rel)
+	if not out.contains("NOT MIGRATED: res://scripts/legacy.gd"):
+		_failures.append("run: the Latin-1 script is not reported")
+	if not out.contains("RE-SAVE IN THE EDITOR: res://scenes/old.scn"):
+		_failures.append("run: the binary scene is not listed")
+	var leftovers := _find_temp(_game)
+	if not leftovers.is_empty():
+		_failures.append("run: temporary files left: %s" % [leftovers])
 	if not (after["scenes/main.tscn"] as String).contains("\r\n"):
 		_failures.append("run: the CRLF line endings of main.tscn were lost")
 	if not (after["project.godot"] as String).contains(
@@ -177,6 +220,38 @@ func _test_uid_resolution() -> void:
 			_failures.append("uid: the old path resolves to '%s'" % source)
 		node.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+# The tool's report lines, without Godot's own messages.
+func _report(out: String) -> String:
+	var lines := PackedStringArray()
+	for line in out.split("\n"):
+		for start in ["  res://", "Changed", "NOT MIGRATED", "RE-SAVE", "CHECK", "ERROR: could"]:
+			if line.begins_with(start):
+				lines.append(line)
+				break
+	return "\n".join(lines)
+
+
+func _find_temp(full: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var dir := DirAccess.open(full)
+	if not dir:
+		return out
+	dir.include_hidden = true
+	for name in dir.get_directories():
+		out.append_array(_find_temp(full.path_join(name)))
+	for name in dir.get_files():
+		if name.ends_with(".gxdk_migration_tmp"):
+			out.append(full.path_join(name))
+	return out
+
+
+func _write_bytes(full: String, data: PackedByteArray) -> void:
+	DirAccess.make_dir_recursive_absolute(full.get_base_dir())
+	var file := FileAccess.open(full, FileAccess.WRITE)
+	file.store_buffer(data)
+	file.close()
 
 
 func _write(full: String, text: String) -> void:

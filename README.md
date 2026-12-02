@@ -58,10 +58,12 @@ From the original GXDK, or from GXDK Advance up to `1.0.0-dev3-advance.6` (both 
    ```
 
 3. Run it without `--dry-run` to rewrite `res://addons/godot-xr-development-kit/` as
-   `res://addons/gxdk_advance/` in the game's scenes, resources, scripts, shaders, `.cfg` files
-   and `project.godot` (autoloads and enabled plugins). It skips `.godot/` and the kit's folders,
-   and warns about the old folder if it is still there and about mentions without `res://` to
-   check by hand. Errors about the old folder printed after the report come from the game's
+   `res://addons/gxdk_advance/` in the game's scenes, resources, scripts (`.gd` and `.cs`),
+   shaders, `.cfg` files and `project.godot` (autoloads and enabled plugins). It skips `.godot/`
+   and the kit's folders, and warns about the old folder if it is still there, about mentions
+   without `res://` to check by hand, about text files that are not valid UTF-8 (left untouched:
+   fix them by hand) and about binary resources (`.scn`, `.res`...) to open and save again in the
+   editor. Errors about the old folder printed after the report come from the game's
    `project.godot` loading before it is migrated.
 
    ```powershell
