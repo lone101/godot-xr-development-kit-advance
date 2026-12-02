@@ -244,8 +244,8 @@ registers its debugger tab. P24 lets a `GXDKGrabBehaviour` lock the axes of what
   `godotvr/main`, or `origin/main` if the remote is missing.
 - **Origin:** fork issue [#2](https://github.com/lone101/godot-xr-development-kit-advance/issues/2),
   2026-11-29.
-- **State in this repository:** applied (2026-11-29). The fork's Actions have never run: GitHub
-  keeps a fork's workflows off until the owner enables them in the Actions tab.
+- **State in this repository:** applied (2026-11-29). The fork's Actions run (first
+  seen on 2026-12-02, together with the test bench workflow, KIT-27).
 - **Upstream:** not sent (KIT-20).
 
 ## P11 · `GXDKUI2Din3D`: nothing every frame with its own material

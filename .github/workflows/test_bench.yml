@@ -1,0 +1,100 @@
+# GXDK Advance: the headless test bench (tests/, KIT-05) on a pinned Godot (fork issue #11).
+# It runs `check.py --tests`: headers, LF, loading every resource of the kit in a host project
+# and every tests/test_*.tscn and tests/editor/* plugin without a headset. About 10 minutes, so
+# it skips changes that only touch documentation (KIT-27).
+name: Test bench
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'DOC/**'
+      - 'skills/**'
+      - '**/*.md'
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - 'DOC/**'
+      - 'skills/**'
+      - '**/*.md'
+  workflow_dispatch:
+
+concurrency:
+  group: test-bench-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.7.2
+  GODOT_RELEASE: 4.7.2-stable
+
+jobs:
+  test-bench:
+    name: Headless test bench (Godot 4.7.2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      # Godot's Linux build, pinned and cached (about 60 MB).
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v6
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_RELEASE }}-linux-x86_64
+
+      - name: Download Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_RELEASE}_linux.x86_64 ~/godot/godot
+          chmod +x ~/godot/godot
+
+      - name: Godot version
+        run: ~/godot/godot --headless --version
+
+      # gdlint runs in "Static checks"; here check.py only warns that it is not installed.
+      - name: Run the test bench
+        run: |
+          python .claude/skills/gxdk-check/check.py --godot ~/godot/godot \
+            --output "$RUNNER_TEMP/check" --tests 2>&1 | tee "$RUNNER_TEMP/check.txt"
+          exit "${PIPESTATUS[0]}"
+
+      # The log of every failing test, so the reason is visible in the job's output.
+      - name: Logs of the failing tests
+        if: failure()
+        run: |
+          grep -E '^  FAIL ' "$RUNNER_TEMP/check.txt" || true
+          for name in $(grep -oE '^  FAIL (test_[A-Za-z0-9_]+\.tscn|editor/[A-Za-z0-9_]+)' \
+              "$RUNNER_TEMP/check.txt" | awk '{print $2}'); do
+            log="$RUNNER_TEMP/check/${name}.log"
+            case "$name" in editor/*) log="$RUNNER_TEMP/check/editor_${name#editor/}.log" ;; esac
+            echo "::group::$name"
+            tail -n 200 "$log" || true
+            echo "::endgroup::"
+          done
+          if grep -q 'Godot errors' "$RUNNER_TEMP/check.txt"; then
+            echo "::group::godot_import.log"
+            grep -E 'SCRIPT ERROR|Parse Error|ERROR:' "$RUNNER_TEMP/check/godot_import.log" | head -n 100 || true
+            echo "::endgroup::"
+          fi
+
+      - name: Upload the logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-bench-logs
+          path: |
+            ${{ runner.temp }}/check.txt
+            ${{ runner.temp }}/check/*.log
+          if-no-files-found: ignore

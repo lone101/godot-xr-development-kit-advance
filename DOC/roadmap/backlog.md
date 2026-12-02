@@ -221,9 +221,9 @@ Then, found with the fingertip and walking on 2026-12-01:
 
 ## P3 · Quality and maintenance
 
-- [~] Own CI: upstream's checks (`static_checks.yml`, headers, UIDs) and, later, headless tests.
-  There is a local version: `.claude/skills/gxdk-check/check.py` (headers, LF, gdlint and loading
-  in Godot). The fork's Actions have never run: they have to be enabled in the Actions tab.
+- [x] 2026-12-02 · Own CI: upstream's checks (`static_checks.yml`, headers, gdlint) and the
+  headless test bench (`test_bench.yml`, KIT-27). Locally, the same with
+  `.claude/skills/gxdk-check/check.py`.
 - [x] 2026-11-29 · **gdlint red because of inherited code**
   ([#2](https://github.com/lone101/godot-xr-development-kit-advance/issues/2)): CI now runs gdlint
   (patch [P10](../changes/core-patches.md#p10--ci-real-gdlint-only-with-new-warnings)) and, like
@@ -231,8 +231,10 @@ Then, found with the fingertip and walking on 2026-12-01:
   (`misc/workflow_scripts/gdlint_changed.py`). The inherited warnings stay as upstream's.
 - [x] 2026-11-29 · **Everything in English** (KIT-21): documentation, comments, test output, file
   and skill names, commits, issues and releases.
-- [ ] Run `check.py --tests` (the [test bench](../testing/test-bench.md)) in the own CI: it needs
-  Godot 4.7 on the runner and about 10 minutes.
+- [x] 2026-12-02 · Run `check.py --tests` (the [test bench](../testing/test-bench.md#in-github-actions))
+  in the own CI ([#11](https://github.com/lone101/godot-xr-development-kit-advance/issues/11)):
+  Godot 4.7.2 pinned and cached on the runner, about 10 minutes, not for documentation-only
+  changes (KIT-27).
 - [ ] Periodic review of GodotVR adapted to the fork (weekly).
 - [ ] Validate on the Quest what has only been tested without a headset
   ([decisions](../changes/decisions.md#pending-validation-on-the-headset)).

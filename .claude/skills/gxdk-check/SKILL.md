@@ -1,6 +1,6 @@
 ---
 name: gxdk-check
-description: Check a change in GXDK Advance before calling the task done or committing — MIT headers, LF line endings, gdlint against upstream, and actually loading the kit in Godot 4 inside a temporary host project (parse errors, broken resources, missing .uid files), plus the headless test bench. Use it after touching any .gd, .tscn, .tres or resource of the kit, when creating new scripts (to generate their .uid), after merging upstream, or when the "Static checks" CI fails.
+description: Check a change in GXDK Advance before calling the task done or committing — MIT headers, LF line endings, gdlint against upstream, and actually loading the kit in Godot 4 inside a temporary host project (parse errors, broken resources, missing .uid files), plus the headless test bench. Use it after touching any .gd, .tscn, .tres or resource of the kit, when creating new scripts (to generate their .uid), after merging upstream, or when the "Static checks" or "Test bench" CI fails.
 ---
 
 # Checking the kit
@@ -47,6 +47,11 @@ What it does, in order:
    `<output>/editor_<name>.log`, see [editor tests](../../../DOC/testing/test-bench.md#editor-tests)).
 
 Output `== Result: all OK` → code 0. Any `FAIL` → code 1.
+
+In GitHub Actions, the **Test bench** workflow (`.github/workflows/test_bench.yml`, KIT-27)
+runs `check.py --tests` with Godot 4.7.2 on Linux on every push to `main` and pull request that
+touches code. When it fails, its "Logs of the failing tests" step and the `test-bench-logs`
+artifact have each failing test's log (`gh run view <id> --log-failed`).
 
 ## Reading the failures
 

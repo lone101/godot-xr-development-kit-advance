@@ -2,7 +2,8 @@
 
 > **When to read:** you are going to check without a headset a change in `body/`, the GXDK hands,
 > `GXDKStaging`'s loading screen, locomotion, handles or the core, or add a new test.
-> **Sources:** `tests/` (KIT-05), `.claude/skills/gxdk-check/check.py`.
+> **Sources:** `tests/` (KIT-05), `.claude/skills/gxdk-check/check.py`,
+> `.github/workflows/test_bench.yml` (KIT-27).
 
 ## Where it is and how to run it
 
@@ -28,6 +29,19 @@ with arguments or with screenshots (without `--headless`), on the host `check.py
 ```powershell
 & "C:/GODOT/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe" --xr-mode off --resolution 960x720 --path "<output>/host" res://tests/test_avatar_modes.tscn -- -1 "<screenshots folder>"
 ```
+
+### In GitHub Actions
+
+The **Test bench** workflow (`.github/workflows/test_bench.yml`, fork issue #11) runs the same
+`check.py --tests` on `ubuntu-latest` with Godot 4.7.2's Linux build, pinned in `GODOT_RELEASE`
+and cached with `actions/cache` (downloaded from `godotengine/godot-builds` only on a cache miss).
+It runs on pushes to `main` and pull requests against it, except when they only touch `DOC/`,
+`skills/` or `*.md` files (KIT-27), and by hand from the Actions tab (`workflow_dispatch`, or
+`gh workflow run test_bench.yml --repo lone101/godot-xr-development-kit-advance`). It fails when
+`check.py` does (any `FAIL`, a `SCRIPT ERROR`, a Godot load error or a missing `.uid`); then the
+"Logs of the failing tests" step prints the last 200 lines of each failing test's log, and every
+log is uploaded as the `test-bench-logs` artifact. gdlint runs in the other workflow,
+**Static checks**. To move to another Godot version, change `GODOT_VERSION` and `GODOT_RELEASE`.
 
 Without a headset there are two `ERROR: GXDK: Couldn't locate head tracker!` per player, from
 `GXDKPhysicalMovementHandler`, and one `ERROR: OpenXR: Failed to initialize` per `GXDKStartXR`

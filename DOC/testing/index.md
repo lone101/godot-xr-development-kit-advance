@@ -9,6 +9,6 @@ KIT-08), handles, the grab pose tool, the comfort vignette, physics sleep and th
 
 | File | Contents | Read it if… |
 |---|---|---|
-| [test-bench.md](test-bench.md) | Where the tests are, how to run them, what each one checks, results and what is left for the headset. | You are going to test a change without a headset or add a test. |
+| [test-bench.md](test-bench.md) | Where the tests are, how to run them (locally and in GitHub Actions), what each one checks, results and what is left for the headset. | You are going to test a change without a headset or add a test. |
 | [physics-zones-measurements.md](physics-zones-measurements.md) | Measured study (KIT-09): enabling the physics of grabbables by zones is not worth it with Jolt. Cost of sleeping and awake bodies, spikes of each variant, scale to the Quest, risks and how to repeat it with `tests/bench/`. | You want to freeze or disable objects to save CPU, or measure the cost of physics. |
 | [models-and-licenses.md](models-and-licenses.md) | Origin, prompt, cost, processing and license of the sample mannequin, and the kit's license. | You are going to change or regenerate a sample model, or redistribute the kit. |
