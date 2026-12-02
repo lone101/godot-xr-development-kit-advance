@@ -1,6 +1,6 @@
 ---
 name: gxdk-locomotion
-description: "Move the player in a game with GXDK Advance — two-stick walking (GXDKWalkMovement: speeds, snap or smooth turn, jump, crouch, comfort), one stick (GXDKDirectMovement), teleport (GXDKTeleport), the comfort vignette (GXDKComfortVignette), climbing up over a ledge (GXDKMantleMovement), custom movement providers (GXDKMovementProvider) and GXDKLocomotionHandler (one movement at a time, stopping all locomotion). Use it when adding or tuning the player's movement, turning, jumping, crouching or mantling, if the player does not move with the stick or moves the wrong way, or to decide comfortable values for the Quest."
+description: "Move the player in a game with GXDK Advance — two-stick walking (GXDKWalkMovement: speeds, snap or smooth turn, jump, crouch, comfort), one stick (GXDKDirectMovement), teleport (GXDKTeleport), the comfort vignette (GXDKComfortVignette), climbing up over a ledge (GXDKMantleMovement), pulling the world with the hands (GXDKWorldPullMovement), custom movement providers (GXDKMovementProvider) and GXDKLocomotionHandler (one movement at a time, stopping all locomotion). Use it when adding or tuning the player's movement, turning, jumping, crouching or mantling, if the player does not move with the stick or moves the wrong way, or to decide comfortable values for the Quest."
 ---
 
 # Locomotion with GXDK Advance
@@ -60,6 +60,13 @@ Before changing the comfort values, read why they are what they are:
   `GXDKRaycastBody`. While a hand climbs and the head is pushed 0.3 m above a walkable top, it puts
   the player on top (`mode` `FADE` or `SMOOTH`). Handholds in the `gxdk_no_mantle` group never
   mantle. Read `<kit>/DOC/features/locomotion.md#gxdkmantlemovement-gxdkmovementprovider`.
+- **Pulling the world with the hands** (zero gravity, swimming, flying): add a
+  `GXDKWorldPullMovement` to the `CharacterBody3D`. Holding the grip with an empty hand and moving
+  it moves the player the other way; two hands also turn the player (`two_hand_turn`) and, with
+  `two_hand_scale`, scale the world. A hand that holds or would grab something does not pull. It
+  takes control with priority 5 (walking pauses). `move_vertically = false` keeps the player on
+  the ground; `keep_momentum = true` lets it fling itself. Read
+  `<kit>/DOC/features/locomotion.md#gxdkworldpullmovement-gxdkmovementprovider`.
 - **A menu:** `handler.locomotion_enabled = false` pauses every provider at once (not `enabled`
   one by one). Gravity and the body keep working, and a hand on a handhold keeps holding on.
 - Signal `active_provider_changed(provider)` (null when nobody has control); on a provider,

@@ -5,7 +5,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 
 | File | Capability |
 |---|---|
-| [locomotion.md](locomotion.md) | Stick movement, two-stick walking (snap turn, jump, crouch), teleport and custom providers; climbing up over a ledge (`GXDKMantleMovement`); one movement at a time (priorities, climbing and teleport take control, stopping all locomotion); comfort values and the comfort vignette. |
+| [locomotion.md](locomotion.md) | Stick movement, two-stick walking (snap turn, jump, crouch), teleport and custom providers; climbing up over a ledge (`GXDKMantleMovement`); moving by pulling the world with the hands (`GXDKWorldPullMovement`); one movement at a time (priorities, climbing and teleport take control, stopping all locomotion); comfort values and the comfort vignette. |
 | [grab-and-snap.md](grab-and-snap.md) | Grabbing objects, grab points, finger poses, the trigger on what is held (`GXDKHeldAction`), taking objects from afar (`GXDKLongReach`, `GXDKReachable`), axis locks, two-hand scale, throw tuning and throw help towards targets (`GXDKGrabBehaviour`), snap points and zones. |
 | [grab-pose-tool.md](grab-pose-tool.md) | The "GXDK Grab Pose" editor dock: click where the palm rests, fingers closed on the object by themselves (`GXDKFingerPoseSolver`) and fine tuning; stored in the `GXDKGrabPoint`. |
 | [handles-and-joints.md](handles-and-joints.md) | Doors, drawers, levers and knobs grabbed and moved within their limits (`GXDKHandle`, `GXDKHandleJoint`), lever turn, toggle with the trigger, climbable when locked. |
@@ -31,6 +31,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | To walk and turn with a single stick | `GXDKDirectMovement` or a custom `GXDKMovementProvider` |
 | A comfort vignette while moving | `GXDKComfortVignette` under the `XRCamera3D` |
 | To climb up over a ledge after climbing a wall | `GXDKMantleMovement` ([locomotion](locomotion.md#gxdkmantlemovement-gxdkmovementprovider)) |
+| To move (or float, or fly) by pulling the world with the grip, turning or scaling the world with two hands | `GXDKWorldPullMovement` ([locomotion](locomotion.md#gxdkworldpullmovement-gxdkmovementprovider)) |
 | That walking pauses while climbing, teleporting or in a cutscene, or to stop all locomotion for a menu | `GXDKLocomotionHandler`: `request_control()`, priorities, `locomotion_enabled` ([locomotion](locomotion.md#one-movement-at-a-time-patch-p20)) |
 | Teleport | `GXDKTeleport` |
 | Fixed teleport spots with a facing, no-go areas, a straight line instead of an arc | `GXDKTeleportSpot`, and `GXDKTeleport`'s "Spots and areas" ([locomotion](locomotion.md#teleport-targets-spots-and-no-go-areas-fork-issue-28-patch-p22)) |
@@ -77,7 +78,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 `GXDKRoomAnchor`, `GXDKRoomPlane`, `GXDKSnapPoint`, `GXDKSnapZone`, `GXDKStageBase`,
 `GXDKStaging`, `GXDKStartXR`, `GXDKStaticPlayerRig`, `GXDKStabilizedCamera`, `GXDKTeleport`,
 `GXDKTeleportSpot`, `GXDKTrackedHandInput`,
-`GXDKUI2Din3D`, `GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`, `GXDKWalkMovement`,
+`GXDKUI2Din3D`, `GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`, `GXDKWalkMovement`, `GXDKWorldPullMovement`,
 `GXDKWristPanel`.
 
 From the body extension (`body/`, see [body](../body/index.md)):

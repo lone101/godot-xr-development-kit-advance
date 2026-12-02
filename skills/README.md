@@ -9,7 +9,7 @@ to **change** the kit are different: they are in the kit repository's `.claude/s
 | [gxdk-player](gxdk-player/SKILL.md) | Start-up and scenes: `GXDKStaging`, stages, `load_scene`, loading screen, player, input actions, Jolt and physics layers (`GXDKPhysicsLayers`). |
 | [gxdk-grab](gxdk-grab/SKILL.md) | Objects you grab (`GXDKPickup`, `GXDKGrabPoint`, the "GXDK Grab Pose" dock), snap, handles, doors, drawers and levers (`GXDKHandle`); grabbables that fall asleep (KIT-09). |
 | [gxdk-avatar](gxdk-avatar/SKILL.md) | Arms or a full body (`body/`, `GXDKPlayerAvatar`): seated, hidden head, scale, controller fingers, shape grab and calibration. |
-| [gxdk-locomotion](gxdk-locomotion/SKILL.md) | Two-stick walking (`GXDKWalkMovement`), one stick, teleport, the comfort vignette or a custom movement. |
+| [gxdk-locomotion](gxdk-locomotion/SKILL.md) | Two-stick walking (`GXDKWalkMovement`), one stick, teleport, the comfort vignette, mantling, pulling the world or a custom movement. |
 | [gxdk-no-headset](gxdk-no-headset/SKILL.md) | Playing and testing on the PC: desktop simulator and the game's test bench. |
 | [gxdk-migrate](gxdk-migrate/SKILL.md) | Moving a game from the original GXDK or from XR Tools. |
 

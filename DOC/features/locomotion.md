@@ -4,7 +4,8 @@
 > **Sources:** `player/components/gxdk_locomotion_handler.gd`, `player/movement_providers/`,
 > `player/teleport_function/gxdk_teleport.gd`, `player/teleport_function/gxdk_teleport_spot.gd`
 > (patch P22), `effects/vignette/`, `tests/test_teleport_targets.gd`, `tests/test_walk_movement.gd`,
-> `tests/test_comfort_vignette.gd`, `tests/test_locomotion_control.gd`, `tests/test_mantle.gd`; patch
+> `tests/test_comfort_vignette.gd`, `tests/test_locomotion_control.gd`, `tests/test_mantle.gd`,
+> `tests/test_world_pull.gd`; patch
 > [P20](../changes/core-patches.md#p20--gxdklocomotionhandler-one-movement-at-a-time); decision
 > [KIT-08](../changes/decisions.md#the-forks-own-decisions-kit-n). Architecture:
 > [player-rig.md](../architecture/player-rig.md).
@@ -175,6 +176,62 @@ not move; a block in `gxdk_no_mantle` does not mantle. **Pending on the headset:
 the head 0.3 m above the edge feels natural, the comfort of `SMOOTH`, and the settling of the body
 on the ledge at the end of the fade.
 
+## `GXDKWorldPullMovement` (`GXDKMovementProvider`)
+
+`player/movement_providers/gxdk_world_pull_movement.gd` (fork issue
+[#34](https://github.com/lone101/godot-xr-development-kit-advance/issues/34), 2026-12-02). Moving
+by pulling the world with the hands: holding the grip with an **empty hand** anchors that hand to
+the world, and moving the hand moves the player the other way, like pulling a rope. Pulling up or
+down lifts or lowers the player, who floats while pulling (zero gravity, swimming, flying games).
+
+- **Two hands:** the player follows the midpoint between them and, with `two_hand_turn`, turns
+  around its up axis when the hands turn around each other (around that midpoint). With
+  `two_hand_scale`, spreading the hands makes the world bigger (`XROrigin3D.world_scale` goes
+  down) and closing them makes it smaller, between `min_world_scale` and `max_world_scale`; the
+  distance is measured on the raw tracker poses, so the scale does not feed back on itself.
+- **Grabbing wins:** a hand whose `GXDKPickup` holds something (climbing a handhold included), or
+  has something to grab when the grip is pressed (`get_closest_body()`), does not pull. A pull only
+  starts on a new press of the grip, so a hand that lets go of a handhold with the grip still held
+  does not start pulling.
+- **One movement at a time:** it goes as a child of the `CharacterBody3D` and takes control with
+  `priority` 5 while it pulls, so walking (0) pauses; climbing (10), a teleport (20) and a mantle
+  (30) pause it, and after a pause it anchors again where the hands are (no jump).
+- **Comfort:** it moves the `XROrigin3D` like any other provider, so the
+  [comfort vignette](#comfort-vignette-gxdkcomfortvignette) reacts to it without wiring. By
+  default the player stops dead on letting go (`keep_momentum` off).
+- **Gravity:** "up" is the body's up, so it works on walls and planets too.
+
+It reads `grip_action` from the player's `GXDKCollisionHand`s (`get_input()`), so it works with
+controllers, with tracked hands when the grip is set from code (`set_virtual_input()`), and with
+the desktop simulator's locked grip (`G`).
+
+| Group | Property | Default | Note |
+|---|---|---|---|
+| | `priority` | 5 | From `GXDKMovementProvider`, set in `_init()`. |
+| Input | `grip_action` | `"grip"` | `float` or `bool` action of the collision hands. |
+| | `grip_threshold` | 0.7 | For a `float` action. |
+| | `left_hand`, `right_hand` | true, true | Which hands pull. |
+| Movement | `move_vertically` | true | Off: the pull only moves the player across its up axis and gravity keeps acting (pulling along the ground). |
+| | `cancel_gravity` | true | With `move_vertically`, the player floats while pulling. |
+| | `max_speed` | 10 m/s | |
+| | `keep_momentum` | false | On letting go, keep the pull's speed (a throw). |
+| Two hands | `two_hand_turn` | true | |
+| | `two_hand_scale` | false | |
+| | `min_world_scale`, `max_world_scale` | 0.25, 4.0 | Limits of the scale. |
+
+Signals `pull_started(hands)` (when a pull starts and when a hand joins or leaves it, with 1 or 2)
+and `pull_ended`. Methods: `is_pulling()`, `get_pulling_hands()` and `stop_pull()` (the hands have
+to press the grip again).
+
+Tested with `tests/test_world_pull` (2026-12-02, without a headset, with the simulator): one hand
+pulled back 50 cm moves the player 0.50 m forwards with the pull in control, and letting go stops
+it dead and gives control back; pulling down 40 cm lifts it 0.400 m and it falls back to the floor
+on letting go (with `move_vertically` off it does not rise); both hands turned 30° around their
+midpoint turn the player −30.0°; hands spread to 1.5 times their distance give a world scale of
+0.667, and to 3 times stop at the 0.6 limit; a hand on a bar climbs and does not pull. **Pending on
+the headset:** the comfort of floating and of the two-hand turn, the right `grip_threshold`, and
+how scaling the world feels.
+
 ## Comfort vignette: `GXDKComfortVignette`
 
 `effects/vignette/` (new fork class, issue
@@ -305,8 +362,9 @@ not drop the player.
 - **Provider methods:** `take_control()`, `release_control()`, `has_control()`, `is_paused()`. A
   provider that leaves the tree releases its control; the handler also forgets the requests of
   freed nodes.
-- **Priorities:** walking and the other providers 0, climbing 10, teleport 20,
-  [`GXDKMantleMovement`](#gxdkmantlemovement-gxdkmovementprovider) 30. A cutscene above 20 pauses
+- **Priorities:** walking and the other providers 0,
+  [`GXDKWorldPullMovement`](#gxdkworldpullmovement-gxdkmovementprovider) 5, climbing 10, teleport
+  20, [`GXDKMantleMovement`](#gxdkmantlemovement-gxdkmovementprovider) 30. A cutscene above 20 pauses
   everything; a provider with a priority equal to or above the active one
   keeps moving.
 - **`GXDKPickup.is_climbing()`:** true while the hand holds a static handhold that moves the

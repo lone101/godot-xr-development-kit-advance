@@ -48,7 +48,7 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | `hands/` | Tracked hands: pinch to grab or press with hysteresis, an aim ray for the pointer and the teleport, and signals for hand poses defined as resources (`GXDKTrackedHandInput`, `GXDKHandPoseSignals`, `GXDKHandShape`). |
 | `components/ui/` | A panel on the wrist that shows when the palm faces the head (`GXDKWristPanel`). |
 | `components/handles/` | Handles, knobs and pulls for doors, drawers and levers (`GXDKHandle`, `GXDKHandleJoint`), with a lever that turns, a trigger toggle and an optional handhold when locked. |
-| `player/movement_providers/` | Walking (`GXDKWalkMovement`) and climbing up over a ledge (`GXDKMantleMovement`). |
+| `player/movement_providers/` | Walking (`GXDKWalkMovement`), climbing up over a ledge (`GXDKMantleMovement`) and moving by pulling the world with the hands, turning and scaling it with two (`GXDKWorldPullMovement`). |
 | `player/interaction_functions/` | The trigger reaches what the hand holds: a gun, a torch, a spray (`GXDKHeldAction`). |
 | `components/decorators/` | How a held object moves: position and rotation locks, scaling with two hands, throw tuning and throw help towards marked targets (`GXDKGrabBehaviour`). |
 | `player/interaction_functions/` | Selecting by looking: dwell with a progress ring on menus, buttons and objects, with the eyes or the head (`GXDKGazePointer`). |

@@ -304,7 +304,9 @@ one has its issue in the fork, with the proposal and what "done" means.
 
 **Low priority**
 
-- [ ] **Move by pulling the world** with the hands ([#34](https://github.com/lone101/godot-xr-development-kit-advance/issues/34)).
+- [x] 2026-12-02 · **Move by pulling the world** with the hands ([#34](https://github.com/lone101/godot-xr-development-kit-advance/issues/34)):
+  `GXDKWorldPullMovement`, a movement provider with priority 5: one hand moves, two move and turn,
+  with an optional world scale; grabbing and climbing win, no core patch.
 - [ ] **Gravity in any direction** ([#35](https://github.com/lone101/godot-xr-development-kit-advance/issues/35)):
   the handler already follows it; the providers, teleport and vignette still use world Y.
 - [x] 2026-12-02 · **Look to select** (dwell) and throw help ([#36](https://github.com/lone101/godot-xr-development-kit-advance/issues/36)):
