@@ -22,12 +22,12 @@ it does not show in the editor's file system.
 
 | Skill | Covers |
 |---|---|
-| `gxdk-player` | `GXDKStaging`, `GXDKStageBase`, `load_scene`, loading screen (P4 and P5), player, input actions, Jolt and `GXDKPhysicsLayers`. |
-| `gxdk-grab` | `GXDKPickup`, `GXDKGrabPoint`, the "GXDK Grab Pose" dock, `GXDKFingerPoseSolver`, `GXDKHandle` and `GXDKHandleJoint`, sleeping bodies (KIT-09). |
-| `gxdk-avatar` | `body/`: `GXDKPlayerAvatar`, seated, hidden head, scale, controller fingers, `GXDKShapeGrabPoint` and calibration. |
-| `gxdk-locomotion` | `GXDKWalkMovement`, `GXDKDirectMovement`, `GXDKTeleport`, `GXDKComfortVignette` and custom providers. |
-| `gxdk-no-headset` | `GXDKDesktopSimulator` and how to build the game's test bench. |
-| `gxdk-migrate` | Installing or updating the kit (the release zip), moving from `addons/godot-xr-development-kit/` (the original GXDK or advance.6 and earlier, with the kit's migration tool that rewrites the game's `res://` paths, KIT-31; patches P1-P29) and from XR Tools. |
+| `gxdk-player` | `GXDKStaging`, `GXDKStageBase`, `load_scene` (also without staging, P19), loading screen (P4 and P5), player, input actions, Jolt and `GXDKPhysicsLayers`; `GXDKFingertipTouch` and `GXDKPressButton`, `GXDKVirtualKeyboard3D`, `GXDKWristPanel`, `GXDKGazePointer`, tracked hands (`GXDKTrackedHandInput`), mixed reality (`GXDKRoom`, passthrough) and the showroom. |
+| `gxdk-grab` | `GXDKPickup`, `GXDKGrabPoint`, the "GXDK Grab Pose" dock and its scripting API, `GXDKFingerPoseSolver`, `GXDKHeldAction`, `GXDKLongReach` and `GXDKReachable`, `GXDKHandFocus`, `GXDKCues`, `GXDKHandZone`, `GXDKGrabBehaviour`, `GXDKHandle` and `GXDKHandleJoint`, snap zones, sleeping bodies (KIT-09), `GXDKHandInspector` and `GXDKPhysicsMonitor`. |
+| `gxdk-avatar` | `body/`: `GXDKPlayerAvatar`, seated, hidden head, scale, controller fingers, `GXDKShapeGrabPoint`, calibration, the fingertip on the avatar's finger and reading bones in `skeleton_updated`. |
+| `gxdk-locomotion` | `GXDKWalkMovement`, `GXDKDirectMovement`, `GXDKTeleport` (spots, no-go areas, P22, P32), `GXDKComfortVignette`, `GXDKMantleMovement`, `GXDKWorldPullMovement`, gravity in any direction (P27), one movement at a time (P20) and custom providers. |
+| `gxdk-no-headset` | `GXDKDesktopSimulator` (action aliases, simulated hand tracking, `DISABLE_MARK`), the hand inspector and how to build the game's test bench. |
+| `gxdk-migrate` | Installing or updating the kit (the release zip), moving from `addons/godot-xr-development-kit/` (the original GXDK or advance.6 and earlier, with the kit's migration tool that rewrites the game's `res://` paths, KIT-31; patches P1-P32) and from XR Tools. |
 
 Each one is short: steps, the API that is really used and the usual mistakes. For the details it
 points to `DOC/`. Paths go **from the game's root** (`addons/gxdk_advance/DOC/...`,

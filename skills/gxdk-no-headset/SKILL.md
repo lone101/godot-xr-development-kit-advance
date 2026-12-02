@@ -37,6 +37,11 @@ To try the kit's components by hand (also on the Quest), run the showroom:
    up), `G` locks the pinch and `Shift` + wheel closes it in steps of 0.1. With
    `GXDKTrackedHandInput` and `GXDKHandPoseSignals` on the hands, the pinch grabs and clicks and the
    poses emit their signals as with real hands.
+6. **Seeing what the hands do:** a `GXDKHandInspector` (scene or autoload) shows what each hand
+   points at, would grab, holds and snaps, in a "GXDK Hands" debugger tab and as an overlay; a
+   `GXDKPhysicsMonitor` counts awake bodies and ragdoll bones in the debugger's monitors. Details:
+   `<kit>/DOC/features/debug-and-spectator.md`. To keep the simulator out of one scene, use the
+   metadata named by `GXDKDesktopSimulator.DISABLE_MARK` (step 2).
 
 ## The game's test bench
 

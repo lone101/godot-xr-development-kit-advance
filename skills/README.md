@@ -11,11 +11,11 @@ The kit itself is installed by unzipping its release zip into the game's root, w
 
 | Skill | Use it for… |
 |---|---|
-| [gxdk-player](gxdk-player/SKILL.md) | Start-up and scenes: `GXDKStaging`, stages, `load_scene`, loading screen, player, input actions, Jolt and physics layers (`GXDKPhysicsLayers`). |
-| [gxdk-grab](gxdk-grab/SKILL.md) | Objects you grab (`GXDKPickup`, `GXDKGrabPoint`, the "GXDK Grab Pose" dock), snap, handles, doors, drawers and levers (`GXDKHandle`); grabbables that fall asleep (KIT-09). |
+| [gxdk-player](gxdk-player/SKILL.md) | Start-up and scenes: `GXDKStaging`, stages, `load_scene`, loading screen, player, input actions, Jolt and physics layers (`GXDKPhysicsLayers`); fingertip touch and buttons, virtual keyboard, wrist panel, look to select, tracked hands, mixed reality and the showroom. |
+| [gxdk-grab](gxdk-grab/SKILL.md) | Objects you grab (`GXDKPickup`, `GXDKGrabPoint`, the "GXDK Grab Pose" dock), long reach, held actions, cues, hand focus, grab constraints and throwing (`GXDKGrabBehaviour`), snap, handles, doors, drawers and levers (`GXDKHandle`); grabbables that fall asleep (KIT-09). |
 | [gxdk-avatar](gxdk-avatar/SKILL.md) | Arms or a full body (`body/`, `GXDKPlayerAvatar`): seated, hidden head, scale, controller fingers, shape grab and calibration. |
-| [gxdk-locomotion](gxdk-locomotion/SKILL.md) | Two-stick walking (`GXDKWalkMovement`), one stick, teleport, the comfort vignette, mantling, pulling the world or a custom movement. |
-| [gxdk-no-headset](gxdk-no-headset/SKILL.md) | Playing and testing on the PC: desktop simulator and the game's test bench. |
+| [gxdk-locomotion](gxdk-locomotion/SKILL.md) | Two-stick walking (`GXDKWalkMovement`), one stick, teleport spots and no-go areas, the comfort vignette, mantling, pulling the world, gravity in any direction, one movement at a time or a custom movement. |
+| [gxdk-no-headset](gxdk-no-headset/SKILL.md) | Playing and testing on the PC: desktop simulator (with simulated hand tracking), hand inspector and the game's test bench. |
 | [gxdk-migrate](gxdk-migrate/SKILL.md) | Installing or updating the kit, and moving a game from the original GXDK, from `addons/godot-xr-development-kit/` (advance.6 or earlier) or from XR Tools. |
 
 The skills' paths are from the game's root (`addons/gxdk_advance/DOC/...`), so they

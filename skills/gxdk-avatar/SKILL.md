@@ -37,6 +37,8 @@ facing +Z, shoulder cut closed): `<kit>/DOC/body/models-and-bones.md`.
 | The hand to fit an object's shape | `GXDKShapeGrabPoint` (box, cylinder or sphere) instead of `GXDKGrabPoint` | `fingers-and-grab.md` |
 | The forearm not to go through tables | `GXDKForearmCollision` (already in the scene) | `forearm-collision.md` |
 | A weapon or tool on the arm | `forearm_guide`, `hand_covered` | `arm-attachments.md` |
+| To touch panels and buttons with the visible finger | A `GXDKFingertipTouch` on each hand follows the avatar's index tip by itself; raise the `GXDKPressButton`s' `stop_margin` to about 0.016 (the avatar's finger is thicker) | skill `gxdk-player` |
+| To read a hand or finger bone in code | Read it in the skeleton's `skeleton_updated`: elsewhere `get_bone_global_pose()` gives the pose before the IK | `player-body.md` |
 
 All the pages in the table are in `<kit>/DOC/body/`.
 

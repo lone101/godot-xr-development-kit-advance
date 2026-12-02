@@ -17,7 +17,8 @@ to open the gap and come back here.
    `XROrigin3D`, `GXDKLocomotionHandler`, `CharacterBody3D`).
 3. **Where it goes.** The body extension already has it decided: folder `body/` (KIT-03). Other
    fork code goes in the core's folders by capability, in English with the `GXDK` prefix (KIT-04,
-   KIT-07, KIT-08, KIT-10). Check [decisions.md](../../../DOC/changes/decisions.md#the-forks-own-decisions-kit-n)
+   KIT-07, KIT-08, KIT-10). Sample scenes go in `samples/` (KIT-28) and tools for games in
+   `tools/` (KIT-31). Check [decisions.md](../../../DOC/changes/decisions.md#the-forks-own-decisions-kit-n)
    for a `KIT-n` that settles it; if a real choice is left, record it as a new KIT.
 4. **Naming:** use the kit's own vocabulary. Do not borrow the names or the wording of other XR
    frameworks.

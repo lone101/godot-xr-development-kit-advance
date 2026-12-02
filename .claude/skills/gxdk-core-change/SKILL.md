@@ -58,7 +58,8 @@ write down how it was reproduced.
 
 ## 4. Recording it
 
-Add the entry to `core-patches.md` with the next free number (`P16`, `P17`…) and this format:
+Add the entry to `core-patches.md` with the next free number (the last `## P` heading plus one; fetch first, parallel work may have
+taken one) and this format:
 
 ```markdown
 ## Pn · `GXDKClass`: what changes, in a few words
@@ -82,4 +83,4 @@ documented API, update its `DOC/features/` page (skill [gxdk-docs](../gxdk-docs/
 without `--repo`, `gh` resolves to BastiaanOlij). The commit that solves it carries `Closes #n`
 and the patch records its number.
 
-Commit in this repository: in English, naming the patch (`Patch P16: …`).
+Commit in this repository: in English, naming the patch (`Patch Pn: …`).

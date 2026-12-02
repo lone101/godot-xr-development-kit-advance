@@ -53,7 +53,8 @@ Before changing the comfort values, read why they are what they are:
 (read `<kit>/DOC/features/locomotion.md#one-movement-at-a-time-patch-p20`):
 
 - **Climbing and teleporting** take control by themselves (`climb_priority` 10,
-  `teleport_priority` 20): walking stops while a hand holds a handhold or the arc aims.
+  `teleport_priority` 20): walking stops while a hand holds a handhold or the arc aims. While the
+  teleport aims it also turns off the providers on its hand that the game added by code (P32).
 - **A cutscene, a vehicle or a mantle:** a provider with `priority` above 20 calls
   `take_control()` and `release_control()` when done; any node can use
   `handler.request_control(self, priority)` / `release_control(self)`.
