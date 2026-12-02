@@ -417,7 +417,7 @@ func _physics_process(delta):
 	# Find closest point on body to attract
 	var snap_point: GXDKSnapPoint
 	var snap_dist_squared: float = 999999.99
-	# GXDK Advance (P21): find_children() does not match a class_name, so it found none.
+	# GXDK Advance (P21): find_children() skips snap points without an owner (added by code).
 	for child: GXDKSnapPoint in _get_snap_points(closest_body):
 		var new_dist: float = (child.global_position - global_position).length_squared()
 		if new_dist < snap_dist_squared:

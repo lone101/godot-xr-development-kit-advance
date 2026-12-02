@@ -452,13 +452,16 @@ path migration tool to the editor's Project > Tools menu.
   before the zone pulls or snaps it again; while a held body is in range, a ghost of its meshes
   shows where it will snap. A body moved by a `GXDKLongReach` counts as held (not snapped, preview
   shown). With the defaults (no initial body, 0 s, no preview) it behaves as before, except
-  that it now finds the body's `GXDKSnapPoint`s: `find_children("*", "GXDKSnapPoint", false)`
-  matched nothing (it only knows engine classes), so bodies snapped by their contact point and
-  `require_snap_point_group` refused every body. Now it walks the direct children with `is`.
+  that it now finds every `GXDKSnapPoint` of the body: `find_children("*", "GXDKSnapPoint", false)`
+  does match a `class_name`, but its `owned` argument defaults to true, which skips nodes without
+  an owner, such as snap points added by code (as in the tests): those bodies snapped by their
+  contact point and `require_snap_point_group` refused them. Now it walks the direct children with
+  `is`. (Corrected on 2026-12-02: this entry used to say `find_children()` does not match a
+  `class_name`.)
 - **Reason:** a body taken out of a zone was pulled back by the magnet and snapped again as soon
   as it was released near it; placing an object in a zone from the start needed code; the player
-  could not see where an object would snap; the snap point group filters (key and lock) never
-  worked.
+  could not see where an object would snap; the snap point group filters (key and lock) did not
+  work with snap points added by code.
 - **Origin:** fork issue [#26](https://github.com/lone101/godot-xr-development-kit-advance/issues/26),
   2026-12-01.
 - **Checked (without a headset):** `tests/test_snap_zone`; `tests/test_cues` and

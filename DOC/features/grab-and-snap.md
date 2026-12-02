@@ -233,11 +233,12 @@ body groups (`require_group`, `exclude_group`) filter by the whole body instead,
 "battery" in a charger. With `captured` on the zone (or `captured(zone)` on the body) the game
 opens the door.
 
-**Snap points were never used before this patch:** the zone looked for them with
-`find_children("*", "GXDKSnapPoint", false)`, and in Godot 4.7 `find_children()` only matches
-engine classes, not a `class_name`. So every body snapped by its contact point, and with
-`require_snap_point_group` every body was refused. Since P21 the zone takes its direct
-`GXDKSnapPoint` children, so key and lock pairs work.
+**Snap points added by code were not used before this patch:** the zone looked for them with
+`find_children("*", "GXDKSnapPoint", false)`, whose `owned` argument defaults to true and skips
+nodes without an owner (`find_children()` does match a `class_name`; snap points saved in a scene
+have an owner and were found). So a body whose snap points were added by code snapped by its
+contact point, and with `require_snap_point_group` it was refused. Since P21 the zone takes its
+direct `GXDKSnapPoint` children, owned or not.
 
 Tested without a headset in `tests/test_snap_zone`. **Pending validation in VR:** how the ghost
 looks and whether the default delay is comfortable when taking an object out.
