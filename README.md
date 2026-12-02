@@ -47,7 +47,8 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | `components/handles/` | Handles, knobs and pulls for doors, drawers and levers (`GXDKHandle`, `GXDKHandleJoint`), with a lever that turns, a trigger toggle and an optional handhold when locked. |
 | `player/movement_providers/` | Walking (`GXDKWalkMovement`) and climbing up over a ledge (`GXDKMantleMovement`). |
 | `player/interaction_functions/` | The trigger reaches what the hand holds: a gun, a torch, a spray (`GXDKHeldAction`). |
-| `components/decorators/` | How a held object moves: position and rotation locks, scaling with two hands and throw tuning (`GXDKGrabBehaviour`). |
+| `components/decorators/` | How a held object moves: position and rotation locks, scaling with two hands, throw tuning and throw help towards marked targets (`GXDKGrabBehaviour`). |
+| `player/interaction_functions/` | Selecting by looking: dwell with a progress ring on menus, buttons and objects, with the eyes or the head (`GXDKGazePointer`). |
 | `player/interaction_functions/`, `components/decorators/` | Long reach: aim at a grabbable and take it from afar, flying to the hand or held at range (`GXDKLongReach`, `GXDKReachable`). |
 | `player/interaction_functions/` | One function per hand at a time: grabbing wins over the pointer, the fingertip over a button or a panel wins over grabbing, no pointer or teleport while holding, the laser only on UI, and a lock for menus (`GXDKHandFocus`). |
 | `effects/vignette/` | Comfort vignette while moving or turning with artificial locomotion, without wiring (`GXDKComfortVignette`). |

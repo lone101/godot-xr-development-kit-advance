@@ -41,7 +41,11 @@ extends Node3D
 ## [member GXDKGrabBehaviour.throw_velocity_scale] 2 (twice as fast, [signal
 ## GXDKGrabBehaviour.thrown]), with [member GXDKGrabBehaviour.max_throw_speed] 1 m/s and with
 ## [member GXDKGrabBehaviour.throw_angular_scale] 0 (no spin).[br]
-## 5. A box held at range by a [GXDKLongReach] with its Y locked does not rise with the hand.
+## 5. Throw help (fork issue #36): with [member GXDKGrabBehaviour.throw_help_group], a throw
+## 12 degrees off a target in that group passes within 15 cm of it (strength 0.5 in between, the
+## plain throw at least 10 cm further, [signal GXDKGrabBehaviour.throw_helped] once); a target 30
+## degrees off does not bend it.[br]
+## 6. A box held at range by a [GXDKLongReach] with its Y locked does not rise with the hand.
 ## Usage: [code]res://tests/test_grab_behaviour.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
@@ -84,6 +88,7 @@ func _ready() -> void:
 	await _test_rotation_lock()
 	await _test_two_hand_scale()
 	await _test_throw()
+	await _test_throw_help()
 	await _test_long_reach()
 	Bench.finish(get_tree(), "grab_behaviour", _failures)
 
@@ -217,8 +222,9 @@ func _test_throw() -> void:
 
 
 # Grabs a box, lifts it, swings it forward while turning the hand and lets it go during the
-# swing. Returns [speed, spin] right after the release.
-func _swing(setup: Callable) -> Array:
+# swing. Returns [speed, spin, velocity, position] right after the release and the closest the
+# box came to [param watch] (if any) in its flight.
+func _swing(setup: Callable, watch: Node3D = null) -> Array:
 	var behaviour := GXDKGrabBehaviour.new()
 	setup.call(behaviour)
 	var box := _make_box("Throw", BOX, TABLE + Vector3(0.15, BOX.y * 0.5, 0.1), behaviour)
@@ -229,16 +235,20 @@ func _swing(setup: Callable) -> Array:
 	# 2 m/s forward while turning at 4.7 rad/s around Y; the grip opens at frame 20.
 	var pose: Transform3D = _input[1][0]
 	var result: Array = []
-	for i in 26:
-		var t := (i + 1) / 60.0
+	var closest := INF
+	for i in 26 + 50:
+		var t := minf(i + 1, 26) / 60.0
 		_input[1][0] = Transform3D(Basis(Vector3.UP, t * 4.7) * pose.basis,
 			pose.origin + Vector3(0, 0, -2.0 * t))
 		if i == 20:
 			_input[1][1] = 0.0
 		if i == 23:
-			result = [box.linear_velocity.length(), box.angular_velocity.length()]
+			result = [box.linear_velocity.length(), box.angular_velocity.length(),
+				box.linear_velocity, box.global_position]
+		if watch and i >= 20:
+			closest = minf(closest, box.global_position.distance_to(watch.global_position))
 		await _frames(1)
-	await _frames(40)
+	result.append(closest)
 	_input[1][0] = Transform3D(Basis(), IDLE[1])
 	await _frames(20)
 	box.queue_free()
@@ -246,7 +256,52 @@ func _swing(setup: Callable) -> Array:
 	return result
 
 
-# 5. A box held at range with its Y locked.
+# 5. Throw help (fork issue #36): a target 12 degrees off the throw, then one 30 degrees off.
+func _test_throw_help() -> void:
+	var target := Node3D.new()
+	target.add_to_group(&"gxdk_test_target")
+	add_child(target)
+	target.global_position = Vector3(0, -50, 0)
+	var fast := func(b: GXDKGrabBehaviour) -> void: b.throw_velocity_scale = 3.0
+	var plain: Array = await _swing(fast)
+	# 1.5 m away along the throw turned 12 degrees around Y, 0.3 m lower.
+	var velocity: Vector3 = plain[2]
+	var flat := Vector3(velocity.x, 0, velocity.z).normalized()
+	var start: Vector3 = plain[3]
+	target.global_position = start + flat.rotated(Vector3.UP, deg_to_rad(12.0)) * 1.5 \
+		+ Vector3(0, -0.3, 0)
+	var missed: Array = await _swing(fast, target)
+	var helped_to: Array = []
+	var with_help := func(b: GXDKGrabBehaviour) -> void:
+		fast.call(b)
+		b.throw_help_group = &"gxdk_test_target"
+		b.throw_helped.connect(func(t: Node3D) -> void: helped_to.append(t))
+	var with_half := func(b: GXDKGrabBehaviour) -> void:
+		fast.call(b)
+		b.throw_help_group = &"gxdk_test_target"
+		b.throw_help_strength = 0.5
+	var helped: Array = await _swing(with_help, target)
+	var half: Array = await _swing(with_half, target)
+	target.global_position = start + flat.rotated(Vector3.UP, deg_to_rad(30.0)) * 1.5
+	var outside: Array = await _swing(with_help)
+	var turned := rad_to_deg((outside[2] as Vector3).angle_to(velocity))
+	print("throw help: %.2f m/s; closest to the target: plain %.3f m, helped %.3f m, half %.3f m; "
+		% [plain[0], missed[4], helped[4], half[4]] + "30 degrees off turned %.1f degrees; "
+		% turned + "helped %d times" % helped_to.size())
+	if helped[4] > 0.15 or missed[4] < helped[4] + 0.1:
+		_failures.append("throw help: closest %.3f m helped, %.3f m plain" % [helped[4],
+			missed[4]])
+	if half[4] <= helped[4] or half[4] >= missed[4]:
+		_failures.append("throw help: strength 0.5 passes at %.3f m (helped %.3f, plain %.3f)"
+			% [half[4], helped[4], missed[4]])
+	if turned > 2.0:
+		_failures.append("throw help: a target 30 degrees off turned the throw %.1f degrees" % turned)
+	if helped_to != [target]:
+		_failures.append("throw help: throw_helped gave %s" % [helped_to])
+	target.queue_free()
+
+
+# 6. A box held at range with its Y locked.
 func _test_long_reach() -> void:
 	var hand := _pickups[1].get_parent()
 	var reach := GXDKLongReach.new()

@@ -47,13 +47,21 @@ extends GXDKRigidBodyBehaviour
 ## of its velocity over the last [member throw_smoothing_frames] physics frames it was held,
 ## times [member throw_velocity_scale] (and at most [member max_throw_speed]), and its angular
 ## velocity times [member throw_angular_scale]. A body a [GXDKSnapZone] is about to take is left
-## alone.
+## alone.[br][br]
+## [b]Throw help.[/b] With [member throw_help_group], a throw whose direction passes within
+## [member throw_help_angle] of a [Node3D] in that group (seen from above, along the gravity) is
+## bent towards it: the velocity that reaches it with the same speed (the arc closer to the
+## thrown one), or only the direction when it is too far for that speed, mixed by
+## [member throw_help_strength].
 
 ## Emitted when the two-hand scale changes.
 signal scale_changed(scale: float)
 
 ## Emitted when the body is let go with a tuned throw.
 signal thrown(linear_velocity: Vector3, angular_velocity: Vector3)
+
+## Emitted when the throw help bends a throw towards [param target].
+signal throw_helped(target: Node3D)
 
 ## Axes for [member lock_position] and [member lock_rotation].
 enum Axis {
@@ -111,6 +119,23 @@ enum ConstraintSpace {
 
 ## Highest throw speed, in m/s. 0: no limit.
 @export_range(0.0, 50.0, 0.1, "or_greater", "suffix:m/s") var max_throw_speed: float = 0.0
+
+@export_group("Throw help")
+
+## Group of the [Node3D]s a throw is helped towards (targets, baskets). Empty: no help.
+@export var throw_help_group: StringName = &""
+
+## Largest angle between the throw and a target, seen along the gravity, for the help to act.
+@export_range(0.0, 45.0, 0.1, "radians_as_degrees") var throw_help_angle: float = deg_to_rad(15.0)
+
+## How much the throw is bent: 0 not at all, 1 fully onto the target.
+@export_range(0.0, 1.0, 0.01) var throw_help_strength: float = 1.0
+
+## Targets further than this are not helped towards, in metres.
+@export_range(0.5, 100.0, 0.1, "or_greater", "suffix:m") var throw_help_max_distance: float = 15.0
+
+## Slower releases are drops, not throws: no help.
+@export_range(0.0, 10.0, 0.1, "suffix:m/s") var throw_help_min_speed: float = 1.0
 
 @export_group("")
 
@@ -240,22 +265,92 @@ func _is_held_now(body: PhysicsBody3D) -> bool:
 	return reach != null and reach.get_mode() == GXDKReachable.Mode.HOLD_AT_RANGE
 
 
+## The target of [member throw_help_group] a throw from [param from] with [param velocity] would
+## be helped towards, or null.
+func find_throw_target(from: Vector3, velocity: Vector3) -> Node3D:
+	if throw_help_group == &"" or throw_help_strength <= 0.0 or not is_inside_tree():
+		return null
+	if velocity.length() < maxf(throw_help_min_speed, 0.001):
+		return null
+	var up := _up()
+	var flat := velocity - up * velocity.dot(up)
+	var best: Node3D
+	var best_angle := throw_help_angle
+	for node in get_tree().get_nodes_in_group(throw_help_group):
+		var target := node as Node3D
+		if not target or not target.is_inside_tree() or target == get_parent():
+			continue
+		var to := target.global_position - from
+		var distance := to.length()
+		if distance < 0.05 or distance > throw_help_max_distance:
+			continue
+		var flat_to := to - up * to.dot(up)
+		var angle := flat.angle_to(flat_to) if flat.length() > 0.01 and flat_to.length() > 0.01 \
+			else velocity.angle_to(to)
+		if angle <= best_angle:
+			best_angle = angle
+			best = target
+	return best
+
+
+## The velocity with the speed of [param velocity] that takes a body from [param from] to
+## [param to] under [param gravity] (of the two arcs, the one closer to [param velocity]). When it
+## is too far for that speed, [param velocity] turned towards [param to] around the gravity.
+static func aim_velocity(from: Vector3, to: Vector3, velocity: Vector3,
+		gravity: Vector3) -> Vector3:
+	var speed := velocity.length()
+	var delta := to - from
+	var g := gravity.length()
+	if g < 0.001:
+		return delta.normalized() * speed
+	var up := -gravity / g
+	var height := delta.dot(up)
+	var flat := delta - up * height
+	var x := flat.length()
+	if x < 0.001:
+		return velocity
+	var forward := flat / x
+	var speed2 := speed * speed
+	var discriminant := speed2 * speed2 - g * (g * x * x + 2.0 * height * speed2)
+	var thrown_up := velocity.dot(up)
+	if discriminant < 0.0:
+		# Out of reach: keep the rise, aim the rest at the target.
+		var rest := sqrt(maxf(speed2 - thrown_up * thrown_up, 0.0))
+		return forward * rest + up * thrown_up
+	var root := sqrt(discriminant)
+	var low := atan2(speed2 - root, g * x)
+	var high := atan2(speed2 + root, g * x)
+	var thrown_angle := asin(clampf(thrown_up / maxf(speed, 0.001), -1.0, 1.0))
+	var angle := low if absf(low - thrown_angle) <= absf(high - thrown_angle) else high
+	return (forward * cos(angle) + up * sin(angle)) * speed
+
+
 func _on_released(body: PhysicsBody3D) -> void:
 	_has_reference = false
 	_scale_start_distance = 0.0
-	var linear := get_throw_velocity()
-	var angular := _mean(_angular_samples) * throw_angular_scale
+	var linear: Vector3 = get_throw_velocity() if tune_throw else body.linear_velocity
+	var angular: Vector3 = _mean(_angular_samples) * throw_angular_scale if tune_throw \
+		else body.angular_velocity
 	var had_samples := not _linear_samples.is_empty()
 	_linear_samples.clear()
 	_angular_samples.clear()
-	if not tune_throw or not had_samples:
+	if not had_samples:
 		return
 	if GXDKSnapZone.captured_by(body) or GXDKSnapZone.closest_to(body):
 		return
 	if body is RigidBody3D and body.freeze:
 		return
+	var target := find_throw_target(body.global_position, linear)
+	if not tune_throw and not target:
+		return
+	if target:
+		var aimed := aim_velocity(body.global_position, target.global_position, linear,
+			_gravity(body))
+		linear = linear.lerp(aimed, throw_help_strength)
 	body.linear_velocity = linear
 	body.angular_velocity = angular
+	if target:
+		throw_helped.emit(target)
 	thrown.emit(linear, angular)
 
 
@@ -318,6 +413,25 @@ func _frame(reference: Transform3D) -> Transform3D:
 		ConstraintSpace.GRAB:
 			return Transform3D(reference.basis.orthonormalized(), reference.origin)
 	return Transform3D()
+
+
+# The gravity on the body (with its areas and gravity scale), or the project's.
+func _gravity(body: PhysicsBody3D) -> Vector3:
+	var state := PhysicsServer3D.body_get_direct_state(body.get_rid())
+	if state and state.total_gravity.length() > 0.001:
+		return state.total_gravity
+	var scale := 1.0
+	if body is RigidBody3D:
+		scale = body.gravity_scale
+	return ProjectSettings.get_setting("physics/3d/default_gravity", 9.8) * scale \
+		* ProjectSettings.get_setting("physics/3d/default_gravity_vector", Vector3.DOWN)
+
+
+# The up direction, against the gravity on the body.
+func _up() -> Vector3:
+	var body := get_parent() as PhysicsBody3D
+	var gravity := _gravity(body) if body else Vector3.DOWN
+	return -gravity.normalized() if gravity.length() > 0.001 else Vector3.UP
 
 
 static func _mean(samples: Array[Vector3]) -> Vector3:

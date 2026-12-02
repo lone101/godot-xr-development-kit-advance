@@ -302,7 +302,9 @@ one has its issue in the fork, with the proposal and what "done" means.
 - [ ] **Move by pulling the world** with the hands ([#34](https://github.com/lone101/godot-xr-development-kit-advance/issues/34)).
 - [ ] **Gravity in any direction** ([#35](https://github.com/lone101/godot-xr-development-kit-advance/issues/35)):
   the handler already follows it; the providers, teleport and vignette still use world Y.
-- [ ] **Look to select** (dwell) and throw help ([#36](https://github.com/lone101/godot-xr-development-kit-advance/issues/36)).
+- [x] 2026-12-02 · **Look to select** (dwell) and throw help ([#36](https://github.com/lone101/godot-xr-development-kit-advance/issues/36)):
+  `GXDKGazePointer` under the camera (eyes or head, a progress ring, UI panels, press buttons and
+  marked objects) and `GXDKGrabBehaviour`'s `throw_help_group`, no core patch.
 - [ ] **Mixed reality** from the staging ([#37](https://github.com/lone101/godot-xr-development-kit-advance/issues/37)):
   passthrough, room planes and spatial anchors.
 

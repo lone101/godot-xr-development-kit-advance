@@ -61,7 +61,8 @@ the comfort vignette: whether its defaults are comfortable. So are the fork issu
 keyboard (#23, key size for the fingertip and the follow distance), the snap zone ghost and
 recapture delay (#26) and the teleport spots and straight line (#28). So is the grab behaviour
 (#27, KIT-25, 2026-12-02): which throw multiplier and smoothing feel right and how a scaled object
-looks in the hand. So is one movement at a time (P20,
+looks in the hand. So are look to select and the throw help (#36, 2026-12-02): the dwell time and
+tolerance, the ring, eye tracking on a device that has it, and whether the help feels fair. So is one movement at a time (P20,
 2026-12-01): how stopping the walk when a hand grabs a handhold feels. So is the mantle
 (`GXDKMantleMovement`, 2026-12-01): the 0.3 m push, the comfort of the smooth move and the body
 settling on the ledge after the fade. So is the wrist panel (`GXDKWristPanel`, 2026-12-01): its

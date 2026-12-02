@@ -1,6 +1,6 @@
 ---
 name: gxdk-player
-description: Set up the start-up and the XR player of a game with GXDK Advance (addons/godot-xr-development-kit) — main.tscn with GXDKStaging, stages with GXDKStageBase, switching scenes with load_scene, a configurable loading screen (logo, splash, text, always shown, minimum time), the gxdk_character_body_3d.tscn player, a virtual keyboard and number pad for text fields (GXDKVirtualKeyboard3D), fingertip touch on buttons and panels (GXDKFingertipTouch, GXDKPressButton), input actions, Jolt and the GXDKPhysicsLayers physics layers. Use it when creating or reorganising XR scenes, touching the loading screen or level switching, configuring project.godot for XR or layers, or if the player does not appear, does not collide or grabs nothing because of the layers.
+description: Set up the start-up and the XR player of a game with GXDK Advance (addons/godot-xr-development-kit) — main.tscn with GXDKStaging, stages with GXDKStageBase, switching scenes with load_scene, a configurable loading screen (logo, splash, text, always shown, minimum time), the gxdk_character_body_3d.tscn player, a virtual keyboard and number pad for text fields (GXDKVirtualKeyboard3D), selecting by looking (GXDKGazePointer), fingertip touch on buttons and panels (GXDKFingertipTouch, GXDKPressButton), input actions, Jolt and the GXDKPhysicsLayers physics layers. Use it when creating or reorganising XR scenes, touching the loading screen or level switching, configuring project.godot for XR or layers, or if the player does not appear, does not collide or grabs nothing because of the layers.
 ---
 
 # XR player and staging with GXDK Advance
@@ -48,6 +48,14 @@ goes on the instance (inspector properties) or in a game subclass.
    `GXDKPressButton`s). It shows when the palm faces the head and hides otherwise; while hidden its
    children cannot be pressed. Signals `panel_shown` and `panel_hidden`; `enabled` to turn it off.
    Details: `DOC/features/ui-and-pointer.md#gxdkwristpanel-gxdkhandattachment` of the kit.
+8. **Selecting by looking** (optional, accessibility or hands busy): a `GXDKGazePointer` child of
+   the `XRCamera3D`. Keeping the gaze on a `GXDKUI2Din3D` panel clicks where the player looks after
+   `dwell_time` (1 s), with a filling ring; it also presses `GXDKPressButton`s and selects objects
+   with `_xr_dwell_selected(pointer, point)` or in the group `gxdk_dwell_select`. It uses the eyes
+   when the device tracks them (`use_eye_tracking`, tracker `/user/eyes_ext`, `eye_pose_name` =
+   the eye gaze pose action of the action map) and the head otherwise. Signal
+   `dwell_selected(target, point)`; turn it on and off with `enabled`. Details:
+   `DOC/features/ui-and-pointer.md` of the kit.
 
 ## Loading screen (`GXDKStaging` properties, on the `main.tscn` instance)
 

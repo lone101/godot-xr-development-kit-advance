@@ -155,6 +155,11 @@ this node everything behaves as upstream.
 | `throw_smoothing_frames` | 5 | Physics frames whose velocity is averaged (1: the last one). |
 | `throw_angular_scale` | 1.0 | Multiplier of the spin on release (0: no spin). |
 | `max_throw_speed` | 0 m/s | Top throw speed; 0 is no limit. |
+| `throw_help_group` | empty | Throw help (fork issue #36): group of the `Node3D` targets a throw is bent towards. Empty: no help. |
+| `throw_help_angle` | 15° | Largest angle between the throw and a target, seen along the gravity. |
+| `throw_help_strength` | 1.0 | 0 does not bend the throw, 1 puts it on the target. |
+| `throw_help_max_distance` | 15 m | Further targets are ignored. |
+| `throw_help_min_speed` | 1 m/s | Slower releases are drops: no help. |
 
 - **Locks:** the pickup passes the target it drives the body to through `constrain_target()`
   (patch P24), with each hand; `GXDKLongReach` does the same at range. A tray that stays level
@@ -168,13 +173,21 @@ this node everything behaves as upstream.
 - **Throw:** the velocity comes from the body itself (the pickup drives it to the hand), sampled
   every physics frame while held. A body that a `GXDKSnapZone` holds or is about to take, or a
   frozen one, is left alone.
+- **Throw help:** the closest target of `throw_help_group` within the angle gets the velocity
+  that reaches it **with the same speed** under the body's gravity (any direction), choosing the
+  arc (flat or lob) closer to the thrown one; when it is too far for that speed, only the
+  direction turns towards it. `throw_help_strength` mixes it with the thrown velocity. It also
+  acts with `tune_throw` off (on the plain velocity) and on throws from range.
 
 API: `constrain_target(target) -> Transform3D`, `is_held()`, `get_hold_scale()`,
-`set_hold_scale(value)`, `reset_scale()`, `get_throw_velocity()` (what it would leave with now).
-Signals: `scale_changed(scale)`, `thrown(linear_velocity, angular_velocity)`.
+`set_hold_scale(value)`, `reset_scale()`, `get_throw_velocity()` (what it would leave with now,
+before the help), `find_throw_target(from, velocity)`, static
+`aim_velocity(from, to, velocity, gravity)`. Signals: `scale_changed(scale)`,
+`thrown(linear_velocity, angular_velocity)`, `throw_helped(target)`.
 
 Tested without a headset in `tests/test_grab_behaviour`. **Pending validation in VR:** which
-throw multiplier and smoothing feel right on the Quest, and how a scaled object looks in the hand.
+throw multiplier and smoothing feel right on the Quest, how a scaled object looks in the hand, and
+whether the throw help feels fair (angle and strength).
 
 ## Finger poses
 

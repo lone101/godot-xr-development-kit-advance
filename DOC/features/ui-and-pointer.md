@@ -1,10 +1,11 @@
 # UI and pointer
 
 > **When to read:** you make menus or screens in the world, hold buttons, buttons and panels
-> pressed with the fingertip, need to type text in VR (virtual keyboard, number pad), or a
-> panel on the wrist.
+> pressed with the fingertip, need to type text in VR (virtual keyboard, number pad), a
+> panel on the wrist, or selecting by looking (dwell).
 > **Sources:** `player/interaction_functions/gxdk_pointer.gd`,
-> `player/interaction_functions/gxdk_fingertip_touch.gd`, `components/ui/`,
+> `player/interaction_functions/gxdk_fingertip_touch.gd`,
+> `player/interaction_functions/gxdk_gaze_pointer.gd`, `components/ui/`,
 > `components/buttons/`, `components/ui/keyboard/`, `components/gxdk_frame_limited_sub_viewport.gd`,
 > `ui/buttons/`, `tests/test_wrist_panel.gd`.
 
@@ -15,6 +16,44 @@
 As a `GXDKHandAttachment`, it is anchored to a bone of the hand with `bone_name`,
 `position_offset` and `rotation_offset`. To show the laser only on UI and keep it off while the
 hand grabs or teleports, add a [`GXDKHandFocus`](hand-focus.md) to the hand.
+
+## Look to select: `GXDKGazePointer` (`GXDKPointer`, fork issue #36)
+
+Selects what the player looks at by keeping the gaze on it (dwell): for players without hands free
+and as an accessibility option. A child of the `XRCamera3D`; the ray goes along the head's -Z or,
+with `use_eye_tracking` and a device that tracks the eyes, along the eye gaze. While the gaze dwells
+on a selectable target a ring at the gaze point fills; after `dwell_time` the target is selected.
+The game turns it on and off with `enabled`.
+
+| Property | Default | Note |
+|---|---|---|
+| `dwell_time` | 1.0 s | Time on a target to select it. |
+| `dwell_tolerance` | 3° | How far the gaze may wander from where the dwell started. |
+| `use_eye_tracking` | true | The eyes when the tracker has a pose; the head otherwise or when it is lost. |
+| `eye_tracker_name` | `/user/eyes_ext` | OpenXR's eye gaze interaction creates this tracker. |
+| `eye_pose_name` | `default` | The name of the eye gaze pose action in the game's action map. |
+| `show_ring` / `ring_color` / `ring_size` | true / white 0.9 / 0.04 m | The ring's size at 1 m; it grows with the distance, so it looks the same. Drawn on top (`shaders/dwell_ring.gdshader`). |
+
+Its own defaults as a `GXDKPointer`: `show_laser` false, `cast_distance` 10 m, `collision_mask`
+`WORLD | UI_POINTER`, areas and bodies (walls hide what is behind them). The player's own
+`GXDKCollisionHand`s and body do not block the gaze.
+
+**Selectable** (from the collider the ray hits):
+
+- a `GXDKUI2Din3D` panel (or anything with `_xr_pointer_input`): it gets the pointer's focus, move,
+  press and release events, so the click lands where the player looks;
+- a `GXDKPressButton` (the collider is its stop pad, or a child of it): `press()`;
+- a node with `_xr_dwell_selected(pointer, point)` or in the group `gxdk_dwell_select`
+  (`SELECTABLE_GROUP`), the collider or one of its ancestors.
+
+After a selection the gaze has to leave the target, or move beyond the tolerance, to select again.
+Signals: `dwell_started(target, point)`, `dwell_cancelled(target)` (left before the time),
+`dwell_selected(target, point)`. API: `get_dwell_target()`, `get_dwell_progress()` (0 to 1),
+`is_using_eye_tracking()`, static `get_selectable(collider)`.
+
+Tested without a headset in `tests/test_gaze_pointer` (the eye tracker is a fake
+`XRPositionalTracker`). **Pending validation in VR:** comfortable dwell time and tolerance, the
+ring's look, and eye tracking on a device that has it (the Quest 3 has none: it uses the head).
 
 ## 2D UI in 3D
 

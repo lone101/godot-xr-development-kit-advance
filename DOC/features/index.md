@@ -6,13 +6,13 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | File | Capability |
 |---|---|
 | [locomotion.md](locomotion.md) | Stick movement, two-stick walking (snap turn, jump, crouch), teleport and custom providers; climbing up over a ledge (`GXDKMantleMovement`); one movement at a time (priorities, climbing and teleport take control, stopping all locomotion); comfort values and the comfort vignette. |
-| [grab-and-snap.md](grab-and-snap.md) | Grabbing objects, grab points, finger poses, the trigger on what is held (`GXDKHeldAction`), taking objects from afar (`GXDKLongReach`, `GXDKReachable`), axis locks, two-hand scale and throw tuning (`GXDKGrabBehaviour`), snap points and zones. |
+| [grab-and-snap.md](grab-and-snap.md) | Grabbing objects, grab points, finger poses, the trigger on what is held (`GXDKHeldAction`), taking objects from afar (`GXDKLongReach`, `GXDKReachable`), axis locks, two-hand scale, throw tuning and throw help towards targets (`GXDKGrabBehaviour`), snap points and zones. |
 | [grab-pose-tool.md](grab-pose-tool.md) | The "GXDK Grab Pose" editor dock: click where the palm rests, fingers closed on the object by themselves (`GXDKFingerPoseSolver`) and fine tuning; stored in the `GXDKGrabPoint`. |
 | [handles-and-joints.md](handles-and-joints.md) | Doors, drawers, levers and knobs grabbed and moved within their limits (`GXDKHandle`, `GXDKHandleJoint`), lever turn, toggle with the trigger, climbable when locked. |
 | [hand-focus.md](hand-focus.md) | One function per hand at a time: grab wins over the pointer, the fingertip over a button or panel wins over grab, nothing else while holding, the laser only on a target, locking a hand for a menu (`GXDKHandFocus`). |
 | [cues.md](cues.md) | Haptics, sound and highlight on pointing, grabbing, the held action, snapping, handle limits and detents, buttons, hand zones and the game's own named cues (`GXDKCues`, `GXDKCue`). |
 | [hand-zone.md](hand-zone.md) | A spot that reacts to a hand coming close, resting or holding there, and leaving (`GXDKHandZone`). |
-| [ui-and-pointer.md](ui-and-pointer.md) | Laser pointer, 2D UI in 3D, virtual keyboard and number pad (`GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`), hold button, fingertip touch on panels and physical press buttons (`GXDKFingertipTouch`, `GXDKPressButton`), a panel on the wrist (`GXDKWristPanel`). |
+| [ui-and-pointer.md](ui-and-pointer.md) | Laser pointer, selecting by looking (dwell, `GXDKGazePointer`), 2D UI in 3D, virtual keyboard and number pad (`GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`), hold button, fingertip touch on panels and physical press buttons (`GXDKFingertipTouch`, `GXDKPressButton`), a panel on the wrist (`GXDKWristPanel`). |
 | [staging-and-loading.md](staging-and-loading.md) | Start-up, scene switching, loading screen, fade. |
 | [debug-and-spectator.md](debug-and-spectator.md) | In-headset log, axes, vectors, bones, awake body counter, what each hand points at, holds and snaps (`GXDKHandInspector`), spectator cameras. |
 | [desktop-simulator.md](desktop-simulator.md) | Playing without a headset: head and controllers driven by keyboard and mouse (analog trigger and grip, proximity and capacitive touches), free camera and screenshots; controls and API. |
@@ -44,6 +44,8 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | A physical button pressed with the finger (also on a wall), or touching a panel with the fingertip | `GXDKPressButton` + `GXDKFingertipTouch` on each hand ([UI](ui-and-pointer.md#fingertip-touch-fork-issue-20)) |
 | Something that reacts when a hand comes close, rests or holds there | `GXDKHandZone` ([hand zone](hand-zone.md)) |
 | To press UI in the world | `GXDKPointer` + `GXDKUI2Din3D` |
+| To select menus, buttons or objects by looking at them (dwell, eyes or head), for accessibility | `GXDKGazePointer` under the `XRCamera3D` ([UI](ui-and-pointer.md#look-to-select-gxdkgazepointer-gxdkpointer-fork-issue-36)) |
+| That throws reach marked targets (a basket, a target) | `GXDKGrabBehaviour`'s `throw_help_group` ([grab](grab-and-snap.md#gxdkgrabbehaviour-locks-two-hand-scale-and-throw-fork-issue-27-patch-p24)) |
 | To type text or a code in VR (keyboard, number pad) | `GXDKVirtualKeyboard3D`, or `GXDKVirtualKeyboard` in your own panel ([UI](ui-and-pointer.md#virtual-keyboard-and-number-pad-fork-issue-23)) |
 | A menu on the wrist that shows when the player looks at their palm | `GXDKWristPanel` under the hand ([UI](ui-and-pointer.md#gxdkwristpanel-gxdkhandattachment)) |
 | That one hand does not point, grab and teleport at once, or the laser only on UI; a menu that keeps the hands on the pointer; a game tool in the hand that takes part | `GXDKHandFocus` on each hand ([hand focus](hand-focus.md)) |
@@ -57,7 +59,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 `GXDK`, `GXDKBoneVisualiser`, `GXDKCollisionHand`, `GXDKComfortVignette`, `GXDKCue`, `GXDKCues`,
 `GXDKDesktopSimulator`, `GXDKDirectMovement`, `GXDKEffectFade`, `GXDKFingerPoses`,
 `GXDKFingerPoseSolver`, `GXDKFingertipTouch`, `GXDKFingerPosesModifier3D`,
-`GXDKFrameLimitedSubViewport`, `GXDKFreeCamera`, `GXDKGrabBehaviour`, `GXDKGrabPoint`, `GXDKGrabSurface`,
+`GXDKFrameLimitedSubViewport`, `GXDKFreeCamera`, `GXDKGazePointer`, `GXDKGrabBehaviour`, `GXDKGrabPoint`, `GXDKGrabSurface`,
 `GXDKHandAttachment`, `GXDKHandFocus`, `GXDKHandInspector`, `GXDKHandZone`, `GXDKHandle`, `GXDKHandleJoint`, `GXDKHandModifier3D`, `GXDKHandPose`,
 `GXDKHeldAction`, `GXDKHoldButton`, `GXDKLinearPIDController`, `GXDKLoadingScreen`,
 `GXDKLongReach`,
