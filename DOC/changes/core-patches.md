@@ -415,7 +415,9 @@ path migration tool to the editor's Project > Tools menu.
   `is_climbing()`).
 - **Change:** before, the handler did `_character_body.propagate_call("_process_locomotion")`
   and every provider moved the player at once. Now it keeps the same list in the same order
-  (children first, refreshed when a node enters or leaves the body) and skips the providers that
+  (children first, refreshed when a node enters or leaves the body: a `GXDKSubtreeWatcher` on the
+  body, not `SceneTree.node_added`, which ran for every node the game added anywhere) and skips
+  the providers that
   pause: those with `pauses_for_others` while `locomotion_enabled` is off, or while another node
   with a higher priority has control (`request_control(who, priority)`). Holding a static
   handhold with a `GXDKPickup` (`is_climbing()`) takes control with `climb_priority` (10), and a

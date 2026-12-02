@@ -128,6 +128,9 @@ var _control_requests: Dictionary[Node, int]
 
 # Node that has control right now
 var _active_provider: Node
+
+# Tells us when a node enters or leaves our character body
+var _body_watcher := GXDKSubtreeWatcher.new()
 #endregion
 
 #region Public functions
@@ -311,10 +314,11 @@ func _enter_tree() -> void:
 		return
 
 	# Rebuild our list of locomotion nodes when our character body changes
+	# (only nodes below it, not every node added to the game)
 	_locomotion_nodes_dirty = true
-	if not get_tree().node_added.is_connected(_on_tree_node_changed):
-		get_tree().node_added.connect(_on_tree_node_changed)
-		get_tree().node_removed.connect(_on_tree_node_changed)
+	if not _body_watcher.changed.is_connected(_on_tree_node_changed):
+		_body_watcher.changed.connect(_on_tree_node_changed)
+	_body_watcher.watch(get_parent() as CharacterBody3D)
 
 
 # Called when the node leaves the scene tree.
@@ -322,16 +326,13 @@ func _exit_tree() -> void:
 	if Engine.is_editor_hint():
 		return
 
-	if get_tree().node_added.is_connected(_on_tree_node_changed):
-		get_tree().node_added.disconnect(_on_tree_node_changed)
-		get_tree().node_removed.disconnect(_on_tree_node_changed)
+	_body_watcher.unwatch()
 	_locomotion_nodes_dirty = true
 
 
-# Marks our locomotion node list for rebuilding if the node is ours.
-func _on_tree_node_changed(node : Node) -> void:
-	if _character_body and (node == _character_body or _character_body.is_ancestor_of(node)):
-		_locomotion_nodes_dirty = true
+# Marks our locomotion node list for rebuilding (a node entered or left our body).
+func _on_tree_node_changed(_node : Node) -> void:
+	_locomotion_nodes_dirty = true
 
 
 # Collects the nodes with _process_locomotion in the order propagate_call used
