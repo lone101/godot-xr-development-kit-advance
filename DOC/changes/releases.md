@@ -8,8 +8,9 @@
 ## Naming
 
 `<upstream version>-advance.<n>` (KIT-19): the last GodotVR tag the fork is based on and its own
-counter, which goes back to 1 when upstream's changes. Example: `1.0.0-dev3-advance.1`. It is a
-pre-release while upstream's is. Since `1.0.0-dev3-advance.7`, `plugin.cfg` carries the fork's name
+counter, which goes back to 1 when upstream's changes. Example: `1.0.0-dev3-advance.1`. Up to
+`advance.6` they were pre-releases, like upstream's; since `1.0.0-dev3-advance.7` they are full
+releases (KIT-32): the fork is used in production although GodotVR is still on `dev3`. Since `1.0.0-dev3-advance.7`, `plugin.cfg` carries the fork's name
 and the release's version (KIT-29, patch P28); up to `advance.6` it still said upstream's `1.0.0`.
 
 ## Install folder
@@ -29,6 +30,7 @@ Games commit the unzipped folder (KIT-30).
 | `1.0.0-dev3-advance.4` | 2026-11-30 | GodotVR `605459a` | Fork issues #40 and #41: the `gxdk-locomotion` game skill's description is valid YAML again (Claude Code read only its title), `check_docs.py` loads every skill's frontmatter with `yaml.safe_load`, and the hand models' `.gltf.import` files are in Godot 4.7.2's format, so a 4.7 game no longer sees changes inside the addon (KIT-22). |
 | `1.0.0-dev3-advance.5` | 2026-12-01 | GodotVR `605459a` | Fork issues #42-#46: the desktop simulator's autoload is suggested as `DesktopSimulator` (the old name clashed with its `class_name`), leaves a scene's own `Camera3D` current, shows its status line only with its own camera and turns off in a scene marked `gxdk_no_desktop_simulator`; patch P19 lets a stage run without staging change scene with `load_scene()`, `reset_scene()` and `exit_to_main_menu()` (`is_staged()`). Release zips are now built with LF line endings. |
 | `1.0.0-dev3-advance.6` | 2026-12-01 | GodotVR `605459a` | Fork issues #47-#50 and #52: game functions in `GXDKHandFocus` (`CUSTOM`, group `gxdk_hand_function`, `_xr_focus_busy()`/`_xr_focus_ready()`; default `order` now includes `CUSTOM`), `action_aliases` in the desktop simulator, named cues in `GXDKCues` (`play_named()`, `GXDKCue`, `custom_cues`) that also fire on `GXDKPressButton` and the new `GXDKHandZone` (a hand coming close, resting or holding a spot), and a wall press button example. Not validated on the headset. |
+| `1.0.0-dev3-advance.7` | 2026-12-02 | GodotVR `605459a` | **First full release (KIT-32) and first in `addons/gxdk_advance/`** (KIT-29, P28; `tools/` migrates a game's paths, KIT-31, P29). Fork issues #11, #15, #16, #21, #23-#37, #51 and #53-#58: long reach, virtual keyboard, snap zone preview, teleport spots, tracked hands and their simulation, wrist panel, grab constraints and throw tuning, look to select, mantle, one movement at a time, world pull, gravity in any direction, mixed reality, hand inspector, showroom (`samples/showroom/`), fingertip on the avatar's finger, handle grab points, jump height, ragdoll monitor, grab pose scripting API, TOUCH before GRAB; patches P20-P31; the test bench and the docs checks in GitHub Actions; and the fixes of a whole-kit code review. Not validated on the headset. |
 
 ## How to publish one
 
@@ -57,7 +59,7 @@ Games commit the unzipped folder (KIT-30).
 5. The release, with English notes (changes against upstream and what is pending validation):
 
    ```powershell
-   gh release create <tag> "$env:TEMP\gxdk-advance-<tag>.zip" --repo lone101/godot-xr-development-kit-advance --prerelease --title "GXDK Advance <tag>" --notes-file <notes.md>
+   gh release create <tag> "$env:TEMP\gxdk-advance-<tag>.zip" --repo lone101/godot-xr-development-kit-advance --latest --title "GXDK Advance <tag>" --notes-file <notes.md>
    ```
 
 Careful: `gh` without `--repo` resolves to BastiaanOlij (the fork's parent on GitHub), not this

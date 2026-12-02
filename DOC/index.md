@@ -63,3 +63,6 @@ we are taking it. It is organised so that an AI loads only the context of its ta
   (KIT-30). First release with the new folder: `1.0.0-dev3-advance.7`. A tool in `tools/` moves a
   game's paths, from the command line or Project > Tools (KIT-31, P29,
   [installing and migrating](changes/install-and-migration.md)).
+- 2026-12-02: release `1.0.0-dev3-advance.7`, the first full release (KIT-32): issues #11, #15,
+  #16, #21, #23-#37, #51 and #53-#58, patches P20-P31 and the fixes of a whole-kit
+  code review ([releases](changes/releases.md)).

@@ -148,7 +148,8 @@ do not, so they have to be rewritten. More in
 | `tools/` | Path migration tool: moves a game from `addons/godot-xr-development-kit/` to `addons/gxdk_advance/`, from the command line or Project > Tools ([migrating](#migrating)). |
 | `tests/` | Headless test bench (`check.py --tests`) with a sample mannequin generated with Meshy, and performance measurements in `tests/bench/`. Godot does not import it (`.gdignore`). |
 
-**Releases:** `1.0.0-dev3-advance.N` pre-releases with the addon in a zip
+**Releases:** `1.0.0-dev3-advance.N` with the addon in a zip; `1.0.0-dev3-advance.7` is the first
+full (non-pre-release) one
 ([releases](https://github.com/lone101/godot-xr-development-kit-advance/releases),
 [notes](DOC/changes/releases.md)). The P1, P2 and P6 fixes are proposed to GodotVR in
 [#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136); nothing else is sent to the
