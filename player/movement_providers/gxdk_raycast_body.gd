@@ -276,10 +276,11 @@ func _process_locomotion(delta : float) -> void:
 				_is_on_floor = (collision_angle <= _character_body.floor_max_angle)
 
 				# Also make gravity push us away from the floor
-				# GXDK Advance (P27): without the part along gravity, not along world Y.
+				# GXDK Advance (P27): without the part along gravity, not along world Y,
+				# and off the global normal (gravity is global too).
 				var gravity : Vector3 = _character_body.get_gravity()
 				if gravity.length_squared() > 0.0:
-					var push : Vector3 = gravity.bounce(collision_normal) * delta
+					var push : Vector3 = gravity.bounce(collision.normal) * delta
 					_character_body.velocity += push.slide(-gravity.normalized())
 
 			# Use a PID controller to control our height.
