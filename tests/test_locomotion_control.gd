@@ -32,7 +32,8 @@ extends Node3D
 ## with a higher priority that takes control pauses the walk (and gives it back on release), that
 ## a lower one does not, that [member GXDKLocomotionHandler.locomotion_enabled] off stops the walk
 ## while the body stays on the floor, that holding a static handhold (climbing) and aiming a
-## [GXDKTeleport] take control by themselves, and that [signal
+## [GXDKTeleport] take control by themselves, that a provider added by code under the teleport's
+## hand is turned off while it aims (patch P32), and that [signal
 ## GXDKLocomotionHandler.active_provider_changed] reports each change.
 ## Usage: [code]res://tests/test_locomotion_control.tscn[/code]
 
@@ -87,6 +88,7 @@ func _ready() -> void:
 	await _check_priority()
 	await _check_disabled()
 	await _check_teleport()
+	await _check_teleport_code_provider()
 	await _check_climbing()
 	Bench.finish(get_tree(), "locomotion_control", _failures)
 
@@ -161,6 +163,31 @@ func _check_teleport() -> void:
 		_failures.append("with teleport_takes_control off the teleport takes control")
 	_teleport.teleport_cancelled.emit()
 	_handler.teleport_takes_control = true
+
+
+## P32: a walk added by code under the teleport's hand after _ready (no owner), with
+## teleport_takes_control off so only the teleport stops it: while the teleport aims it is turned
+## off and does not move the player; when the aim is cancelled it is on again.
+func _check_teleport_code_provider() -> void:
+	_walk.enabled = false
+	var hand_walk := GXDKWalkMovement.new()
+	hand_walk.name = "CodeWalk"
+	_teleport.get_parent().add_child(hand_walk)
+	await _physics(2)
+	await _check_walks("with a walk added by code", true)
+	_handler.teleport_takes_control = false
+	_teleport._teleport_start()
+	if hand_walk.enabled:
+		_failures.append("a provider added by code stays enabled while the teleport aims")
+	await _check_walks("with a walk added by code while aiming a teleport", false)
+	_teleport._teleport_cancel()
+	if not hand_walk.enabled:
+		_failures.append("a provider added by code stays disabled after the aim")
+	await _check_walks("with a walk added by code after the aim", true)
+	_handler.teleport_takes_control = true
+	hand_walk.queue_free()
+	_walk.enabled = true
+	await _physics(2)
 
 
 ## Holding a StaticBody3D bar with the right hand: the pickup climbs and takes control, the walk

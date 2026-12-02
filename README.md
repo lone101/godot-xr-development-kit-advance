@@ -121,6 +121,7 @@ do not, so they have to be rewritten. More in
 | P29 | `plugin.gd` adds "GXDK Advance: Migrate Paths from GXDK..." to Project > Tools (the path migration tool of `tools/`). |
 | P30 | `GXDKPickup`'s highlight goes through `GXDKHighlight`, shared with the long reach and the cues, so overlapping highlights do not restore or wipe each other. |
 | P31 | `GXDKTeleport` ignores a press (and its release) during its fade, which started an aim that the end of the fade broke. |
+| P32 | `GXDKTeleport` also turns off, during an aim, the movement providers a game adds by code under its hand. |
 
 **New components** (English API with the `GXDK` prefix):
 

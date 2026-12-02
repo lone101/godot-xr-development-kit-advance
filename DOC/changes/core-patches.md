@@ -729,6 +729,27 @@ path migration tool to the editor's Project > Tools menu.
 - **State in this repository:** applied (2026-12-02).
 - **Upstream:** not sent (KIT-20).
 
+## P32 · `GXDKTeleport`: providers added by code are turned off during an aim
+
+- **File:** `player/teleport_function/gxdk_teleport.gd`, one line in `_teleport_start()`.
+- **Change:** `get_parent().find_children("*", "GXDKMovementProvider")` becomes
+  `find_children("*", "GXDKMovementProvider", true, false)`: the `owned` argument, true by
+  default, skipped nodes without an owner. The scope (the teleport's parent) and the rest of the
+  logic do not change.
+- **Reason:** a `GXDKMovementProvider` that a game adds by code under the teleport's hand (it has
+  no owner) was not turned off while the teleport aimed, unlike the same provider placed in the
+  scene. `GXDKLocomotionHandler`'s `teleport_priority` (P20) paused most of them anyway, but not
+  with `teleport_takes_control` off, with `pauses_for_others` off or with a `priority` at or above
+  `teleport_priority`.
+- **Origin:** fork issue [#61](https://github.com/lone101/godot-xr-development-kit-advance/issues/61),
+  whole-kit code review, 2026-12-02.
+- **Checked (without a headset):** `tests/test_locomotion_control` (a walk added with `add_child`
+  under the teleport's hand after `_ready`, `teleport_takes_control` off: without the patch it
+  stays enabled and walks 1.25 m during the aim); `test_teleport_targets` and `test_hand_focus`
+  still pass.
+- **State in this repository:** applied (2026-12-02).
+- **Upstream:** not sent (KIT-20).
+
 ## Re-saved without functional change
 
 Godot 4.7 re-saved `hands/gxdk_hand_palm.shape`, `hands/gxdk_hand_digit.shape`,

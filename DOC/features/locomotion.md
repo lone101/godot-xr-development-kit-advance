@@ -301,6 +301,10 @@ Quest: whether the defaults are comfortable.
   `register_on_teleport(callable)` / `unregister_on_teleport(callable)`.
 - While it fades (`fade_duration` out and in), a press of `teleport_action` and its release are
   ignored (patch P31): a new aim then would be broken when the fade ends.
+- While it aims, it turns off (`enabled = false`) the `GXDKMovementProvider`s under its parent
+  (its hand) and turns them back on when the aim ends, including those the game added by code
+  (patch P32, fork issue #61). Those elsewhere on the body pause through
+  `GXDKLocomotionHandler.teleport_priority` (P20).
 - With hand tracking it aims along the hand's aim ray (`follow_hand_aim`, patch P25), and a
   hand pose can press its `teleport_action` ([tracked hands](tracked-hands.md#gxdkhandshape-resource)).
 - Spots and areas (patch P22, fork issue #28): `aim_mode`, `spots_only`, `allow_group`,

@@ -308,7 +308,8 @@ func _teleport_start():
 	_renable_movement_providers() # JIC
 
 	# Disable movement providers
-	var movement_providers = get_parent().find_children("*", "GXDKMovementProvider")
+	# GXDK Advance (P32): owned = false, so providers added by code (no owner) are disabled too.
+	var movement_providers = get_parent().find_children("*", "GXDKMovementProvider", true, false)
 	for movement_provider: GXDKMovementProvider in movement_providers:
 		if movement_provider.enabled:
 			_enabled_movement_providers.push_back(movement_provider)
