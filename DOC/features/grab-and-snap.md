@@ -96,7 +96,9 @@ How it behaves:
   a grab by hand (with the player's body and with the hand); the pickup adds its own on arrival
   before the long reach removes its own. A `GXDKSnapZone` that held the body releases it.
 - **Release:** letting go of the grip during a pull lets the body fall with its speed; at range it
-  is a throw. With the pickup's `grab_toggle`, a second press lets go.
+  is a throw. With the pickup's `grab_toggle`, a second press lets go. A
+  [`GXDKGrabBehaviour`](#gxdkgrabbehaviour-locks-two-hand-scale-and-throw-fork-issue-27-patch-p24)
+  on the body locks its axes at range too and tunes that throw.
 - **Hand focus:** with a [`GXDKHandFocus`](hand-focus.md) on the hand it is the function
   `LONG_REACH`, after `GRAB` in the default `order`. Aiming at a reachable body turns the pointer of
   that hand off; while it pulls, the pickup stays on to receive the body.
@@ -108,7 +110,7 @@ speed, the aim help and the ray feel on the Quest, and throwing from range.
 
 | Body | Behaviour |
 |---|---|
-| `RigidBody3D` | Follows the hand with force and torque. Two-handed, according to `pivot_on_primary`. |
+| `RigidBody3D` | Follows the hand with force and torque. Two-handed, according to `pivot_on_primary`. Locks, two-hand scale and throw tuning with a [`GXDKGrabBehaviour`](#gxdkgrabbehaviour-locks-two-hand-scale-and-throw-fork-issue-27-patch-p24). |
 | Frozen `RigidBody3D`, or with `grab_as_static_body` | As static: the player moves. |
 | `StaticBody3D` / `AnimatableBody3D` | Climbing or leaning. Two hands allowed. |
 | With `_xr_custom_pickup_handler` | The object decides. For knobs, doors, drawers and levers it is already done: [handles and joints](handles-and-joints.md). |
@@ -132,6 +134,47 @@ For grabs that adapt to the object's shape, use the extension's `GXDKShapeGrabPo
 ## `GXDKRigidBodyBehaviour` (child of the `RigidBody3D`)
 
 `pivot_on_primary`, `grab_as_static_body`. Found with `get_behaviour_node(body)`.
+
+## `GXDKGrabBehaviour`: locks, two-hand scale and throw (fork issue #27, patch P24)
+
+`components/decorators/gxdk_grab_behaviour.gd` extends `GXDKRigidBodyBehaviour`: put it on the
+`RigidBody3D` (or `PhysicalBone3D`) **instead of** that node, and `pivot_on_primary` and
+`grab_as_static_body` still apply. It acts while a `GXDKPickup` holds the body, or a
+`GXDKLongReach` holds it at range; a body grabbed as static (climbing) is not affected. Without
+this node everything behaves as upstream.
+
+| Property | Default | Note |
+|---|---|---|
+| `lock_position` | none | Flags X, Y, Z (`Axis.X` = 1, `Y` = 2, `Z` = 4): these position axes keep their value from the moment of the grab. |
+| `lock_rotation` | none | Flags X, Y, Z: these rotation axes (Euler, YXZ order) do not turn. All three: the object keeps its orientation. |
+| `constraint_space` | `GRAB` | `WORLD` (world axes), `PARENT` (the parent `Node3D`'s, moving with it) or `GRAB` (the body's own axes when it was grabbed). |
+| `two_hand_scale` | false | Held with two hands, moving them apart or together scales the body. |
+| `min_scale` / `max_scale` | 0.5 / 2.0 | Limits, relative to the body as it was made. |
+| `tune_throw` | true | When the last hand lets go the body leaves with the tuned velocity below; off, it keeps the velocity it had. |
+| `throw_velocity_scale` | 1.0 | Multiplier of the throw velocity. |
+| `throw_smoothing_frames` | 5 | Physics frames whose velocity is averaged (1: the last one). |
+| `throw_angular_scale` | 1.0 | Multiplier of the spin on release (0: no spin). |
+| `max_throw_speed` | 0 m/s | Top throw speed; 0 is no limit. |
+
+- **Locks:** the pickup passes the target it drives the body to through `constrain_target()`
+  (patch P24), with each hand; `GXDKLongReach` does the same at range. A tray that stays level
+  (`lock_rotation` X and Z), a piece that slides on a table (`lock_position` Y, `WORLD`), a dial
+  that only turns. Collisions can still push the body off; the hand brings it back.
+- **Two-hand scale:** the scale follows the distance between the hands from the moment the
+  second one grabs. The direct children of the body are scaled around its origin (collision
+  shapes, meshes, a model's root); `GXDKGrabPoint`, `GXDKSnapPoint` and `Marker3D` children only
+  move. The hands keep their grab offsets, so a much bigger or smaller object looks held at the
+  old points. Mass does not change. The scale stays after the release.
+- **Throw:** the velocity comes from the body itself (the pickup drives it to the hand), sampled
+  every physics frame while held. A body that a `GXDKSnapZone` holds or is about to take, or a
+  frozen one, is left alone.
+
+API: `constrain_target(target) -> Transform3D`, `is_held()`, `get_hold_scale()`,
+`set_hold_scale(value)`, `reset_scale()`, `get_throw_velocity()` (what it would leave with now).
+Signals: `scale_changed(scale)`, `thrown(linear_velocity, angular_velocity)`.
+
+Tested without a headset in `tests/test_grab_behaviour`. **Pending validation in VR:** which
+throw multiplier and smoothing feel right on the Quest, and how a scaled object looks in the hand.
 
 ## Finger poses
 

@@ -33,6 +33,7 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | P21 | `GXDKSnapZone`: ghost preview of where the held object will snap, an initial body and a delay before recapture. |
 | P22 | `GXDKTeleport`: fixed spots with a facing (`GXDKTeleportSpot`), no-go areas by group or layer, a straight line instead of the arc, and the spot of the last teleport. |
 | P23 | Hand inspector: `GXDKPointer.get_focused()`, `GXDKCollisionHand.get_target_overrides()` and the debugger's "GXDK Hands" tab in `plugin.gd`. |
+| P24 | `GXDKPickup`: the axis locks of a `GXDKGrabBehaviour` on what it holds. |
 
 **New components** (English API with the `GXDK` prefix):
 
@@ -46,6 +47,7 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | `components/handles/` | Handles, knobs and pulls for doors, drawers and levers (`GXDKHandle`, `GXDKHandleJoint`), with a lever that turns, a trigger toggle and an optional handhold when locked. |
 | `player/movement_providers/` | Walking (`GXDKWalkMovement`) and climbing up over a ledge (`GXDKMantleMovement`). |
 | `player/interaction_functions/` | The trigger reaches what the hand holds: a gun, a torch, a spray (`GXDKHeldAction`). |
+| `components/decorators/` | How a held object moves: position and rotation locks, scaling with two hands and throw tuning (`GXDKGrabBehaviour`). |
 | `player/interaction_functions/`, `components/decorators/` | Long reach: aim at a grabbable and take it from afar, flying to the hand or held at range (`GXDKLongReach`, `GXDKReachable`). |
 | `player/interaction_functions/` | One function per hand at a time: grabbing wins over the pointer, the fingertip over a button or a panel wins over grabbing, no pointer or teleport while holding, the laser only on UI, and a lock for menus (`GXDKHandFocus`). |
 | `effects/vignette/` | Comfort vignette while moving or turning with artificial locomotion, without wiring (`GXDKComfortVignette`). |

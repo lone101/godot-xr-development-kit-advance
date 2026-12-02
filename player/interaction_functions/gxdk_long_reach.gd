@@ -366,6 +366,9 @@ func _hold_at_range(delta: float) -> void:
 			distance = clampf(distance, min_range, _max_distance_for(_reached))
 			_range_offset.origin = direction * distance
 	var target := global_transform * _range_offset
+	var behaviour := GXDKRigidBodyBehaviour.get_behaviour_node(_reached) as GXDKGrabBehaviour
+	if behaviour:
+		target = behaviour.constrain_target(target)
 	_reached.sleeping = false
 	GXDK.apply_force_to_target(delta, _reached, target.origin)
 	GXDK.apply_torque_to_target(delta, _reached, target.basis.orthonormalized())

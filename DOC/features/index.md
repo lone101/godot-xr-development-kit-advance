@@ -6,7 +6,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | File | Capability |
 |---|---|
 | [locomotion.md](locomotion.md) | Stick movement, two-stick walking (snap turn, jump, crouch), teleport and custom providers; climbing up over a ledge (`GXDKMantleMovement`); one movement at a time (priorities, climbing and teleport take control, stopping all locomotion); comfort values and the comfort vignette. |
-| [grab-and-snap.md](grab-and-snap.md) | Grabbing objects, grab points, finger poses, the trigger on what is held (`GXDKHeldAction`), taking objects from afar (`GXDKLongReach`, `GXDKReachable`), snap points and zones. |
+| [grab-and-snap.md](grab-and-snap.md) | Grabbing objects, grab points, finger poses, the trigger on what is held (`GXDKHeldAction`), taking objects from afar (`GXDKLongReach`, `GXDKReachable`), axis locks, two-hand scale and throw tuning (`GXDKGrabBehaviour`), snap points and zones. |
 | [grab-pose-tool.md](grab-pose-tool.md) | The "GXDK Grab Pose" editor dock: click where the palm rests, fingers closed on the object by themselves (`GXDKFingerPoseSolver`) and fine tuning; stored in the `GXDKGrabPoint`. |
 | [handles-and-joints.md](handles-and-joints.md) | Doors, drawers, levers and knobs grabbed and moved within their limits (`GXDKHandle`, `GXDKHandleJoint`), lever turn, toggle with the trigger, climbable when locked. |
 | [hand-focus.md](hand-focus.md) | One function per hand at a time: grab wins over the pointer, the fingertip over a button or panel wins over grab, nothing else while holding, the laser only on a target, locking a hand for a menu (`GXDKHandFocus`). |
@@ -33,6 +33,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | Teleport | `GXDKTeleport` |
 | Fixed teleport spots with a facing, no-go areas, a straight line instead of an arc | `GXDKTeleportSpot`, and `GXDKTeleport`'s "Spots and areas" ([locomotion](locomotion.md#teleport-targets-spots-and-no-go-areas-fork-issue-28-patch-p22)) |
 | To grab and throw | `GXDKPickup` on the hand (+ `GXDKGrabPoint` or `GXDKShapeGrabPoint`) |
+| That a held object only slides or only turns on some axes, scales with two hands, or is thrown harder, smoother or without spin | `GXDKGrabBehaviour` as a child of the body ([grab](grab-and-snap.md#gxdkgrabbehaviour-locks-two-hand-scale-and-throw-fork-issue-27-patch-p24)) |
 | To take a grabbable from afar: bring it to the hand or hold it at range | `GXDKLongReach` on the hand + `GXDKReachable` on the object ([grab](grab-and-snap.md#long-reach-gxdklongreach-and-gxdkreachable-fork-issue-21)) |
 | The trigger to act on what the hand holds (gun, torch, spray) | `GXDKHeldAction` ([grab](grab-and-snap.md#gxdkheldaction-the-trigger-reaches-what-the-hand-holds)) |
 | To decide how the hand grabs an object (point and finger pose) | The "GXDK Grab Pose" editor dock on a `GXDKGrabPoint`; from code, `GXDKFingerPoseSolver` |
@@ -56,7 +57,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 `GXDK`, `GXDKBoneVisualiser`, `GXDKCollisionHand`, `GXDKComfortVignette`, `GXDKCue`, `GXDKCues`,
 `GXDKDesktopSimulator`, `GXDKDirectMovement`, `GXDKEffectFade`, `GXDKFingerPoses`,
 `GXDKFingerPoseSolver`, `GXDKFingertipTouch`, `GXDKFingerPosesModifier3D`,
-`GXDKFrameLimitedSubViewport`, `GXDKFreeCamera`, `GXDKGrabPoint`, `GXDKGrabSurface`,
+`GXDKFrameLimitedSubViewport`, `GXDKFreeCamera`, `GXDKGrabBehaviour`, `GXDKGrabPoint`, `GXDKGrabSurface`,
 `GXDKHandAttachment`, `GXDKHandFocus`, `GXDKHandInspector`, `GXDKHandZone`, `GXDKHandle`, `GXDKHandleJoint`, `GXDKHandModifier3D`, `GXDKHandPose`,
 `GXDKHeldAction`, `GXDKHoldButton`, `GXDKLinearPIDController`, `GXDKLoadingScreen`,
 `GXDKLongReach`,

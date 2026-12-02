@@ -19,7 +19,8 @@ scene with `load_scene()`. P20 lets one movement at a time move the player: prio
 control in `GXDKLocomotionHandler`. P21 gives `GXDKSnapZone` a preview, an initial body and a
 recapture delay. P22 gives `GXDKTeleport` spots, no-go areas and a straight line. P23 opens
 what the hand inspector reads (the pointer's focus and the hand's target overrides) and
-registers its debugger tab.
+registers its debugger tab. P24 lets a `GXDKGrabBehaviour` lock the axes of what
+`GXDKPickup` holds.
 
 ## P1 · `GXDKRaycastBody`: CSG floor
 
@@ -501,6 +502,28 @@ registers its debugger tab.
   left hand's overrides `Lever [5]` and `Box [1]`, and the debugger view fed with the report). The
   tab inside the editor while a game runs is not tested headless.
 - **State in this repository:** applied (2026-12-01).
+- **Upstream:** not sent (KIT-20).
+
+## P24 · `GXDKPickup`: axis locks of a `GXDKGrabBehaviour`
+
+- **File:** `player/interaction_functions/gxdk_pickup.gd`: new private variable `_grab_behaviour`;
+  set in `pickup_object()` next to `_grab_as_static_body` (the `GXDKRigidBodyBehaviour` cast to
+  `GXDKGrabBehaviour`) and cleared in `drop_held_object()`; two calls in
+  `_handle_picked_up_dynamic()`.
+- **Change:** when the held body has a `GXDKGrabBehaviour`, the primary hand passes its target
+  through `constrain_target()` after the two-hand orientation and before the snap zone blend, and
+  a secondary hand does the same with its own target (an `elif` of `if _is_primary`). Without that
+  node nothing changes.
+- **Reason:** locking position or rotation axes while an object is held (fork issue #27) has to
+  act on the target the pickup drives the body to; there was no hook between the hand's target and
+  the forces. The rest of #27 (two-hand scale, throw tuning) lives in the new
+  `components/decorators/gxdk_grab_behaviour.gd`, without patches.
+- **Origin:** fork issue [#27](https://github.com/lone101/godot-xr-development-kit-advance/issues/27),
+  2026-12-02.
+- **Checked (without a headset):** `tests/test_grab_behaviour` (Y locked: the box moves 0.150 m
+  to the side and 0.000 m up; X and Z locked: it turns 44° around Y and 0.0° around the others;
+  all three locked: 0.0°).
+- **State in this repository:** applied (2026-12-02).
 - **Upstream:** not sent (KIT-20).
 
 ## Re-saved without functional change

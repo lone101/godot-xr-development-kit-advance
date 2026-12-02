@@ -145,6 +145,8 @@ var _grab_offset: Transform3D
 var _pivot_on_primary: bool = false
 var _grab_as_static_body: bool = false
 var _two_hand_delay: float = 0.0
+# GXDK Advance (P24): the GXDKGrabBehaviour of what we hold, if any.
+var _grab_behaviour: GXDKGrabBehaviour
 # Result of the last _xr_custom_pickup_handler call: false lets our static body logic run.
 var _custom_handled: bool = true
 
@@ -332,6 +334,7 @@ func pickup_object(object : GrabObject):
 		if rigid_body_behaviour:
 			_pivot_on_primary = rigid_body_behaviour.pivot_on_primary
 			_grab_as_static_body = rigid_body_behaviour.grab_as_static_body
+			_grab_behaviour = rigid_body_behaviour as GXDKGrabBehaviour
 		else:
 			_pivot_on_primary = false
 			_grab_as_static_body = false
@@ -421,6 +424,7 @@ func drop_held_object( \
 	_is_primary = false
 	_pivot_on_primary = false
 	_grab_as_static_body = false
+	_grab_behaviour = null
 
 	if _xr_player_object and (was_picked_up is RigidBody3D or was_picked_up is PhysicalBone3D):
 		GXDK.remove_collision_exception(_xr_player_object, was_picked_up)
@@ -893,6 +897,10 @@ func _handle_picked_up_dynamic(delta: float, controller_target: Transform3D, glo
 				# If we're pivoting on primary, adjust our target position accordingly.
 				global_target.origin = controller_target.origin - (global_target.basis * _grab_offset.origin)
 
+		# GXDK Advance (P24): position and rotation locks of a GXDKGrabBehaviour.
+		if _grab_behaviour:
+			global_target = _grab_behaviour.constrain_target(global_target)
+
 		# If we're close to a snap zone, slerp!
 		if closest_snap_zone:
 			global_target.basis = global_target.basis.orthonormalized().slerp(closest_offset.basis, closest_factor)
@@ -904,6 +912,9 @@ func _handle_picked_up_dynamic(delta: float, controller_target: Transform3D, glo
 				delta, _picked_up, global_target.basis, primary_factor,
 				parent_angular_velocity, parent_global_basis
 			)
+	elif _grab_behaviour:
+		# GXDK Advance (P24): the secondary hand pulls within the same position locks.
+		global_target = _grab_behaviour.constrain_target(global_target)
 
 	# If we're close to a snap zone, lerp!
 	if closest_snap_zone:

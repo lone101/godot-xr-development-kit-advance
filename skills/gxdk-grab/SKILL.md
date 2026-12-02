@@ -1,6 +1,6 @@
 ---
 name: gxdk-grab
-description: Make objects that are grabbed with the hands in a game with GXDK Advance — GXDKPickup on the hand, the trigger on what is held (GXDKHeldAction), taking objects from afar (GXDKLongReach + GXDKReachable), one function per hand at a time so grabbing, pointing and teleporting do not mix (GXDKHandFocus), haptics, sound and highlight (GXDKCues), grabbable bodies (RigidBody3D, StaticBody3D), GXDKGrabPoint grab points with GXDKFingerPoses finger poses, the "GXDK Grab Pose" editor dock that places the hand and closes the fingers by itself, GXDKShapeGrabPoint for the avatar, snap (GXDKSnapZone) and handles, doors, drawers, levers and knobs (GXDKHandle + GXDKHandleJoint, with lever turn, trigger toggle and climbing when locked). Use it when creating or fixing something grabbable or a handle, when the hand grabs an object in a bad posture or with the fingers going through it, when an object is not grabbed, or to optimise the physics of many objects.
+description: Make objects that are grabbed with the hands in a game with GXDK Advance — GXDKPickup on the hand, the trigger on what is held (GXDKHeldAction), taking objects from afar (GXDKLongReach + GXDKReachable), one function per hand at a time so grabbing, pointing and teleporting do not mix (GXDKHandFocus), haptics, sound and highlight (GXDKCues), grabbable bodies (RigidBody3D, StaticBody3D), axis locks, two-hand scale and throw tuning (GXDKGrabBehaviour), GXDKGrabPoint grab points with GXDKFingerPoses finger poses, the "GXDK Grab Pose" editor dock that places the hand and closes the fingers by itself, GXDKShapeGrabPoint for the avatar, snap (GXDKSnapZone) and handles, doors, drawers, levers and knobs (GXDKHandle + GXDKHandleJoint, with lever turn, trigger toggle and climbing when locked). Use it when creating or fixing something grabbable or a handle, when the hand grabs an object in a bad posture or with the fingers going through it, when an object is not grabbed, or to optimise the physics of many objects.
 ---
 
 # Grabbables and handles with GXDK Advance
@@ -19,6 +19,14 @@ Read `<kit>/DOC/features/grab-and-snap.md` and, depending on the case,
    `CollisionShape3D`. A `RigidBody3D` with `freeze` or a `StaticBody3D` are grabbed "as static":
    the object does not move, the player does (climbing). A `GXDKRigidBodyBehaviour` child tunes
    `pivot_on_primary` and `grab_as_static_body`.
+   For more, use a `GXDKGrabBehaviour` child instead (it is a `GXDKRigidBodyBehaviour`):
+   `lock_position` / `lock_rotation` (flags X, Y, Z, in `constraint_space` `GRAB`, `WORLD` or
+   `PARENT`) keep those axes while held, for a tray that stays level or a piece that slides on a
+   table; `two_hand_scale` with `min_scale`/`max_scale` scales it with both hands; and the throw:
+   `throw_velocity_scale` (1.0), `throw_smoothing_frames` (5), `throw_angular_scale` (1.0),
+   `max_throw_speed` (0, no limit), or `tune_throw = false` to keep the plain physics velocity.
+   Signals `scale_changed(scale)` and `thrown(linear_velocity, angular_velocity)`. Details:
+   `DOC/features/grab-and-snap.md` of the kit.
 3. **Where the hand goes** (optional): one or more `GXDKGrabPoint` children of the body.
    `GXDKPickup` uses the closest to the hand whose `left_hand`/`right_hand` allows it. Without a
    point, the hand goes on the surface it touches.
