@@ -157,6 +157,9 @@ var _teleport_activate_pressed: bool = false
 var _enabled_movement_providers: Array[GXDKMovementProvider]
 var _can_teleport: bool = false
 var _rotate_angle: float = 0.0
+# GXDK Advance (P31): fading in _do_teleport(), and a press ignored then whose release is ignored.
+var _fading: bool = false
+var _ignore_release: bool = false
 # GXDK Advance (P22): spots and areas.
 var _target_collider: Object
 var _aimed_spot: GXDKTeleportSpot
@@ -329,6 +332,7 @@ func _teleport_cancel():
 
 # Perform our teleport.
 func _do_teleport():
+	_fading = true # GXDK Advance (P31)
 	_raycast.enabled = false
 	_target.visible = false
 	_arc.visible = false
@@ -359,6 +363,7 @@ func _do_teleport():
 	# Reable movement providers
 	_renable_movement_providers()
 
+	_fading = false # GXDK Advance (P31)
 	teleport_done.emit()
 
 # Add collision exceptions to our raycast.
@@ -623,6 +628,11 @@ func _get_rotate_input() -> float:
 func _on_button_pressed(action_name):
 	if not enabled:
 		return # GXDK Advance (P17): presses while disabled do not count.
+	if action_name == teleport_action and _fading:
+		# GXDK Advance (P31): a press during the fade would start an aim that the end of the fade
+		# breaks (movement and the hand given back); it and its release do not count.
+		_ignore_release = true
+		return
 	if action_name == teleport_action and teleport_action_mode == 1:
 		_teleport_activate_pressed = true
 		if enabled:
@@ -632,6 +642,9 @@ func _on_button_pressed(action_name):
 func _on_button_released(action_name):
 	if not enabled:
 		return # GXDK Advance (P17): see _on_button_pressed().
+	if action_name == teleport_action and (_fading or _ignore_release):
+		_ignore_release = false # GXDK Advance (P31): see _on_button_pressed().
+		return
 	if action_name == teleport_action:
 		if teleport_action_mode == 0:
 			_teleport_activate_pressed = not _teleport_activate_pressed

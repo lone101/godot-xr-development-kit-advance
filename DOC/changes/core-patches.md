@@ -705,6 +705,25 @@ path migration tool to the editor's Project > Tools menu.
 - **State in this repository:** applied (2026-12-02).
 - **Upstream:** not sent (KIT-20).
 
+## P31 · `GXDKTeleport`: a press during the fade does not count
+
+- **File:** `player/teleport_function/gxdk_teleport.gd`: new private variables `_fading` and
+  `_ignore_release`; set and cleared in `_do_teleport()`; checked at the start of
+  `_on_button_pressed()` and `_on_button_released()`.
+- **Change:** while `_do_teleport()` awaits its fade out and fade in, a press of `teleport_action`
+  is ignored, and so is its release (even if it comes after the fade).
+- **Reason:** a press during the fade started a second aim; the first teleport's coroutine then
+  re-enabled the movement providers the second aim had turned off and emitted `teleport_done`, so
+  `GXDKLocomotionHandler` gave the teleport's control back (P20) and `GXDKHandFocus` cleared its
+  teleporting state while the second aim was still on: walking moved during the aim and the hand's
+  other functions came back.
+- **Origin:** whole-kit code review, 2026-12-02.
+- **Checked (without a headset):** `tests/test_teleport_targets` (case 6; without the patch it
+  gives `["started", "started", "done -"]` and the arc stays on), `test_hand_focus`,
+  `test_locomotion_control`.
+- **State in this repository:** applied (2026-12-02).
+- **Upstream:** not sent (KIT-20).
+
 ## Re-saved without functional change
 
 Godot 4.7 re-saved `hands/gxdk_hand_palm.shape`, `hands/gxdk_hand_digit.shape`,

@@ -299,6 +299,8 @@ Quest: whether the defaults are comfortable.
 - Physics: `collision_mask`, `raycast_angle` (30°), `raycast_max_distance` (4 m), `fade_duration`.
 - Signals `teleport_started`, `teleport_cancelled`, `teleport_done`; statics
   `register_on_teleport(callable)` / `unregister_on_teleport(callable)`.
+- While it fades (`fade_duration` out and in), a press of `teleport_action` and its release are
+  ignored (patch P31): a new aim then would be broken when the fade ends.
 - With hand tracking it aims along the hand's aim ray (`follow_hand_aim`, patch P25), and a
   hand pose can press its `teleport_action` ([tracked hands](tracked-hands.md#gxdkhandshape-resource)).
 - Spots and areas (patch P22, fork issue #28): `aim_mode`, `spots_only`, `allow_group`,

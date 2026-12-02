@@ -120,6 +120,7 @@ do not, so they have to be rewritten. More in
 | P28 | Plugin identity: `plugin.cfg` says "GXDK Advance" with the release's version, and the kit installs in `addons/gxdk_advance/` (every `res://` path rewritten; `rewrite_paths.py` does the same to upstream before each merge). |
 | P29 | `plugin.gd` adds "GXDK Advance: Migrate Paths from GXDK..." to Project > Tools (the path migration tool of `tools/`). |
 | P30 | `GXDKPickup`'s highlight goes through `GXDKHighlight`, shared with the long reach and the cues, so overlapping highlights do not restore or wipe each other. |
+| P31 | `GXDKTeleport` ignores a press (and its release) during its fade, which started an aim that the end of the fade broke. |
 
 **New components** (English API with the `GXDK` prefix):
 

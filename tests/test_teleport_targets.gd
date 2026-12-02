@@ -37,7 +37,9 @@ extends Node3D
 ## turn the target invalid, and a click then cancels without moving the player.[br]
 ## 4. [member GXDKTeleport.spots_only] only accepts a spot.[br]
 ## 5. [constant GXDKTeleport.AimMode.LINE]: no downward drop (a level hand finds no floor), the
-## target on the hand's straight line, and a straight ribbon.
+## target on the hand's straight line, and a straight ribbon.[br]
+## 6. A click during the fade of a teleport (patch P31) starts no new aim: the teleport ends with
+## no aim left over and gives the movement back.
 ## Usage: [code]res://tests/test_teleport_targets.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
@@ -83,6 +85,7 @@ func _ready() -> void:
 	await _test_areas()
 	await _test_spots_only()
 	await _test_line()
+	await _test_click_while_fading()
 	Bench.finish(get_tree(), "teleport_targets", _failures)
 
 
@@ -256,6 +259,30 @@ func _test_line() -> void:
 
 func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)
+
+
+# 6. A click while the teleport fades.
+func _test_click_while_fading() -> void:
+	await _frames(10)
+	_events.clear()
+	await _click()
+	await _frames(20)
+	var valid := _teleport.can_teleport()
+	await _click()
+	# The fade lasts fade_duration (0.3 s) each way: this click is inside it.
+	await _click()
+	await _frames(80)
+	var aiming: bool = _teleport._arc.visible
+	var providers := _body.find_children("*", "GXDKMovementProvider", true, false).filter(
+		func(p: GXDKMovementProvider) -> bool: return not p.enabled)
+	print("click while fading: valid %s, events %s, aiming %s, providers off %d" % [valid, _events,
+		aiming, providers.size()])
+	if not valid or _events != ["started", "done -"] or aiming or not providers.is_empty():
+		_failures.append("click while fading: valid %s, events %s, aiming %s, providers off %d"
+			% [valid, _events, aiming, providers.size()])
+	if aiming:
+		await _click()
+		await _frames(10)
 
 
 func _click() -> void:
