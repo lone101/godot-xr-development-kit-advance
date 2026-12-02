@@ -310,8 +310,10 @@ one has its issue in the fork, with the proposal and what "done" means.
 - [x] 2026-12-02 · **Move by pulling the world** with the hands ([#34](https://github.com/lone101/godot-xr-development-kit-advance/issues/34)):
   `GXDKWorldPullMovement`, a movement provider with priority 5: one hand moves, two move and turn,
   with an optional world scale; grabbing and climbing win, no core patch.
-- [ ] **Gravity in any direction** ([#35](https://github.com/lone101/godot-xr-development-kit-advance/issues/35)):
-  the handler already follows it; the providers, teleport and vignette still use world Y.
+- [x] 2026-12-02 · **Gravity in any direction** ([#35](https://github.com/lone101/godot-xr-development-kit-advance/issues/35)):
+  walls, ceilings and planets: the body's `up_direction` follows gravity, it turns over under
+  gravity upside down, and the raycast body and the physical movement use gravity's up (patch
+  P27); walking, teleport, vignette, mantle and pull checked on a wall.
 - [x] 2026-12-02 · **Look to select** (dwell) and throw help ([#36](https://github.com/lone101/godot-xr-development-kit-advance/issues/36)):
   `GXDKGazePointer` under the camera (eyes or head, a progress ring, UI panels, press buttons and
   marked objects) and `GXDKGrabBehaviour`'s `throw_help_group`, no core patch.

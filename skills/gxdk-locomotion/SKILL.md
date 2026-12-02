@@ -67,6 +67,12 @@ Before changing the comfort values, read why they are what they are:
   takes control with priority 5 (walking pauses). `move_vertically = false` keeps the player on
   the ground; `keep_momentum = true` lets it fling itself. Read
   `<kit>/DOC/features/locomotion.md#gxdkworldpullmovement-gxdkmovementprovider`.
+- **Walls, ceilings and planets:** change gravity (an `Area3D` with `gravity_space_override`
+  `REPLACE` and a `gravity_direction`, or `gravity_point` for a planet). The handler turns the body
+  to stand along it (`align_body_with_gravity`, `upright_factor`) and sets its `up_direction`;
+  walking, turning, teleport, vignette, mantle and pull follow the body's up. Do not rotate the
+  body by hand. On a small planet, raise the teleport's `max_target_angle`. Read
+  `<kit>/DOC/features/locomotion.md#gravity-in-any-direction-fork-issue-35-patch-p27`.
 - **A menu:** `handler.locomotion_enabled = false` pauses every provider at once (not `enabled`
   one by one). Gravity and the body keep working, and a hand on a handhold keeps holding on.
 - Signal `active_provider_changed(provider)` (null when nobody has control); on a provider,

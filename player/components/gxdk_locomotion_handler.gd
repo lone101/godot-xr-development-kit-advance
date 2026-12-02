@@ -83,6 +83,12 @@ signal locomotion_enabled_changed(enabled : bool)
 ## Rotation factor to apply when trying to align body with gravity
 @export var upright_factor: float = 10.0
 
+## GXDK Advance (P27): the body's [member CharacterBody3D.up_direction] follows
+## gravity, so [method CharacterBody3D.move_and_slide] finds floors, walls and
+## slopes on a wall or a planet too. With gravity towards -Y it stays
+## [constant Vector3.UP].
+@export var up_direction_follows_gravity: bool = true
+
 @export_group("Control")
 
 ## Climbing with a [GXDKPickup] (holding a static handhold) takes control with
@@ -423,12 +429,20 @@ func _physics_process(delta) -> void:
 	var up = -body_state.total_gravity.normalized()
 
 	# Q: set _character_body.up_vector to up? Seems like a good choice?
+	# GXDK Advance (P27): yes, while there is gravity.
+	if up_direction_follows_gravity and up.length_squared() > 0.5:
+		_character_body.up_direction = up
 
 	# Align body with gravity
 	if align_body_with_gravity:
 		var body_up: Vector3 = _character_body.global_basis.y
 		var cross: Vector3 = body_up.cross(up).normalized()
 		var angle: float = acos(body_up.dot(up))
+		# GXDK Advance (P27): gravity upside down has no cross product: turn over
+		# around the body's X axis.
+		if cross.length() == 0.0 and body_up.dot(up) < -0.5:
+			cross = _character_body.global_basis.x.normalized()
+			angle = PI
 
 		if cross.length() > 0.0 and abs(angle) > 0.0:
 			# We don't have an angular velocity here so I guess we'll just apply it...

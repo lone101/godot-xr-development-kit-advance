@@ -5,8 +5,9 @@
 > `player/teleport_function/gxdk_teleport.gd`, `player/teleport_function/gxdk_teleport_spot.gd`
 > (patch P22), `effects/vignette/`, `tests/test_teleport_targets.gd`, `tests/test_walk_movement.gd`,
 > `tests/test_comfort_vignette.gd`, `tests/test_locomotion_control.gd`, `tests/test_mantle.gd`,
-> `tests/test_world_pull.gd`; patch
-> [P20](../changes/core-patches.md#p20--gxdklocomotionhandler-one-movement-at-a-time); decision
+> `tests/test_world_pull.gd`, `tests/test_gravity_direction.gd`; patches
+> [P20](../changes/core-patches.md#p20--gxdklocomotionhandler-one-movement-at-a-time) and
+> [P27](../changes/core-patches.md#p27--gravity-in-any-direction-the-up-direction-turning-over-and-the-raycast-body); decision
 > [KIT-08](../changes/decisions.md#the-forks-own-decisions-kit-n). Architecture:
 > [player-rig.md](../architecture/player-rig.md).
 
@@ -199,7 +200,8 @@ down lifts or lowers the player, who floats while pulling (zero gravity, swimmin
 - **Comfort:** it moves the `XROrigin3D` like any other provider, so the
   [comfort vignette](#comfort-vignette-gxdkcomfortvignette) reacts to it without wiring. By
   default the player stops dead on letting go (`keep_momentum` off).
-- **Gravity:** "up" is the body's up, so it works on walls and planets too.
+- **Gravity:** "up" is the body's up, so it works on walls and planets too
+  ([gravity in any direction](#gravity-in-any-direction-fork-issue-35-patch-p27)).
 
 It reads `grip_action` from the player's `GXDKCollisionHand`s (`get_input()`), so it works with
 controllers, with tracked hands when the grip is set from code (`set_virtual_input()`), and with
@@ -318,6 +320,48 @@ arguments (KIT-24): every callable already connected to it keeps working.
 
 Tested without a headset in `tests/test_teleport_targets`. **Pending validation in VR:** the
 marker's look and size, and whether a straight line is easier to aim than the arc.
+
+## Gravity in any direction (fork issue #35, patch P27)
+
+Fork issue [#35](https://github.com/lone101/godot-xr-development-kit-advance/issues/35)
+(2026-12-02). The player can stand and move on a wall, a ceiling or a planet: the game only
+changes gravity, for example with an `Area3D` whose `gravity_space_override` replaces it (a
+`gravity_direction` towards the wall, or `gravity_point` for a planet).
+`GXDKLocomotionHandler` already applied the body's gravity (`get_gravity()`) and turns the body
+to stand along it (`align_body_with_gravity`, `upright_factor`); with P27 the rest follows the
+player's up:
+
+| Piece | With gravity in any direction |
+|---|---|
+| `GXDKLocomotionHandler` | **P27:** the body's `up_direction` follows gravity (`up_direction_follows_gravity`, on), so `move_and_slide()` finds floors, walls and slopes on a wall too; and gravity exactly upside down (a ceiling) turns the body over around its X axis (there is no cross product between opposite vectors: before, it only turned if something tilted it first). |
+| `GXDKRaycastBody` | **P27:** the floor check compares the hit's normal (in the body's space) with the body's local up, not its global up, so a wall under the feet is floor; and the push away from a slope drops the part along gravity instead of world Y. The ray and the height PID were already along the body's up. |
+| `GXDKPhysicalMovementHandler` | **P27:** turning the body to face where the head looks turns it around gravity's up, not world Y (before, turning the head on a wall tilted the body off it). |
+| `GXDKWalkMovement`, `GXDKDirectMovement`, `GXDKMantleMovement`, `GXDKWorldPullMovement` | Already in the body's frame: walking, snap turns, jumps, ledges and pulls follow the body's up. Checked. |
+| `GXDKTeleport` | Already in the origin's frame: the ray angles down from the player's up, a target must be within `max_target_angle` of it and the body lands along the surface's normal. Checked. On a small planet, a target further round than `max_target_angle` (15°) is refused: raise it if needed. |
+| `GXDKComfortVignette` | Measures the `XROrigin3D` in any frame: still on a wall it stays off, walking on it turns it on. Checked. Turning over when gravity changes also counts as turning. |
+
+With gravity towards −Y nothing changes: `up_direction` stays `Vector3.UP` and the rest gives the
+same values as before. Known limit: re-centring the view (`pose_recentered`) puts the body back
+to its starting orientation, also on a wall.
+
+| `GXDKLocomotionHandler` | Default | Use |
+|---|---|---|
+| Physics › `align_body_with_gravity` | true | Turns the body to stand along gravity (upstream). |
+| Physics › `upright_factor` | 10 | How fast it turns (upstream). |
+| Physics › `up_direction_follows_gravity` | true | **P27.** The body's `up_direction` follows gravity while there is gravity. |
+
+Tested with `tests/test_gravity_direction` (2026-12-02, without a headset, with the simulator and
+two `Area3D` with `REPLACE` gravity, towards a wall and upside down towards a ceiling): on the
+floor `up_direction` stays `(0, 1, 0)` and the body rests at −0.193 m; dropped 1.5 m from the
+wall, after 3 s the body stands on it (0.00° off), rests at −0.192 m like on the floor,
+`up_direction` is `(−1, 0, 0)`, the handler reports floor and the vignette is off; turning the
+head 40° keeps it on the wall (0.00°); a second of stick walks 2.5 m along the wall (0 along its
+up) with the vignette at 0.80; a snap turn turns 30.0° around the wall's up; pulling the hand
+30 cm towards the wall lifts the player 0.300 m and it falls back; the teleport aims at the wall
+(valid, 0.00°), lands there and refuses a floor target; under the ceiling the body turns over
+(0.01°) and rests at −0.192 m. Without P27 the wall fails (it rests 0.396 m deep, no floor, the
+head turn tilts it 16°, it barely walks). **Pending on the headset:** how walking on a wall and
+turning over feel, and the comfort of the turn when gravity changes.
 
 ## `GXDKLocomotionHandler`
 

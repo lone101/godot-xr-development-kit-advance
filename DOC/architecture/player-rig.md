@@ -36,6 +36,8 @@ collision, for cockpits. It is **deprecated** and has recentring problems in roo
   `register_floor_friction_callback()`. Since P20 it skips the providers that pause while
   another node with a higher priority has control (climbing, a teleport, a mantle) or while
   `locomotion_enabled` is off ([one movement at a time](../features/locomotion.md#one-movement-at-a-time-patch-p20)).
+  Since P27 the body's `up_direction` follows gravity and the body turns over under gravity upside
+  down ([gravity in any direction](../features/locomotion.md#gravity-in-any-direction-fork-issue-35-patch-p27)).
 - `GXDKMovementProvider` is the base of the providers. It resolves `_character_body` and
   `_locomotion_handler` in `_enter_tree()`. It is extended by overriding
   `_process_locomotion(delta)` by convention (it is not `virtual` yet), **without** calling

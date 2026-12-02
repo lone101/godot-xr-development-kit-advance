@@ -20,7 +20,8 @@ control in `GXDKLocomotionHandler`. P21 gives `GXDKSnapZone` a preview, an initi
 recapture delay. P22 gives `GXDKTeleport` spots, no-go areas and a straight line. P23 opens
 what the hand inspector reads (the pointer's focus and the hand's target overrides) and
 registers its debugger tab. P24 lets a `GXDKGrabBehaviour` lock the axes of what
-`GXDKPickup` holds.
+`GXDKPickup` holds. P27 makes the player follow gravity in any direction (walls, ceilings,
+planets).
 
 ## P1 · `GXDKRaycastBody`: CSG floor
 
@@ -576,6 +577,39 @@ registers its debugger tab. P24 lets a `GXDKGrabBehaviour` lock the axes of what
 - **Checked (without a headset):** `tests/test_mixed_reality` (a fake `XRInterface`: on and off
   with its signal, blend mode, `transparent_bg`, environments swapped and restored, also on a
   stage loaded in passthrough; with OpenXR off, nothing changes).
+- **State in this repository:** applied (2026-12-02).
+- **Upstream:** not sent (KIT-20).
+
+## P27 · Gravity in any direction: the up direction, turning over and the raycast body
+
+- **Files:** `player/components/gxdk_locomotion_handler.gd` (new export
+  `up_direction_follows_gravity` and four lines in `_physics_process()`);
+  `player/movement_providers/gxdk_raycast_body.gd`, in `_process_locomotion()` (the floor angle
+  and the slope push);
+  `player/components/gxdk_physical_movement_handler.gd`, in `_physics_process()` (the body's turn).
+- **Change:** the handler sets the body's `up_direction` to gravity's up while there is gravity,
+  and when gravity is exactly upside down against the body (no cross product) it turns the body
+  over around its X axis. `GXDKRaycastBody` compared the hit's normal, in the body's space, with
+  the body's global up (`global_basis.y`); now with its local up (`Vector3.UP`), the same while the
+  body stands upright. It pushed away from a slope with
+  `gravity.bounce(normal) * Vector3(delta, 0, delta)`; now it is
+  `(gravity.bounce(normal) * delta).slide(-gravity.normalized())`. `GXDKPhysicalMovementHandler`
+  turned the body with `basis.rotated(Vector3.UP, angle)`; now it turns it around gravity's up in
+  the body's parent space (its own up without gravity). With gravity towards −Y and the body upright,
+  all of them give the same values as before (`up_direction` stays `Vector3.UP`, the slide
+  removes Y, the axis is Y).
+- **Reason:** the handler already followed gravity, but `move_and_slide()` kept world Y as the
+  floor's up, the raycast body did not see a wall under the feet as floor (the player rested 0.4 m
+  deep and could not walk), turning the head on a wall tilted the body 16° off it, and a body
+  exactly upside down against gravity had no axis to turn over. Found while checking fork issue #35. Not changed: `GXDKRaycastBody` bounces the global
+  gravity off the collision normal in the body's local space (upstream), which only matters on
+  slopes.
+- **Origin:** fork issue [#35](https://github.com/lone101/godot-xr-development-kit-advance/issues/35),
+  2026-12-02.
+- **Checked (without a headset):** `tests/test_gravity_direction` (a wall and a ceiling with their
+  own gravity: resting, head turn, walking, snap turn, vignette, pull and teleport on the wall,
+  turning over onto the ceiling; on the floor nothing changes; without P27 the wall checks fail)
+  and the rest of the bench.
 - **State in this repository:** applied (2026-12-02).
 - **Upstream:** not sent (KIT-20).
 

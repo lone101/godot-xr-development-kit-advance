@@ -278,7 +278,16 @@ func _physics_process(delta) -> void:
 	var angle: float = forward.angle_to(Vector2(0.0, 1.0))
 
 	# Rotate our character body
-	_character_body.transform.basis = _character_body.transform.basis.rotated(Vector3.UP, angle)
+	# GXDK Advance (P27): around gravity's up (world Y with gravity towards -Y),
+	# so the body stays on a wall or a planet; without gravity, around its own up.
+	var turn_axis : Vector3 = _character_body.transform.basis.y.normalized()
+	var gravity : Vector3 = _character_body.get_gravity()
+	if gravity.length_squared() > 0.0:
+		turn_axis = -gravity.normalized()
+		var body_parent : Node3D = _character_body.get_parent() as Node3D
+		if body_parent:
+			turn_axis = (body_parent.global_basis.inverse() * turn_axis).normalized()
+	_character_body.transform.basis = _character_body.transform.basis.rotated(turn_axis, angle)
 
 	# Reverse this rotation our origin node
 	_xr_origin.transform = Transform3D().rotated(Vector3.UP, -angle) * _xr_origin.transform

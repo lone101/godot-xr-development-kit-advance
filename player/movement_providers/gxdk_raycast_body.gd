@@ -266,7 +266,8 @@ func _process_locomotion(delta : float) -> void:
 		if collision_height < 0.0:
 			_is_on_floor = false
 		else:
-			var collision_angle = collision_normal.angle_to(_character_body.global_basis.y)
+			# GXDK Advance (P27): the normal is in the body's space: compare it with its local up.
+			var collision_angle = collision_normal.angle_to(Vector3.UP)
 			if _character_body.floor_stop_on_slope and collision_angle <= _character_body.wall_min_slide_angle:
 				# We're on the floor, but don't slide
 				_is_on_floor = true
@@ -275,7 +276,11 @@ func _process_locomotion(delta : float) -> void:
 				_is_on_floor = (collision_angle <= _character_body.floor_max_angle)
 
 				# Also make gravity push us away from the floor
-				_character_body.velocity += _character_body.get_gravity().bounce(collision_normal) * Vector3(delta, 0.0, delta)
+				# GXDK Advance (P27): without the part along gravity, not along world Y.
+				var gravity : Vector3 = _character_body.get_gravity()
+				if gravity.length_squared() > 0.0:
+					var push : Vector3 = gravity.bounce(collision_normal) * delta
+					_character_body.velocity += push.slide(-gravity.normalized())
 
 			# Use a PID controller to control our height.
 			var pid_factor : float = pid_controller.calculate(delta, collision_height, 0.0)
