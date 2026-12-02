@@ -121,7 +121,7 @@ Signals: `text_submitted(text)`, `cancelled`, `key_pressed(key)`, `target_change
 | `close_on_submit` / `close_on_cancel` | true / true | |
 | `follow_player` | false | Floats in front of `follow_target` and faces it. |
 | `follow_target` | null | Null: the current camera (the player's head). |
-| `follow_distance` / `follow_drop` | 0.45 m / 0.3 m | In front (horizontally) and below the followed node. |
+| `follow_distance` / `follow_drop` | 0.45 m / 0.3 m | In front (horizontally) and below the followed node, along the player's up: the XR origin's, which turns with gravity (P27), or world up without an origin. |
 | `follow_speed` | 6.0 | How fast it catches up; 0 at once. |
 | `place_on_open` | false | A keyboard that does not follow is placed in front of the player once each time it opens. |
 

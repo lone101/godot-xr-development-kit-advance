@@ -199,14 +199,20 @@ func _place(weight: float) -> void:
 		head = get_viewport().get_camera_3d() if get_viewport() else null
 	if not head or not head.is_inside_tree():
 		return
+	# The player's up: the XR origin's, which turns with gravity (P27) on a wall or a planet.
+	var up := Vector3.UP
+	var origin := GXDK.get_xr_origin(head) as Node3D
+	if origin:
+		up = origin.global_basis.y.normalized()
 	var forward := -head.global_basis.z
-	forward.y = 0.0
+	forward -= up * forward.dot(up)
 	if forward.length_squared() < 0.0001:
-		forward = Vector3.FORWARD
+		forward = -origin.global_basis.z if origin else Vector3.FORWARD
+		forward -= up * forward.dot(up)
 	forward = forward.normalized()
-	var spot := head.global_position + forward * follow_distance + Vector3.DOWN * follow_drop
+	var spot := head.global_position + forward * follow_distance - up * follow_drop
 	# The panel shows its +Z side: -Z points away from the head.
-	var goal := Transform3D(Basis.looking_at(spot - head.global_position, Vector3.UP), spot)
+	var goal := Transform3D(Basis.looking_at(spot - head.global_position, up), spot)
 	global_transform = goal if weight >= 1.0 else global_transform.interpolate_with(goal, weight)
 
 

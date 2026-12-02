@@ -36,7 +36,8 @@ extends Node3D
 ## 3. In a [TextEdit], Enter inserts a new line and Cancel puts back the text and closes it.[br]
 ## 4. The number pad has only digits and types a code.[br]
 ## 5. [member GXDKVirtualKeyboard3D.follow_player] places it in front of the followed node, facing
-## it, and follows it when it turns.
+## it, and follows it when it turns; under an XR origin turned onto a wall it uses the player's
+## up.
 ## Usage: [code]res://tests/test_virtual_keyboard.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
@@ -217,6 +218,25 @@ func _test_follow() -> void:
 		_failures.append("follow: placed at %s facing %.2f" % [front, facing])
 	if turned.distance_to(Vector3(-0.45, 1.3, 0)) > 0.03:
 		_failures.append("follow: after turning the head it is at %s" % turned)
+	_kb3d.close()
+	# On a wall (P27): the player's origin is turned over, its up is world +X.
+	var origin := XROrigin3D.new()
+	add_child(origin)
+	origin.global_transform = Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3.ZERO)
+	var wall_head := Node3D.new()
+	origin.add_child(wall_head)
+	wall_head.position = Vector3(0, 1.6, 0)
+	_kb3d.follow_target = wall_head
+	_kb3d.open()
+	await _frames(5)
+	var on_wall := _kb3d.global_position
+	# Tilted towards the head like on the floor (0.83 with the default drop), not along world up.
+	var upright := _kb3d.global_basis.y.normalized().dot(Vector3.RIGHT)
+	print("follow on a wall: at %s, up along the player's %.2f" % [on_wall, upright])
+	if on_wall.distance_to(Vector3(1.3, 0, -0.45)) > 0.01 or upright < 0.75 \
+			or absf(_kb3d.global_basis.y.normalized().y) > 0.01:
+		_failures.append("follow on a wall: placed at %s, up along the player's %.2f"
+				% [on_wall, upright])
 	_kb3d.close()
 
 
