@@ -18,7 +18,8 @@ Read `<kit>/DOC/features/locomotion.md`; for the player tree,
 2. Walk stick: `move_hand` (`LEFT`) with `move_action` (`"primary"`). Turn stick: `turn_hand`
    (`RIGHT`) with `turn_action`.
 3. Comfort defaults: `forward_speed` 2.5 m/s, `backward_speed` and `strafe_speed` 2 m/s,
-   `acceleration` 0 (starts and stops dead), `turn_mode = SNAP` with `snap_turn_angle` 30°, and
+   `acceleration` 0 (starts and stops dead; it only brakes its own speed, so a knockback the game
+   adds to `velocity` slides out with the floor's friction), `turn_mode = SNAP` with `snap_turn_angle` 30°, and
    `jump_enabled` and `crouch_enabled` off. `move_direction` (`BODY` by default) decides whether
    "forwards" is where the body or the head faces.
 4. Signals: `snap_turned(angle)`, `jumped`, `crouch_changed(is_crouched)`. From code:

@@ -30,7 +30,8 @@ extends Node3D
 ## ([code]prefabs/gxdk_character_body_3d.tscn[/code]) and the [GXDKDesktopSimulator]: the sticks
 ## are moved with the simulator's keys ([kbd]W A S D[/kbd] and arrows), like a player without a
 ## headset. It checks that it walks forwards, backwards and sideways at the configured speed and
-## without drift, that it stops on release, that crouched it goes slower, that the snap turn turns
+## without drift, that it stops on release, that with the stick at rest a knockback (a speed the
+## game gives the body) is not cancelled but slows down with the floor's friction, that crouched it goes slower, that the snap turn turns
 ## one step per push and the smooth one at its speed, that the jump rises once per push and comes
 ## back to the floor (at 4 and 2.4 m/s, and without [member GXDKWalkMovement.keep_jump_impulse]),
 ## and that walking against a wall does not go through it (neither the body nor
@@ -94,6 +95,7 @@ func _ready() -> void:
 	await _check_walk(KEY_W, Vector3.FORWARD, _walk.forward_speed, "forwards")
 	await _check_walk(KEY_S, Vector3.BACK, _walk.backward_speed, "backwards")
 	await _check_walk(KEY_D, Vector3.RIGHT, _walk.strafe_speed, "to the right")
+	await _check_knockback()
 	await _check_crouch()
 	await _check_snap_turn()
 	await _check_jump(4.0, true, 0.6, 1.0)
@@ -133,6 +135,27 @@ func _check_walk(key: Key, direction: Vector3, speed: float, label: String,
 		_failures.append("%s drifts %.3f m" % [label, drift])
 	if (after - moved).length() > MAX_STOP:
 		_failures.append("%s does not stop on release (%.3f m)" % [label, (after - moved).length()])
+
+
+## The game pushes the standing player 3 m/s to the side: walking does not stop it dead, the
+## floor's friction does (about 0.5 m with the handler's drag).
+func _check_knockback() -> void:
+	await _physics(10)
+	var start := _player.global_position
+	_player.velocity += Vector3(3.0, 0.0, 0.0)
+	await _physics(2)
+	var early := _player.velocity.x
+	await _physics(58)
+	var moved := _player.global_position - start
+	print("knockback: 3 m/s to the side, %.2f m/s two frames later, slides %.3f m, then %.3f m/s"
+		% [early, moved.x, _player.velocity.length()])
+	if moved.x < 0.3 or early < 2.0:
+		_failures.append("knockback: walking cancels it (%.2f m/s after two frames, %.3f m)" % [
+			early, moved.x])
+	if _player.velocity.slide(Vector3.UP).length() > 0.05:
+		_failures.append("knockback: it does not slow down (%s)" % _player.velocity)
+	_player.global_position = start
+	await _physics(10)
 
 
 func _check_crouch() -> void:

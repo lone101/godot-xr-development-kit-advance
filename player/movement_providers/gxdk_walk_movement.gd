@@ -36,7 +36,10 @@ extends GXDKMovementProvider
 ## [member CharacterBody3D.velocity] and turns the body.[br][br]
 ## [b]Walk stick[/b] ([member move_hand], the left one by default): forwards, backwards and
 ## sideways, only with the feet on the ground. Releasing it stops the player dead (no inertia,
-## better for comfort).[br]
+## better for comfort): it takes away the speed it gave, and only that. A speed that does not come
+## from walking (a knockback from the game, the momentum of [GXDKWorldPullMovement], sliding down
+## a slope) is left to the floor's friction of the [GXDKLocomotionHandler]; while the stick is
+## pushed, walking sets the horizontal speed.[br]
 ## [b]Turn stick[/b] ([member turn_hand], the right one by default), X axis: snap turns of
 ## [member snap_turn_angle] (one step per push; release it for the next) or smooth, according to
 ## [member turn_mode]. Y axis, if enabled: up jumps ([member jump_enabled]) and down toggles
@@ -191,6 +194,12 @@ var _jump_ready: bool = true
 var _crouch_ready: bool = true
 # Vertical speed the jump would have now without braking (0 = not jumping).
 var _jump_speed: float = 0.0
+# Horizontal velocity (global) walking gave the body, and the physics frame it was last called
+var _walk_velocity: Vector3 = Vector3.ZERO
+var _last_frame: int = -1
+# Controller trackers of each hand, found again when the XRServer adds or removes one
+var _trackers: Dictionary[Hand, XRControllerTracker] = {}
+var _trackers_dirty: bool = true
 #endregion
 
 #region Public functions
@@ -240,12 +249,36 @@ func _enter_tree() -> void:
 	_jump_ready = true
 	_crouch_ready = true
 	_jump_speed = 0.0
+	_walk_velocity = Vector3.ZERO
+	_trackers_dirty = true
+	if not Engine.is_editor_hint():
+		for xr_signal: Signal in [XRServer.tracker_added, XRServer.tracker_removed,
+				XRServer.tracker_updated]:
+			if not xr_signal.is_connected(_on_trackers_changed):
+				xr_signal.connect(_on_trackers_changed)
+
+
+# Node was removed from our scene tree
+func _exit_tree() -> void:
+	for xr_signal: Signal in [XRServer.tracker_added, XRServer.tracker_removed,
+			XRServer.tracker_updated]:
+		if xr_signal.is_connected(_on_trackers_changed):
+			xr_signal.disconnect(_on_trackers_changed)
+	_trackers.clear()
+	_trackers_dirty = true
+	super._exit_tree()
 
 
 ## Called by our locomotion handler.
 func _process_locomotion(delta: float) -> void:
 	if not enabled or not _character_body or not _locomotion_handler:
 		return
+
+	# Paused or disabled last frame: what walking gave is gone or no longer ours.
+	var frame := Engine.get_physics_frames()
+	if frame - _last_frame > 1:
+		_walk_velocity = Vector3.ZERO
+	_last_frame = frame
 
 	var turn := _get_stick(turn_hand, turn_action)
 	_process_turn(turn.x, delta)
@@ -259,10 +292,15 @@ func _process_move(stick: Vector2, delta: float) -> void:
 	if not _locomotion_handler.is_on_floor():
 		return
 
+	var local_stick := _desired_local_velocity(stick)
+	if local_stick == Vector3.ZERO:
+		_brake(delta)
+		return
+
 	# Velocity in the body's space, so its vertical component is not touched (jump, gravity).
 	var body_basis := _character_body.global_basis
 	var local_velocity := body_basis.inverse() * _character_body.velocity
-	var target := body_basis.inverse() * (_move_basis() * _desired_local_velocity(stick))
+	var target := body_basis.inverse() * (_move_basis() * local_stick)
 	if acceleration <= 0.0:
 		local_velocity.x = target.x
 		local_velocity.z = target.z
@@ -270,6 +308,20 @@ func _process_move(stick: Vector2, delta: float) -> void:
 		local_velocity.x = move_toward(local_velocity.x, target.x, acceleration * delta)
 		local_velocity.z = move_toward(local_velocity.z, target.z, acceleration * delta)
 	_character_body.velocity = body_basis * local_velocity
+	_walk_velocity = body_basis * Vector3(local_velocity.x, 0.0, local_velocity.z)
+
+
+# Stick at rest: takes away the speed walking gave (at once, or at [member acceleration]), and
+# only that: what is left of it along its direction, never more, so a knockback, a pull's
+# momentum or a slide down a slope stay for the floor's friction.
+func _brake(delta: float) -> void:
+	if _walk_velocity == Vector3.ZERO:
+		return
+	var direction := _walk_velocity.normalized()
+	var ours := clampf(_character_body.velocity.dot(direction), 0.0, _walk_velocity.length())
+	var left := 0.0 if acceleration <= 0.0 else maxf(ours - acceleration * delta, 0.0)
+	_character_body.velocity -= direction * (ours - left)
+	_walk_velocity = direction * left
 
 
 # Velocity in the "forwards" (-Z) space the stick asks for, with the dead zone applied.
@@ -364,15 +416,35 @@ func _keep_jump(delta: float) -> void:
 
 
 # Tracker of that hand's controller ([code]left_hand[/code] or [code]right_hand[/code] in OpenXR).
+# XRServer.get_trackers() builds a Dictionary on each call: they are looked up again only when the
+# server adds, removes or updates a tracker.
 func _get_tracker(hand: Hand) -> XRControllerTracker:
-	var wanted := XRPositionalTracker.TRACKER_HAND_LEFT if hand == Hand.LEFT \
-			else XRPositionalTracker.TRACKER_HAND_RIGHT
+	var wanted := _tracker_hand(hand)
+	if not _trackers_dirty:
+		var cached: XRControllerTracker = _trackers.get(hand)
+		if not cached or cached.hand == wanted:
+			return cached
+	_trackers_dirty = false
+	_trackers.clear()
 	var trackers := XRServer.get_trackers(XRServer.TRACKER_CONTROLLER)
 	for path in trackers:
 		var tracker := trackers[path] as XRControllerTracker
-		if tracker and tracker.hand == wanted:
-			return tracker
-	return null
+		if not tracker:
+			continue
+		for side: Hand in [Hand.LEFT, Hand.RIGHT]:
+			if tracker.hand == _tracker_hand(side) and not _trackers.has(side):
+				_trackers[side] = tracker
+	return _trackers.get(hand)
+
+
+func _tracker_hand(hand: Hand) -> XRPositionalTracker.TrackerHand:
+	if hand == Hand.LEFT:
+		return XRPositionalTracker.TRACKER_HAND_LEFT
+	return XRPositionalTracker.TRACKER_HAND_RIGHT
+
+
+func _on_trackers_changed(_tracker_name: StringName, _type: int) -> void:
+	_trackers_dirty = true
 
 
 func _get_stick(hand: Hand, action: String) -> Vector2:

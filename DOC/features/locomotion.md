@@ -58,7 +58,7 @@ it works without `XRController3D` nodes and with the [desktop simulator](desktop
 
 | Stick | What it does |
 |---|---|
-| Walk stick (`move_hand`, left) | Forwards, backwards and sideways, only with the feet on the ground. Releasing it stops dead; in the air it keeps the velocity. |
+| Walk stick (`move_hand`, left) | Forwards, backwards and sideways, only with the feet on the ground. Releasing it stops dead; in the air it keeps the velocity. With the stick at rest it only takes away the speed walking gave: a knockback from the game, the momentum of `GXDKWorldPullMovement` (`keep_momentum`) or sliding down a slope steeper than the body's `wall_min_slide_angle` (15°) are left to the handler's floor friction (`drag_factor`). |
 | Turn stick (`turn_hand`, right), X axis | Snap turn (one step per push: release below `release_threshold` for the next) or smooth turn, around the body's axis, which in GXDK is under the neck. |
 | Turn stick, Y axis | Up jumps (`jump_enabled`), down toggles crouching (`crouch_enabled`). Each once per push. Crouching only lowers the speed: the camera height comes from the headset. |
 
@@ -104,6 +104,11 @@ not, for a game whose jump was tuned against the braked height (#55).
 - **Speed:** 2.5 m/s forwards and 2 backwards and sideways, a bit above a brisk walk (1.4 m/s). Backwards and sideways cause more sickness, so they are slower.
 - **No acceleration:** what makes VR sickening is accelerating (the inner ear does not feel it),
   so it starts and stops dead. With `acceleration` > 0 it is smoother, at the cost of comfort.
+  Stopping only brakes walking's own speed (what is left of it along its direction), never a
+  speed that comes from elsewhere. Before 2026-12-02 it set the horizontal speed to 0 every frame
+  on the floor with the stick at rest, which cancelled knockbacks, a pull's momentum and slope
+  sliding: on a 15°–45° slope the idle player now slides down, as with upstream's
+  `GXDKDirectMovement` (raise the body's `wall_min_slide_angle` to keep it still).
 - **30° snap turn:** it is the most comfortable for most people, so it is the default and smooth
   turning is an option (for example in a settings menu). One step per push, so holding the stick
   does not chain turns.
@@ -111,6 +116,12 @@ not, for a game whose jump was tuned against the braked height (#55).
   the meaning of the stick. They are enabled per game.
 - **Vignette:** separately, with [`GXDKComfortVignette`](#comfort-vignette-gxdkcomfortvignette) on
   the camera.
+
+### Cost
+
+It reads the sticks from the `XRServer`'s controller trackers, looked up again only when the
+server adds, removes or updates a tracker (`XRServer.get_trackers()` builds a `Dictionary` on
+every call).
 
 ### Checked
 
@@ -123,7 +134,9 @@ second. The jump rises 0.78 m only once with the arrow held and comes back to th
 2.4 m/s it rises 0.28 m, and without `keep_jump_impulse` 4 m/s rise 0.27 m. Walking
 three seconds against a wall, the body stays 0.30 m from its face and the camera 0.20 m: they do
 not go through. **Pending validation on the headset:** the comfort of the speeds and the turn,
-jumping with the GXDK body and how stopping dead feels.
+jumping with the GXDK body and how stopping dead feels. On 2026-12-02: a 3 m/s knockback with the
+stick at rest keeps 2.43 m/s two frames later and slides 0.45 m until the floor's friction stops
+it (before, walking cancelled it on the next frame); the walking figures did not change.
 
 ## `GXDKMantleMovement` (`GXDKMovementProvider`)
 
