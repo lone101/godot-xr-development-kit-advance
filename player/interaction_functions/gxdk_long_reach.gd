@@ -123,6 +123,9 @@ var _pickup: GXDKPickup
 var _player_body: PhysicsBody3D
 var _hand_body: PhysicsBody3D
 var _exclude: Array[RID] = []
+# The rig's colliders (_exclude) are gathered again only after one enters or leaves the rig.
+var _exclude_dirty: bool = true
+var _exclude_origin: Node3D
 var _ray_query := PhysicsRayQueryParameters3D.new()
 var _shape_query := PhysicsShapeQueryParameters3D.new()
 var _sphere := SphereShape3D.new()
@@ -200,6 +203,10 @@ func _enter_tree() -> void:
 		return
 	if not _instances.has(self):
 		_instances.push_back(self)
+	_exclude_dirty = true
+	if not get_tree().node_added.is_connected(_on_tree_node_changed):
+		get_tree().node_added.connect(_on_tree_node_changed)
+		get_tree().node_removed.connect(_on_tree_node_changed)
 	_player_body = null
 	_hand_body = null
 	if _xr_collision_hand:
@@ -242,6 +249,9 @@ func _exit_tree() -> void:
 		release()
 		_set_candidate(null)
 		_instances.erase(self)
+		if get_tree().node_added.is_connected(_on_tree_node_changed):
+			get_tree().node_added.disconnect(_on_tree_node_changed)
+			get_tree().node_removed.disconnect(_on_tree_node_changed)
 	_xr_controller = null
 	_pickup = null
 	super()
@@ -339,6 +349,9 @@ func _hand_over() -> void:
 	_ray_query.from = from
 	_ray_query.to = body.global_position
 	_ray_query.collision_mask = body.collision_layer
+	# _cast_thin_ray() leaves areas on: an Area3D in between would hide the grab point.
+	_ray_query.collide_with_areas = false
+	_ray_query.collide_with_bodies = true
 	_ray_query.exclude = _exclude_list()
 	var hit := get_world_3d().direct_space_state.intersect_ray(_ray_query)
 	if not hit.is_empty() and hit.collider == body:
@@ -533,17 +546,29 @@ func _closest_grab_point(body: PhysicsBody3D) -> GXDKGrabPoint:
 	return closest
 
 
+# The player's body, the hand and every collider under the XR origin (avatar bones, fingers...),
+# gathered again only after a collider enters or leaves the rig.
 func _exclude_list() -> Array[RID]:
+	if not _exclude_dirty:
+		return _exclude
+	_exclude_dirty = false
 	_exclude.clear()
 	if _player_body:
 		_exclude.push_back(_player_body.get_rid())
 	if _hand_body:
 		_exclude.push_back(_hand_body.get_rid())
-	var origin := GXDK.get_xr_origin(self)
-	if origin:
-		for node in origin.find_children("*", "CollisionObject3D", true, false):
+	_exclude_origin = GXDK.get_xr_origin(self)
+	if _exclude_origin:
+		for node in _exclude_origin.find_children("*", "CollisionObject3D", true, false):
 			_exclude.push_back((node as CollisionObject3D).get_rid())
 	return _exclude
+
+
+func _on_tree_node_changed(node: Node) -> void:
+	if _exclude_dirty or not node is CollisionObject3D:
+		return
+	if not is_instance_valid(_exclude_origin) or _exclude_origin.is_ancestor_of(node):
+		_exclude_dirty = true
 
 
 func _find_pickup() -> GXDKPickup:

@@ -135,6 +135,9 @@ var _pointer_busy: bool = false
 var _pointer_waits: bool = false
 var _dirty: bool = true
 var _ray := PhysicsRayQueryParameters3D.new()
+# The pointer the ray's exclusion (its hand) was set for: looked up again only when it changes.
+var _ray_pointer: GXDKPointer
+var _ray_hand: CollisionObject3D
 
 
 ## Every [GXDKHandFocus] in the tree (to lock both hands for a menu, for example).
@@ -387,8 +390,10 @@ func _pointer_target(pointer: GXDKPointer) -> Object:
 	_ray.collision_mask = pointer.collision_mask
 	_ray.collide_with_areas = pointer.collide_with_areas
 	_ray.collide_with_bodies = pointer.collide_with_bodies
-	var hand := GXDK.get_collision_object(pointer)
-	_ray.exclude = [hand.get_rid()] if hand else []
+	if pointer != _ray_pointer or (_ray_hand != null and not is_instance_valid(_ray_hand)):
+		_ray_pointer = pointer
+		_ray_hand = GXDK.get_collision_object(pointer)
+		_ray.exclude = [_ray_hand.get_rid()] if _ray_hand else []
 	var hit := pointer.get_world_3d().direct_space_state.intersect_ray(_ray)
 	if hit.is_empty() or not is_instance_valid(hit.collider):
 		return null
@@ -425,6 +430,7 @@ func _scan_if_needed() -> void:
 	if not _dirty or not is_inside_tree():
 		return
 	_dirty = false
+	_ray_pointer = null
 	var found := {}
 	var customs: Array[Node] = []
 	for node in get_parent().find_children("*", "", true, false):
