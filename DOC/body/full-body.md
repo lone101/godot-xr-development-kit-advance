@@ -82,7 +82,9 @@ splits each skinned mesh of the model:
 
 The head bone follows the camera without scaling, so no squashed mesh is left next to the eyes.
 The split is done once per mesh and cached: 30 ms on the PC with the 11,000-vertex mannequin
-(about 100 ms estimated on the Quest, when mounting the avatar). Off, the head is not drawn. If
+(about 100 ms estimated on the Quest, when mounting the avatar). A cached split goes when its
+source mesh or skin is freed, so loading levels or avatars does not pile up copies
+(`GXDKHeadMeshSplitter.get_cache_size()` counts what is kept). Off, the head is not drawn. If
 the model has no mesh weighted on the head, it warns and hides nothing.
 
 Tested without a headset in `tests/test_full_body`: a separate 4,197-triangle head, none in the

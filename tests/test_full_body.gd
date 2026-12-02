@@ -36,6 +36,8 @@ extends Node3D
 ## - Shadow with head ([member GXDKPlayerAvatar.cast_shadows], KIT-13): the head is kept only for
 ##   shadows (the camera does not draw it) and the body casts a shadow; when they are turned off it
 ##   is hidden again.[br]
+## - Split cache: a split mesh leaves [GXDKHeadMeshSplitter]'s cache when its source mesh is
+##   freed (a new level or avatar does not pile up copies).[br]
 ## Usage: [code]res://tests/test_full_body.tscn -- [folder][/code] (with a folder and without
 ## [code]--headless[/code] it saves screenshots from outside and from the eyes).
 
@@ -61,8 +63,26 @@ var _origin: XROrigin3D
 var _trackers: Array[XRControllerTracker] = []
 
 
+func _check_split_cache() -> void:
+	var skel := Skeleton3D.new()
+	skel.add_bone("Head")
+	var before := GXDKHeadMeshSplitter.get_cache_size()
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, BoxMesh.new().get_mesh_arrays())
+	GXDKHeadMeshSplitter._parts(mesh, null, skel, {0: true}, 0.5)
+	var kept := GXDKHeadMeshSplitter.get_cache_size()
+	mesh = null
+	var after := GXDKHeadMeshSplitter.get_cache_size()
+	skel.free()
+	print("split cache: %d before, %d with the mesh, %d after freeing it" % [before, kept, after])
+	if kept != before + 1 or after != before:
+		_failures.append("split cache: %d before, %d with the mesh, %d after freeing it"
+				% [before, kept, after])
+
+
 func _ready() -> void:
 	_folder = Bench.arg_str(0, "")
+	_check_split_cache()
 	Bench.add_environment(self)
 	Bench.add_box(self, Vector3(0, -0.1, 0), Vector3(20, 0.2, 20), Color(0.4, 0.4, 0.42))
 	_camera = Bench.desktop_camera(self)

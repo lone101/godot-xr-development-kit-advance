@@ -44,8 +44,9 @@ extends RefCounted
 
 
 #region Private variables
-# "mesh:skin:bones:threshold" -> [body mesh or null, head mesh or null,
-# source surfaces of the body, source surfaces of the head]
+# "mesh:skin:bones:threshold" -> [[body mesh or null, head mesh or null,
+# source surfaces of the body, source surfaces of the head], weak ref to the source mesh, weak ref
+# to its skin or null]. An entry goes when its source mesh or skin is freed (a new level or avatar).
 static var _cache := {}
 #endregion
 
@@ -150,7 +151,8 @@ static func _parts(mesh: ArrayMesh, skin: Skin, skel: Skeleton3D, hidden: Dictio
 	var key := "%d:%d:%s:%.3f" % [mesh.get_instance_id(),
 		skin.get_instance_id() if skin else 0, ",".join(names), threshold]
 	if _cache.has(key):
-		return _cache[key]
+		return _cache[key][0]
+	_prune_cache()
 	# Index of the mesh's bones (skin binds) -> skeleton bone.
 	var bone_of := PackedInt32Array()
 	if skin != null:
@@ -180,8 +182,23 @@ static func _parts(mesh: ArrayMesh, skin: Skin, skel: Skeleton3D, hidden: Dictio
 	for k in 2:
 		if (sources[k] as PackedInt32Array).size() > 0:
 			result[k] = meshes[k]
-	_cache[key] = result
+	_cache[key] = [result, weakref(mesh), weakref(skin) if skin else null]
 	return result
+
+
+# Drops the splits whose source mesh or skin no longer exists.
+static func _prune_cache() -> void:
+	for key: String in _cache.keys():
+		var entry: Array = _cache[key]
+		if (entry[1] as WeakRef).get_ref() == null \
+				or (entry[2] != null and (entry[2] as WeakRef).get_ref() == null):
+			_cache.erase(key)
+
+
+## Number of splits kept in the cache (for tests and debugging).
+static func get_cache_size() -> int:
+	_prune_cache()
+	return _cache.size()
 
 
 ## Triangle indices of surface [param s]: [body, head]. Whatever is not triangles with bones
