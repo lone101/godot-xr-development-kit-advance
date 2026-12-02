@@ -17,7 +17,7 @@ python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check"
 
 | Option | What for |
 |---|---|
-| `--output DIR` | Work folder (deleted at the start). Use the scratchpad, never the repository. |
+| `--output DIR` | Work folder. It is emptied at the start only if `check.py` made it (it leaves a `.gxdk_check_output` marker in it); a folder without the marker must be new or empty, or it stops with an error and deletes nothing. Use the scratchpad, never the repository. |
 | `--copy-uid` | Copies to the repository the `.uid` files Godot generates for **new** scripts and resources. |
 | `--no-godot` | Only headers, LF and gdlint (seconds instead of ~1 min). |
 | `--tests [PATTERN]` | Also runs the headless [test bench](../../../DOC/testing/test-bench.md) (`tests/test_*.tscn`, or those containing `PATTERN`). About 10 min with all of them. |

@@ -19,6 +19,9 @@ Steps:
      (KIT-05). Then every tests/editor/<name>/ (a test plugin) is enabled and the editor is
      opened headless; the plugin runs the test, prints OK or FAIL and closes the editor.
 
+--output DIR is emptied at the start only if check.py created it (it holds the marker file
+.gxdk_check_output); an existing folder without the marker must be empty, or it stops.
+
 It does not change the repository, except with --copy-uid (copies to the repository the .uid
 files Godot generates for new scripts or resources). Exit code 0 = all good, 1 = failures.
 """
@@ -316,6 +319,31 @@ def run_editor_tests(host, work_dir, godot, pattern):
     print(f"  Logs: {os.path.join(work_dir, 'editor_<name>.log')}")
 
 
+OUTPUT_MARKER = ".gxdk_check_output"
+
+
+def prepare_output(path):
+    """Empties --output for a new run, but only a folder check.py made itself (with its marker).
+
+    A folder without the marker that holds anything (a mistyped path, the repository, a real
+    folder) is never deleted: it stops with an error instead.
+    """
+    path = os.path.abspath(path)
+    if os.path.exists(path) and not os.path.isdir(path):
+        sys.exit(f"ERROR: --output {path} is a file, not a folder.")
+    if os.path.isdir(path):
+        if os.path.isfile(os.path.join(path, OUTPUT_MARKER)):
+            shutil.rmtree(path)
+        elif os.listdir(path):
+            sys.exit(f"ERROR: --output {path} is not empty and was not made by check.py "
+                     f"(no {OUTPUT_MARKER} in it): nothing was deleted. "
+                     "Use a new or empty folder.")
+    os.makedirs(path, exist_ok=True)
+    with open(os.path.join(path, OUTPUT_MARKER), "w", encoding="utf-8") as f:
+        f.write("Work folder of .claude/skills/gxdk-check/check.py: emptied on every run.\n")
+    return path
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -330,10 +358,10 @@ def main():
                         help="run the headless tests of tests/ (those containing PATTERN)")
     args = parser.parse_args()
 
-    work_dir = args.output or tempfile.mkdtemp(prefix="gxdk_check_")
-    if args.output and os.path.isdir(work_dir):
-        shutil.rmtree(work_dir)
-    os.makedirs(work_dir, exist_ok=True)
+    if args.output:
+        work_dir = prepare_output(args.output)
+    else:
+        work_dir = tempfile.mkdtemp(prefix="gxdk_check_")
 
     files = repo_files()
     check_headers(files, work_dir)
