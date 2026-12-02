@@ -39,6 +39,8 @@ extends Node3D
 ## turns back when released, and it opens and closes with the trigger with the hand next to the
 ## handle ([member GXDKHandle.press_action]); arriving with the trigger already pressed does not
 ## count.
+## Before that, a slider stepped towards its limits in steps below [code]is_equal_approx()[/code]
+## must report each limit once.
 ## Finally, as a control, it grabs a plain [StaticBody3D] and measures how much GXDK moves the
 ## player.
 ## Usage: [code]res://tests/test_handles.tscn -- [mode -1|0|1] [folder][/code]
@@ -81,6 +83,7 @@ func _ready() -> void:
 	_sim = GXDKDesktopSimulator.new()
 	add_child(_sim)
 	_build_props()
+	_check_small_steps_to_limit()
 	var modes := [0, 1] if mode < 0 else [mode]
 	for m: int in modes:
 		await _run_with_player(m)
@@ -359,6 +362,22 @@ func _check_door_press() -> void:
 	_sim.clear_hand_inputs(RIGHT)
 	_sim.reset_hands()
 	await _physics(20)
+
+
+# The limit is reported even when the last steps towards it are below is_equal_approx() (an eased
+# move_to() or a clamped drag): one step into the 1e-5 band, then one onto the limit.
+func _check_small_steps_to_limit() -> void:
+	var j := _make_joint("Steps", Vector3(0, 0, 3), GXDKHandleJoint.Motion.SLIDER, Vector3.BACK,
+		0.0, 0.35)
+	var reported: Array = []
+	j.limit_reached.connect(func(is_max: bool) -> void: reported.append(is_max))
+	for v: float in [0.2, 0.35 - 1.5e-5, 0.35 - 0.8e-5, 0.35, 0.1, 1.5e-5, 0.8e-5, 0.0]:
+		j.value = v
+	print("small steps to the limits: %s" % [reported])
+	if reported != [true, false]:
+		_failures.append("small steps to the limits report %s (expected [true, false])"
+				% [reported])
+	j.queue_free()
 
 
 func _check_drawer() -> void:

@@ -110,10 +110,14 @@ const MIN_HINGE_RADIUS := 0.02
 		var old := value
 		value = clampf(new_value, min_value, max_value) if min_value <= max_value else new_value
 		_apply(rest)
-		if not is_equal_approx(old, value) and is_inside_tree() \
-				and not Engine.is_editor_hint():
+		if not is_inside_tree() or Engine.is_editor_hint():
+			_update_limit_flags()
+			return
+		if not is_equal_approx(old, value):
 			value_changed.emit(value)
-			_check_limits(old)
+		# On every assignment, even below is_equal_approx(): an eased tween or a clamped drag can
+		# reach the limit in steps too small to count as a change.
+		_check_limits()
 
 ## If true, the piece does not move when its handles are pulled (a locked door). The handles can
 ## still be grabbed, but they do not make the player climb unless
@@ -152,6 +156,9 @@ var _drag_reference: Vector3
 var _drag_angle: float = 0.0
 var _drag_twist_axis: int = 0
 var _tween: Tween
+# Whether value is at max_value / min_value: limit_reached is emitted when one turns on.
+var _at_max: bool = false
+var _at_min: bool = false
 #endregion
 
 
@@ -177,7 +184,9 @@ func move_to(target: float, duration: float = 0.3) -> void:
 	if duration <= 0.0 or not is_inside_tree():
 		value = target
 		return
-	_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	# On physics frames, like a drag, so the piece's bodies move in step with the physics.
+	_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT) \
+			.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_tween.tween_property(self, "value", clampf(target, min_value, max_value), duration)
 
 
@@ -263,6 +272,7 @@ func _get_configuration_warnings() -> PackedStringArray:
 
 
 func _ready() -> void:
+	_update_limit_flags()
 	_rest = _get_rest()
 	_has_rest = not Engine.is_editor_hint()
 	_update_processing()
@@ -366,11 +376,19 @@ func _start_reference(pickup: GXDKPickup) -> void:
 		_drag_reference = a.cross(Vector3.UP if absf(a.y) < 0.9 else Vector3.RIGHT).normalized()
 
 
-func _check_limits(old: float) -> void:
-	if is_equal_approx(value, max_value) and not is_equal_approx(old, max_value):
+func _check_limits() -> void:
+	var was_max := _at_max
+	var was_min := _at_min
+	_update_limit_flags()
+	if _at_max and not was_max:
 		limit_reached.emit(true)
-	elif is_equal_approx(value, min_value) and not is_equal_approx(old, min_value):
+	elif _at_min and not was_min:
 		limit_reached.emit(false)
+
+
+func _update_limit_flags() -> void:
+	_at_max = is_equal_approx(value, max_value)
+	_at_min = is_equal_approx(value, min_value)
 
 
 # Bodies of the piece (without the handles): they do not collide with the hand that moves it or the

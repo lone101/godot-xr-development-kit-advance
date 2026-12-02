@@ -121,11 +121,13 @@ with both hands and over the whole travel.
 | `return_speed` | 0 | Degrees or metres per second at which it returns to `return_value` (0 = it stays where released). Spring levers, self-closing doors. |
 | `ignore_player_while_held` | `true` | While held, its bodies do not collide with the player's body. |
 
-Signals: `value_changed(value)`, `limit_reached(is_max)` (on reaching a limit),
+Signals: `value_changed(value)`, `limit_reached(is_max)` (on reaching a limit,
+even when the last steps are smaller than `is_equal_approx()`),
 `grabbed(handle, pickup)` (the first hand), `released(handle, pickup)` (the last one).
 
 Methods: `is_held()`, `get_ratio()` (0 at `min_value`, 1 at `max_value`),
-`move_to(target, duration = 0.3)` (opens or closes with an animation; does nothing while held).
+`move_to(target, duration = 0.3)` (opens or closes with an animation on physics frames; does nothing
+while held).
 `begin_drag()`, `drag()` and `end_drag()` are called by `GXDKHandle`.
 
 With two hands on the same piece, the first one moves it; if it lets go, the other one takes over.
