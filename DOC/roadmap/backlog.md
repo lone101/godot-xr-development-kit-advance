@@ -244,6 +244,12 @@ Then, found with the fingertip and walking on 2026-12-01:
   in the own CI ([#11](https://github.com/lone101/godot-xr-development-kit-advance/issues/11)):
   Godot 4.7.2 pinned and cached on the runner, about 10 minutes, not for documentation-only
   changes (KIT-27).
+- [x] 2026-12-02 · **Whole-kit code review, interaction fixes:** a handle joint's limit reached in
+  sub-epsilon steps (the old `test_cues` flake), one owner for the highlight overlay
+  (`GXDKHighlight`, patch P30), no `SNAPPED` for a zone's `initial_body`, a teleport press during
+  the fade (P31), no per-frame rig scans in the long reach, the head mesh split cache, the virtual
+  keyboard on a wall, `add_target_override(..., p_keep_finger_poses)` and the `find_children()`
+  wording. The locomotion and tools findings went to a separate change.
 - [ ] Periodic review of GodotVR adapted to the fork (weekly).
 - [ ] Validate on the Quest what has only been tested without a headset
   ([decisions](../changes/decisions.md#pending-validation-on-the-headset)).
