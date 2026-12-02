@@ -22,7 +22,8 @@ what the hand inspector reads (the pointer's focus and the hand's target overrid
 registers its debugger tab. P24 lets a `GXDKGrabBehaviour` lock the axes of what
 `GXDKPickup` holds. P27 makes the player follow gravity in any direction (walls, ceilings,
 planets). P28 gives the plugin its own identity and install folder, `addons/gxdk_advance/`: a
-global, mechanical patch that `rewrite_paths.py` reapplies to every upstream merge.
+global, mechanical patch that `rewrite_paths.py` reapplies to every upstream merge. P29 adds the
+path migration tool to the editor's Project > Tools menu.
 
 ## P1 · `GXDKRaycastBody`: CSG floor
 
@@ -652,6 +653,24 @@ global, mechanical patch that `rewrite_paths.py` reapplies to every upstream mer
   `addons/gxdk_advance/` in the host project with the plugin enabled, and the whole bench passes;
   a release zip with the `addons/gxdk_advance/` prefix opens in a new project without errors.
 - **State in this repository:** applied (2026-12-02), first released in `1.0.0-dev3-advance.7`.
+- **Upstream:** not sent (KIT-20).
+
+## P29 · `plugin.gd`: path migration entry in Project > Tools
+
+- **File:** `plugin.gd`, in `_enter_tree()` and `_exit_tree()`, and the constant `PATH_MIGRATION`.
+- **Change:** `add_tool_menu_item()` with "GXDK Advance: Migrate Paths from GXDK..." that calls
+  `open_editor_dialog()` of `tools/gxdk_path_migration.gd` (new, not core), and
+  `remove_tool_menu_item()` on exit. Five lines.
+- **Reason:** a game moving from `addons/godot-xr-development-kit/` to `addons/gxdk_advance/`
+  (KIT-29) has to rewrite its own `res://` paths; the tool also runs from the command line
+  (`tools/gxdk_migrate_paths.gd`), and the menu entry gives the same thing to whoever has the
+  editor open (KIT-31, [installing and migrating](install-and-migration.md)).
+- **Origin:** fork issues [#15](https://github.com/lone101/godot-xr-development-kit-advance/issues/15)
+  and [#16](https://github.com/lone101/godot-xr-development-kit-advance/issues/16), 2026-12-02.
+- **Checked (without a headset):** `tests/editor/gxdk_test_path_migration/` (the entry is in
+  Project > Tools, the preview lists the file, confirming rewrites it and the project settings in
+  memory) and `tests/test_path_migration` (the command line on a fake game).
+- **State in this repository:** applied (2026-12-02).
 - **Upstream:** not sent (KIT-20).
 
 ## Re-saved without functional change

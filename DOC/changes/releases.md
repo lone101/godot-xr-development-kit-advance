@@ -16,7 +16,8 @@ and the release's version (KIT-29, patch P28); up to `advance.6` it still said u
 
 Since `1.0.0-dev3-advance.7` the zip unzips into **`addons/gxdk_advance/`** (KIT-29). Up to
 `advance.6` it was upstream's `addons/godot-xr-development-kit/`; a game that moves from one to the
-other follows the `gxdk-migrate` skill. Games commit the unzipped folder (KIT-30).
+other runs the migration tool the zip carries in `tools/` ([installing and migrating](install-and-migration.md)).
+Games commit the unzipped folder (KIT-30).
 
 ## Published
 

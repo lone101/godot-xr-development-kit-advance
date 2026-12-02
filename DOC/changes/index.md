@@ -5,9 +5,10 @@ What we have changed or added against the original GXDK, where each piece comes 
 | File | Contents | Read it if… |
 |---|---|---|
 | [origin-and-remotes.md](origin-and-remotes.md) | GodotVR, BastiaanOlij and this fork; git remotes and how to sync. | You are going to sync with upstream. |
-| [core-patches.md](core-patches.md) | Every change made **inside** GXDK (P1-P28), with its reason and its state. | You are going to touch the core or merge upstream. |
+| [core-patches.md](core-patches.md) | Every change made **inside** GXDK (P1-P29), with its reason and its state. | You are going to touch the core or merge upstream. |
 | [upstream-pr-drafts.md](upstream-pr-drafts.md) | The PR drafts for GodotVR: title, description and diff. Only P1, P2 and P6 were sent (GodotVR#136); nothing else is sent (KIT-20), the rest stays as reference. | You need the English description or the minimal diff of a patch. |
 | [releases.md](releases.md) | The fork's releases: naming (KIT-19), install folder `addons/gxdk_advance/` (KIT-29), what each one brings and how to publish one. | You are going to publish a version. |
+| [install-and-migration.md](install-and-migration.md) | Installing the kit in a game, replacing the original GXDK and the path migration tool of `tools/` (KIT-29 to KIT-31): what breaks when the folder changes and what the UIDs save. | You install the kit or move a game to `addons/gxdk_advance/`. |
 | [decisions.md](decisions.md) | The fork's own decisions (KIT-n), with their reasons and what was discarded. | You need the reason for something. |
 
 ## Summary
@@ -23,7 +24,8 @@ What we have changed or added against the original GXDK, where each piece comes 
   the grab pose dock (P9); gdlint in CI (P10); `GXDKUI2Din3D` idle with a custom material (P11);
   the exception timer loop (P12); Jolt warning (P13); `can_sleep` warning (P14); custom pickup
   handler result honoured (P15); the pickup's scan with plain nodes (P16); … the plugin's identity and
-  its `addons/gxdk_advance/` folder (P28, reapplied to upstream by `rewrite_paths.py`). Plus resources re-saved by Godot 4.7, with no functional change.
+  its `addons/gxdk_advance/` folder (P28, reapplied to upstream by `rewrite_paths.py`); the path
+  migration entry in Project > Tools (P29). Plus resources re-saved by Godot 4.7, with no functional change.
 - **1 large extension**: `body/` (IK arms, full body, fingers, shape grab, forearm, calibration).
 - **New classes** that inherit from or compose GXDK: walking, handles, desktop simulator, comfort
   vignette, physics monitor, held action, cues, fingertip touch and press buttons.

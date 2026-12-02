@@ -60,4 +60,6 @@ we are taking it. It is organised so that an AI loads only the context of its ta
 - 2026-12-02: the plugin's own identity (KIT-29, patch P28): `plugin.cfg` says "GXDK Advance" with
   the release's version and the kit installs in `addons/gxdk_advance/` (it was upstream's
   `addons/godot-xr-development-kit/`); games unzip the release into their root and commit it
-  (KIT-30). First release with the new folder: `1.0.0-dev3-advance.7`.
+  (KIT-30). First release with the new folder: `1.0.0-dev3-advance.7`. A tool in `tools/` moves a
+  game's paths, from the command line or Project > Tools (KIT-31, P29,
+  [installing and migrating](changes/install-and-migration.md)).

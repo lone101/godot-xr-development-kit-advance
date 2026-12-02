@@ -68,6 +68,7 @@ that the extension and the patches now have their own repository and documentati
 | `debug/`, `spectator/` | Log, axes, vectors, bone visualiser; spectator cameras; the fork's desktop simulator, free camera and physics monitor. |
 | `editor/` | The fork's "GXDK Grab Pose" dock. |
 | `misc/` | Linear PID and CI scripts (copyright headers, UIDs, gdlint against upstream); the fork's `GXDKPhysicsLayers`. |
+| `tools/` | The fork's path migration tool for games (KIT-31, [installing and migrating](../changes/install-and-migration.md)). |
 | `gxdk.gd` | Static class `GXDK` (utilities). |
 | `plugin.gd`, `plugin.cfg` | Editor plugin (snap zone gizmo, grab pose dock, Jolt warning, "GXDK Hands" debugger tab). |
 

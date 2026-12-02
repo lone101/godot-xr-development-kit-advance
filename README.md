@@ -5,6 +5,84 @@ intensive use in production (Meta Quest 3, Godot 4.7, Mobile renderer and Jolt).
 with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) →
 [DOC/](DOC/index.md), and GXDK's original text stays intact [below](#godot-xr-development-kit-gxdk).
 
+## Install
+
+1. Download `gxdk-advance-<tag>.zip` from the
+   [releases](https://github.com/lone101/godot-xr-development-kit-advance/releases) and unzip it
+   into the game's root. It creates **`addons/gxdk_advance/`**, the kit's folder since
+   `1.0.0-dev3-advance.7` (KIT-29). In PowerShell, from the game's root:
+
+   ```powershell
+   Expand-Archive "$env:USERPROFILE\Downloads\gxdk-advance-<tag>.zip" -DestinationPath .
+   ```
+
+2. Commit `addons/gxdk_advance/` with the game (KIT-30). The zip leaves out the files for
+   maintaining the kit; a tag can also be copied from a clone of this repository with the
+   `git -c core.autocrlf=false archive --prefix=addons/gxdk_advance/` command of
+   [releases](DOC/changes/releases.md#how-to-publish-one).
+3. Open the project, enable **"GXDK Advance"** in Project Settings > Plugins (it shows the
+   release's version) and restart the editor.
+4. Use **Jolt**: Project Settings > Physics > 3D > Physics Engine = "Jolt Physics". The kit is
+   tuned for it and the plugin warns if the project uses another engine (P13).
+5. With Claude Code, import the skills for games from `addons/gxdk_advance/skills/`
+   ([below](#skills-for-games) and [skills/README.md](skills/README.md)).
+
+To update, on a branch of the game: delete `addons/gxdk_advance/`, unzip the new release and
+review the diff. A **git submodule** pinned to a tag
+(`git submodule add https://github.com/lone101/godot-xr-development-kit-advance addons/gxdk_advance`,
+then `git -C addons/gxdk_advance checkout <tag>`) also works, but it brings the files for
+maintaining the kit into the game (`.claude/`, a `CLAUDE.md` about changing the kit, `.github/`,
+`tests/`).
+
+## Install instead of the original GXDK
+
+GXDK Advance is a fork of GXDK with the same classes (`GXDK*`, `class_name`): both kits **cannot
+be in the same project**, Godot would find every class twice. Remove the original
+(`addons/godot-xr-development-kit/`, or its submodule) and install GXDK Advance as above; then
+migrate the game's paths ([next section](#migrating)). The API and the defaults are upstream's;
+what changes in behaviour is in the [core patches](DOC/changes/core-patches.md) and the
+`gxdk-migrate` skill.
+
+## Migrating
+
+From the original GXDK, or from GXDK Advance up to `1.0.0-dev3-advance.6` (both in
+`addons/godot-xr-development-kit/`), on a branch of the game and with the editor closed:
+
+1. Delete `addons/godot-xr-development-kit/` and unzip the new release (it creates
+   `addons/gxdk_advance/`).
+2. Preview the path changes with the migration tool, which comes with the kit (only Godot is
+   needed):
+
+   ```powershell
+   godot --headless --path . -s res://addons/gxdk_advance/tools/gxdk_migrate_paths.gd -- --dry-run
+   ```
+
+3. Run it without `--dry-run` to rewrite `res://addons/godot-xr-development-kit/` as
+   `res://addons/gxdk_advance/` in the game's scenes, resources, scripts, shaders, `.cfg` files
+   and `project.godot` (autoloads and enabled plugins). It skips `.godot/` and the kit's folders,
+   and warns about the old folder if it is still there and about mentions without `res://` to
+   check by hand. Errors about the old folder printed after the report come from the game's
+   `project.godot` loading before it is migrated.
+
+   ```powershell
+   godot --headless --path . -s res://addons/gxdk_advance/tools/gxdk_migrate_paths.gd
+   ```
+
+4. Delete the game's `.godot/` folder (the import cache, with the old paths), open the editor,
+   enable "GXDK Advance" in Project Settings > Plugins if it is off, and restart it.
+
+`godot` is the Godot 4.7 executable (on Windows, the `_console.exe` one shows the report). The same
+tool is in the editor, in **Project > Tools > "GXDK Advance: Migrate Paths from GXDK..."**: it
+shows what would change, rewrites it when confirmed and restarts the editor (save first). Use it
+when the plugin is already enabled.
+
+**By hand:** replace `res://addons/godot-xr-development-kit/` with `res://addons/gxdk_advance/` in
+the same files with any search and replace (the `gxdk-migrate` skill has a PowerShell snippet). A
+scene's `ext_resource` that carries a `uid=` already finds the kit's file by UID, even with the
+old path; `preload()`s, paths without a UID, autoloads and the enabled plugin in `project.godot`
+do not, so they have to be rewritten. More in
+[installing and migrating](DOC/changes/install-and-migration.md).
+
 ## Changes against the original
 
 **Core patches** (details in [core-patches.md](DOC/changes/core-patches.md)):
@@ -38,6 +116,7 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | P26 | `GXDKStartXR` and `GXDKStaging`: passthrough (`enable_passthrough`, `start_in_passthrough`) with transparent environments while it is on. |
 | P27 | Gravity in any direction: the body's `up_direction` follows gravity, the body turns over under gravity upside down, `GXDKRaycastBody` sees a wall under the feet as floor, and it and `GXDKPhysicalMovementHandler` use gravity's up instead of world Y. |
 | P28 | Plugin identity: `plugin.cfg` says "GXDK Advance" with the release's version, and the kit installs in `addons/gxdk_advance/` (every `res://` path rewritten; `rewrite_paths.py` does the same to upstream before each merge). |
+| P29 | `plugin.gd` adds "GXDK Advance: Migrate Paths from GXDK..." to Project > Tools (the path migration tool of `tools/`). |
 
 **New components** (English API with the `GXDK` prefix):
 
@@ -62,28 +141,8 @@ with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) 
 | `staging/mixed_reality/` | Mixed reality without vendor plugins: passthrough helpers (`GXDKPassthrough`) and the real room's planes, mesh and spatial anchors from Godot's OpenXR spatial entities, with optional colliders (`GXDKRoom`, `GXDKRoomPlane`, `GXDKRoomAnchor`) ([mixed reality](DOC/features/mixed-reality.md)). |
 | `samples/showroom/` | Showroom: one stage with a complete player and a station per component, made of primitives, each with a sign and a teleport spot. Open it with F6, on the PC with the desktop simulator or on the Quest, to try everything by hand ([showroom](DOC/features/showroom.md)). |
 | `misc/` | Physics layer convention with constants (`GXDKPhysicsLayers`). |
+| `tools/` | Path migration tool: moves a game from `addons/godot-xr-development-kit/` to `addons/gxdk_advance/`, from the command line or Project > Tools ([migrating](#migrating)). |
 | `tests/` | Headless test bench (`check.py --tests`) with a sample mannequin generated with Meshy, and performance measurements in `tests/bench/`. Godot does not import it (`.gdignore`). |
-
-**Installing it in a game** (KIT-29, KIT-30): download `gxdk-advance-<tag>.zip` from the
-[releases](https://github.com/lone101/godot-xr-development-kit-advance/releases) and unzip it into
-the game's root, which creates **`addons/gxdk_advance/`** (the kit's folder since
-`1.0.0-dev3-advance.7`; up to `advance.6` it was upstream's `addons/godot-xr-development-kit/`).
-Commit that folder with the game, enable "GXDK Advance" in Project Settings > Plugins (it shows the
-release's version) and restart the editor.
-
-```powershell
-Expand-Archive "$env:USERPROFILE\Downloads\gxdk-advance-<tag>.zip" -DestinationPath .
-```
-
-A tag can also be copied without the zip, from a clone of this repository, with the
-`git -c core.autocrlf=false archive --prefix=addons/gxdk_advance/` command of
-[releases](DOC/changes/releases.md#how-to-publish-one), which leaves out the files for maintaining
-the kit. To update, delete `addons/gxdk_advance/`, unzip the new release and review the diff on a branch.
-Coming from the original GXDK or from `advance.6` or earlier: skill `gxdk-migrate`. A **git
-submodule** pinned to a tag (`git submodule add https://github.com/lone101/godot-xr-development-kit-advance addons/gxdk_advance`,
-then `git -C addons/gxdk_advance checkout <tag>`) also works, but it brings the files for
-maintaining the kit into the game (`.claude/`, a `CLAUDE.md` about changing the kit, `.github/`,
-`tests/`).
 
 **Releases:** `1.0.0-dev3-advance.N` pre-releases with the addon in a zip
 ([releases](https://github.com/lone101/godot-xr-development-kit-advance/releases),
@@ -101,6 +160,8 @@ only been tested without a headset is pending validation on the Quest
 ([list](DOC/changes/decisions.md#pending-validation-on-the-headset)).
 
 **To change the kit with AI:** [CLAUDE.md](CLAUDE.md) and the skills in `.claude/skills/`.
+
+### Skills for games
 
 **To use the kit from a game with Claude Code:** `gxdk-*` skills in [skills/](skills/README.md)
 (player and staging, grab and handles, avatar, locomotion, no headset and migration; KIT-18). They

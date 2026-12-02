@@ -27,7 +27,7 @@ it does not show in the editor's file system.
 | `gxdk-avatar` | `body/`: `GXDKPlayerAvatar`, seated, hidden head, scale, controller fingers, `GXDKShapeGrabPoint` and calibration. |
 | `gxdk-locomotion` | `GXDKWalkMovement`, `GXDKDirectMovement`, `GXDKTeleport`, `GXDKComfortVignette` and custom providers. |
 | `gxdk-no-headset` | `GXDKDesktopSimulator` and how to build the game's test bench. |
-| `gxdk-migrate` | Installing or updating the kit (the release zip), moving from `addons/godot-xr-development-kit/` (the original GXDK or advance.6 and earlier, with a snippet that rewrites the game's `res://` paths; patches P1-P28) and from XR Tools. |
+| `gxdk-migrate` | Installing or updating the kit (the release zip), moving from `addons/godot-xr-development-kit/` (the original GXDK or advance.6 and earlier, with the kit's migration tool that rewrites the game's `res://` paths, KIT-31; patches P1-P29) and from XR Tools. |
 
 Each one is short: steps, the API that is really used and the usual mistakes. For the details it
 points to `DOC/`. Paths go **from the game's root** (`addons/gxdk_advance/DOC/...`,

@@ -6,7 +6,8 @@ to **change** the kit are different: they are in the kit repository's `.claude/s
 
 The kit itself is installed by unzipping its release zip into the game's root, which creates
 `addons/gxdk_advance/`, and committing it (KIT-30). Up to `1.0.0-dev3-advance.6` the folder was
-`addons/godot-xr-development-kit/`: moving a game from it is in [gxdk-migrate](gxdk-migrate/SKILL.md).
+`addons/godot-xr-development-kit/`: moving a game from it (with the kit's migration tool,
+`addons/gxdk_advance/tools/gxdk_migrate_paths.gd`) is in [gxdk-migrate](gxdk-migrate/SKILL.md).
 
 | Skill | Use it for… |
 |---|---|

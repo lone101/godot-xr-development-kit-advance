@@ -25,6 +25,10 @@
   ([#16](https://github.com/lone101/godot-xr-development-kit-advance/issues/16),
   [KIT-30](../changes/decisions.md#the-forks-own-decisions-kit-n)): the release zip unzipped into
   the game's root and committed; a git submodule pinned to a tag is the documented alternative.
+- [x] 2026-12-02 · **Path migration tool** ([KIT-31](../changes/decisions.md#the-forks-own-decisions-kit-n)):
+  `tools/gxdk_migrate_paths.gd` on the command line and Project > Tools in the editor (P29)
+  rewrite a game's `res://` paths to `addons/gxdk_advance/`
+  ([installing and migrating](../changes/install-and-migration.md)).
 
 ## P1 · Body extension
 

@@ -1,6 +1,6 @@
 ---
 name: gxdk-migrate
-description: Move a game to the GXDK Advance kit from GodotVR's original Godot XR Development Kit, from an earlier GXDK Advance in addons/godot-xr-development-kit or from XR Tools — replacing the addon with the release zip in addons/gxdk_advance, rewriting the game's res:// paths, checking scenes with [editable path], and what changes in behaviour (patches P1-P28). Use it when installing, updating or replacing the kit, or when you see errors about classes or paths that no longer exist after updating it.
+description: Move a game to the GXDK Advance kit from GodotVR's original Godot XR Development Kit, from an earlier GXDK Advance in addons/godot-xr-development-kit or from XR Tools — replacing the addon with the release zip in addons/gxdk_advance, rewriting the game's res:// paths with the kit's migration tool (tools/gxdk_migrate_paths.gd), checking scenes with [editable path], and what changes in behaviour (patches P1-P29). Use it when installing, updating or replacing the kit, or when you see errors about classes or paths that no longer exist after updating it.
 ---
 
 # Migrating a game to GXDK Advance
@@ -30,31 +30,51 @@ If the game has the kit as a git submodule instead (the alternative), check out 
 Since `1.0.0-dev3-advance.7` the kit installs in `addons/gxdk_advance/` (KIT-29), not in
 upstream's `addons/godot-xr-development-kit/`. With the **editor closed**:
 
+GXDK Advance and the original GXDK cannot share a project (the same `GXDK*` classes): one
+replaces the other.
+
 1. Delete `addons/godot-xr-development-kit/` (or `git submodule deinit` and `git rm` it if it was a
    submodule) and unzip the new release, which creates `addons/gxdk_advance/`.
-2. Replace `res://addons/godot-xr-development-kit/` with `res://addons/gxdk_advance/` in the
-   game's own files (scenes, resources, scripts, `project.godot` with its autoloads and
-   `editor_plugins/enabled`), from the game's root:
+2. Preview the path changes with the kit's migration tool (it only needs Godot; `godot` is the
+   Godot 4.7 executable, on Windows the `_console.exe` one), from the game's root:
 
    ```powershell
-   $old = 'res://addons/godot-xr-development-kit/'; $new = 'res://addons/gxdk_advance/'
-   Get-ChildItem -Recurse -File -Include *.tscn,*.tres,*.gd,*.cfg,*.godot |
-     Where-Object { $_.FullName -notmatch '[\\/](\.godot|addons)[\\/]' } |
-     ForEach-Object {
-       $text = [IO.File]::ReadAllText($_.FullName)
-       if ($text.Contains($old)) { [IO.File]::WriteAllText($_.FullName, $text.Replace($old, $new)); $_.FullName }
-     }
+   godot --headless --path . -s res://addons/gxdk_advance/tools/gxdk_migrate_paths.gd -- --dry-run
    ```
 
-   It writes UTF-8 without a BOM and keeps the line endings. Also look for the bare
-   `addons/godot-xr-development-kit` in the game's tools, export presets and `.gitignore`, and
+   It lists every file of the game (scenes, resources, scripts, shaders, `.cfg`, `project.godot`
+   with its autoloads and `editor_plugins/enabled`) that names
+   `res://addons/godot-xr-development-kit/`, skipping `.godot/` and the kit folders. Errors after
+   the report about the old folder come from the game's `project.godot` itself: expected.
+3. Run it again without `--dry-run`: it rewrites them as `res://addons/gxdk_advance/`, keeping
+   encodings and line endings. Fix by hand what it lists as `CHECK BY HAND` (mentions without
+   `res://`: export presets, tools, `.gitignore`), delete the old folder if it warns about it, and
    update the game's skill junctions (`<kit>/skills/README.md`).
-3. Delete the game's `.godot/` folder (the import cache, with the old paths) and reopen the editor:
+4. Delete the game's `.godot/` folder (the import cache, with the old paths) and reopen the editor:
    it re-imports, rebuilds the UID cache and lists "GXDK Advance" in Project Settings > Plugins.
    Enable it if it is off, restart the editor and run the game's headless tests.
 
-`ext_resource`s that carry a `uid=` already find the kit's files by UID; rewriting the path keeps
-the text path from warning. The `GXDK*` classes and their API are the same as upstream's.
+With the editor open and the plugin enabled, the same tool is in Project > Tools > "GXDK Advance:
+Migrate Paths from GXDK...": a preview, the rewrite when confirmed and a restart of the editor
+without saving the open scenes (save first).
+
+**By hand**, if Godot cannot be run from a terminal (PowerShell, from the game's root; UTF-8
+without a BOM, line endings kept):
+
+```powershell
+$old = 'res://addons/godot-xr-development-kit/'; $new = 'res://addons/gxdk_advance/'
+Get-ChildItem -Recurse -File -Include *.tscn,*.tres,*.gd,*.gdshader,*.cfg,*.godot |
+  Where-Object { $_.FullName -notmatch '[\\/](\.godot|addons)[\\/]' } |
+  ForEach-Object {
+    $text = [IO.File]::ReadAllText($_.FullName)
+    if ($text.Contains($old)) { [IO.File]::WriteAllText($_.FullName, $text.Replace($old, $new)); $_.FullName }
+  }
+```
+
+`ext_resource`s that carry a `uid=` already find the kit's files by UID even with the old path;
+`preload()`s, paths without a UID, autoloads and the enabled plugin do not, so everything is
+rewritten (`<kit>/DOC/changes/install-and-migration.md`). The `GXDK*` classes and their API are
+the same as upstream's.
 
 ## What changes in behaviour against the original GXDK
 
@@ -95,7 +115,8 @@ If the game comes from **XR Tools**, there is no direct equivalence: look for le
 
 - **"Could not find type ..." or a `.tscn` that does not open:** an old reference is left. Search for the name in the whole project, `.tscn` files included.
 - **`res://addons/godot-xr-development-kit/...` not found after moving to advance.7:** a file of
-  the game kept the old folder. Run step 2 again, also on the file types it skips.
+  the game kept the old folder. Run the migration tool again (step 3), and fix by hand what it
+  lists as `CHECK BY HAND` or a file type it does not read.
 - **No arms after exporting:** `[editable path="Player"]` is missing in the stage.
 - **Invalid UIDs after copying the addon:** open the project once in the editor so Godot rebuilds
   the cache. Do not edit UIDs by hand.

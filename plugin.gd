@@ -33,6 +33,7 @@ const PHYSICS_MONITOR := \
 	"res://addons/gxdk_advance/debug/gxdk_physics_monitor.gd"
 const HAND_INSPECTOR_DEBUGGER := \
 	"res://addons/gxdk_advance/editor/hand_inspector/gxdk_hand_inspector_debugger.gd"
+const PATH_MIGRATION := "res://addons/gxdk_advance/tools/gxdk_path_migration.gd"
 
 var snap_zone_gizmo: EditorNode3DGizmoPlugin
 var grab_pose_dock: Control
@@ -63,6 +64,10 @@ func _enter_tree():
 	hand_inspector_debugger = load(HAND_INSPECTOR_DEBUGGER).new()
 	add_debugger_plugin(hand_inspector_debugger)
 
+	# Project > Tools: move a game's paths from the original GXDK's folder (KIT-29).
+	var migration = load(PATH_MIGRATION)
+	add_tool_menu_item(migration.MENU_NAME, Callable(migration, "open_editor_dialog"))
+
 	# GXDK is tuned for Jolt: warn if the project uses another 3D physics engine.
 	var engine_warning: String = load(PHYSICS_MONITOR).get_engine_warning()
 	if not engine_warning.is_empty():
@@ -83,6 +88,8 @@ func _exit_tree():
 	if hand_inspector_debugger:
 		remove_debugger_plugin(hand_inspector_debugger)
 		hand_inspector_debugger = null
+
+	remove_tool_menu_item(load(PATH_MIGRATION).MENU_NAME)
 
 
 func _handles(object: Object) -> bool:
