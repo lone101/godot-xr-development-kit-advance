@@ -34,7 +34,8 @@ extends Node3D
 ## [member GXDKWorldPullMovement.move_vertically] off it does not rise, that two hands turning
 ## around each other turn the player, that spreading them with
 ## [member GXDKWorldPullMovement.two_hand_scale] lowers the world scale within its limits, and that
-## a hand that grabs a handhold climbs instead of pulling.
+## a hand that grabs a handhold climbs instead of pulling, and that a grip press while the hand's
+## [GXDKLongReach] has a candidate reaches it without pulling (and pulls once the reach lets go).
 ## Usage: [code]res://tests/test_world_pull.tscn[/code].
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
@@ -85,6 +86,7 @@ func _ready() -> void:
 	await _check_turn()
 	await _check_scale()
 	await _check_climb_wins()
+	await _check_long_reach_wins()
 	Bench.finish(get_tree(), "world_pull", _failures)
 
 
@@ -239,6 +241,60 @@ func _check_climb_wins() -> void:
 	if _pickup.has_picked_up():
 		_pickup.drop_held_object()
 	bar.queue_free()
+
+
+## The hand's long reach aims at a reachable body: the grip reaches it and does not pull; with
+## nothing on the ray, the same grip pulls.
+func _check_long_reach_wins() -> void:
+	await _reset_player()
+	var reach := GXDKLongReach.new()
+	_player.get_node("XROrigin3D/RightCollisionHand").add_child(reach)
+	await _physics(5)
+	var body := RigidBody3D.new()
+	body.collision_layer = GXDKPhysicsLayers.PICKABLE
+	body.gravity_scale = 0.0
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	(shape.shape as BoxShape3D).size = Vector3(0.3, 0.3, 0.3)
+	body.add_child(shape)
+	var reachable := GXDKReachable.new()
+	reachable.mode = GXDKReachable.Mode.HOLD_AT_RANGE
+	body.add_child(reachable)
+	add_child(body)
+	body.global_position = reach.global_position - reach.global_basis.z.normalized() * 1.0
+	await _physics(5)
+	_events.clear()
+	var candidate := reach.get_candidate()
+	var start := _player.global_position
+	_sim.set_grip_locked(RIGHT, true)
+	await _physics(3)
+	var reaching := reach.is_reaching()
+	await _move_hand(RIGHT, Vector3(0, 0, 0.3), 15)
+	var moved := _player.global_position.distance_to(start)
+	print("long reach: candidate %s, reaching %s, pulling %s, player moved %.3f m, events %s" % [
+		candidate == body, reaching, _pull.is_pulling(), moved, _events])
+	if candidate != body:
+		_failures.append("long reach: the body on the ray is no candidate (%s)" % candidate)
+	if not reaching:
+		_failures.append("long reach: the grip does not reach the body")
+	if _pull.is_pulling() or not _events.is_empty() or moved > 0.05:
+		_failures.append("long reach: the same grip also pulls (%s, moved %.3f m)" % [_events, moved])
+	_sim.set_grip_locked(RIGHT, false)
+	await _physics(5)
+	body.queue_free()
+	await _physics(5)
+	_sim.reset_hands()
+	await _physics(5)
+	_sim.set_grip_locked(RIGHT, true)
+	await _physics(3)
+	var pulls := _pull.is_pulling()
+	_sim.set_grip_locked(RIGHT, false)
+	await _physics(3)
+	print("long reach without a candidate: pulls %s" % pulls)
+	if not pulls:
+		_failures.append("long reach: without a candidate the grip does not pull")
+	reach.queue_free()
+	await _physics(3)
 
 
 ## Moves the hand by [param by] (in the head's space) over [param frames] physics frames.

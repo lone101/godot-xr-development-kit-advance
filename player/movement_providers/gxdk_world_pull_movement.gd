@@ -39,7 +39,8 @@ extends GXDKMovementProvider
 ## It goes as a child of the player's [CharacterBody3D], next to its [GXDKLocomotionHandler], and
 ## reads the grip of its [GXDKCollisionHand]s ([member grip_action]). A hand whose [GXDKPickup]
 ## holds something, or has something to grab when the grip is pressed, does not pull: grabbing
-## and climbing win. A pull only starts on a new press of the grip.[br][br]
+## and climbing win. The same with a [GXDKLongReach] of the hand that is reaching a body, or has a
+## candidate when the grip is pressed. A pull only starts on a new press of the grip.[br][br]
 ## While it pulls it takes control of the handler with [member priority] (5 by default), so
 ## walking (0) pauses; climbing (10), a teleport (20) and a mantle (30) pause it. The
 ## [GXDKComfortVignette] reacts to it like to any other movement, because it measures the
@@ -112,6 +113,13 @@ var _anchor_scale: float = 1.0
 var _anchor_distance: float = 0.0
 # Physics frame of our last processing (to re-anchor after a pause)
 var _last_frame: int = -1
+# Nodes found under the body, rebuilt when a node enters or leaves it
+var _watcher := GXDKSubtreeWatcher.new()
+var _cache_dirty: bool = true
+var _all_hands: Array[GXDKCollisionHand] = []
+var _pickups: Dictionary[GXDKCollisionHand, Array] = {}
+var _reaches: Dictionary[GXDKCollisionHand, Array] = {}
+var _xr_origin: XROrigin3D
 #endregion
 
 
@@ -142,9 +150,20 @@ func _init() -> void:
 	priority = 5
 
 
+func _enter_tree() -> void:
+	super()
+	_cache_dirty = true
+	if not Engine.is_editor_hint() and _character_body:
+		if not _watcher.changed.is_connected(_on_subtree_changed):
+			_watcher.changed.connect(_on_subtree_changed)
+		_watcher.watch(_character_body)
+
+
 func _exit_tree() -> void:
 	_pulling.clear()
 	_was_held.clear()
+	_watcher.unwatch()
+	_clear_cache()
 	super()
 
 
@@ -191,12 +210,43 @@ func _process_locomotion(delta: float) -> void:
 
 # Hands of the player that may pull.
 func _hands() -> Array[GXDKCollisionHand]:
+	_update_cache()
 	var result: Array[GXDKCollisionHand] = []
-	for node in _character_body.find_children("*", "GXDKCollisionHand", true, false):
-		var hand := node as GXDKCollisionHand
+	for hand in _all_hands:
 		if (hand.hand == 0 and left_hand) or (hand.hand == 1 and right_hand):
 			result.append(hand)
 	return result
+
+
+func _on_subtree_changed(_node: Node) -> void:
+	_cache_dirty = true
+
+
+func _clear_cache() -> void:
+	_cache_dirty = true
+	_all_hands.clear()
+	_pickups.clear()
+	_reaches.clear()
+	_xr_origin = null
+
+
+# Finds the hands (with their pickups and long reaches) and the origin under the body again, only
+# after something entered or left it.
+func _update_cache() -> void:
+	if not _cache_dirty:
+		return
+	_clear_cache()
+	_cache_dirty = false
+	if not _character_body:
+		return
+	for node in _character_body.find_children("*", "GXDKCollisionHand", true, false):
+		var hand := node as GXDKCollisionHand
+		_all_hands.append(hand)
+		_pickups[hand] = hand.find_children("*", "GXDKPickup", true, false)
+		_reaches[hand] = hand.find_children("*", "GXDKLongReach", true, false)
+	for node in _character_body.find_children("*", "XROrigin3D", true, false):
+		_xr_origin = node as XROrigin3D
+		break
 
 
 func _is_held(hand: GXDKCollisionHand) -> bool:
@@ -208,13 +258,25 @@ func _is_held(hand: GXDKCollisionHand) -> bool:
 	return false
 
 
-# A hand is free when its pickup holds nothing (and, when starting, has nothing to grab).
+# A hand is free when its pickup holds nothing and its long reach reaches nothing (and, when
+# starting, neither has something to take: the grip is theirs).
 func _is_free(hand: GXDKCollisionHand, starting: bool) -> bool:
-	for node in hand.find_children("*", "GXDKPickup", true, false):
-		var pickup := node as GXDKPickup
+	_update_cache()
+	for node in _pickups.get(hand, []):
+		var pickup: GXDKPickup = node as GXDKPickup if is_instance_valid(node) else null
+		if not pickup:
+			continue
 		if pickup.has_picked_up():
 			return false
 		if starting and pickup.enabled and pickup.get_closest_body():
+			return false
+	for node in _reaches.get(hand, []):
+		var reach: GXDKLongReach = node as GXDKLongReach if is_instance_valid(node) else null
+		if not reach:
+			continue
+		if reach.is_reaching():
+			return false
+		if starting and reach.get_candidate():
 			return false
 	return true
 
@@ -234,9 +296,8 @@ func _real_distance() -> float:
 
 
 func _origin() -> XROrigin3D:
-	for node in _character_body.find_children("*", "XROrigin3D", true, false):
-		return node as XROrigin3D
-	return null
+	_update_cache()
+	return _xr_origin if is_instance_valid(_xr_origin) else null
 
 
 func _world_scale() -> float:

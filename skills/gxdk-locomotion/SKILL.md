@@ -63,7 +63,8 @@ Before changing the comfort values, read why they are what they are:
 - **Pulling the world with the hands** (zero gravity, swimming, flying): add a
   `GXDKWorldPullMovement` to the `CharacterBody3D`. Holding the grip with an empty hand and moving
   it moves the player the other way; two hands also turn the player (`two_hand_turn`) and, with
-  `two_hand_scale`, scale the world. A hand that holds or would grab something does not pull. It
+  `two_hand_scale`, scale the world. A hand that holds or would grab something does not pull, nor
+  one whose `GXDKLongReach` has a body on its ray (the grip takes it). It
   takes control with priority 5 (walking pauses). `move_vertically = false` keeps the player on
   the ground; `keep_momentum = true` lets it fling itself. Read
   `<kit>/DOC/features/locomotion.md#gxdkworldpullmovement-gxdkmovementprovider`.

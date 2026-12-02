@@ -191,9 +191,15 @@ down lifts or lowers the player, who floats while pulling (zero gravity, swimmin
   down) and closing them makes it smaller, between `min_world_scale` and `max_world_scale`; the
   distance is measured on the raw tracker poses, so the scale does not feed back on itself.
 - **Grabbing wins:** a hand whose `GXDKPickup` holds something (climbing a handhold included), or
-  has something to grab when the grip is pressed (`get_closest_body()`), does not pull. A pull only
-  starts on a new press of the grip, so a hand that lets go of a handhold with the grip still held
-  does not start pulling.
+  has something to grab when the grip is pressed (`get_closest_body()`), does not pull. The same
+  with the hand's
+  [`GXDKLongReach`](grab-and-snap.md#long-reach-gxdklongreach-and-gxdkreachable-fork-issue-21): while it reaches a body, or when it has a
+  candidate on its ray as the grip is pressed, the grip is the long reach's (both use `grip` by
+  default). A pull only starts on a new press of the grip, so a hand that lets go of a handhold
+  with the grip still held does not start pulling.
+- **Cost:** it finds the hands, their pickups and long reaches and the `XROrigin3D` once, and
+  again only when a node enters or leaves the body ([`GXDKSubtreeWatcher`](../architecture/physics-and-utilities.md#watching-a-subtree-gxdksubtreewatcher)),
+  not every physics frame.
 - **One movement at a time:** it goes as a child of the `CharacterBody3D` and takes control with
   `priority` 5 while it pulls, so walking (0) pauses; climbing (10), a teleport (20) and a mantle
   (30) pause it, and after a pause it anchors again where the hands are (no jump).
@@ -230,7 +236,9 @@ pulled back 50 cm moves the player 0.50 m forwards with the pull in control, and
 it dead and gives control back; pulling down 40 cm lifts it 0.400 m and it falls back to the floor
 on letting go (with `move_vertically` off it does not rise); both hands turned 30° around their
 midpoint turn the player −30.0°; hands spread to 1.5 times their distance give a world scale of
-0.667, and to 3 times stop at the 0.6 limit; a hand on a bar climbs and does not pull. **Pending on
+0.667, and to 3 times stop at the 0.6 limit; a hand on a bar climbs and does not pull; a grip
+while the hand's long reach has a candidate reaches it and the player does not move (before the
+fix the same grip also pulled 0.3 m), and without a candidate the grip pulls. **Pending on
 the headset:** the comfort of floating and of the two-hand turn, the right `grip_threshold`, and
 how scaling the world feels.
 

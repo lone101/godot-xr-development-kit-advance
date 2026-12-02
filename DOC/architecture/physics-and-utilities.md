@@ -2,7 +2,7 @@
 
 > **When to read:** you touch hand or object physics, or see odd collisions or rotations.
 > **Sources:** `gxdk.gd` (`class_name GXDK`, all `static`), `misc/gxdk_linear_pid_controller.gd`,
-> `misc/gxdk_physics_layers.gd`, `debug/gxdk_physics_monitor.gd`.
+> `misc/gxdk_physics_layers.gd`, `misc/gxdk_subtree_watcher.gd`, `debug/gxdk_physics_monitor.gd`.
 
 ## Ancestor lookup
 
@@ -77,6 +77,17 @@ furniture as if climbing. The editor names (`layer_names/3d_physics/layer_n` in 
 are in `GXDKPhysicsLayers.LAYER_NAMES`; the kit does not write them into the project.
 
 Always document the `collision_mask` of hands, pickups, floor, snap zones and rays of each scene.
+
+## Watching a subtree: `GXDKSubtreeWatcher`
+
+`GXDKSubtreeWatcher` (`RefCounted`, `misc/gxdk_subtree_watcher.gd`) emits `changed(node)` when a
+node enters or leaves a subtree. `watch(root)` connects `child_entered_tree` and
+`child_exiting_tree` of the root and of every node below it (internal children too), and the
+nodes that enter later as they arrive; `unwatch()` disconnects. A node that needs other nodes
+below the player (hands, pickups, the camera) keeps them in a cache, marks it dirty on `changed`
+and rebuilds it on the next use, instead of calling `find_children()` every physics frame.
+`SceneTree.node_added` would also work, but it runs for every node the game adds anywhere
+(bullets, particles). Used by `GXDKWorldPullMovement`.
 
 ## PID
 
