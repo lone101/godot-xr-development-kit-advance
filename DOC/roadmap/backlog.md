@@ -337,6 +337,15 @@ one has its issue in the fork, with the proposal and what "done" means.
   `GXDKRoom` with the room's planes, mesh and anchors from Godot's OpenXR spatial entities
   (KIT-26, [mixed reality](../features/mixed-reality.md)). Pending on the Quest.
 
+- [x] 2026-12-05 · **Body inventory** ([#63](https://github.com/lone101/godot-xr-development-kit-advance/issues/63)):
+  sections (`GXDKInventory`), slots on the body (`GXDKBodySlot`, `GXDKBodyInventory`), the pull
+  gesture (`GXDKInventoryHand`), a 2D view with a customisable style (`GXDKInventoryView`), snap
+  zones and `keep_until_placed`, key `B` in the simulator, a showroom station
+  ([KIT-34](../changes/decisions.md#the-forks-own-decisions-kit-n), [inventory](../features/inventory.md)).
+  Pending on the Quest.
+- [ ] **A 3D view for the body inventory** ([#62](https://github.com/lone101/godot-xr-development-kit-advance/issues/62)):
+  tiles or rings as 3D objects instead of the 2D panel, same API.
+
 ## Done
 
 - [x] 2026-11-28 · Fork created, cloned and with remotes `origin`, `upstream` and `godotvr`.

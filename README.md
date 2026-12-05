@@ -145,6 +145,7 @@ do not, so they have to be rewritten. More in
 | `editor/grab_pose/`, `hands/poses/` | Grab pose tool in the editor: one click rests the palm on the object, the fingers close by themselves until they touch it (`GXDKFingerPoseSolver`, `GXDKGrabSurface`) and are tuned by hand. Stored in the `GXDKGrabPoint` ([grab pose tool](DOC/features/grab-pose-tool.md)). Also by script, without the dock: `GXDKFingerPoseSolver.solve_grab_point()`. |
 | `staging/mixed_reality/` | Mixed reality without vendor plugins: passthrough helpers (`GXDKPassthrough`) and the real room's planes, mesh and spatial anchors from Godot's OpenXR spatial entities, with optional colliders (`GXDKRoom`, `GXDKRoomPlane`, `GXDKRoomAnchor`) ([mixed reality](DOC/features/mixed-reality.md)). |
 | `samples/showroom/` | Showroom: one stage with a complete player and a station per component, made of primitives, each with a sign and a teleport spot. Open it with F6, on the PC with the desktop simulator or on the Quest, to try everything by hand ([showroom](DOC/features/showroom.md)). |
+| `components/inventory/` | Body inventory: sections, slots on the hips, back, chest or shoulders (following the full-body avatar or a torso estimated from the head), the pull gesture, a 2D view with a customisable style to choose with the other hand, the fingertip or the laser, items placed in snap zones or that cannot be dropped, and saving (`GXDKInventory`, `GXDKBodyInventory`, `GXDKBodySlot`, `GXDKInventoryHand`, `GXDKInventoryView`). |
 | `misc/` | Physics layer convention with constants (`GXDKPhysicsLayers`). |
 | `tools/` | Path migration tool: moves a game from `addons/godot-xr-development-kit/` to `addons/gxdk_advance/`, from the command line or Project > Tools ([migrating](#migrating)). |
 | `tests/` | Headless test bench (`check.py --tests`) with a sample mannequin generated with Meshy, and performance measurements in `tests/bench/`. Godot does not import it (`.gdignore`). |
@@ -170,7 +171,8 @@ only been tested without a headset is pending validation on the Quest
 ### Skills for games
 
 **To use the kit from a game with Claude Code:** `gxdk-*` skills in [skills/](skills/README.md)
-(player and staging, grab and handles, avatar, locomotion, no headset and migration; KIT-18). They
+(player and staging, grab and handles, avatar, locomotion, body inventory, no headset and
+migration; KIT-18). They
 travel with the addon (`addons/gxdk_advance/skills/`, which Godot does not import), but
 Claude Code **does not load them from `addons/`**: they have to be in the game's `.claude/skills/`.
 From the game's root, in PowerShell, link them with one junction per skill (they update with the

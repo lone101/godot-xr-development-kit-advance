@@ -36,7 +36,7 @@ const SCENE := "res://addons/gxdk_advance/samples/showroom/gxdk_showroom.tscn"
 const STATIONS: Array[String] = ["Grab", "Snap", "ButtonsAndUI", "HandFocus", "HandZone",
 	"Throw", "Handles", "LongReach", "LookToSelect", "Teleport", "Mantle", "Walking",
 	"WorldPull", "GravityWall", "ComfortVignette", "HandInspector", "MixedReality", "PhysicsMonitor",
-	"TrackedHands"]
+	"TrackedHands", "Inventory"]
 const F := GXDKHandFocus.Function
 ## A grabbable that moves more than this while the showroom settles was placed badly.
 const MAX_SETTLE := 0.1
@@ -78,6 +78,7 @@ func _ready() -> void:
 	_check_switches()
 	await _check_readouts()
 	await _check_gravity_wall()
+	await _check_inventory()
 	Bench.finish(get_tree(), "showroom", _failures)
 
 
@@ -119,14 +120,14 @@ func _check_player() -> void:
 	var player := _showroom.get_node("Player")
 	var expected := {
 		"Player": [GXDKWalkMovement, GXDKMantleMovement, GXDKWorldPullMovement, GXDKHeldAction],
-		"Player/XROrigin3D": [GXDKRoom],
+		"Player/XROrigin3D": [GXDKRoom, GXDKBodyInventory],
 		"Player/XROrigin3D/XRCamera3D": [GXDKComfortVignette, GXDKGazePointer],
 		"Player/XROrigin3D/LeftCollisionHand": [GXDKPickup, GXDKPointer, GXDKFingertipTouch,
 			GXDKLongReach, GXDKTrackedHandInput, GXDKHandPoseSignals, GXDKWristPanel,
-			GXDKHandFocus],
+			GXDKInventoryHand, GXDKHandFocus],
 		"Player/XROrigin3D/RightCollisionHand": [GXDKPickup, GXDKPointer, GXDKFingertipTouch,
 			GXDKLongReach, GXDKTrackedHandInput, GXDKHandPoseSignals, GXDKTeleport,
-			GXDKHandFocus],
+			GXDKInventoryHand, GXDKHandFocus],
 	}
 	for path: String in expected:
 		var node := _showroom.get_node(path)
@@ -216,6 +217,35 @@ func _check_snap() -> void:
 	var green: Color = (_showroom.get_script() as Script).get_script_constant_map()["ON_COLOR"]
 	if not color.is_equal_approx(green):
 		_failures.append("the lock light is not green with the key (%s)" % color)
+
+
+# Body inventory: two slots, three sections, a wrench stored at the hip, a key in the lock.
+func _check_inventory() -> void:
+	var s := _station("Inventory")
+	var body := _showroom.get_node("%BodyInventory") as GXDKBodyInventory
+	var inventory := body.get_inventory()
+	var slots := body.get_slots().map(func(slot: GXDKBodySlot) -> String: return slot.name)
+	var wrench := s.get_node("Wrench1") as RigidBody3D
+	var stored := inventory.store(wrench)
+	await _physics(2)
+	var label := (_showroom.get_node("%InventoryLabel") as Label3D).text
+	var lock := _showroom.get_node("%InventoryLock") as GXDKSnapZone
+	await _drop_at(s.get_node("Key1") as RigidBody3D, lock.global_position)
+	var light := _showroom.get_node("%InventoryLockLight") as MeshInstance3D
+	var color := (light.material_override as StandardMaterial3D).albedo_color
+	var green: Color = (_showroom.get_script() as Script).get_script_constant_map()["ON_COLOR"]
+	print("inventory: slots %s, sections %s, library %d, stored %s, label '%s', lock %s, view %s"
+		% [slots, inventory.get_section_ids(), inventory.item_library.size(), stored, label,
+		lock.get_captured_node(), body.view != null])
+	if slots != ["HipRight", "Back"] or inventory.get_section_ids().size() != 3 \
+			or inventory.item_library.size() != 3 or not body.view:
+		_failures.append("the body inventory is not two slots, three sections and a view")
+	if not stored or inventory.count(inventory.find_item(&"wrench")) != 1:
+		_failures.append("the wrench is not stored (%s)" % stored)
+	if not label.begins_with("Tools 1 / 4"):
+		_failures.append("the inventory label gives '%s'" % label)
+	if not color.is_equal_approx(green):
+		_failures.append("the inventory lock is not green with a key (%s)" % color)
 
 
 func _check_buttons_and_ui() -> void:

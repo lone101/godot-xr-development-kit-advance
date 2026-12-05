@@ -30,7 +30,9 @@ To try the kit's components by hand (also on the Quest), run the showroom:
    there is no headset.
 4. Basic controls: the mouse moves the active hand, right button + mouse to look, left click =
    trigger, `G` = locked grip, `Tab` switches hands, `W A S D` and arrows = sticks, `C` crouch,
-   `F2` free camera and `F12` screenshot. `F1` shows the help on screen.
+   `F2` free camera and `F12` screenshot. `F1` shows the help on screen. `B` sends the active
+   hand to the next body slot of the inventory (skill `gxdk-inventory`): `B`, `G`, `B` takes an
+   item out.
 5. **Hand tracking without a headset:** `H` switches both hands to simulated hand tracking (an
    `XRHandTracker` per hand; the controllers lose their poses). Then left click pinches, the middle
    button closes the fist, `P` changes the active hand's shape (open, fist, point, pinch, thumbs

@@ -1,0 +1,132 @@
+[gd_scene format=3 uid="uid://r4q8xjh6jjkk"]
+
+[ext_resource type="Script" uid="uid://dtdem47203ok0" path="res://addons/gxdk_advance/components/inventory/gxdk_body_inventory.gd" id="1_a5gbj"]
+[ext_resource type="Script" uid="uid://d04en3q8ob3a8" path="res://addons/gxdk_advance/components/inventory/gxdk_inventory.gd" id="2_27fho"]
+[ext_resource type="Script" uid="uid://c0apoduab4ad6" path="res://addons/gxdk_advance/components/inventory/gxdk_inventory_section.gd" id="3_d2uqt"]
+[ext_resource type="Script" uid="uid://bsov8ae6ldlsn" path="res://addons/gxdk_advance/components/inventory/gxdk_body_slot.gd" id="4_d8urc"]
+[ext_resource type="Script" uid="uid://recorhxg1pay" path="res://addons/gxdk_advance/components/cues/gxdk_cues.gd" id="5_dr5uy"]
+[ext_resource type="Script" uid="uid://cql146acgv08a" path="res://addons/gxdk_advance/components/cues/gxdk_cue.gd" id="6_t4mmq"]
+[ext_resource type="PackedScene" uid="uid://08qilfg27k0g" path="res://addons/gxdk_advance/components/inventory/gxdk_inventory_view.tscn" id="7_g3gfu"]
+
+[sub_resource type="Resource" id="Resource_vylbk"]
+script = ExtResource("3_d2uqt")
+id = &"left_hip"
+display_name = "Left hip"
+capacity = 4
+
+[sub_resource type="Resource" id="Resource_a6mjk"]
+script = ExtResource("3_d2uqt")
+id = &"right_hip"
+display_name = "Right hip"
+capacity = 4
+
+[sub_resource type="Resource" id="Resource_huk8o"]
+script = ExtResource("3_d2uqt")
+id = &"back"
+display_name = "Back"
+capacity = 4
+
+[sub_resource type="Resource" id="Resource_qalmn"]
+script = ExtResource("6_t4mmq")
+amplitude = 0.15
+duration = 0.03
+
+[sub_resource type="Resource" id="Resource_oxstl"]
+script = ExtResource("6_t4mmq")
+amplitude = 0.0
+
+[sub_resource type="Resource" id="Resource_pwdcg"]
+script = ExtResource("6_t4mmq")
+amplitude = 0.0
+
+[sub_resource type="Resource" id="Resource_u5k3i"]
+script = ExtResource("6_t4mmq")
+amplitude = 0.5
+
+[sub_resource type="Resource" id="Resource_2tos2"]
+script = ExtResource("6_t4mmq")
+amplitude = 0.6
+duration = 0.06
+
+[sub_resource type="Resource" id="Resource_jp7xb"]
+script = ExtResource("6_t4mmq")
+amplitude = 0.9
+duration = 0.12
+
+[sub_resource type="Resource" id="Resource_2fes0"]
+script = ExtResource("6_t4mmq")
+amplitude = 0.3
+
+[sub_resource type="Resource" id="Resource_e1hn7"]
+script = ExtResource("6_t4mmq")
+amplitude = 0.15
+
+[node name="GXDKBodyInventory" type="Node3D" unique_id=2109572181 node_paths=PackedStringArray("inventory", "view")]
+script = ExtResource("1_a5gbj")
+inventory = NodePath("GXDKInventory")
+view = NodePath("GXDKInventoryView")
+
+[node name="GXDKInventory" type="Node" parent="." unique_id=382153583]
+script = ExtResource("2_27fho")
+sections = Array[ExtResource("3_d2uqt")]([SubResource("Resource_vylbk"), SubResource("Resource_a6mjk"), SubResource("Resource_huk8o")])
+
+[node name="HipLeft" type="Node3D" parent="." unique_id=1934031348]
+script = ExtResource("4_d8urc")
+anchor = 0
+sections = Array[StringName]([&"left_hip"])
+radius = 0.1
+hold_time = 0.0
+
+[node name="GXDKCues" type="Node3D" parent="HipLeft" unique_id=415437474]
+script = ExtResource("5_dr5uy")
+custom_cues = Dictionary[StringName, ExtResource("6_t4mmq")]({
+&"hand_entered": SubResource("Resource_qalmn"),
+&"hand_exited": SubResource("Resource_pwdcg"),
+&"hand_held": SubResource("Resource_oxstl"),
+&"item_rejected": SubResource("Resource_jp7xb"),
+&"item_stored": SubResource("Resource_2tos2"),
+&"item_taken": SubResource("Resource_u5k3i"),
+&"view_closed": SubResource("Resource_e1hn7"),
+&"view_opened": SubResource("Resource_2fes0")
+})
+
+[node name="HipRight" type="Node3D" parent="." unique_id=1373906836]
+script = ExtResource("4_d8urc")
+sections = Array[StringName]([&"right_hip"])
+radius = 0.1
+hold_time = 0.0
+
+[node name="GXDKCues" type="Node3D" parent="HipRight" unique_id=5090021]
+script = ExtResource("5_dr5uy")
+custom_cues = Dictionary[StringName, ExtResource("6_t4mmq")]({
+&"hand_entered": SubResource("Resource_qalmn"),
+&"hand_exited": SubResource("Resource_pwdcg"),
+&"hand_held": SubResource("Resource_oxstl"),
+&"item_rejected": SubResource("Resource_jp7xb"),
+&"item_stored": SubResource("Resource_2tos2"),
+&"item_taken": SubResource("Resource_u5k3i"),
+&"view_closed": SubResource("Resource_e1hn7"),
+&"view_opened": SubResource("Resource_2fes0")
+})
+
+[node name="Back" type="Node3D" parent="." unique_id=671404800]
+script = ExtResource("4_d8urc")
+anchor = 2
+sections = Array[StringName]([&"back"])
+radius = 0.1
+hold_time = 0.0
+
+[node name="GXDKCues" type="Node3D" parent="Back" unique_id=349666371]
+script = ExtResource("5_dr5uy")
+custom_cues = Dictionary[StringName, ExtResource("6_t4mmq")]({
+&"hand_entered": SubResource("Resource_qalmn"),
+&"hand_exited": SubResource("Resource_pwdcg"),
+&"hand_held": SubResource("Resource_oxstl"),
+&"item_rejected": SubResource("Resource_jp7xb"),
+&"item_stored": SubResource("Resource_2tos2"),
+&"item_taken": SubResource("Resource_u5k3i"),
+&"view_closed": SubResource("Resource_e1hn7"),
+&"view_opened": SubResource("Resource_2fes0")
+})
+
+[node name="GXDKInventoryView" parent="." unique_id=719090915 instance=ExtResource("7_g3gfu")]

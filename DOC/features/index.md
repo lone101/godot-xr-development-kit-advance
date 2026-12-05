@@ -13,6 +13,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | [tracked-hands.md](tracked-hands.md) | Hand tracking without controllers: pinch to grab or press, an aim ray for the pointer and the teleport, and signals for hand poses (`GXDKTrackedHandInput`, `GXDKHandPoseSignals`, `GXDKHandShape`). |
 | [cues.md](cues.md) | Haptics, sound and highlight on pointing, grabbing, the held action, snapping, handle limits and detents, buttons, hand zones and the game's own named cues (`GXDKCues`, `GXDKCue`). |
 | [hand-zone.md](hand-zone.md) | A spot that reacts to a hand coming close, resting or holding there, and leaving (`GXDKHandZone`). |
+| [inventory.md](inventory.md) | An inventory on the player's body split into sections: slots on the hips, back, chest or shoulders, the pull gesture, a view to choose with the other hand, the fingertip or the laser, full sections, items that must be placed, saving (`GXDKInventory`, `GXDKBodyInventory`, `GXDKBodySlot`, `GXDKInventoryHand`, `GXDKInventoryView`). |
 | [ui-and-pointer.md](ui-and-pointer.md) | Laser pointer, selecting by looking (dwell, `GXDKGazePointer`), 2D UI in 3D, virtual keyboard and number pad (`GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`), hold button, fingertip touch on panels and physical press buttons (`GXDKFingertipTouch`, `GXDKPressButton`), a panel on the wrist (`GXDKWristPanel`). |
 | [staging-and-loading.md](staging-and-loading.md) | Start-up, scene switching, loading screen, fade. |
 | [mixed-reality.md](mixed-reality.md) | Passthrough from the staging (`start_in_passthrough`, `GXDKPassthrough`) and the real room: planes, mesh, spatial anchors and colliders (`GXDKRoom`, `GXDKRoomPlane`, `GXDKRoomAnchor`). |
@@ -48,6 +49,8 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | To snap objects into a receiver (with a ghost preview, an initial object, a delay before recapture, or as key and lock) | `GXDKSnapPoint` + `GXDKSnapZone` ([snap](grab-and-snap.md#snap-zone-improvements-fork-issue-26-patch-p21)) |
 | A physical button pressed with the finger (also on a wall), or touching a panel with the fingertip | `GXDKPressButton` + `GXDKFingertipTouch` on each hand ([UI](ui-and-pointer.md#fingertip-touch-fork-issue-20)) |
 | Something that reacts when a hand comes close, rests or holds there | `GXDKHandZone` ([hand zone](hand-zone.md)) |
+| To keep items on the player's body (hips, back) and take them out with the hand, in sections, with a view to choose | `gxdk_body_inventory.tscn` under the `XROrigin3D` + `GXDKInventoryHand` on each hand ([inventory](inventory.md)) |
+| An item that cannot be dropped: it comes back unless it is placed in its receiver | `GXDKInventorySection.keep_until_placed` + a `GXDKSnapZone` ([inventory](inventory.md#placed-returned-or-dropped)) |
 | To press UI in the world | `GXDKPointer` + `GXDKUI2Din3D` |
 | To select menus, buttons or objects by looking at them (dwell, eyes or head), for accessibility | `GXDKGazePointer` under the `XRCamera3D` ([UI](ui-and-pointer.md#look-to-select-gxdkgazepointer-gxdkpointer-fork-issue-36)) |
 | That throws reach marked targets (a basket, a target) | `GXDKGrabBehaviour`'s `throw_help_group` ([grab](grab-and-snap.md#gxdkgrabbehaviour-locks-two-hand-scale-and-throw-fork-issue-27-patch-p24)) |
@@ -74,7 +77,9 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 `GXDKHandAttachment`, `GXDKHandFocus`, `GXDKHandInspector`, `GXDKHandPoseSignals`, `GXDKHandShape`,
 `GXDKHandZone`, `GXDKHandle`, `GXDKHandleJoint`, `GXDKHandModifier3D`, `GXDKHandPose`,
 `GXDKHeldAction`, `GXDKHighlight`, `GXDKHoldButton`, `GXDKLinearPIDController`, `GXDKLoadingScreen`,
-`GXDKLongReach`,
+`GXDKLongReach`, `GXDKBodyInventory`, `GXDKBodySlot`, `GXDKInventory`, `GXDKInventoryHand`,
+`GXDKInventoryItem`, `GXDKInventorySection`, `GXDKInventoryTab`, `GXDKInventoryTile`,
+`GXDKInventoryView`, `GXDKInventoryViewStyle`, `GXDKInventoryViewUI`, `GXDKItemDefinition`,
 `GXDKLocomotionHandler`, `GXDKLogger`, `GXDKMantleMovement`, `GXDKMovementProvider`, `GXDKPhysicalMovementHandler`,
 `GXDKPassthrough`, `GXDKPhysicsLayers`, `GXDKPhysicsMonitor`, `GXDKPickup`, `GXDKPointer`, `GXDKPressButton`,
 `GXDKRaycastBody`, `GXDKSimulatedHand`, `GXDKReachable`, `GXDKRigidBodyBehaviour`, `GXDKRoom`,

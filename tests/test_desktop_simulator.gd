@@ -32,7 +32,9 @@ extends Node3D
 ## the active controller and the left click gives the trigger, that the right controller grabs a
 ## box from a table with [kbd]G[/kbd], lifts it and drops it, that [kbd]S[/kbd] walks backwards with
 ## [GXDKDirectMovement], that [member GXDKDesktopSimulator.action_aliases] publishes the inputs
-## under a game's own action names and that [kbd]F2[/kbd] switches to the free camera and back.
+## under a game's own action names, that [kbd]B[/kbd] takes the hand to the body slots of a
+## [GXDKBodyInventory] (with [kbd]G[/kbd], the whole inventory gesture from the keyboard) and that
+## [kbd]F2[/kbd] switches to the free camera and back.
 ## The keys and the mouse are sent with [method Input.parse_input_event], as if they were pressed.
 ## With a folder (and without [code]--headless[/code]) it saves a screenshot with the simulator.
 ## Usage: [code]res://tests/test_desktop_simulator.tscn -- [folder][/code]
@@ -46,6 +48,7 @@ const BOX_SIZE := 0.08
 const MIN_LIFT := 0.15
 ## The least the player has to move back with S in one second.
 const MIN_WALK := 0.3
+const INVENTORY_SCENE := "res://addons/gxdk_advance/components/inventory/gxdk_body_inventory.tscn"
 
 var _sim: GXDKDesktopSimulator
 var _player: CharacterBody3D
@@ -78,6 +81,11 @@ func _ready() -> void:
 	var walk := GXDKDirectMovement.new()
 	walk.name = "GXDKDirectMovement"
 	_player.get_node("XROrigin3D/LeftCollisionHand").add_child(walk)
+	# The body inventory and the right hand's gesture, for B (body slots).
+	var inv_hand := GXDKInventoryHand.new()
+	inv_hand.name = "GXDKInventoryHand"
+	_player.get_node("XROrigin3D/RightCollisionHand").add_child(inv_hand)
+	_player.get_node("XROrigin3D").add_child((load(INVENTORY_SCENE) as PackedScene).instantiate())
 	add_child(_player)
 
 	await _check_activation()
@@ -85,6 +93,7 @@ func _ready() -> void:
 	await _check_grab()
 	await _check_walk()
 	await _check_aliases()
+	await _check_body_slots()
 	await _check_free_camera()
 	if folder != "" and Bench.can_capture():
 		_sim.look_at_point(TABLE)
@@ -230,6 +239,61 @@ func _check_aliases() -> void:
 		_failures.append("the aliases do not go back to rest")
 	_sim.action_aliases = {}
 	await _physics(10)
+
+
+# B: the right hand to the left hip (one item), G grips, B again pulls it out to the right hip.
+func _check_body_slots() -> void:
+	var body := GXDKBodyInventory.get_for(_player.get_node("XROrigin3D/RightCollisionHand"))
+	var hand: GXDKInventoryHand = _player.get_node("XROrigin3D/RightCollisionHand").get_node(
+		"GXDKInventoryHand")
+	var item := GXDKItemDefinition.new()
+	item.id = &"cube"
+	item.scene = _cube_scene(item)
+	body.get_inventory().add(item, 1, &"left_hip")
+	_sim.active_hand = GXDKDesktopSimulator.RIGHT
+	_press_key(KEY_B)
+	await _physics(10)
+	var slot := body.get_slot_of(hand.get_hand())
+	var at_hip := [slot.name if slot else &"", hand.get_state()]
+	_press_key(KEY_G)
+	await _physics(5)
+	var gripping := hand.get_state()
+	_press_key(KEY_B)
+	await _physics(15)
+	var held := GXDKPickup.get_pickup(hand.get_hand()).get_picked_up()
+	var taken := [held != null, body.get_inventory().count(item)]
+	_press_key(KEY_G)
+	_press_key(KEY_R)
+	await _physics(10)
+	print("body slots: B -> [slot, state] %s; G -> %s; B -> [held, left] %s" % [at_hip, gripping,
+		taken])
+	if at_hip != [&"HipLeft", GXDKInventoryHand.State.HOVER]:
+		_failures.append("B does not take the hand to the left hip slot: %s" % [at_hip])
+	if gripping != GXDKInventoryHand.State.PULL:
+		_failures.append("G in the slot does not start the pull: %s" % gripping)
+	if taken != [true, 0]:
+		_failures.append("B to the next slot does not pull the item out: %s" % [taken])
+	if is_instance_valid(held):
+		held.queue_free()
+
+
+func _cube_scene(item: GXDKItemDefinition) -> PackedScene:
+	var cube := RigidBody3D.new()
+	cube.collision_layer = GXDKPhysicsLayers.PICKABLE
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3.ONE * 0.05
+	cs.shape = shape
+	cube.add_child(cs)
+	cs.owner = cube
+	var node := GXDKInventoryItem.new()
+	node.item = item
+	cube.add_child(node)
+	node.owner = cube
+	var packed := PackedScene.new()
+	packed.pack(cube)
+	cube.free()
+	return packed
 
 
 func _check_free_camera() -> void:

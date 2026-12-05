@@ -1,0 +1,35 @@
+[gd_scene format=3 uid="uid://cili3sdj0w5qj"]
+
+[ext_resource type="Script" uid="uid://kouigsllhgsd" path="res://addons/gxdk_advance/components/inventory/gxdk_inventory_view_ui.gd" id="1_blv0l"]
+[ext_resource type="Resource" uid="uid://um6ys3h1n0lh" path="res://addons/gxdk_advance/components/inventory/gxdk_inventory_view_style_default.tres" id="2_jthtb"]
+[ext_resource type="PackedScene" uid="uid://b1exkm280fhk0" path="res://addons/gxdk_advance/components/inventory/gxdk_inventory_tab.tscn" id="3_s7q1u"]
+[ext_resource type="PackedScene" uid="uid://b12nnqy1uk8bo" path="res://addons/gxdk_advance/components/inventory/gxdk_inventory_tile.tscn" id="4_3d3ch"]
+
+[node name="GXDKInventoryViewUI" type="PanelContainer" unique_id=1479957951]
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_blv0l")
+style = ExtResource("2_jthtb")
+tab_scene = ExtResource("3_s7q1u")
+tile_scene = ExtResource("4_3d3ch")
+
+[node name="VBox" type="VBoxContainer" parent="." unique_id=223231884]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="PanelContainer" parent="VBox" unique_id=2024285099]
+layout_mode = 2
+
+[node name="Tabs" type="HBoxContainer" parent="VBox/Header" unique_id=774856435]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Body" type="PanelContainer" parent="VBox" unique_id=892039425]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Grid" type="GridContainer" parent="VBox/Body" unique_id=477446540]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+columns = 4

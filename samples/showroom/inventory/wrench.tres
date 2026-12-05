@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GXDKItemDefinition" format=3 uid="uid://chuk851p7h5ar"]
+
+[ext_resource type="PackedScene" uid="uid://bl1in64wq8usk" path="res://addons/gxdk_advance/samples/showroom/inventory/wrench.tscn" id="1_y8clt"]
+[ext_resource type="Script" uid="uid://bcm3jvo0qyywk" path="res://addons/gxdk_advance/components/inventory/gxdk_item_definition.gd" id="2_yl77l"]
+
+[sub_resource type="Gradient" id="Gradient_83w5l"]
+offsets = PackedFloat32Array(0, 0.8, 1)
+colors = PackedColorArray(0.88750005, 0.5125, 0.4, 1, 0.85, 0.35, 0.2, 1, 0.85, 0.35, 0.2, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_xghec"]
+gradient = SubResource("Gradient_83w5l")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[resource]
+script = ExtResource("2_yl77l")
+id = &"wrench"
+display_name = "Wrench"
+icon = SubResource("GradientTexture2D_xghec")
+scene = ExtResource("1_y8clt")
+tags = Array[StringName]([&"tool"])

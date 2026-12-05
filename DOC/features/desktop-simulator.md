@@ -86,6 +86,7 @@ from the simulator.
 | Arrows | Right stick (`primary` of the right controller). |
 | `C` | Crouch or stand up (`crouch_factor` = 0.6 of the height). |
 | `R` | Hands back to rest, without rotations. |
+| `B` | The active hand to the next body slot of the [inventory](inventory.md) (`GXDKBodySlot`, in tree order), keeping its rotation; after the last one, back to rest. With `G` the whole inventory gesture works from the keyboard. |
 | `H` | Hand tracking on or off (`hand_tracking`). With it on, the mouse buttons, `G`, `P` and `Shift` + wheel change meaning: see below. |
 
 ### In any view
@@ -192,6 +193,7 @@ joints, velocity)`.
 | `get_hand_transform(hand)`, `set_hand_transform(hand, pose)` | Hand in the head's space. |
 | `get_hand_global_transform(hand)`, `set_hand_global_transform(hand, pose)` | Hand in the world. |
 | `reset_hands()` | Hands back to rest. |
+| `next_body_slot(hand) -> Node3D` | What `B` does: the hand to the next `GXDKBodySlot` (null back at rest). |
 | `set_grip_locked(hand, bool)`, `is_grip_locked(hand)` | What `G` does. |
 | `set_hand_input(hand, name, value)`, `clear_hand_inputs(hand)` | Force an input (it wins over the keyboard) and stop forcing it. |
 | `capture_screenshot(path = "")` | Coroutine: saves the screenshot and returns its path, or `""` without a window. |

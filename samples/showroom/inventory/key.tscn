@@ -1,0 +1,40 @@
+[gd_scene format=3 uid="uid://du4rm3jsl4iqd"]
+
+[ext_resource type="Script" uid="uid://kl4nelg2eowq" path="res://addons/gxdk_advance/components/inventory/gxdk_inventory_item.gd" id="1_nuail"]
+[ext_resource type="Script" uid="uid://recorhxg1pay" path="res://addons/gxdk_advance/components/cues/gxdk_cues.gd" id="2_ohlti"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_838ek"]
+size = Vector3(0.03, 0.015, 0.09)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_70qms"]
+albedo_color = Color(0.95, 0.8, 0.25, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_kcuah"]
+size = Vector3(0.03, 0.015, 0.09)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yx4x7"]
+transparency = 1
+cull_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.85, 0.3, 0.25)
+grow = true
+grow_amount = 0.006
+
+[node name="Key" type="RigidBody3D" unique_id=2141936546 groups=["showroom_inventory_key"]]
+collision_layer = 3
+collision_mask = 3
+
+[node name="Shape" type="CollisionShape3D" parent="." unique_id=1313950446]
+shape = SubResource("BoxShape3D_838ek")
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1076114579]
+material_override = SubResource("StandardMaterial3D_70qms")
+mesh = SubResource("BoxMesh_kcuah")
+
+[node name="GXDKInventoryItem" type="Node" parent="." unique_id=1561202945]
+script = ExtResource("1_nuail")
+item_id = &"key"
+
+[node name="Cues" type="Node3D" parent="." unique_id=1516119985]
+script = ExtResource("2_ohlti")
+held_highlight = SubResource("StandardMaterial3D_yx4x7")

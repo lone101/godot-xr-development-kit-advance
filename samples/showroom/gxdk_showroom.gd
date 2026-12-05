@@ -28,7 +28,7 @@ extends GXDKStageBase
 
 ## The GXDK Advance showroom: one station per component of the kit, built from primitives, with
 ## a complete player (walking, teleport, pulling the world, pointer, fingertip, long reach, hand
-## focus, tracked hands, wrist panel, comfort vignette and look to select).
+## focus, tracked hands, wrist panel, comfort vignette, look to select and a body inventory).
 ##
 ## Open [code]gxdk_showroom.tscn[/code] and press F6: without a staging it runs by itself (patch
 ## P19) and, without a headset, with the desktop simulator. It also loads from a [GXDKStaging]
@@ -135,6 +135,15 @@ func _ready() -> void:
 	(%WristInspector as Button).pressed.connect(func() -> void:
 		(%InspectorButton as GXDKPressButton).press())
 
+	# Body inventory: the counts of each section, and a lock that only a key placed in it opens
+	# (keys come back to the inventory when let go anywhere else).
+	(%BodyInventory as GXDKBodyInventory).get_inventory().changed.connect(_update_inventory_label)
+	_update_inventory_label()
+	(%InventoryLock as GXDKSnapZone).captured.connect(func(_body: Node) -> void:
+		_set_color(%InventoryLockLight, ON_COLOR))
+	(%InventoryLock as GXDKSnapZone).released.connect(func(_body: Node) -> void:
+		_set_color(%InventoryLockLight, LOCKED_COLOR))
+
 
 ## Turns passthrough on or off: through the [GXDKStaging] when the showroom is staged, or
 ## directly on the XR interface with F6. Returns whether it is on afterwards.
@@ -164,6 +173,15 @@ func _on_held_action_pressed(_pickup: GXDKPickup, what: PhysicsBody3D) -> void:
 	if what == %Torch:
 		var light := %TorchLight as Light3D
 		light.visible = not light.visible
+
+
+func _update_inventory_label() -> void:
+	var inventory := (%BodyInventory as GXDKBodyInventory).get_inventory()
+	var parts: Array[String] = []
+	for section in inventory.sections:
+		parts.append("%s %d / %d" % [section.display_name, inventory.get_used(section.id),
+			section.capacity])
+	(%InventoryLabel as Label3D).text = " · ".join(parts)
 
 
 func _on_name_submitted(text: String) -> void:

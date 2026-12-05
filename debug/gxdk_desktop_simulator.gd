@@ -120,6 +120,7 @@ const HELP: Array[String] = [
 	"T: fingers on the controller (away, near, touching) · 5: touch the thumb rest",
 	"1: A/X · 2: B/Y · 3: stick click · 4: menu · Tab: switch hands · R: rest",
 	"W A S D: left stick · arrows: right stick · C: crouch",
+	"B: the active hand to the next body slot of the inventory (then back to rest)",
 	"H: hand tracking · with hands: left click pinch, middle button fist, P: hand shape,",
 	"  G: locked pinch, Shift + wheel: pinch in steps of 0.1",
 	"F2: free camera (W A S D, Q E, Shift, Alt, right button) · F12: screenshot · F1: help",
@@ -242,6 +243,8 @@ var _mouse_before := Vector2.ZERO
 var _claimed_origin: XROrigin3D
 # Last current scene seen, to apply DISABLE_MARK when it changes.
 var _scene: Node
+# Per hand, the body slot it was last sent to with B (-1: none).
+var _body_slot_index: Array[int] = [-1, -1]
 #endregion
 
 
@@ -398,6 +401,28 @@ func get_hand_global_transform(hand: int) -> Transform3D:
 func set_hand_global_transform(hand: int, pose: Transform3D) -> void:
 	set_hand_transform(hand,
 		(_origin_global() * get_head_transform()).affine_inverse() * pose)
+
+
+## Sends hand [param hand] to the next [GXDKBodySlot] (group [constant GXDKBodySlot.GROUP], in tree
+## order), keeping its rotation; after the last one it goes back to rest. What [kbd]B[/kbd] does.
+## Returns the slot, or null at rest.
+func next_body_slot(hand: int) -> Node3D:
+	var slots: Array[Node3D] = []
+	if is_inside_tree():
+		for n in get_tree().get_nodes_in_group(GXDKBodySlot.GROUP):
+			if n is Node3D and (n as Node3D).is_visible_in_tree():
+				slots.push_back(n)
+	_body_slot_index[hand] += 1
+	if _body_slot_index[hand] >= slots.size():
+		_body_slot_index[hand] = -1
+		_hand_distance[hand] = hand_distance_default
+		_place_hand(hand, REST_POSITIONS[hand])
+		_update()
+		return null
+	var slot := slots[_body_slot_index[hand]]
+	var pose := get_hand_global_transform(hand)
+	set_hand_global_transform(hand, Transform3D(pose.basis, slot.global_position))
+	return slot
 
 
 ## Puts both hands back to rest, without rotations.
@@ -809,6 +834,8 @@ func _on_key(key: InputEventKey) -> void:
 			finger_rest[active_hand] = ((finger_rest[active_hand] + 1) % 3) as FingerRest
 		KEY_R:
 			reset_hands()
+		KEY_B:
+			next_body_slot(active_hand)
 		KEY_C:
 			crouched = not crouched
 	_update()

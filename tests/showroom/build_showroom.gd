@@ -45,6 +45,9 @@ const OUTPUT := KIT + "samples/showroom/gxdk_showroom.tscn"
 const SHOWROOM_SCRIPT := KIT + "samples/showroom/gxdk_showroom.gd"
 const PLAYER_SCENE := KIT + "body/gxdk_avatar_character_body_3d.tscn"
 const ENVIRONMENT := KIT + "staging/base_stages/gxdk_default_environment.tres"
+const INVENTORY := KIT + "samples/showroom/inventory/"
+const INVENTORY_VIEW := KIT + "components/inventory/gxdk_inventory_view.tscn"
+const Items := preload("build_showroom_items.gd")
 
 const GRABBABLE_LAYERS := GXDKPhysicsLayers.WORLD | GXDKPhysicsLayers.PICKABLE
 const TABLE_TOP := 0.8
@@ -61,6 +64,8 @@ var _root: Node3D
 var _stations: Node3D
 var _highlight: StandardMaterial3D
 var _unique: Array[Node] = []
+# Item definitions of the inventory station, by id (saved to INVENTORY first).
+var _items := {}
 
 
 func _initialize() -> void:
@@ -79,6 +84,9 @@ func _build() -> void:
 	_highlight.grow = true
 	_highlight.grow_amount = 0.006
 
+	if _build_inventory_items() != OK:
+		quit(1)
+		return
 	_build_environment()
 	_build_player()
 	_stations = _add(_root, Node3D.new(), "Stations")
@@ -103,6 +111,7 @@ func _build() -> void:
 	_build_world_pull()
 	_build_gravity_wall()
 	_build_control_wall()
+	_build_inventory()
 
 	_own(_root)
 	# The functions are added inside the player's hands and camera: its children must be editable.
@@ -137,7 +146,8 @@ func _write_uids(path: String, uid: int) -> Error:
 	var path_regex := RegEx.create_from_string('path="([^"]+)"')
 	for i in lines.size():
 		var line := lines[i]
-		if line.begins_with("[gd_scene") and not line.contains(" uid="):
+		if (line.begins_with("[gd_scene") or line.begins_with("[gd_resource")) \
+				and not line.contains(" uid="):
 			lines[i] = line.trim_suffix("]") + " uid=\"%s\"]" % ResourceUID.id_to_text(uid)
 		elif line.begins_with("[ext_resource") and not line.contains(" uid="):
 			var found := path_regex.search(line)
@@ -206,7 +216,9 @@ func _build_player() -> void:
 			_add(hand, GXDKTeleport.new(), "GXDKTeleport")
 		else:
 			_build_wrist_panel(hand)
+		_add(hand, GXDKInventoryHand.new(), "GXDKInventoryHand")
 		_add(hand, GXDKHandFocus.new(), "GXDKHandFocus")
+	_build_body_inventory(player.get_node("XROrigin3D"))
 
 
 ## A menu on the left wrist, shown when the palm faces the head; pressed with the other hand.
@@ -594,6 +606,129 @@ func _build_control_wall() -> void:
 	_unique_node(_add(_stations.get_node("HandInspector"), GXDKHandInspector.new(), "Inspector"))
 	_unique_node(_add(_stations.get_node("PhysicsMonitor"), GXDKPhysicsMonitor.new(),
 		"PhysicsMonitor"))
+#endregion
+
+
+#region Inventory
+## The items of the inventory station: a scene and a definition each, saved to [constant INVENTORY]
+## (the scene names its definition by id: the two cannot load each other).
+func _build_inventory_items() -> Error:
+	DirAccess.make_dir_recursive_absolute(INVENTORY)
+	var data := [
+		[&"wrench", "Wrench", [&"tool"], false, Vector3(0.04, 0.03, 0.18), Color(0.85, 0.35, 0.2), ""],
+		[&"bolt", "Bolt", [&"part"], true, Vector3(0.03, 0.05, 0.03), Color(0.7, 0.72, 0.78), ""],
+		[&"key", "Key", [&"key"], false, Vector3(0.03, 0.015, 0.09), Color(0.95, 0.8, 0.25),
+			"showroom_inventory_key"],
+	]
+	for d: Array in data:
+		var body := _rigid_box(String(d[1]), d[4], d[5])
+		if d[6] != "":
+			body.add_to_group(StringName(d[6]), true)
+		var item_node := _add(body, GXDKInventoryItem.new(), "GXDKInventoryItem") as GXDKInventoryItem
+		item_node.item_id = d[0]
+		var cues := _add(body, GXDKCues.new(), "Cues") as GXDKCues
+		cues.held_highlight = _highlight
+		for child in body.get_children():
+			child.owner = body
+		var scene_path := INVENTORY + "%s.tscn" % d[0]
+		var error := Items.save(_write_uids, Items.pack(body), scene_path)
+		body.free()
+		if error != OK:
+			return error
+		var item := GXDKItemDefinition.new()
+		item.id = d[0]
+		item.display_name = d[1]
+		item.tags.assign(d[2])
+		item.stackable = d[3]
+		item.max_stack = 5 if d[3] else 1
+		item.icon = Items.icon(d[5])
+		item.scene = load(scene_path)
+		var item_path := INVENTORY + "%s.tres" % d[0]
+		error = Items.save(_write_uids, item, item_path)
+		if error != OK:
+			return error
+		_items[d[0]] = load(item_path)
+	return OK
+
+
+## The player's inventory: a hip and the back, three sections, the kit's view.
+func _build_body_inventory(origin: Node) -> void:
+	var body := _unique_node(_add(origin, GXDKBodyInventory.new(), "BodyInventory")) \
+		as GXDKBodyInventory
+	var inventory := _add(body, GXDKInventory.new(), "GXDKInventory") as GXDKInventory
+	var sections: Array[GXDKInventorySection] = []
+	for d: Array in [[&"tools", "Tools", 4, [&"tool"], [], false, Color(0.85, 0.35, 0.2)],
+			[&"parts", "Parts", 6, [&"part"], [], false, Color(0.7, 0.72, 0.78)],
+			[&"keys", "Keys", 2, [], [&"showroom_inventory_key"], true, Color(0.95, 0.8, 0.25)]]:
+		var section := GXDKInventorySection.new()
+		section.id = d[0]
+		section.display_name = d[1]
+		section.capacity = d[2]
+		section.accept_tags.assign(d[3])
+		section.accept_groups.assign(d[4])
+		section.keep_until_placed = d[5]
+		section.icon = Items.icon(d[6])
+		sections.append(section)
+	inventory.sections = sections
+	var library: Array[GXDKItemDefinition] = []
+	for item: GXDKItemDefinition in _items.values():
+		library.append(item)
+	inventory.item_library = library
+	var cue_table: Dictionary[StringName, GXDKCue] = {
+		GXDKCues.HAND_ENTERED: Items.cue(0.15, 0.03), GXDKCues.HAND_HELD: Items.cue(0.0),
+		GXDKCues.HAND_EXITED: Items.cue(0.0), GXDKBodyInventory.CUE_ITEM_TAKEN: Items.cue(0.5),
+		GXDKBodyInventory.CUE_ITEM_STORED: Items.cue(0.6, 0.06),
+		GXDKBodyInventory.CUE_ITEM_REJECTED: Items.cue(0.9, 0.12),
+		GXDKBodyInventory.CUE_VIEW_OPENED: Items.cue(0.3),
+		GXDKBodyInventory.CUE_VIEW_CLOSED: Items.cue(0.15),
+	}
+	for d: Array in [["HipRight", GXDKBodySlot.Anchor.HIP_RIGHT, [&"tools"]],
+			["Back", GXDKBodySlot.Anchor.BACK, [&"parts", &"keys"]]]:
+		var slot := _add(body, GXDKBodySlot.new(), d[0]) as GXDKBodySlot
+		slot.anchor = d[1]
+		slot.sections.assign(d[2])
+		var cues := _add(slot, GXDKCues.new(), "Cues") as GXDKCues
+		cues.custom_cues = cue_table
+	var view := (load(INVENTORY_VIEW) as PackedScene).instantiate(
+		PackedScene.GEN_EDIT_STATE_INSTANCE) as GXDKInventoryView
+	_add(body, view, "GXDKInventoryView")
+	body.inventory = inventory
+	body.view = view
+
+
+func _build_inventory() -> void:
+	var s := _station("Inventory", Vector3(-6.5, 0, 5.5), PI * 0.5, "BODY INVENTORY",
+		"Let go of a wrench at your right hip to keep it; bolts and keys go\n"
+		+ "over the shoulder, on your back. Grip at the hip or the back and pull:\n"
+		+ "one item comes out, more open the view (take a tile with the other\n"
+		+ "hand, or press it). A key cannot be dropped: put it in the lock.")
+	_table(s, Vector3(1.4, TABLE_TOP, 0.6))
+	var spots := {&"wrench": [Vector3(-0.5, 0, -0.3), Vector3(-0.5, 0, -0.5)],
+		&"bolt": [Vector3(-0.15, 0, -0.3), Vector3(-0.05, 0, -0.3), Vector3(-0.15, 0, -0.45),
+			Vector3(-0.05, 0, -0.45)],
+		&"key": [Vector3(0.15, 0, -0.3), Vector3(0.15, 0, -0.45)]}
+	for id: StringName in spots:
+		var item: GXDKItemDefinition = _items[id]
+		var i := 0
+		for pos: Vector3 in spots[id]:
+			i += 1
+			var body := item.scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D
+			body.name = "%s%d" % [item.display_name, i]
+			_place(s, body, pos + Vector3(0, TABLE_TOP + 0.03, 0))
+	_static_box(s, "InventoryLockBox", Vector3(0.45, TABLE_TOP + 0.1, -0.6), Vector3(0.2, 0.2, 0.1),
+		METAL_COLOR)
+	_unique_node(_mesh(s, "InventoryLockLight", _sphere_mesh(0.02), Color(0.8, 0.25, 0.2),
+		Vector3(0.45, TABLE_TOP + 0.24, -0.6), true))
+	var lock := _unique_node(_add(s, GXDKSnapZone.new(), "InventoryLock",
+		Vector3(0.45, TABLE_TOP + 0.1, -0.5))) as GXDKSnapZone
+	lock.radius = 0.08
+	lock.require_group = "showroom_inventory_key"
+	lock.detection_mask = GRABBABLE_LAYERS
+	lock.recapture_delay = 0.6
+	lock.show_preview = true
+	_unique_node(_label(s, "InventoryLabel", "", Vector3(0, 1.2, -0.65), 30))
+
+
 #endregion
 
 

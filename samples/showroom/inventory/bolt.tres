@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="GXDKItemDefinition" format=3 uid="uid://u1xxwr7nbne8"]
+
+[ext_resource type="PackedScene" uid="uid://c0iurgntrm2ij" path="res://addons/gxdk_advance/samples/showroom/inventory/bolt.tscn" id="1_gmx0c"]
+[ext_resource type="Script" uid="uid://bcm3jvo0qyywk" path="res://addons/gxdk_advance/components/inventory/gxdk_item_definition.gd" id="2_d2cul"]
+
+[sub_resource type="Gradient" id="Gradient_sysvm"]
+offsets = PackedFloat32Array(0, 0.8, 1)
+colors = PackedColorArray(0.775, 0.79, 0.835, 1, 0.7, 0.72, 0.78, 1, 0.7, 0.72, 0.78, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_upxms"]
+gradient = SubResource("Gradient_sysvm")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[resource]
+script = ExtResource("2_d2cul")
+id = &"bolt"
+display_name = "Bolt"
+icon = SubResource("GradientTexture2D_upxms")
+scene = ExtResource("1_gmx0c")
+stackable = true
+max_stack = 5
+tags = Array[StringName]([&"part"])

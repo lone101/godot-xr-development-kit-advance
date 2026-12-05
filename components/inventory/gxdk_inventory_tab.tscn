@@ -1,0 +1,42 @@
+[gd_scene format=3 uid="uid://b1exkm280fhk0"]
+
+[ext_resource type="Script" uid="uid://bsl1cgeyb3cht" path="res://addons/gxdk_advance/components/inventory/gxdk_inventory_tab.gd" id="1_ia84y"]
+
+[node name="GXDKInventoryTab" type="Button" unique_id=54708711]
+custom_minimum_size = Vector2(150, 56)
+size_flags_horizontal = 3
+focus_mode = 0
+script = ExtResource("1_ia84y")
+
+[node name="Row" type="HBoxContainer" parent="." unique_id=2051332678]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_right = -8.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="Row" unique_id=1246522654]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Row" unique_id=1764814679]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Section"
+vertical_alignment = 1
+clip_text = true
+
+[node name="Counter" type="PanelContainer" parent="Row" unique_id=1460733674]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Count" type="Label" parent="Row/Counter" unique_id=1573105633]
+layout_mode = 2
+text = "0 / 6"

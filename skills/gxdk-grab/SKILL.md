@@ -91,6 +91,10 @@ the fork: `initial_body` (snapped at the start, silently: `is_initial_capture()`
 `require_snap_point_group` with that group on the lock's zone. Signals `captured(body)`,
 `released(body)`. Details: `DOC/features/grab-and-snap.md` of the kit.
 
+Items kept **on the player's body** (hips, back) and taken out with the hand, in sections, or an
+item that cannot be dropped until it is placed in its snap zone: skill
+[gxdk-inventory](../gxdk-inventory/SKILL.md).
+
 ## Deciding how it is grabbed: the "GXDK Grab Pose" dock
 
 In the editor, open the object's scene and the **GXDK Grab Pose** tab (next to the Inspector).
