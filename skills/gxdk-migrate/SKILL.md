@@ -1,6 +1,6 @@
 ---
 name: gxdk-migrate
-description: Move a game to the GXDK Advance kit from GodotVR's original Godot XR Development Kit, from an earlier GXDK Advance in addons/godot-xr-development-kit or from XR Tools — replacing the addon with the release zip in addons/gxdk_advance, rewriting the game's res:// paths with the kit's migration tool (tools/gxdk_migrate_paths.gd), checking scenes with [editable path], and what changes in behaviour (patches P1-P34). Use it when installing, updating or replacing the kit, or when you see errors about classes or paths that no longer exist after updating it.
+description: Move a game to the GXDK Advance kit from GodotVR's original Godot XR Development Kit, from an earlier GXDK Advance in addons/godot-xr-development-kit or from XR Tools — replacing the addon with the release zip in addons/gxdk_advance, rewriting the game's res:// paths with the kit's migration tool (tools/gxdk_migrate_paths.gd), checking scenes with [editable path], and what changes in behaviour (patches P1-P35). Use it when installing, updating or replacing the kit, or when you see errors about classes or paths that no longer exist after updating it.
 ---
 
 # Migrating a game to GXDK Advance
@@ -80,7 +80,7 @@ the same as upstream's.
 
 ## What changes in behaviour against the original GXDK
 
-`<kit>/DOC/changes/core-patches.md` (P1-P34). What is most noticeable:
+`<kit>/DOC/changes/core-patches.md` (P1-P35). What is most noticeable:
 
 - **P8:** the held object's finger poses are no longer written to
   `GXDKCollisionHand.finger_poses`. If the game read them from there, use
@@ -116,6 +116,11 @@ the same as upstream's.
   code under its hand (before, only those saved in the scene).
 - **P33:** a hand can hold a `Control` (a screen) or a plain `Node`: `GXDKPickup.get_pickup()`
   used to fail on it and leave the hand without its pickup.
+- **P34/P35:** new `GXDKHandProfile` (finger poses, phalanx roll and thumb copy from rest per
+  hand model, "GXDK Finger Poses" dock) and `GXDKFingerPoses.thumb_metacarpal_twist` (default 0).
+  Without a profile the fingers behave as before. Since `RC4-advance.8` the avatar's arms are
+  lengthened through the skin (#69): the hand no longer shears, and the arm skins are duplicated
+  the first time they are stretched.
 - Upstream's defaults do not change (`collision_mask = 1` included). The recommended layers are in
   `GXDKPhysicsLayers` (skill `gxdk-player`).
 

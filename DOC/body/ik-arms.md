@@ -1,8 +1,8 @@
 # IK arms: `GXDKArmsModifier3D` and `GXDKTwoBoneIK`
 
 > **When to read:** the avatar's elbows, shoulders, wrists or fingers come out misplaced.
-> **Sources:** `body/gxdk_arms_modifier3d.gd` (995 lines), `body/gxdk_two_bone_ik.gd` (118),
-> `body/gxdk_bone_stretch.gd` (200).
+> **Sources:** `body/gxdk_arms_modifier3d.gd` (965 lines), `body/gxdk_two_bone_ik.gd` (118),
+> `body/gxdk_bone_stretch.gd` (200); KIT-38 in [decisions.md](../changes/decisions.md#the-forks-own-decisions-kit-n).
 
 `GXDKArmsModifier3D` is a `SkeletonModifier3D` that `GXDKPlayerAvatar` creates as a child of the
 avatar's skeleton. **It is not in the inspector**: reach it with

@@ -44,6 +44,14 @@
   Meshy (20 credits). Run with `check.py --tests`; all `OK` without a headset
   ([test bench](../testing/test-bench.md)). Seeing them on the headset is pending.
 
+- [x] 2026-12-08 · **Finger poses per hand model** ([#67](https://github.com/lone101/godot-xr-development-kit-advance/issues/67), [#68](https://github.com/lone101/godot-xr-development-kit-advance/issues/68)): the "GXDK Finger
+  Poses" dock and `GXDKHandProfile` (poses, per-phalanx roll, copy from rest, thumb twist P35 and
+  thumb up; KIT-36, KIT-37, [manual](../features/finger-pose-manual.md)). Pending on the Quest.
+- [x] 2026-12-08 · **No hand shear with lengthened arms** ([#69](https://github.com/lone101/godot-xr-development-kit-advance/issues/69)): the arm is lengthened
+  through the skin (`GXDKBoneStretch`, KIT-38, [IK arms](../body/ik-arms.md)). Pending on the Quest.
+- [ ] **Hand size in `FULL_BODY`** ([#70](https://github.com/lone101/godot-xr-development-kit-advance/issues/70)): an option to scale only the hands of a
+  full-body model, without shear and keeping grab and fingertip consistent.
+
 ## P2 · Improvements found
 
 - [x] 2026-11-28 · **Configurable loading screen logo and texts** from outside (replaces P3): patch

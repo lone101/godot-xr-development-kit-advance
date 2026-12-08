@@ -70,3 +70,6 @@ we are taking it. It is organised so that an AI loads only the context of its ta
   to date.
 - 2026-12-08: release candidate `1.0.0-RC3-advance.8` (KIT-33): patch P33 (#65) and the grab pose tool's
   edit mode, handles and user manual (#64, KIT-35) ([releases](changes/releases.md)).
+- 2026-12-08: release candidate `1.0.0-RC4-advance.8` (KIT-33): the finger pose tool and hand profiles
+  (#67, #68, P34, P35, KIT-36, KIT-37) and no hand shear with lengthened arms (#69, KIT-38)
+  ([releases](changes/releases.md)).
