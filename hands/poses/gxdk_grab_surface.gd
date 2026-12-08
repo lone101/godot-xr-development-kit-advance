@@ -33,17 +33,22 @@ extends RefCounted
 ## Surface of a grabbable object for [GXDKFingerPoseSolver]: the collision shapes
 ## ([CollisionShape3D]) of a [CollisionObject3D], with their global transform at the moment it is
 ## created. If the body moves, create another one with [method from_body].[br]
-## Box, sphere, cylinder and capsule are measured with their signed distance (exact and without
-## physics, it works in the editor and headless). The other shapes (convex, triangles, height
-## maps…) are queried from the physics engine with
+## Box, sphere, cylinder, capsule and convex shapes are measured with their signed distance
+## (without physics, it works in the editor and headless; on a convex shape it is the distance to
+## its farthest face plane, exact inside and on the faces and slightly short near the edges). The
+## other shapes (triangles, height maps…) are queried from the physics engine with
 ## [method PhysicsDirectSpaceState3D.intersect_shape] and
 ## [method PhysicsDirectSpaceState3D.intersect_ray], filtering by this body: they only say whether
-## a point touches or not, and need the body to be in a world.
+## a point touches or not, and need the body to be in a world.[br]
+## [method from_meshes] measures the visible meshes instead of the collision shapes (what the "GXDK
+## Grab Pose" dock does, KIT-35): each mesh is decomposed into convex pieces, measured like convex
+## shapes. Nothing is added to the scene or to the physics world, and the game's collision shapes
+## do not change.
 
 
 #region Enums
 ## Shape kind.
-enum ShapeKind { BOX, SPHERE, CYLINDER, CAPSULE, OTHER }
+enum ShapeKind { BOX, SPHERE, CYLINDER, CAPSULE, OTHER, CONVEX }
 #endregion
 
 
@@ -56,6 +61,12 @@ const PROBE_RADIUS := 0.001
 #endregion
 
 
+#region Static variables
+# Convex pieces of each mesh already decomposed: Mesh instance id -> [[Shape3D, Transform3D]].
+static var _hull_cache: Dictionary = {}
+#endregion
+
+
 #region Public variables
 ## Body the shapes come from.
 var body: CollisionObject3D
@@ -63,9 +74,11 @@ var body: CollisionObject3D
 
 
 #region Private variables
-# Each shape: [ShapeKind, global transform, inverse, sizes, scale, Shape3D].
+# Each shape: [ShapeKind, global transform, inverse, sizes, scale, Shape3D]; a convex one adds
+# [face planes, bounding sphere (centre, radius), AABB], all in its own space.
 var _shapes: Array = []
 var _probe: PhysicsShapeQueryParameters3D
+var _meshes := 0
 #endregion
 
 
@@ -78,6 +91,33 @@ static func from_body(p_body: CollisionObject3D) -> GXDKGrabSurface:
 	if p_body:
 		s._collect(p_body)
 	return s
+
+
+## Creates the surface with the visible meshes of [param p_body] instead of its collision shapes:
+## every visible [MeshInstance3D] under it, except those inside other [CollisionObject3D]s and
+## [GXDKGrabPoint]s (a hand preview). Each mesh is decomposed into convex pieces once (with
+## [method MeshInstance3D.create_multiple_convex_collisions] on a temporary node outside the tree;
+## a single convex hull if that gives nothing) and they are measured like convex shapes, without
+## physics. Without visible meshes it is [method from_body].
+static func from_meshes(p_body: CollisionObject3D) -> GXDKGrabSurface:
+	var s := GXDKGrabSurface.new()
+	s.body = p_body
+	if p_body and p_body.is_inside_tree():
+		s._collect_meshes(p_body)
+	if s._shapes.is_empty():
+		return from_body(p_body)
+	return s
+
+
+## Forgets the convex pieces [method from_meshes] keeps for each mesh (after editing a mesh, or
+## when the editor plugin is disabled).
+static func clear_mesh_cache() -> void:
+	_hull_cache.clear()
+
+
+## Number of meshes a [method from_meshes] surface was built from (0 with collision shapes).
+func get_mesh_count() -> int:
+	return _meshes
 
 
 ## Returns [code]true[/code] if there is no shape.
@@ -106,8 +146,7 @@ func get_distance(point: Vector3) -> float:
 			else:
 				d = minf(d, FAR)
 			continue
-		var p: Vector3 = (s[2] as Transform3D) * point
-		d = minf(d, _sdf(kind, p, s[3]) * float(s[4]))
+		d = minf(d, _shape_sdf(s, (s[2] as Transform3D) * point) * float(s[4]))
 	return d
 
 
@@ -124,6 +163,11 @@ func touches(points: PackedVector3Array, margin: float) -> bool:
 		var inv: Transform3D = s[2]
 		var dims: Vector3 = s[3]
 		var limit: float = margin / float(s[4])
+		if kind == ShapeKind.CONVEX:
+			for point in points:
+				if _convex_below(s, inv * point, limit):
+					return true
+			continue
 		for point in points:
 			if _sdf(kind, inv * point, dims) < limit:
 				return true
@@ -164,7 +208,7 @@ func intersect_ray(from: Vector3, to: Vector3) -> Dictionary:
 		var kind: int = s[0]
 		if kind == ShapeKind.OTHER:
 			continue
-		var t := _trace(kind, s[2], s[3], float(s[4]), from, dir, length)
+		var t := _trace(s, from, dir, length)
 		if t < best_t:
 			best_t = t
 	if best_t < INF:
@@ -198,6 +242,51 @@ func get_local_aabb() -> AABB:
 
 
 #region Private functions
+func _collect_meshes(node: Node) -> void:
+	for child in node.get_children():
+		if child is CollisionObject3D or child is GXDKGrabPoint:
+			continue
+		if child is MeshInstance3D:
+			var mi: MeshInstance3D = child
+			if mi.mesh and mi.is_visible_in_tree():
+				for piece: Array in _hulls(mi.mesh):
+					_add_shape(piece[0], mi.global_transform * (piece[1] as Transform3D))
+				_meshes += 1
+		_collect_meshes(child)
+
+
+# Convex pieces of [param mesh] ([Shape3D, transform in the mesh's space]), decomposed once.
+static func _hulls(mesh: Mesh) -> Array:
+	var key := mesh.get_instance_id()
+	if _hull_cache.has(key):
+		return _hull_cache[key]
+	var out := []
+	var settings := MeshConvexDecompositionSettings.new()
+	settings.max_convex_hulls = 24
+	settings.resolution = 100000
+	settings.max_concavity = 0.0015
+	settings.max_num_vertices_per_convex_hull = 64
+	settings.min_volume_per_convex_hull = 0.000001
+	var temp := MeshInstance3D.new()
+	temp.mesh = mesh
+	temp.create_multiple_convex_collisions(settings)
+	for cs: CollisionShape3D in temp.find_children("*", "CollisionShape3D", true, false):
+		if cs.shape:
+			var xform := cs.transform
+			var parent := cs.get_parent()
+			while parent and parent != temp:
+				xform = (parent as Node3D).transform * xform
+				parent = parent.get_parent()
+			out.append([cs.shape, xform])
+	temp.free()
+	if out.is_empty():
+		var single := mesh.create_convex_shape(true, false)
+		if single:
+			out.append([single, Transform3D()])
+	_hull_cache[key] = out
+	return out
+
+
 func _collect(node: Node) -> void:
 	for child in node.get_children():
 		if child is CollisionObject3D:
@@ -225,9 +314,85 @@ func _add_shape(shape: Shape3D, xform: Transform3D) -> void:
 		kind = ShapeKind.CAPSULE
 		var r := (shape as CapsuleShape3D).radius
 		dims = Vector3(r, maxf((shape as CapsuleShape3D).height * 0.5 - r, 0.0), 0)
+	var extra := []
+	if shape is ConvexPolygonShape3D:
+		extra = _convex_data(shape as ConvexPolygonShape3D)
+		if not extra.is_empty():
+			kind = ShapeKind.CONVEX
 	var scale := xform.basis.get_scale()
-	_shapes.append([kind, xform, xform.affine_inverse(), dims, (scale.x + scale.y + scale.z) / 3.0,
-		shape])
+	var entry := [kind, xform, xform.affine_inverse(), dims, (scale.x + scale.y + scale.z) / 3.0,
+		shape]
+	entry.append_array(extra)
+	_shapes.append(entry)
+
+
+# Face planes (outwards), bounding sphere and AABB of a convex shape, from the triangles of its
+# debug mesh; empty if it has none.
+static func _convex_data(shape: ConvexPolygonShape3D) -> Array:
+	var points := shape.points
+	if points.size() < 4:
+		return []
+	var aabb := AABB(points[0], Vector3.ZERO)
+	var centre := Vector3.ZERO
+	for p in points:
+		aabb = aabb.expand(p)
+		centre += p
+	centre /= points.size()
+	var radius := 0.0
+	for p in points:
+		radius = maxf(radius, centre.distance_to(p))
+	var planes: Array[Plane] = []
+	var mesh := shape.get_debug_mesh()
+	for i in (mesh.get_surface_count() if mesh else 0):
+		if mesh.surface_get_primitive_type(i) != Mesh.PRIMITIVE_TRIANGLES:
+			continue
+		var arrays := mesh.surface_get_arrays(i)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] \
+			else PackedInt32Array()
+		var count := index.size() if not index.is_empty() else verts.size()
+		for t in range(0, count - 2, 3):
+			var a := verts[index[t] if not index.is_empty() else t]
+			var b := verts[index[t + 1] if not index.is_empty() else t + 1]
+			var c := verts[index[t + 2] if not index.is_empty() else t + 2]
+			var n := (b - a).cross(c - a)
+			if n.length_squared() < 1e-14:
+				continue
+			var plane := Plane(n.normalized(), a)
+			if plane.distance_to(centre) > 0.0:
+				plane = -plane
+			var known := false
+			for q in planes:
+				if q.normal.dot(plane.normal) > 0.9999 and absf(q.d - plane.d) < 1e-5:
+					known = true
+					break
+			if not known:
+				planes.append(plane)
+	if planes.size() < 4:
+		return []
+	return [planes, Vector4(centre.x, centre.y, centre.z, radius), aabb]
+
+
+# Signed distance in the shape's own space (not scaled).
+static func _shape_sdf(s: Array, p: Vector3) -> float:
+	var kind: int = s[0]
+	if kind != ShapeKind.CONVEX:
+		return _sdf(kind, p, s[3])
+	var d := -INF
+	for plane: Plane in s[6]:
+		d = maxf(d, plane.distance_to(p))
+	return d
+
+
+# true if the convex shape [param s] is closer than [param limit] to [param p] (its own space).
+static func _convex_below(s: Array, p: Vector3, limit: float) -> bool:
+	var sphere: Vector4 = s[7]
+	if p.distance_to(Vector3(sphere.x, sphere.y, sphere.z)) - sphere.w >= limit:
+		return false
+	for plane: Plane in s[6]:
+		if plane.distance_to(p) >= limit:
+			return false
+	return true
 
 
 static func _sdf(kind: int, p: Vector3, dims: Vector3) -> float:
@@ -246,11 +411,12 @@ static func _sdf(kind: int, p: Vector3, dims: Vector3) -> float:
 
 
 # March by the signed distance (sphere tracing) in a shape; INF if it does not cross it.
-static func _trace(kind: int, inv: Transform3D, dims: Vector3, scale: float, from: Vector3,
-		dir: Vector3, length: float) -> float:
+static func _trace(s: Array, from: Vector3, dir: Vector3, length: float) -> float:
+	var inv: Transform3D = s[2]
+	var scale: float = s[4]
 	var t := 0.0
 	for i in 512:
-		var d := _sdf(kind, inv * (from + dir * t), dims) * scale
+		var d := _shape_sdf(s, inv * (from + dir * t)) * scale
 		if d < 0.00002:
 			return t
 		t += maxf(d, 0.00002)
@@ -271,6 +437,8 @@ func _shape_aabb(s: Array) -> AABB:
 		ShapeKind.CAPSULE:
 			var e := Vector3(dims.x, dims.y + dims.x, dims.x)
 			return AABB(-e, e * 2.0)
+		ShapeKind.CONVEX:
+			return s[8]
 	var shape: Shape3D = s[5]
 	var mesh := shape.get_debug_mesh()
 	return mesh.get_aabb() if mesh else AABB()

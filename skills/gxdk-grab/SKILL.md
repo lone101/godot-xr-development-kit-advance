@@ -97,17 +97,24 @@ item that cannot be dropped until it is placed in its snap zone: skill
 
 ## Deciding how it is grabbed: the "GXDK Grab Pose" dock
 
-In the editor, open the object's scene and the **GXDK Grab Pose** tab (next to the Inspector).
-Then: select the object, pick the hand, press **Pick point** and click the object in the viewport.
-The palm rests there and the fingers close until they touch the collision shapes. Fine-tune with
-the gizmo, the buttons and the sliders, and save the scene: it is stored in the `GXDKGrabPoint`
+In the editor, open the object's scene, select the object and open the **GXDK Grab Pose** tab
+(next to the Inspector): it enters the **edit mode**, where the object stays still and the hand is
+edited, and the solver is fitted to the object's **visible meshes** (the collision shapes do not
+change). Pick the hand, press **Pick point** and click the object: the palm rests there and the
+fingers close until they touch it. Fine-tune with the handles (orange: the pick point, slides the
+hand over the surface; blue: fingertips, close or open a finger; pink: middle joints, spread it),
+Godot's gizmo (W/E), the buttons and the sliders. **Apply** saves the scene and leaves the edit
+mode; **Reset** goes back to how it was when it started. It is stored in the `GXDKGrabPoint`
 (transform + `finger_poses`), which works in game without the tool. One point per hand is needed
-(**Mirror** creates the other hand's). Step by step and limits:
+(**Mirror** creates the other hand's). User manual with screenshots:
+`<kit>/DOC/features/grab-pose-manual.md`; how it works and limits:
 `<kit>/DOC/features/grab-pose-tool.md`. **Without the mouse** (an `EditorScript`, a generator, an
 agent): `GXDKFingerPoseSolver.solve_grab_point(body, point, normal, hand)` places the hand at that
 point and normal, closes the fingers and adds the `GXDKGrabPoint` to the body, ready to save. Lower
 level: `GXDKFingerPoseSolver` (`create(hand)`, `place_on_surface()`, `solve()`,
-`solve_grab_pose()`) with `GXDKGrabSurface.from_body(body)`.
+`solve_grab_pose()`) with `GXDKGrabSurface.from_body(body)` (collision shapes) or
+`GXDKGrabSurface.from_meshes(body)` (visible meshes, what the dock uses; pass it as
+`solve_grab_pose()`'s `surface`).
 
 ## Handles, doors, drawers, levers and knobs
 

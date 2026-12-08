@@ -28,8 +28,9 @@
 extends EditorPlugin
 
 # Test of the "GXDK Grab Pose" dock inside the headless editor. It sets up a scene with a rigid
-# box, uses the dock as the user would and checks the result. It prints OK or FAIL and closes the
-# editor.
+# box (its visible mesh smaller than its collision box), uses the dock as the user would and checks
+# the result: the edit mode, the solver on the visible mesh, the handles, Reset and Apply. It
+# prints OK or FAIL and closes the editor.
 
 const SCENE := "res://grab_pose_test_box.tscn"
 
@@ -62,6 +63,14 @@ func _run() -> void:
 	cs.shape = box
 	body.add_child(cs)
 	cs.owner = body
+	# The visible mesh is 1 cm thinner on each side: the solver must use it, not the box.
+	var mi := MeshInstance3D.new()
+	mi.name = "Mesh"
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.04, 0.2, 0.04)
+	mi.mesh = mesh
+	body.add_child(mi)
+	mi.owner = body
 	var ps := PackedScene.new()
 	ps.pack(body)
 	ResourceSaver.save(ps, SCENE)
@@ -75,13 +84,21 @@ func _run() -> void:
 	if dock == null or scene == null:
 		_finish()
 		return
-	var plain := Node.new()
-	_check(dock.handles(scene) and not dock.handles(plain), "handles(): bodies yes, nodes no")
-	plain.free()
 	var sel := EditorInterface.get_selection()
+	_other_tab(dock)
+	await _frames(2)
 	sel.clear()
 	sel.add_node(scene)
 	await _frames(3)
+	_check(not dock.is_editing() and not dock.handles(scene),
+		"with another tab in front the dock does not edit or take the object")
+	_tab_front(dock)
+	await _frames(3)
+	var plain := Node.new()
+	_check(dock.handles(scene) and not dock.handles(plain), "handles(): bodies yes, nodes no")
+	plain.free()
+	_check(dock.is_editing(), "opening the tab with the object enters the edit mode")
+	_check(dock.get_surface().get_mesh_count() == 1, "the solver surface is the visible mesh")
 	# Camera 1 m in front of the box, looking at it.
 	var cam := Camera3D.new()
 	EditorInterface.get_base_control().add_child(cam)
@@ -110,12 +127,12 @@ func _run() -> void:
 	if point == null:
 		_finish()
 		return
-	_check(point.left_hand and not point.right_hand and point.show_hand,
-		"left hand point, with the hand shown")
+	_check(point.left_hand and not point.right_hand and not point.show_hand,
+		"left hand point; the preview hand does not touch show_hand")
 	var poses := point.finger_poses
 	_check(poses != null and poses.thumb_enabled and poses.little_enabled, "poses with the 5 fingers")
 	var solver := GXDKFingerPoseSolver.create(0)
-	var surface := GXDKGrabSurface.from_body(scene)
+	var surface: GXDKGrabSurface = dock.get_surface()
 	var d := solver.get_distances(surface, point.global_transform, poses)
 	print("  gaps: ", d)
 	var touching := 0
@@ -125,7 +142,8 @@ func _run() -> void:
 	_check(d[5] > 0.0 and touching >= 4 and d[0] > 0.0 and d[1] > 0.0,
 		"the palm does not go through and at least 4 fingers touch (%d)" % touching)
 	var palm := point.global_transform * solver.get_palm_point()
-	_check(absf(palm.z - 0.03) < 0.01, "the palm, on the front face (z %.3f)" % palm.z)
+	_check(absf(palm.z - 0.024) < 0.004,
+		"the palm, on the mesh's front face, not on the box's (z %.3f)" % palm.z)
 	_check(not dock._pick_button.button_pressed, "'Pick point' turns off after the click")
 	print("  report: ", dock.get_report_text())
 
@@ -169,13 +187,53 @@ func _run() -> void:
 	await _frames(2)
 	_check(dock.get_point() == points[0], "the list picks the point")
 
+	# The object stays still: selecting it selects the hand again.
+	sel.clear()
+	sel.add_node(scene)
+	await _frames(3)
+	_check(sel.get_selected_nodes() == [points[0]], "selecting the object selects the hand again")
+
+	# Handles: the pick point is on the surface and a fingertip drag closes the finger.
+	var gizmo = dock._gizmo
+	var handles: Dictionary = gizmo.get_handles(point)
+	var pick: Vector3 = point.global_transform * (handles["pick"] as Vector3)
+	_check(absf(dock.get_surface().get_distance(pick)) < 0.0035,
+		"the pick handle is on the surface (%.4f)" % dock.get_surface().get_distance(pick))
+	var restore: Array = gizmo.begin_drag(point, 2)
+	var curl_before := point.finger_poses.index_proximal_curl
+	var fist := point.global_transform * Vector3(0, -0.02, -0.02)
+	gizmo.fit_finger(point, 1, false, func(p: Vector3) -> float: return p.distance_squared_to(fist))
+	gizmo.end_drag(point, 2, restore, false)
+	var curl_after := point.finger_poses.index_proximal_curl
+	_check(not is_equal_approx(curl_after, curl_before), "dragging the index tip moves it")
+	undo.get_history_undo_redo(undo.get_object_history_id(point)).undo()
+	_check(is_equal_approx(point.finger_poses.index_proximal_curl, curl_before),
+		"undo brings the finger back")
+
+	# Reset: both points were created in this edit mode, so none is left; undo brings them back.
+	dock.reset()
+	await _frames(3)
+	_check(scene.find_children("*", "GXDKGrabPoint", false, false).is_empty(),
+		"Reset removes the points created in the edit mode")
+	_check(dock.is_editing(), "and the edit mode goes on")
+	undo.get_history_undo_redo(undo.get_object_history_id(scene)).undo()
+	await _frames(3)
+	_check(scene.find_children("*", "GXDKGrabPoint", false, false).size() == 2,
+		"undo brings the points back")
+
 	# Screenshot of the dock for the documentation, only with a window and GXDK_CAPTURE=<.png path>.
 	if _capturing():
 		await _capture_dock(dock, OS.get_environment("GXDK_CAPTURE"))
 
-	# Save and load again.
-	EditorInterface.save_scene()
+	# Apply: save and leave the edit mode.
+	_check(dock.apply() == OK, "Apply saves the scene")
 	await _frames(3)
+	_check(not dock.is_editing(), "Apply leaves the edit mode")
+	dock._start_editing()
+	_check(dock.is_editing(), "'Edit' enters it again")
+	_other_tab(dock)
+	await _frames(3)
+	_check(not dock.is_editing(), "leaving the tab leaves the edit mode")
 	var saved := (ResourceLoader.load(SCENE, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene) \
 		.instantiate()
 	var p1 := saved.get_node_or_null(NodePath(point.name)) as GXDKGrabPoint
@@ -189,6 +247,25 @@ func _run() -> void:
 	_finish()
 
 
+func _tab_front(dock: Control) -> void:
+	var node: Node = dock
+	while node.get_parent():
+		var parent := node.get_parent()
+		if parent is TabContainer:
+			(parent as TabContainer).current_tab = node.get_index()
+		node = parent
+
+
+func _other_tab(dock: Control) -> void:
+	var node: Node = dock
+	while node.get_parent():
+		var parent := node.get_parent()
+		if parent is TabContainer:
+			(parent as TabContainer).current_tab = 0 if node.get_index() != 0 else 1
+			return
+		node = parent
+
+
 func _capturing() -> bool:
 	if OS.get_environment("GXDK_CAPTURE").is_empty():
 		return false
@@ -196,13 +273,7 @@ func _capturing() -> bool:
 
 
 func _capture_dock(dock: Control, path: String) -> void:
-	# Dock tab to the front.
-	var node: Node = dock
-	while node.get_parent():
-		var parent := node.get_parent()
-		if parent is TabContainer:
-			(parent as TabContainer).current_tab = node.get_index()
-		node = parent
+	_tab_front(dock)
 	var scroll := dock.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
 	var box := scroll.get_child(0) as Control
 	await _frames(5)

@@ -151,8 +151,9 @@
   the collision shapes, and it is stored in the point's transform and `finger_poses`, which P8
   carries to the hand when grabbing ([grab pose tool](../features/grab-pose-tool.md)). Tested
   without a headset: `test_finger_pose_solver`, `test_grab_pose_simulator` and the dock inside the
-  editor (`tests/editor/`). Testing the dock by hand with the mouse and the pose on the Quest are
-  pending. Separate pending items: solving for the `body/` avatar and fingers not colliding with
+  editor (`tests/editor/`). On 2026-12-08 (#64, KIT-35): edit mode with Apply and Reset, the
+  solver on the visible mesh, handles for the pick point and the fingers, a user manual, and a
+  test with real mouse events. The pose on the Quest is pending. Separate pending items: solving for the `body/` avatar and fingers not colliding with
   each other.
 - [x] 2026-11-28 · `IK_ARMS` arm **flattened next to the shoulder** with a model in T pose (sample
   mannequin, seen from outside). It reproduces, but **it is not the twist**: the arm's section next

@@ -30,11 +30,16 @@ extends VBoxContainer
 ## The editor's "GXDK Grab Pose" dock: decides how the hand grabs an object.
 ##
 ## It works on the [GXDKGrabPoint] children of a grabbable object ([PhysicsBody3D], also
-## [GXDKHandle]) in the scene where it is: one click marks the point of the surface where the palm
-## rests, [GXDKFingerPoseSolver] places the hand along the normal and closes the fingers until
-## they touch, and then the hand (Godot's gizmo or buttons) and each finger (sliders) are fine
-## tuned. Everything is stored in the [GXDKGrabPoint] (its transform and its
-## [member GXDKGrabPoint.finger_poses]) when the scene is saved, with undo and redo.[br]
+## [GXDKHandle]) in the scene where it is. Opening its tab with the object (or one of its points)
+## selected enters the [b]edit mode[/b]: the object stays still and what is edited is the hand.
+## The solver measures the object's visible meshes ([method GXDKGrabSurface.from_meshes]; the
+## game's collision shapes are not changed), a preview hand shows the pose and the point gets
+## handles ([code]gxdk_grab_pose_gizmo.gd[/code]): the pick point, where the palm rests, slides
+## over the surface, and the fingertips and middle joints close and spread each finger. The hand
+## is also moved and turned with Godot's own gizmo (W, E) or the dock's buttons, and each finger
+## with its sliders. [b]Apply[/b] saves the scene and leaves the edit mode; [b]Reset[/b] brings
+## back the grab as it was when the edit mode started. Leaving the tab or selecting another node
+## also leaves it. Everything has undo and redo.[br]
 ## [code]plugin.gd[/code] creates and registers it (patch P9), passing it [method handles] and
 ## [method forward_3d_gui_input]. It has no [code]class_name[/code]: it only exists in the editor.
 
@@ -54,26 +59,41 @@ const SLIDER_RANGES: Array = [
 ]
 ## How often (s) it checks whether the hand moved to update the contacts.
 const REFRESH_TIME := 0.25
+const GIZMO := "res://addons/gxdk_advance/editor/grab_pose/gxdk_grab_pose_gizmo.gd"
 #endregion
 
 
 #region Private variables
 var _plugin: EditorPlugin
-var _body: CollisionObject3D
+var _body: PhysicsBody3D
 var _point: GXDKGrabPoint
 var _picking := false
 var _refresh_timer := 0.0
 var _last_state := ""
+# Edit mode.
+var _editing := false
+var _session_body: PhysicsBody3D
+var _closed_body: Object
+var _snapshot: Array = []
+var _surface: GXDKGrabSurface
+var _surface_xform := Transform3D()
+# The viewport side: handles and preview hand (gxdk_grab_pose_gizmo.gd).
+var _gizmo: EditorNode3DGizmoPlugin
 
 var _title: Label
+var _mode: Label
+var _edit_button: Button
+var _apply_button: Button
+var _reset_button: Button
+var _surface_label: Label
 var _points: OptionButton
 var _hand: OptionButton
 var _pick_button: Button
 var _solve_button: Button
-var _show_hand: CheckBox
 var _palm_gap: EditorSpinSlider
 var _finger_gap: EditorSpinSlider
 var _report: RichTextLabel
+var _message: RichTextLabel
 var _content: Control
 # Per finger: [CheckBox, spread, base, middle, tip].
 var _finger_controls: Array = []
@@ -81,19 +101,25 @@ var _finger_controls: Array = []
 
 
 #region Public functions
-## Sets up the dock in the editor: adds it as a dock and listens to the selection.
+## Sets up the dock in the editor: adds it as a dock, registers its gizmo and listens to the
+## selection.
 func setup(plugin: EditorPlugin) -> void:
 	_plugin = plugin
 	name = "GXDK Grab Pose"
 	_build()
 	plugin.add_control_to_dock(EditorPlugin.DOCK_SLOT_RIGHT_UL, self)
+	_gizmo = load(GIZMO).new(self, plugin)
+	plugin.add_node_3d_gizmo_plugin(_gizmo)
 	EditorInterface.get_selection().selection_changed.connect(_on_selection_changed)
 	plugin.get_undo_redo().version_changed.connect(_sync)
+	plugin.scene_changed.connect(_on_scene_changed)
+	visibility_changed.connect(_on_visibility_changed)
 	_on_selection_changed()
 
 
-## Removes the dock from the editor and frees it.
+## Removes the dock and its gizmo from the editor and frees it.
 func cleanup() -> void:
+	_end_session()
 	var selection := EditorInterface.get_selection()
 	if selection.selection_changed.is_connected(_on_selection_changed):
 		selection.selection_changed.disconnect(_on_selection_changed)
@@ -101,13 +127,20 @@ func cleanup() -> void:
 		var undo := _plugin.get_undo_redo()
 		if undo.version_changed.is_connected(_sync):
 			undo.version_changed.disconnect(_sync)
+		if _plugin.scene_changed.is_connected(_on_scene_changed):
+			_plugin.scene_changed.disconnect(_on_scene_changed)
+		if _gizmo:
+			_plugin.remove_node_3d_gizmo_plugin(_gizmo)
 		_plugin.remove_control_from_docks(self)
+	_gizmo = null
+	GXDKGrabSurface.clear_mesh_cache()
 	queue_free()
 
 
-## For [method EditorPlugin._handles]: grab points and bodies.
+## For [method EditorPlugin._handles]: grab points and physics bodies, only while the dock's tab
+## is open. With the tab closed the editor does not route anything through the dock.
 func handles(object: Object) -> bool:
-	return object is GXDKGrabPoint or object is CollisionObject3D
+	return is_visible_in_tree() and (object is GXDKGrabPoint or object is PhysicsBody3D)
 
 
 ## For [method EditorPlugin._forward_3d_gui_input]: with "Pick point" active, the left click in
@@ -126,9 +159,79 @@ func forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
 
 
 ## Object and grab point the dock works with.
-func edit(body: CollisionObject3D, point: GXDKGrabPoint) -> void:
+func edit(body: PhysicsBody3D, point: GXDKGrabPoint) -> void:
 	_body = body
 	_point = point
+	_update_session()
+	_sync()
+
+
+## Returns [code]true[/code] while the dock is in the edit mode.
+func is_editing() -> bool:
+	return _editing
+
+
+# Enters the edit mode again after apply() (the "Edit" button).
+func _start_editing() -> void:
+	_closed_body = null
+	_update_session()
+	_sync()
+
+
+## Leaves the edit mode and saves the scene: the grab points, their transforms and their poses
+## are kept as they are. Returns the result of [method EditorInterface.save_scene].
+func apply() -> Error:
+	if not _is_valid_body():
+		return ERR_UNCONFIGURED
+	_closed_body = _body
+	_end_session()
+	var err := EditorInterface.save_scene()
+	if err == OK:
+		_set_status("Applied: the grab is saved. Press 'Edit' to change it again.", false)
+	else:
+		_set_status("Applied, but the scene could not be saved (error %d): save it with Ctrl+S."
+			% err, true)
+	_sync()
+	return err
+
+
+## Brings the grab points back to how they were when the edit mode started (transform, hand and
+## poses) and removes the points created since then, in one undo step.
+func reset() -> void:
+	if not _editing or not _is_valid_body():
+		return
+	var undo := _plugin.get_undo_redo()
+	undo.create_action("GXDK: Reset grab", UndoRedo.MERGE_DISABLE, _body)
+	var kept: Array[GXDKGrabPoint] = []
+	for s: Array in _snapshot:
+		var p: GXDKGrabPoint = s[0]
+		if not is_instance_valid(p) or p.get_parent() != _body:
+			continue
+		kept.append(p)
+		undo.add_do_property(p, "transform", s[1])
+		undo.add_undo_property(p, "transform", p.transform)
+		var original: GXDKFingerPoses = s[2]
+		var copy: GXDKFingerPoses = s[3]
+		var poses: GXDKFingerPoses = original if _gizmo.is_shared(original) \
+			else (copy.duplicate() if copy else null)
+		undo.add_do_property(p, "finger_poses", poses)
+		undo.add_undo_property(p, "finger_poses", p.finger_poses)
+		undo.add_do_property(p, "left_hand", s[4])
+		undo.add_undo_property(p, "left_hand", p.left_hand)
+		undo.add_do_property(p, "right_hand", s[5])
+		undo.add_undo_property(p, "right_hand", p.right_hand)
+	for p in _grab_points(_body):
+		if not p in kept:
+			undo.add_do_method(_body, "remove_child", p)
+			undo.add_undo_method(_body, "add_child", p, true)
+			undo.add_undo_property(p, "owner", p.owner)
+			undo.add_undo_reference(p)
+	undo.commit_action()
+	if not _point or not _point in kept:
+		_point = kept[0] if not kept.is_empty() else null
+	# Without points left, the object is selected: the edit mode goes on.
+	_select(_point if _point else _body)
+	_set_status("Reset: the grab is back to how it was when the edit mode started.", false)
 	_sync()
 
 
@@ -141,13 +244,15 @@ func pick_at(camera: Camera3D, screen_position: Vector2) -> bool:
 		return false
 	var from := camera.project_ray_origin(screen_position)
 	var to := from + camera.project_ray_normal(screen_position) * maxf(camera.far, 10.0)
-	var surface := GXDKGrabSurface.from_body(_body)
-	var hit := surface.intersect_ray(from, to)
+	var hit := _get_surface().intersect_ray(from, to)
 	if hit.is_empty():
-		_set_status("The click does not hit the collision shapes of %s." % _body.name, true)
+		_set_status("The click does not hit %s." % _body.name, true)
 		return false
+	var normal: Vector3 = hit["normal"]
+	if normal.is_zero_approx():
+		normal = -camera.project_ray_normal(screen_position)
 	var reference := _point.global_basis if _point else camera.global_basis
-	place_hand(hit["position"], hit["normal"], reference)
+	place_hand(hit["position"], normal, reference)
 	return true
 
 
@@ -157,12 +262,12 @@ func place_hand(point: Vector3, normal: Vector3, reference: Basis) -> void:
 	if not _is_valid_body():
 		return
 	var hand := _hand_of(_point) if _point else (_hand.selected if _hand.selected < 2 else 0)
-	var solver := _make_solver(hand)
+	var solver := make_solver(hand)
 	# The same computation as GXDKFingerPoseSolver.solve_grab_point(), with undo and redo.
 	var pose := solver.solve_grab_pose(_body, point, normal, reference,
-		_point.finger_poses if _point else null)
+		_point.finger_poses if _point else null, _get_surface())
 	if pose.is_empty():
-		_set_status("%s has no collision shapes to grab." % _body.name, true)
+		_set_status("%s has no visible mesh or collision shapes to grab." % _body.name, true)
 		return
 	var target := _point
 	var undo := _plugin.get_undo_redo()
@@ -171,8 +276,6 @@ func place_hand(point: Vector3, normal: Vector3, reference: Basis) -> void:
 		target = _new_point(undo, _hand.selected if _hand.selected < 2 else 0)
 	_do_transform(undo, target, pose["transform"])
 	_do_poses(undo, target, pose["finger_poses"])
-	undo.add_do_property(target, "show_hand", true)
-	undo.add_undo_property(target, "show_hand", target.show_hand)
 	undo.commit_action()
 	_point = target
 	_select(target)
@@ -183,9 +286,8 @@ func place_hand(point: Vector3, normal: Vector3, reference: Basis) -> void:
 func solve_fingers() -> void:
 	if not _point or not _is_valid_body():
 		return
-	var solver := _make_solver(_hand_of(_point))
-	var poses := solver.solve(GXDKGrabSurface.from_body(_body), _point.global_transform,
-		_point.finger_poses)
+	var solver := make_solver(_hand_of(_point))
+	var poses := solver.solve(_get_surface(), _point.global_transform, _point.finger_poses)
 	var undo := _plugin.get_undo_redo()
 	undo.create_action("GXDK: Solve fingers", UndoRedo.MERGE_DISABLE, _point)
 	_do_poses(undo, _point, poses)
@@ -205,7 +307,6 @@ func mirror_point() -> void:
 		GXDKFingerPoseSolver.mirror_transform(_point.transform))
 	undo.add_do_property(other, "finger_poses",
 		_point.finger_poses.duplicate() if _point.finger_poses else null)
-	undo.add_do_property(other, "show_hand", true)
 	undo.commit_action()
 	_point = other
 	_select(other)
@@ -226,15 +327,14 @@ func set_hand(hand: int) -> void:
 	var after := 0 if hand != 1 else 1
 	if after != before and _is_valid_body():
 		# Half a turn about the knuckles: the other hand's palm faces the same side.
-		var old_solver := _make_solver(before)
-		var solver := _make_solver(after)
+		var old_solver := make_solver(before)
+		var solver := make_solver(after)
 		var g := _point.global_transform
 		var palm := g * old_solver.get_palm_point()
 		var b := g.basis * Basis(Vector3.UP, PI)
 		var xform := Transform3D(b, palm - b * solver.get_palm_point())
 		_do_transform(undo, _point, xform)
-		_do_poses(undo, _point, solver.solve(GXDKGrabSurface.from_body(_body), xform,
-			_point.finger_poses))
+		_do_poses(undo, _point, solver.solve(_get_surface(), xform, _point.finger_poses))
 	undo.commit_action()
 
 
@@ -242,7 +342,7 @@ func set_hand(hand: int) -> void:
 func rotate_hand(degrees: float) -> void:
 	if not _point:
 		return
-	var solver := _make_solver(_hand_of(_point))
+	var solver := make_solver(_hand_of(_point))
 	var g := _point.global_transform
 	var pivot := g * solver.get_palm_point()
 	var axis := (g.basis * solver.get_palm_normal()).normalized()
@@ -258,7 +358,7 @@ func rotate_hand(degrees: float) -> void:
 func move_hand(meters: float) -> void:
 	if not _point:
 		return
-	var solver := _make_solver(_hand_of(_point))
+	var solver := make_solver(_hand_of(_point))
 	var g := _point.global_transform
 	var xform := Transform3D(g.basis, g.origin - g.basis * solver.get_palm_normal() * meters)
 	var undo := _plugin.get_undo_redo()
@@ -272,14 +372,8 @@ func move_hand(meters: float) -> void:
 func set_pose_value(property: String, value: Variant) -> void:
 	if not _point:
 		return
+	var poses: GXDKFingerPoses = _gizmo.own_poses(_point)
 	var undo := _plugin.get_undo_redo()
-	var poses := _point.finger_poses
-	if not poses or not poses.resource_path.is_empty() and not "::" in poses.resource_path:
-		poses = poses.duplicate() if poses else GXDKFingerPoses.new()
-		undo.create_action("GXDK: Own grab point poses", UndoRedo.MERGE_DISABLE,
-			_point)
-		_do_poses(undo, _point, poses)
-		undo.commit_action()
 	undo.create_action("GXDK: Adjust %s" % property, UndoRedo.MERGE_ENDS, poses)
 	undo.add_do_property(poses, property, value)
 	undo.add_undo_property(poses, property, poses.get(property))
@@ -291,25 +385,46 @@ func get_point() -> GXDKGrabPoint:
 	return _point
 
 
-## Text of the contacts report (without formatting).
+## Surface the solver measures: the object's visible meshes (see
+## [method GXDKGrabSurface.from_meshes]), measured once per edit mode.
+func get_surface() -> GXDKGrabSurface:
+	return _get_surface()
+
+
+## Text of the last message and the contacts report (without formatting).
 func get_report_text() -> String:
-	return _report.get_parsed_text() if _report else ""
+	if not _report:
+		return ""
+	return _message.get_parsed_text() + "\n" + _report.get_parsed_text()
+
+
+## Solver for [param hand] (0 left, 1 right) with the dock's gaps.
+func make_solver(hand: int) -> GXDKFingerPoseSolver:
+	var s := GXDKFingerPoseSolver.create(hand)
+	s.palm_clearance = _palm_gap.value / 1000.0
+	s.contact_margin = _finger_gap.value / 1000.0
+	return s
+
+
 #endregion
 
 
 #region Private functions
 func _process(delta: float) -> void:
-	if not is_visible_in_tree() or not _point or not is_instance_valid(_point):
+	if not _editing or not _point or not is_instance_valid(_point):
 		return
 	_refresh_timer -= delta
 	if _refresh_timer > 0.0:
 		return
 	_refresh_timer = REFRESH_TIME
-	var state := "%s %s" % [_point.global_transform, _poses_state(_point.finger_poses)]
+	var state := "%s %s %s %s" % [_point.global_transform, _point.left_hand, _point.finger_poses,
+		_poses_state(_point.finger_poses)]
 	if state != _last_state:
 		_last_state = state
 		_sync_fingers()
 		_show_distances()
+		_update_preview()
+		_point.update_gizmos()
 
 
 func _build() -> void:
@@ -324,10 +439,27 @@ func _build() -> void:
 	_title = Label.new()
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_title)
+	_mode = Label.new()
+	_mode.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_mode)
+	var row := HBoxContainer.new()
+	box.add_child(row)
+	_edit_button = _button(row, "Edit", "Enter the edit mode again", _start_editing)
+	_apply_button = _button(row, "Apply", "Keep the grab as it is, save the scene and leave the "
+		+ "edit mode", func() -> void: apply())
+	_reset_button = _button(row, "Reset", "Bring the grab back to how it was when the edit mode "
+		+ "started", reset)
+	_message = _rich_text(box)
 	_content = VBoxContainer.new()
 	box.add_child(_content)
 
-	var row := _row(_content, "Point")
+	_surface_label = Label.new()
+	_surface_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_surface_label.add_theme_color_override("font_color",
+		get_theme_color("font_disabled_color", "Editor"))
+	_content.add_child(_surface_label)
+
+	row = _row(_content, "Point")
 	_points = OptionButton.new()
 	_points.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_points.item_selected.connect(_on_point_selected)
@@ -351,10 +483,6 @@ func _build() -> void:
 	_pick_button.toggle_mode = true
 	_solve_button = _button(row, "Solve fingers", "Close the fingers until they touch the object",
 		solve_fingers)
-	_show_hand = CheckBox.new()
-	_show_hand.text = "Show hand"
-	_show_hand.toggled.connect(_on_show_hand)
-	row.add_child(_show_hand)
 
 	_section(_content, "Solver")
 	_palm_gap = _slider(_content, "Palm gap", 0, 20, 4, " mm")
@@ -368,17 +496,12 @@ func _build() -> void:
 	_button(row, "Closer", "Move the palm 1 mm closer", move_hand.bind(-0.001))
 	_button(row, "Away", "Move the palm 1 mm away", move_hand.bind(0.001))
 
-	_section(_content, "Fingers (degrees)")
+	_section(_content, "Fingers (degrees; also with the handles)")
 	for f in 5:
 		_build_finger(f)
 
 	_section(_content, "Contacts")
-	_report = RichTextLabel.new()
-	_report.bbcode_enabled = true
-	_report.fit_content = true
-	_report.scroll_active = false
-	_report.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content.add_child(_report)
+	_report = _rich_text(_content)
 
 
 func _build_finger(f: int) -> void:
@@ -398,6 +521,16 @@ func _build_finger(f: int) -> void:
 		s.value_changed.connect(func(v: float) -> void: set_pose_value(prop, deg_to_rad(v)))
 		controls.append(s)
 	_finger_controls.append(controls)
+
+
+func _rich_text(parent: Control) -> RichTextLabel:
+	var r := RichTextLabel.new()
+	r.bbcode_enabled = true
+	r.fit_content = true
+	r.scroll_active = false
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(r)
+	return r
 
 
 func _row(parent: Control, text: String) -> HBoxContainer:
@@ -444,16 +577,44 @@ func _slider(parent: Control, text: String, min_value: float, max_value: float, 
 func _on_selection_changed() -> void:
 	var nodes := EditorInterface.get_selection().get_selected_nodes()
 	var node: Node = nodes[0] if nodes.size() == 1 else null
+	# A part of the object (its mesh, its shape) counts as the object.
+	if _is_valid_body() and node and node != _body and _body.is_ancestor_of(node) \
+			and not node is GXDKGrabPoint and not _is_inside_point(node):
+		node = _body
 	if node is GXDKGrabPoint:
 		var parent := node.get_parent()
-		edit(parent as CollisionObject3D if parent is CollisionObject3D else null, node)
-	elif node is CollisionObject3D:
+		edit(parent as PhysicsBody3D if parent is PhysicsBody3D else null, node)
+		return
+	if node is PhysicsBody3D:
+		if node != _closed_body:
+			_closed_body = null
+		if _editing and node == _body and _point and is_instance_valid(_point):
+			# The object stays still in the edit mode: the selection goes back to the hand.
+			_set_status("The object stays still while you edit its grab: move or turn the hand " \
+				+ "(its gizmo, W / E) or drag the handles. Leave this tab to move the object.",
+				false)
+			_select.call_deferred(_point)
+			return
 		var keep := _point if _point and is_instance_valid(_point) \
 			and _point.get_parent() == node else null
 		var points := _grab_points(node)
 		edit(node, keep if keep else (points[0] if not points.is_empty() else null))
-	else:
-		edit(null, null)
+		return
+	_closed_body = null
+	edit(null, null)
+
+
+func _on_scene_changed(_root: Node) -> void:
+	_end_session()
+	_closed_body = null
+	_on_selection_changed()
+
+
+func _on_visibility_changed() -> void:
+	if not is_visible_in_tree():
+		_closed_body = null
+	_update_session()
+	_sync()
 
 
 func _on_point_selected(index: int) -> void:
@@ -469,7 +630,6 @@ func _on_new_point() -> void:
 	var undo := _plugin.get_undo_redo()
 	undo.create_action("GXDK: New grab point", UndoRedo.MERGE_DISABLE, _body)
 	var p := _new_point(undo, _hand.selected if _point else 0)
-	undo.add_do_property(p, "show_hand", true)
 	undo.commit_action()
 	_point = p
 	_select(p)
@@ -480,22 +640,86 @@ func _on_pick_toggled() -> void:
 	_set_picking(_pick_button.button_pressed)
 
 
-func _on_show_hand(on: bool) -> void:
-	if not _point or _point.show_hand == on:
-		return
-	var undo := _plugin.get_undo_redo()
-	undo.create_action("GXDK: Show hand", UndoRedo.MERGE_DISABLE, _point)
-	undo.add_do_property(_point, "show_hand", on)
-	undo.add_undo_property(_point, "show_hand", _point.show_hand)
-	undo.commit_action()
-
-
 func _set_picking(on: bool) -> void:
-	_picking = on and _is_valid_body()
+	_picking = on and _editing and _is_valid_body()
 	if _pick_button:
 		_pick_button.set_pressed_no_signal(_picking)
 	if _picking:
 		_set_status("Click the object in the 3D view (Escape cancels).", false)
+
+
+# Enters or leaves the edit mode: it is on while the tab is open with an object selected, until
+# Apply.
+func _update_session() -> void:
+	var want := is_visible_in_tree() and _is_valid_body() and _body != _closed_body
+	if _editing and (not want or _session_body != _body):
+		_end_session()
+	if want and not _editing:
+		_begin_session()
+	_update_preview()
+
+
+func _update_preview() -> void:
+	if _gizmo:
+		_gizmo.update_preview(_point if _editing and _point and is_instance_valid(_point) \
+			else null)
+
+
+func _begin_session() -> void:
+	_editing = true
+	_session_body = _body
+	_snapshot.clear()
+	for p in _grab_points(_body):
+		_snapshot.append([p, p.transform, p.finger_poses,
+			p.finger_poses.duplicate() if p.finger_poses else null, p.left_hand, p.right_hand])
+	_surface = null
+	_get_surface()
+	# The editor asks handles() again, so the viewport's clicks reach the dock (Pick point).
+	var target: Node = _point if _point and is_instance_valid(_point) else _body
+	EditorInterface.edit_node.call_deferred(target)
+	if _point:
+		_point.update_gizmos()
+	_set_status("Edit mode: the object stays still. Move or turn the hand (W / E), drag the " \
+		+ "handles (orange: pick point; blue: fingertips; pink: spread) or press 'Pick point'. " \
+		+ "Apply saves; Reset goes back.", false)
+
+
+func _end_session() -> void:
+	if not _editing:
+		return
+	_editing = false
+	_session_body = null
+	_set_picking(false)
+	_snapshot.clear()
+	_surface = null
+	_update_preview()
+	if _point and is_instance_valid(_point):
+		_point.update_gizmos()
+
+
+func _get_surface() -> GXDKGrabSurface:
+	if not _is_valid_body():
+		return GXDKGrabSurface.from_body(null)
+	if _surface and _surface.body == _body \
+			and _surface_xform.is_equal_approx(_body.global_transform):
+		return _surface
+	_surface = GXDKGrabSurface.from_meshes(_body)
+	_surface_xform = _body.global_transform
+	_update_surface_label()
+	return _surface
+
+
+func _update_surface_label() -> void:
+	if not _surface_label:
+		return
+	if not _surface or _surface.is_empty():
+		_surface_label.text = "Solver surface: none (no visible mesh or collision shape)."
+	elif _surface.get_mesh_count() > 0:
+		_surface_label.text = ("Solver surface: the visible mesh (%d mesh(es)), fitted for the " \
+			+ "solver only; the collision shapes of the game are not changed.") \
+			% _surface.get_mesh_count()
+	else:
+		_surface_label.text = "Solver surface: the collision shapes (no visible mesh)."
 
 
 func _sync() -> void:
@@ -506,15 +730,28 @@ func _sync() -> void:
 	if _body and not is_instance_valid(_body):
 		_body = null
 		_point = null
-	_content.visible = _body != null
 	if not _body:
 		_title.text = "Select a grabbable object (a PhysicsBody3D, such as a RigidBody3D or " \
 			+ "a GXDKHandle) or one of its GXDKGrabPoint nodes."
+		_mode.text = ""
+		_content.visible = false
+		_edit_button.visible = false
+		_apply_button.visible = false
+		_reset_button.visible = false
 		_set_picking(false)
 		return
 	_title.text = "%s (%s)" % [_body.name, _body.get_class()]
 	if _point is GXDKShapeGrabPoint:
 		_title.text += "\nNote: with the avatar, a GXDKShapeGrabPoint places the hand by itself."
+	_mode.text = "EDIT MODE: the object stays still, the hand is edited." if _editing \
+		else "Not editing. Press 'Edit' to change the grab."
+	_mode.add_theme_color_override("font_color", get_theme_color("warning_color", "Editor") \
+		if _editing else get_theme_color("font_disabled_color", "Editor"))
+	_content.visible = _editing
+	_edit_button.visible = not _editing
+	_apply_button.visible = _editing
+	_reset_button.visible = _editing
+	_update_surface_label()
 	_points.clear()
 	var points := _grab_points(_body)
 	for p in points:
@@ -523,11 +760,9 @@ func _sync() -> void:
 	var has_point := _point != null
 	_hand.disabled = not has_point
 	_solve_button.disabled = not has_point
-	_show_hand.disabled = not has_point
 	if has_point:
 		_hand.selected = 2 if _point.left_hand and _point.right_hand else (0 if _point.left_hand \
 			else 1)
-		_show_hand.set_pressed_no_signal(_point.show_hand)
 	_sync_fingers()
 	_last_state = ""
 
@@ -568,9 +803,8 @@ func _show_report(report: Array[Dictionary]) -> void:
 func _show_distances() -> void:
 	if not _point or not _is_valid_body():
 		return
-	var solver := _make_solver(_hand_of(_point))
-	var d := solver.get_distances(GXDKGrabSurface.from_body(_body), _point.global_transform,
-		_point.finger_poses)
+	var solver := make_solver(_hand_of(_point))
+	var d := solver.get_distances(_get_surface(), _point.global_transform, _point.finger_poses)
 	var parts := PackedStringArray()
 	for i in d.size():
 		var label: String = FINGER_LABELS[i] if i < 5 else "Palm"
@@ -585,9 +819,9 @@ func _show_distances() -> void:
 
 
 func _set_status(text: String, error: bool) -> void:
-	if not _report:
+	if not _message:
 		return
-	_report.text = "[color=red]%s[/color]" % text if error else text
+	_message.text = "[color=red]%s[/color]" % text if error else text
 	if error:
 		push_warning("GXDK Grab Pose: " + text)
 
@@ -596,11 +830,13 @@ func _is_valid_body() -> bool:
 	return _body != null and is_instance_valid(_body) and _body.is_inside_tree()
 
 
-func _make_solver(hand: int) -> GXDKFingerPoseSolver:
-	var s := GXDKFingerPoseSolver.create(hand)
-	s.palm_clearance = _palm_gap.value / 1000.0
-	s.contact_margin = _finger_gap.value / 1000.0
-	return s
+func _is_inside_point(node: Node) -> bool:
+	var n := node.get_parent()
+	while n and n != _body:
+		if n is GXDKGrabPoint:
+			return true
+		n = n.get_parent()
+	return false
 
 
 func _new_point(undo: EditorUndoRedoManager, hand: int) -> GXDKGrabPoint:
@@ -634,6 +870,8 @@ func _do_poses(undo: EditorUndoRedoManager, point: GXDKGrabPoint,
 
 
 func _select(node: Node) -> void:
+	if not is_instance_valid(node):
+		return
 	var selection := EditorInterface.get_selection()
 	selection.clear()
 	selection.add_node(node)
@@ -659,14 +897,11 @@ static func _hand_text(point: GXDKGrabPoint) -> String:
 	return "left" if point.left_hand else ("right" if point.right_hand else "none")
 
 
-static func _poses_state(poses: GXDKFingerPoses) -> String:
+func _poses_state(poses: GXDKFingerPoses) -> String:
 	if not poses:
 		return ""
 	var values := []
-	for f in 5:
-		values.append(poses.get(GXDKFingerPoseSolver.ENABLED_PROPERTIES[f]))
-		values.append(poses.get(GXDKFingerPoseSolver.SPREAD_PROPERTIES[f]))
-		for p: String in GXDKFingerPoseSolver.CURL_PROPERTIES[f]:
-			values.append(poses.get(p))
+	for p: String in _gizmo.pose_properties():
+		values.append(poses.get(p))
 	return str(values)
 #endregion

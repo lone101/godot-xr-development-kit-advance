@@ -53,7 +53,10 @@ merges.
   GodotVR#136, nothing else is sent upstream (KIT-20).
 - Grab pose tool in the editor (KIT-17, patch P9): "GXDK Grab Pose" dock that places the palm with
   one click and closes the fingers on the object (`GXDKFingerPoseSolver`), stored in the
-  `GXDKGrabPoint`. Tested headless; pending: by hand with the mouse and the pose on the Quest.
+  `GXDKGrabPoint`. Since #64 (KIT-35) an edit mode with Apply and Reset, the solver on the visible
+  mesh, handles for the pick point and the fingers, and a
+  [user manual](DOC/features/grab-pose-manual.md). Tested headless and with real mouse events;
+  pending: the pose on the Quest.
 - Skills for games (KIT-18): six `gxdk-*` skills in `skills/`, imported into the game's
   `.claude/skills/` with a junction or a copy.
 - Last review of this documentation: 2026-11-29.

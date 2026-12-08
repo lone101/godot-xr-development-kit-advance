@@ -214,8 +214,11 @@ path migration tool to the editor's Project > Tools menu.
 - **File:** `plugin.gd`: constant `GRAB_POSE_DOCK`, variable `grab_pose_dock`, in `_enter_tree()`
   and `_exit_tree()`, and new functions `_handles()` and `_forward_3d_gui_input()`.
 - **Change:** the plugin creates the "GXDK Grab Pose" dock (`editor/grab_pose/gxdk_grab_pose_dock.gd`,
-  new), removes it on exit and passes it `_handles()` (bodies and `GXDKGrabPoint`s) and
-  `_forward_3d_gui_input()`. The dock only takes the viewport click while "Pick point" is active.
+  new), removes it on exit and passes it `_handles()` (physics bodies and `GXDKGrabPoint`s, only
+  while the dock's tab is visible since #64) and `_forward_3d_gui_input()`. The dock only takes the
+  viewport click while "Pick point" is active. Its handles come from an `EditorNode3DGizmoPlugin`
+  the dock registers itself (`editor/grab_pose/gxdk_grab_pose_gizmo.gd`, KIT-35), so #64 did not
+  change `plugin.gd`.
   Before, `plugin.gd` only registered the snap zone gizmo.
 - **Reason:** the dock needs the click in the 3D viewport to mark the grab point, and only a
   registered `EditorPlugin` gets it. A `plugin.cfg` of its own does not work: Godot 4.7.2 does not
@@ -225,8 +228,8 @@ path migration tool to the editor's Project > Tools menu.
   appears next to the Inspector, which can be moved or closed.
 - **Origin:** backlog P2 (grab tool), done in this repository on 2026-11-29.
 - **Checked (without a headset):** `tests/editor/gxdk_test_grab_pose` inside the headless editor
-  (click, undo, switching hands, mirroring, saving and reloading) and once with a window, for the
-  screenshot. Testing it by hand with the mouse is pending
+  (click, undo, switching hands, mirroring, saving and reloading; since #64 also the edit mode,
+  Apply, Reset and the handles) and, on 2026-12-08, with a window and real mouse events
   ([grab pose tool](../features/grab-pose-tool.md#tests)).
 - **State in this repository:** applied (2026-11-29).
 - **Upstream:** not sent (KIT-20). It was proposed in issue

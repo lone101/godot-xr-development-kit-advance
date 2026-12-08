@@ -290,12 +290,15 @@ static func solve_grab_point(body: CollisionObject3D, point: Vector3, normal: Ve
 ## [method place_on_surface] and [method solve]; [param base] keeps its spread). Returns
 ## [code]{ "transform": Transform3D (global), "finger_poses": GXDKFingerPoses,
 ## "report": Array[Dictionary] }[/code], or an empty dictionary if the hand's mesh could not be
-## read or the body has no shapes. It adds nothing to the scene.
+## read or the body has no shapes. It adds nothing to the scene. [param surface] replaces the
+## body's collision shapes (for example [method GXDKGrabSurface.from_meshes], what the dock uses).
 func solve_grab_pose(body: CollisionObject3D, point: Vector3, normal: Vector3,
-		reference := Basis(), base: GXDKFingerPoses = null) -> Dictionary:
+		reference := Basis(), base: GXDKFingerPoses = null,
+		surface: GXDKGrabSurface = null) -> Dictionary:
 	if not is_valid() or not body:
 		return {}
-	var surface := GXDKGrabSurface.from_body(body)
+	if not surface:
+		surface = GXDKGrabSurface.from_body(body)
 	if surface.is_empty():
 		return {}
 	var xform := place_on_surface(surface, point, normal, reference)
