@@ -31,8 +31,8 @@ XROrigin3D
     └── GXDKHandFocus         ← the pinch reaches one function
 ```
 
-Both are `Node3D` only because `GXDKPickup.get_pickup()` walks the hand's children as `Node3D` (a
-plain `Node` there breaks it); their transform is not used.
+Both are `Node3D` because `GXDKPickup.get_pickup()` used to walk the hand's children as `Node3D`
+(a plain `Node` there broke it until patch P33); their transform is not used.
 
 ## `GXDKTrackedHandInput` (`Node3D`)
 

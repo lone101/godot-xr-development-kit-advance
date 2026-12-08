@@ -43,17 +43,24 @@ extends Node3D
 ##   poses, another one of higher priority with other poses is added and removed, and it is
 ##   released. It fails if the poses the hand applies
 ##   ([method GXDKCollisionHand.get_current_finger_poses] and its [GXDKFingerPosesModifier3D]) are
-##   not the expected ones at each step or if its own change.
+##   not the expected ones at each step or if its own change.[br]
+## - [b]Nodes that are not [Node3D] under the hand[/b] (patch P33): a [Control] (a screen hanging
+##   from the hand) and a [Node3D] with a [Timer] are placed before the [GXDKPickup]. It fails if
+##   [method GXDKPickup.get_pickup] does not find it or if it reports a script error.
 ## Usage: [code]res://tests/test_pickup_bodies.tscn[/code]
 
 ## Counts the engine errors that talk about a null body.
 class NullBodyLogger extends Logger:
 	var count: int = 0
+	## Errors of [method GXDKPickup.get_pickup] with a child that is not a [Node3D].
+	var invalid_type: int = 0
 
 	func _log_error(function: String, _file: String, _line: int, code: String, rationale: String,
 			_editor_notify: bool, _error_type: int,
 			_script_backtraces: Array[ScriptBacktrace]) -> void:
 		var text := "%s %s %s" % [function, code, rationale]
+		if "Invalid type" in text and "'get_pickup'" in text:
+			invalid_type += 1
 		if "body_get_object_instance_id" in text or "\"body\" is null" in text \
 				or "get_rid" in text:
 			count += 1
@@ -104,6 +111,7 @@ func _ready() -> void:
 	var ragdoll := await _make_physical_bone()
 	await _test_turn(ragdoll.get_child(0).get_child(0) as PhysicsBody3D, ragdoll, "PhysicalBone3D")
 	await _test_finger_poses()
+	_test_non_3d_children()
 	OS.remove_logger(_logger)
 	Bench.finish(get_tree(), "pickup_bodies", _failures)
 
@@ -189,6 +197,31 @@ func _test_finger_poses() -> void:
 	await _hold(30, Transform3D(Basis(), IDLE), 0.0)
 	box.queue_free()
 	await get_tree().physics_frame
+
+
+## [method GXDKPickup.get_pickup] walks past children that are not [Node3D] (patch P33): a
+## [Control] directly under the hand and a [Timer] inside a [Node3D], both before the pickup.
+func _test_non_3d_children() -> void:
+	var expected := GXDKPickup.get_pickup(_hand)
+	var screen := Control.new()
+	screen.name = "Screen"
+	_hand.add_child(screen)
+	_hand.move_child(screen, 0)
+	var holder := Node3D.new()
+	holder.name = "Holder"
+	holder.add_child(Timer.new())
+	_hand.add_child(holder)
+	_hand.move_child(holder, 1)
+	var errors := _logger.invalid_type
+	var found := GXDKPickup.get_pickup(_hand)
+	errors = _logger.invalid_type - errors
+	print("non-3D children: pickup %s, %d type errors" % [found, errors])
+	if expected == null or found != expected:
+		_failures.append("non-3D children: get_pickup() gives %s instead of %s" % [found, expected])
+	if errors > 0:
+		_failures.append("non-3D children: %d type errors in get_pickup()" % errors)
+	screen.free()
+	holder.free()
 
 
 ## Checks that the hand applies [param expected] (in [method

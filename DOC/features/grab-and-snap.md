@@ -21,7 +21,7 @@
 API: `has_picked_up()`, `get_picked_up()`, `get_closest_body()` (what the grab would pick up
 now, patch P18), `get_picked_up_grab_point()`, `is_primary()`,
 `get_grab_offset()`, `get_xr_collision_hand()`, `get_controller_target()`, `pickup_object()`,
-`drop_held_object()`. Statics: `get_pickup(parent)`, `picked_up_by(body, mode, exclude)`,
+`drop_held_object()`. Statics: `get_pickup(parent)` (any node, also one with `Control` children, P33), `picked_up_by(body, mode, exclude)`,
 `picked_up_count(body)`. Signals: `picked_up(by, what)`, `dropped(by, what)`.
 
 **Hooks on the grabbed object** (via `has_method`): `picked_up()`, `dropped()`,

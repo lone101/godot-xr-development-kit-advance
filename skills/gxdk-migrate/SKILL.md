@@ -1,6 +1,6 @@
 ---
 name: gxdk-migrate
-description: Move a game to the GXDK Advance kit from GodotVR's original Godot XR Development Kit, from an earlier GXDK Advance in addons/godot-xr-development-kit or from XR Tools — replacing the addon with the release zip in addons/gxdk_advance, rewriting the game's res:// paths with the kit's migration tool (tools/gxdk_migrate_paths.gd), checking scenes with [editable path], and what changes in behaviour (patches P1-P32). Use it when installing, updating or replacing the kit, or when you see errors about classes or paths that no longer exist after updating it.
+description: Move a game to the GXDK Advance kit from GodotVR's original Godot XR Development Kit, from an earlier GXDK Advance in addons/godot-xr-development-kit or from XR Tools — replacing the addon with the release zip in addons/gxdk_advance, rewriting the game's res:// paths with the kit's migration tool (tools/gxdk_migrate_paths.gd), checking scenes with [editable path], and what changes in behaviour (patches P1-P33). Use it when installing, updating or replacing the kit, or when you see errors about classes or paths that no longer exist after updating it.
 ---
 
 # Migrating a game to GXDK Advance
@@ -80,7 +80,7 @@ the same as upstream's.
 
 ## What changes in behaviour against the original GXDK
 
-`<kit>/DOC/changes/core-patches.md` (P1-P32). What is most noticeable:
+`<kit>/DOC/changes/core-patches.md` (P1-P33). What is most noticeable:
 
 - **P8:** the held object's finger poses are no longer written to
   `GXDKCollisionHand.finger_poses`. If the game read them from there, use
@@ -114,6 +114,8 @@ the same as upstream's.
   aim that the end of the fade broke).
 - **P32:** while the teleport aims, it also turns off the movement providers the game added by
   code under its hand (before, only those saved in the scene).
+- **P33:** a hand can hold a `Control` (a screen) or a plain `Node`: `GXDKPickup.get_pickup()`
+  used to fail on it and leave the hand without its pickup.
 - Upstream's defaults do not change (`collision_mask = 1` included). The recommended layers are in
   `GXDKPhysicsLayers` (skill `gxdk-player`).
 

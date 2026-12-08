@@ -165,7 +165,7 @@ var _highlight_material: ShaderMaterial = \
 
 #region Public functions
 ## Find an GXDKPickup function that is a child of the given parent
-static func get_pickup(parent : Node3D) -> GXDKPickup:
+static func get_pickup(parent : Node) -> GXDKPickup: # Node: a hand may hold a Control (P33)
 	for child in parent.get_children():
 		if child is GXDKPickup:
 			return child

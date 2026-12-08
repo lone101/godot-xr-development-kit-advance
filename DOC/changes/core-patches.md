@@ -753,6 +753,26 @@ path migration tool to the editor's Project > Tools menu.
 - **State in this repository:** applied (2026-12-02).
 - **Upstream:** not sent (KIT-20).
 
+## P33 · `GXDKPickup`: `get_pickup()` accepts any node
+
+- **File:** `player/interaction_functions/gxdk_pickup.gd`, in the static `get_pickup()`.
+- **Change:** the parameter is typed `Node` instead of `Node3D` (same as P16 in
+  `_exclude_collision_children()`), with a short comment on the line.
+- **Reason:** `get_pickup()` walks the hand's children recursively. A child that is not a
+  `Node3D` before the `GXDKPickup` (a `Control` of a screen that hangs from the hand, a `Timer`
+  inside a `Node3D`) stopped the walk with `SCRIPT ERROR: Invalid type in function 'get_pickup'
+  in base 'GDScript'. The Object-derived class of argument 1 (Control) is not a subclass of the
+  expected argument class.` and it returned `null`. `GXDKCollisionHand._ready()` keeps that
+  result, so the hand was left without its pickup (no grab, no finger poses of the grab) with no
+  crash on the desktop. The `Node3D` children `GXDKTrackedHandInput` and `GXDKHandPoseSignals`
+  were only a workaround for this.
+- **Origin:** fork issue #65, found in a game that hangs a screen from a hand, 2026-12-08.
+- **Checked (without a headset):** `tests/test_pickup_bodies` puts a `Control` and a `Node3D` with
+  a `Timer` before the hand's `GXDKPickup`; without the patch `get_pickup()` gives `null` and
+  prints the script error above.
+- **State in this repository:** applied (2026-12-08).
+- **Upstream:** not sent (KIT-20).
+
 ## Re-saved without functional change
 
 Godot 4.7 re-saved `hands/gxdk_hand_palm.shape`, `hands/gxdk_hand_digit.shape`,

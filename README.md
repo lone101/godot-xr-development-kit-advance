@@ -122,6 +122,7 @@ do not, so they have to be rewritten. More in
 | P30 | `GXDKPickup`'s highlight goes through `GXDKHighlight`, shared with the long reach and the cues, so overlapping highlights do not restore or wipe each other. |
 | P31 | `GXDKTeleport` ignores a press (and its release) during its fade, which started an aim that the end of the fade broke. |
 | P32 | `GXDKTeleport` also turns off, during an aim, the movement providers a game adds by code under its hand. |
+| P33 | `GXDKPickup.get_pickup()` no longer fails (leaving the hand without its pickup) when a hand holds a `Control` or another node that is not a `Node3D`. |
 
 **New components** (English API with the `GXDK` prefix):
 
