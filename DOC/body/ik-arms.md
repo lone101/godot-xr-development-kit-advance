@@ -1,7 +1,8 @@
 # IK arms: `GXDKArmsModifier3D` and `GXDKTwoBoneIK`
 
 > **When to read:** the avatar's elbows, shoulders, wrists or fingers come out misplaced.
-> **Sources:** `body/gxdk_arms_modifier3d.gd` (884 lines), `body/gxdk_two_bone_ik.gd` (120).
+> **Sources:** `body/gxdk_arms_modifier3d.gd` (995 lines), `body/gxdk_two_bone_ik.gd` (118),
+> `body/gxdk_bone_stretch.gd` (200).
 
 `GXDKArmsModifier3D` is a `SkeletonModifier3D` that `GXDKPlayerAvatar` creates as a child of the
 avatar's skeleton. **It is not in the inspector**: reach it with
@@ -26,7 +27,8 @@ avatar's skeleton. **It is not in the inspector**: reach it with
 7. **Forearm guide:** instead of step 2, puts the wrist on the guide and the forearm along its
    axis; the arm reaches the elbow by sliding the shoulder and shrinking or stretching
    (`guided_stretch`, 0.6–1.4).
-8. **Thickness:** with `forearm_thickness` < 1, narrows the forearm around its axis.
+8. **Thickness:** with `forearm_thickness` < 1, narrows the forearm's mesh around its axis
+   (through the skin, [below](#lengthening-without-shear-gxdkbonestretch)).
 
 At the end it stores the forearm, palm and elbow frames and the fingertips (`get_forearm_frame`,
 `get_hand_frame`, `get_elbow`, `get_fingertip`, in skeleton space) and emits
@@ -55,10 +57,42 @@ retarget.
 - `solve(skel, root, mid, tip, length, target, pole, …)`: slides the root, stretches and, if it
   does not reach, leaves the tip short. Returns where the tip ends. `lengthen` says the bones are
   already lengthened.
-- `aim_bone(skel, bone, child, from, to, stretch)`.
+- `aim_bone(skel, bone, child, from, to, stretch)`: turns `bone` so `child` points at `to`. With
+  `stretch` ≠ 1 it moves `child` to `to` and lengthens the bone's **mesh** with
+  `GXDKBoneStretch`; the bone itself keeps an orthonormal pose (fork issue #69).
+
+## Lengthening without shear: `GXDKBoneStretch`
+
+A `Skeleton3D` bone pose holds position, rotation and scale, but **no shear**. Until #69 the
+upper arm and the forearm were lengthened with a non-uniform scale on the bone: a child turned
+against it (a bent wrist or elbow) inherited a shear that `set_bone_global_pose` can't undo, and
+the hand and fingers came out skewed (|cos| between two hand axes up to 0.18, the hand up to 4 %
+off its size).
+
+`GXDKBoneStretch` (`RefCounted`, one per skeleton, created on the first stretch) puts that scale
+into the **skin** instead: the bind poses of the bone, and of the descendants that hang from it
+outside the chain (twist bones, whose positions are scaled too). The mesh looks as it did, and the
+next bone of the chain and everything under it keep their shape. It is used for `lengthen`,
+`arm_stretch` and `guided_stretch` (through `aim_bone`) and for the step 8 narrowing.
+
+- `set_stretch(skel, bone, child, along)` and `set_thickness(skel, bone, child, across)`: the
+  mesh's scale along the direction of `child` and around it; `reset(skel, bone)`;
+  `get_stretch(skel, bone) -> Vector2(along, across)`.
+- The first time it **duplicates the skins** of the meshes deformed by the skeleton, so two
+  instances of a model do not share them. `rest_skin(skin)` gives the original skin, with the bind
+  poses as they came: use it to measure the mesh at rest (`GXDKPlayerAvatar` does for the
+  forearm's radius).
+- Not in the editor (`Engine.is_editor_hint()`): there it does nothing.
+
+Options discarded: a uniform scale on the bone with the inverse on the hand thickens the arm with
+the lengthening (×1.27 by default on the test mannequin, up to ×2); moving the hand without
+lengthening the mesh leaves the forearm short and stretches the wrist's skin.
+`tests/test_hand_shear` checks it.
 
 ## Non-uniform scale and fingers
 
-With the arm lengthened (non-uniform scale), a finger's global pose carries a numeric error and
-`set_bone_global_pose` fails with "must be normalized" (the finger jumps and the log fills up).
-That is why fingers are turned with `_rotate_bone_global`, which only sets the local rotation.
+With the arm lengthened by scaling the bones (before #69), a finger's global pose carried a
+numeric error and
+`set_bone_global_pose` failed with "must be normalized" (the finger jumped and the log filled up).
+That is why fingers are turned with `_rotate_bone_global`, which only sets the local rotation; it
+stays as a safeguard.

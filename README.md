@@ -129,7 +129,7 @@ do not, so they have to be rewritten. More in
 
 | Where | What |
 |---|---|
-| `body/` | Player body: two-bone IK arms, full body (standing, seated or automatic), fingers driven by the controllers (thumb half closed by proximity, index by the trigger, the rest by the grip), shape grab, forearm collision, the head hidden without scaling the bone and a shadow with a head, and height and arm calibration (`GXDKBodyCalibration`). ([body extension](DOC/body/index.md)). |
+| `body/` | Player body: two-bone IK arms (lengthened through the skin, so the hand and fingers never shear, #69), full body (standing, seated or automatic), fingers driven by the controllers (thumb half closed by proximity, index by the trigger, the rest by the grip), shape grab, forearm collision, the head hidden without scaling the bone and a shadow with a head, and height and arm calibration (`GXDKBodyCalibration`). ([body extension](DOC/body/index.md)). |
 | `components/cues/` | Haptics, sound and highlight on pointing, grabbing, using, snapping and handle limits and detents, set up in the inspector (`GXDKCues`). |
 | `components/buttons/`, `player/interaction_functions/` | Physical buttons pressed with the fingertip and touching 2D UI in 3D with the index tip, with controllers or hand tracking (`GXDKPressButton`, `GXDKFingertipTouch`). |
 | `components/ui/keyboard/` | Virtual keyboard and number pad that type into the focused `LineEdit` or `TextEdit`, with the pointer or the fingertip, fixed or following the player (`GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`). |

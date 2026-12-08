@@ -21,6 +21,7 @@ python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check" --tests
 | `tests/measure_hand.gd` | Hand and arm length of a model. |
 | `tests/test_full_body` | Hidden head, shadow, seated. |
 | `tests/test_arm_shoulder` | The arm next to the shoulder. |
+| `tests/test_hand_shear` | Hand and fingers without shear with the arm lengthened or stretched (#69). |
 | `tests/test_hand_wall` | Physical hand against a wall. |
 | `tests/test_forearm_wall` | Forearm collision. |
 | `tests/test_finger_wall` | Avatar fingers against a wall. |
@@ -53,6 +54,7 @@ pending validation on the headset.
 | Fingers inside the object | No `fingers_touch` or wrong mask. | Enable `fingers_touch`; check the hand's `collision_mask`. |
 | Palm inside the object | A generic `GXDKGrabPoint` at the centre. | Remove it or use `GXDKShapeGrabPoint`. |
 | Knees bent while standing | Wrong scale or floor. | `player_target_eye_height`, `player_eye_height`, `floor_mask`. |
+| Skewed or slightly resized hand or fingers with a lengthened arm | A bone scaled non-uniformly somewhere above the hand (only before #69, or a game's own modifier scaling arm bones). | Lengthen through the skin with `GXDKBoneStretch` ([IK arms](ik-arms.md#lengthening-without-shear-gxdkbonestretch)); `test_hand_shear` measures it. |
 | "must be normalized" in the log | Fingers with a lengthened arm. | Already solved with `_rotate_bone_global`; if it comes back, check the lengthening. |
 | No arms on the headset | `[editable path="Player"]` missing in the scene. | Add it. |
 | A bone read from game code is at the rest or animation pose, not where the avatar's hand is | Read outside `skeleton_updated`: `get_bone_global_pose()` gives the pose before the IK. | Read it in the skeleton's `skeleton_updated` or use the avatar's frames ([reading the bones](player-body.md#reading-the-avatars-bones)). |

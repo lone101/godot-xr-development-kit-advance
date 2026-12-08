@@ -91,8 +91,9 @@ static func solve(skel: Skeleton3D, root: int, mid: int, tip: int, length: Vecto
 
 
 ## Turns [param bone] (with minimal rotation) so its child [param child] lands at [param to],
-## with the bone at [param from]. With [param stretch] != 1 the bone only lengthens in that
-## direction.
+## with the bone at [param from]. With [param stretch] != 1 the child is moved to [param to] and
+## the bone's mesh lengthens in that direction ([GXDKBoneStretch]); the bone itself is not
+## scaled, so the child and everything under it inherit no scale (no shear).
 static func aim_bone(skel: Skeleton3D, bone: int, child: int, from: Vector3, to: Vector3,
 		stretch := 1.0) -> void:
 	var g := skel.get_bone_global_pose(bone)
@@ -101,12 +102,10 @@ static func aim_bone(skel: Skeleton3D, bone: int, child: int, from: Vector3, to:
 	var wanted := (to - from).normalized()
 	if current.dot(wanted) < 0.99999:
 		bas = Basis(_minimal_rotation(current, wanted)) * bas
-	if not is_equal_approx(stretch, 1.0):
-		var f := stretch - 1.0
-		bas = Basis(bas.x + wanted * f * wanted.dot(bas.x),
-			bas.y + wanted * f * wanted.dot(bas.y),
-			bas.z + wanted * f * wanted.dot(bas.z))
 	skel.set_bone_global_pose(bone, Transform3D(bas, from))
+	if not is_equal_approx(stretch, 1.0):
+		skel.set_bone_global_pose(child, Transform3D(skel.get_bone_global_pose(child).basis, to))
+	GXDKBoneStretch.set_stretch(skel, bone, child, stretch)
 #endregion
 
 

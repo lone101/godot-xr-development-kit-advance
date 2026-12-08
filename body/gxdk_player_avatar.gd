@@ -705,7 +705,8 @@ func _measure_forearm(suffix: String) -> PackedVector2Array:
 		of_forearm[b] = p == lower_arm
 	for mi in _model.find_children("*", "MeshInstance3D", true, false):
 		var mesh := (mi as MeshInstance3D).mesh
-		var skin := (mi as MeshInstance3D).skin
+		# As imported: the arms modifier may have stretched the forearm's bind poses.
+		var skin := GXDKBoneStretch.rest_skin((mi as MeshInstance3D).skin)
 		if mesh == null:
 			continue
 		var to_skeleton := _skeleton.global_transform.affine_inverse() \
