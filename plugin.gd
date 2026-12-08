@@ -29,6 +29,8 @@ extends EditorPlugin
 
 const GRAB_POSE_DOCK := \
 	"res://addons/gxdk_advance/editor/grab_pose/gxdk_grab_pose_dock.gd"
+const FINGER_POSE_DOCK := \
+	"res://addons/gxdk_advance/editor/finger_pose/gxdk_finger_pose_dock.gd"
 const PHYSICS_MONITOR := \
 	"res://addons/gxdk_advance/debug/gxdk_physics_monitor.gd"
 const HAND_INSPECTOR_DEBUGGER := \
@@ -37,6 +39,7 @@ const PATH_MIGRATION := "res://addons/gxdk_advance/tools/gxdk_path_migration.gd"
 
 var snap_zone_gizmo: EditorNode3DGizmoPlugin
 var grab_pose_dock: Control
+var finger_pose_dock: Control
 var hand_inspector_debugger: EditorDebuggerPlugin
 
 func _enable_plugin():
@@ -59,6 +62,10 @@ func _enter_tree():
 	# Grab pose editor: dock to place the hand and pose the fingers on a GXDKGrabPoint.
 	grab_pose_dock = load(GRAB_POSE_DOCK).new()
 	grab_pose_dock.setup(self)
+
+	# Finger poses editor: dock to pose the controller fingers on a hand model (P34).
+	finger_pose_dock = load(FINGER_POSE_DOCK).new()
+	finger_pose_dock.setup(self)
 
 	# Hand inspector: "GXDK Hands" tab of the debugger, fed by GXDKHandInspector in the game.
 	hand_inspector_debugger = load(HAND_INSPECTOR_DEBUGGER).new()
@@ -84,6 +91,10 @@ func _exit_tree():
 	if grab_pose_dock:
 		grab_pose_dock.cleanup()
 		grab_pose_dock = null
+
+	if finger_pose_dock:
+		finger_pose_dock.cleanup()
+		finger_pose_dock = null
 
 	if hand_inspector_debugger:
 		remove_debugger_plugin(hand_inspector_debugger)

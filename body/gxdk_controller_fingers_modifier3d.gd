@@ -55,7 +55,10 @@ extends SkeletonModifier3D
 ## and without it, on the GXDK hand and on the avatar's (which copies them from this skeleton).
 ## With hand tracking it does nothing (the hand the Meta Quest derives from the controller counts
 ## as controllers, [method GXDKAvatarCollisionHand.is_controller_hand]). An action that is not in
-## the action map is 0.
+## the action map is 0.[br]
+## The four poses can come from a [GXDKHandProfile] ([method use_profile]), made for a hand model
+## with the editor's "GXDK Finger Poses" dock, which previews them with [method pose_fingers]: the
+## same blend the game uses.
 
 
 #region Constants
@@ -171,6 +174,25 @@ func get_held_weight() -> float:
 	return _held
 
 
+## The poses of [param profile] (the kit's where it has none; null = all the kit's).
+func use_profile(profile: GXDKHandProfile) -> void:
+	for pose_name: String in GXDKHandProfile.POSE_NAMES:
+		var p: GXDKFingerPoses = profile.get_pose(pose_name) if profile else null
+		set(pose_name + "_pose", p if p else GXDKHandProfile.get_default_pose(pose_name))
+
+
+## Poses the fingers of side [param side] (0 left, 1 right) of a GXDK hand skeleton
+## [param skel] as this modifier does in game, without reading the controllers or smoothing:
+## [param closures] is finger -> closure (0 relaxed, [constant ON_CONTROLLER] on the controller,
+## 1 closed; a missing finger is 0) and [param held], the weight of [member grab_pose]. For
+## previews and tests (the editor's "GXDK Finger Poses" dock).
+func pose_fingers(skel: Skeleton3D, side: int, closures: Dictionary, held := 0.0) -> void:
+	var bones := _find_bones(skel, side)
+	for d: String in FINGERS:
+		var v := _path(d, closures.get(d, 0.0)).lerp(_pose(grab_pose, d), held)
+		_apply(skel, side, bones[d], d, v)
+
+
 ## Closures the controllers request (finger -> 0..1) for these inputs, already through the
 ## curves. [param trigger_on] is how close the index is to the trigger (touch, proximity, the
 ## Touch Plus curl); [param thumb_on], the same for the thumb.
@@ -199,12 +221,7 @@ func _process_modification() -> void:
 		return
 	if _bones_of != skel:
 		_bones_of = skel
-		_bones.clear()
-		for d: String in FINGERS:
-			var list: Array[int] = []
-			for b: String in BONES[d]:
-				list.append(skel.find_bone(PREFIXES[hand.hand] + b))
-			_bones[d] = list
+		_bones = _find_bones(skel, hand.hand)
 	var pickup := hand.get("_pickup") as GXDKPickup
 	# With finger poses on the hand (the grabbed GXDKGrabPoint's, another override's or its
 	# own), GXDK's rule.
@@ -220,7 +237,18 @@ func _process_modification() -> void:
 		var speed := thumb_blend_speed if d == "thumb" else blend_speed
 		_closure[d] = _smooth(_closure.get(d, _target[d]), _target[d], speed, dt)
 		var v := _path(d, _closure[d]).lerp(_pose(grab_pose, d), _held)
-		_apply(skel, d, v)
+		_apply(skel, hand.hand, _bones[d], d, v)
+
+
+# Finger -> indices of its bones in [param skel] for side [param side] (-1 if missing).
+static func _find_bones(skel: Skeleton3D, side: int) -> Dictionary:
+	var r := {}
+	for d: String in FINGERS:
+		var list: Array[int] = []
+		for b: String in BONES[d]:
+			list.append(skel.find_bone(PREFIXES[side] + b))
+		r[d] = list
+	return r
 
 
 # Reads the controllers and returns each finger's requested closure.
@@ -285,9 +313,9 @@ static func _pose(p: GXDKFingerPoses, d: String) -> Vector4:
 
 ## Like [GXDKFingerPosesModifier3D]: from rest, turns about X (curl) and the spread about X
 ## (thumb) or Z (the rest), with each hand's sign.
-func _apply(skel: Skeleton3D, d: String, v: Vector4) -> void:
-	var side := 1.0 if hand.hand == 1 else -1.0
-	var bones: Array[int] = _bones[d]
+static func _apply(skel: Skeleton3D, hand_side: int, bones: Array[int], d: String,
+		v: Vector4) -> void:
+	var side := 1.0 if hand_side == 1 else -1.0
 	for k in bones.size():
 		var i := bones[k]
 		if i < 0:

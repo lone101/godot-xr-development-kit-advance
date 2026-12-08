@@ -1,6 +1,6 @@
 ---
 name: gxdk-avatar
-description: Give the player arms or a body in a game with GXDK Advance (the kit's body/ folder) — GXDKPlayerAvatar with the GXDK_HANDS, IK_ARMS and FULL_BODY modes, full body standing, seated or automatic, hidden head and shadow, arm scale, controller fingers (GXDKControllerFingersModifier3D), shape grab (GXDKShapeGrabPoint), forearm collision and height and arm calibration (GXDKBodyCalibration, GXDKBodyMeasurements). Use it when setting up the player with an avatar, changing the arms or body model, making the calibration screen, or if the avatar's elbows, shoulders, fingers, head or scale look wrong.
+description: Give the player arms or a body in a game with GXDK Advance (the kit's body/ folder) — GXDKPlayerAvatar with the GXDK_HANDS, IK_ARMS and FULL_BODY modes, full body standing, seated or automatic, hidden head and shadow, arm scale, controller fingers (GXDKControllerFingersModifier3D) and per-model finger profiles (GXDKHandProfile), shape grab (GXDKShapeGrabPoint), forearm collision and height and arm calibration (GXDKBodyCalibration, GXDKBodyMeasurements). Use it when setting up the player with an avatar, changing the arms or body model, making the calibration screen, or if the avatar's elbows, shoulders, fingers, head or scale look wrong.
 ---
 
 # Player avatar and body (`body/`)
@@ -34,6 +34,7 @@ facing +Z, shoulder cut closed): `<kit>/DOC/body/models-and-bones.md`.
 | Arms sized to the player | `player_arm_length` or calibration; with stylised models, `scale_by_arm_length = false` | `player-body.md` |
 | To measure height and arms | A `GXDKBodyCalibration` node: `start()`, signals `step_started`, `countdown`, `finished(measurements)`, `cancelled(reason)`; save the `GXDKBodyMeasurements` with `ResourceSaver` and apply it with `apply_to()` or `apply_targets` | `calibration.md` |
 | Fingers that follow the controller | `GXDKControllerFingersModifier3D` does it by itself with trigger, grip, touches and proximity | `fingers-and-grab.md` |
+| Fingers that close well on this model (twisted thumb, fingers into the palm) | In the editor, the **GXDK Finger Poses** dock: edit the final poses on this hand, check, apply and save a `GXDKHandProfile`; reference it in `arms_hand_profile` / `body_hand_profile` | `fingers-and-grab.md#6--a-profile-per-hand-model-gxdkhandprofile`, `<kit>/DOC/features/finger-pose-manual.md` |
 | The hand to fit an object's shape | `GXDKShapeGrabPoint` (box, cylinder or sphere) instead of `GXDKGrabPoint` | `fingers-and-grab.md` |
 | The forearm not to go through tables | `GXDKForearmCollision` (already in the scene) | `forearm-collision.md` |
 | A weapon or tool on the arm | `forearm_guide`, `hand_covered` | `arm-attachments.md` |
@@ -61,5 +62,8 @@ All the pages in the table are in `<kit>/DOC/body/`.
   ```
 - **`GXDKFingerPoses` poses were made for the GXDK hand:** on the avatar they may end slightly
   apart or sunk. For the avatar, `GXDKShapeGrabPoint`.
+- **The avatar's thumb pad faces the wrong way or the fingers sink into the palm:** the model's
+  bones are rolled differently. Make a `GXDKHandProfile` for it with the GXDK Finger Poses dock
+  (thumb roll and poses) instead of editing the kit's `GXDKFingerPoses`.
 - Symptoms and causes: `<kit>/DOC/body/testing-and-debugging.md`. What has only been tested without
   a headset is in `<kit>/DOC/changes/decisions.md#pending-validation-on-the-headset`.

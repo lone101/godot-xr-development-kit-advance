@@ -1,0 +1,196 @@
+# "GXDK Finger Poses" user manual
+
+> **When to read:** an avatar's (or the GXDK hand's) fingers look wrong with controllers — a
+> twisted or bent-back thumb, fingers through the palm or through each other — or you want each
+> hand model to close its fingers its own way. Step by step, with screenshots, and how it works.
+> **Sources:** `editor/finger_pose/` (`gxdk_finger_pose_dock.gd`, `gxdk_finger_pose_session.gd`,
+> `gxdk_finger_pose_gizmo.gd`, `gxdk_finger_pose_rig.gd`, `gxdk_finger_pose_preview.gd`),
+> `body/gxdk_hand_profile.gd`, `body/gxdk_controller_fingers_modifier3d.gd`,
+> `body/gxdk_arms_modifier3d.gd`; KIT-36, fork issue #67, patch P34. Checked against the code on
+> 2026-12-08.
+
+The screenshots show the test bench's mannequin (`tests/models/gxdk_test_mannequin_arms.glb`) in a
+`GXDKPlayerAvatar` with `IK_ARMS`.
+
+## In short
+
+1. Select the `GXDKPlayerAvatar` (or a hand model) and open the **GXDK Finger Poses** tab: the dock
+   enters the **edit mode** and, if the model has no profile yet, makes a **proposal** for it.
+2. Pick a **final pose** in the list (hand at rest, fist, index on the trigger…): the hand shows it
+   as the game will. Adjust its fingers with the sliders or the handles in the viewport.
+3. **Apply pose** saves that pose in the model's `GXDKHandProfile` (a `.tres` of the game) and gives
+   the profile to the avatar. **Apply all** does every pose and leaves the edit mode.
+4. **Reset** drops what is not applied. **Check now** looks for fingers into each other or into the
+   palm.
+
+## 1. Enter the edit mode
+
+Open the scene, select one of these and open the **GXDK Finger Poses** tab (next to the Inspector):
+
+| Selected | Hand edited | Where the profile goes |
+|---|---|---|
+| A `GXDKPlayerAvatar` with a model | The model's hands (arms or body model, the mode in use) | `arms_hand_profile` (`IK_ARMS`) or `body_hand_profile` (`FULL_BODY`) |
+| A `GXDKAvatarCollisionHand` | Its side only | `finger_profile` |
+| An imported model with a humanoid skeleton, or a skeleton with the GXDK hand's bones | Its hands | Nowhere: save the profile and assign it yourself |
+| Any other 3D node | The GXDK hands, put under it only while editing | Nowhere, as above |
+
+![The dock in the edit mode on the mannequin](images/finger-pose-dock.png)
+
+- The top line says **EDIT MODE** and what is edited (avatar model or GXDK hand). The fingers move
+  every frame with **the game's own code**: `GXDKControllerFingersModifier3D` blends the profile's
+  poses and, on an avatar, `GXDKArmsModifier3D` copies them onto the model. What you see is what
+  the game shows with controllers (without the contacts against objects, which need physics).
+- Nothing is saved in the scene while editing: the preview is a modifier with no owner and the
+  GXDK hands of an empty node are internal children.
+- The edit mode ends with **Apply all**, when another tab is brought to the front or when another
+  node is selected. **Edit** enters it again after Apply all.
+- **Hand:** *Left*, *Right* or *Both (mirrored)*. Poses are mirrored by the kit's code: what you
+  set on one side is the other side's too.
+
+## 2. The proposal
+
+A model without a profile (or with one never saved) starts from a **proposal** for that hand; the
+message under the buttons says what it changed. **Propose** makes it again (with undo).
+
+1. The kit's four poses (`body/poses/`).
+2. On an avatar, the **thumb roll** that turns its pad towards the index in the fist — the smallest
+   that gets most of the gain (a large roll twists the skin at the thumb's base).
+3. In each pose, the fingers that go into the palm or into each other open 3° (or spread 2° apart)
+   at a time until the check passes.
+
+The proposal is a starting point: look at each pose on the model before applying it.
+
+## 3. Final poses
+
+A **final pose** is what the game shows in one controller state. Each one is a slice of one of the
+profile's four poses: some fingers of `relaxed`, `controller`, `closed` or `grab`.
+
+![Some final poses of the mannequin, as the dock shows them](images/finger-pose-final-poses.png)
+
+| Final pose | Controller state | Profile pose · fingers |
+|---|---|---|
+| Hand at rest | Nothing touched | `relaxed` · all |
+| Hand closed (fist) | Every finger fully closed | `closed` · all |
+| Index on the trigger (touching) | Trigger touched, not pressed | `controller` · index |
+| Trigger fully pressed | Trigger at 1 | `closed` · index |
+| Fingers on the grip (half pressed) | Grip at 0.5 | `controller` · middle, ring, little |
+| Grip fully pressed | Grip at 1 | `closed` · middle, ring, little |
+| Thumb at rest | Thumb off the controller | `relaxed` · thumb |
+| Thumb on the buttons / stick | Thumb touching (or near) | `controller` · thumb |
+| Holding something (grab) | An object held without its own finger poses | `grab` · all |
+
+- Final poses that share a pose and a finger share their values: the closed index is that of the
+  fist and of the pressed trigger. The line under the list says which ones a pose shares fingers
+  with.
+- **The grip has no touch sensor** on Quest controllers: "Fingers on the grip" is the grip half
+  pressed (the `controller` pose is where a finger rests at 0.5 closure).
+- **•** in the list: changed in the draft, not applied yet.
+- **Free preview** shows the game's blend in between: the **Closure** slider (0 relaxed, 0.5 on
+  the controller, 1 closed), **Holding** (weight of the grab pose) or a state (thumb near, index
+  near, trigger half pressed…). Picking a final pose again leaves it.
+
+## 4. Edit the fingers
+
+Only the fingers of the selected final pose are shown and editable.
+
+- **Sliders** (degrees, as in `GXDKFingerPoses`): spread and three curls (base, middle, tip); for
+  the thumb, flex, towards the fingers, base and tip. On an avatar, three **roll** sliders per
+  finger turn each phalanx about itself (see [roll](#roll)).
+- **Handles** in the 3D view, per finger of the pose: the **tip** closes or opens the finger
+  keeping its shape, the **middle joint** spreads it (on the thumb, its base: flex and towards the
+  fingers) and, on an avatar's thumb, a handle beside it turns its **roll**. Each drag searches the
+  values that bring the handle closest to the mouse and is one undo step; Escape cancels it.
+- Every edit of the draft has undo and redo (Ctrl+Z).
+- **Revert** drops this pose's unapplied changes; **Kit's** puts the kit's values on its fingers.
+- **Load…** / **Save as…** under the pose: take the values of a `GXDKFingerPoses` file, or save the
+  pose that holds this one as a file of its own, which other profiles can use.
+
+### Roll
+
+An avatar's fingers copy the GXDK hand's **directions** only: how each phalanx is turned about
+itself is left as the model has it, and on some models the thumb ends up twisted, its pad facing
+away. The roll (`GXDKHandProfile.thumb_roll`…`little_roll`, one angle per phalanx, mirrored on the
+left) turns each phalanx about its own axis after it is aimed: it does not change where the finger
+points, only which way its pad faces. The GXDK hand has no roll (its poses are its own).
+
+## 5. Check
+
+The check runs by itself a moment after each change, on the selected final pose, the fist and
+holding, and shows the result at the bottom; **Check now** runs it at once. The phalanges it flags
+are drawn in red in the view.
+
+It uses the game's collision shapes of the hand (`GXDKArmsModifier3D.shapes_from_points()`, the
+same as `GXDKAvatarCollisionHand` gets), fuller than the skin, so it allows some contact:
+
+- **into the palm:** a phalanx deeper than 1.75 finger radii into the palm's box (in the kit's fist
+  the GXDK hand's tips reach 1.4);
+- **thumb into a finger:** more than 1.25 radii (in the fist the thumb lies on the index: 1.1);
+- **two fingers into each other:** more than 0.5 radii (side by side they only touch).
+
+## 6. Apply and save
+
+- **Apply pose** moves the selected final pose (its fingers and their roll) from the draft to the
+  profile and saves it. A profile without a file asks where to save it first (never inside
+  `addons/gxdk_advance/`). The profile is given to the avatar or hand it came from, and the scene
+  is saved.
+- **Apply all** applies every final pose and leaves the edit mode.
+- Applying saves files: it has **no undo**. To change what is applied, edit and apply again.
+- A pose the profile does not have, or one of the kit's files, becomes the profile's own copy when
+  it is applied: the kit's `.tres` files are never written.
+- **Profile:** **New** starts a new profile from a proposal; **Load…** edits another
+  `GXDKHandProfile`; **Save as…** saves the applied profile as a new file.
+- **Reset** drops every unapplied change: the draft is the applied profile again (one undo step).
+
+## How it works
+
+- **`GXDKHandProfile`** (`body/gxdk_hand_profile.gd`, a `Resource`): the four poses
+  (`relaxed_pose`, `controller_pose`, `closed_pose`, `grab_pose`; empty = the kit's) and the roll
+  of each finger's three phalanges (`Vector3`, radians, right hand). See
+  [avatar fingers](../body/fingers-and-grab.md#6--a-profile-per-hand-model-gxdkhandprofile).
+- **The rig** (`gxdk_finger_pose_rig.gd`, no `class_name`) poses a hand with the runtime code:
+  `GXDKControllerFingersModifier3D.pose_fingers()` on a GXDK hand skeleton and, on an avatar,
+  `GXDKArmsModifier3D.copy_fingers()` from a GXDK hand onto the model. It keeps hidden copies of
+  the skeletons for the handles and the check (inside the tree: a skeleton out of it does not
+  update its global poses). Its `FINAL_POSES` table maps each final pose to its controller inputs
+  (`compute_closures()`), pose and fingers.
+- **The preview** (`gxdk_finger_pose_preview.gd`) is a `SkeletonModifier3D` on the shown skeleton:
+  modifiers' poses are not stored, so nothing reaches the scene.
+- **The session** (`gxdk_finger_pose_session.gd`) holds the edit mode, the draft and the applied
+  profile, the files and the check; **the dock** (`gxdk_finger_pose_dock.gd`) extends it with the
+  panel, and **the gizmo** (`gxdk_finger_pose_gizmo.gd`) draws the handles and the problems.
+  `plugin.gd` creates the dock (patch P34).
+
+## Common problems
+
+- **"has no hand to pose":** the node is not a `GXDKPlayerAvatar` with a model, a humanoid model or
+  a 3D node. A `GXDKPlayerAvatar` in `GXDK_HANDS` has no model: switch it to `IK_ARMS` or
+  `FULL_BODY`.
+- **The avatar does not use the profile in game:** it is in the mode whose property was not set
+  (`arms_hand_profile` for `IK_ARMS`, `body_hand_profile` for `FULL_BODY`). In `GXDK_HANDS` the kit's
+  poses are used.
+- **The thumb still looks twisted:** try its roll slider or handle in "Hand closed" and "Thumb on
+  the buttons": the roll is shared by every pose.
+- **The check flags the kit's poses on a model:** that model's fingers are longer for its palm
+  than the GXDK hand's; open the flagged fingers a little (or press Propose).
+
+## Tests
+
+- `tests/test_finger_pose_tool`: the rig on the GXDK hand and the mannequin (closing, the thumb
+  roll mirrored, the check, the final poses, the proposal, saving a profile) and in game with the
+  simulator (the profile reaches the hands and the arms; the GXDK hand is posed exactly as the rig
+  poses it; the avatar's fingertips within 4 mm of the rig's, a known gap of about 4° on the base
+  phalanges whose cause is not found yet; without a profile, the kit's poses).
+- `tests/editor/gxdk_test_finger_pose`: the dock inside the headless editor on a
+  `GXDKPlayerAvatar` and on an empty node: the edit mode, the proposal, the final poses, a slider
+  with undo, a handle drag, Apply pose (file, avatar property, kit files untouched), Reset, the
+  check, the GXDK hands only while editing and nothing of the preview in the saved scene.
+
+All pass with `check.py --tests` ([test bench](../testing/test-bench.md)).
+
+**Re-taking the screenshots:** run `check.py --tests finger_pose --output <folder>`, copy
+`tests/editor/gxdk_test_finger_pose` to `<folder>/host/addons/`, enable it in `project.godot`
+and open the host project with a window and `GXDK_CAPTURE=<folder for the pictures>`. It saves
+`dock.png` and `hand_<final pose>.png`.
+
+**Pending validation:** with a window and the mouse (the handles were only driven by the test),
+and in VR on the Quest with controllers.

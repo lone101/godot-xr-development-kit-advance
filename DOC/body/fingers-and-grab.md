@@ -172,3 +172,28 @@ For pieces that do not move like rigid bodies (doors, drawers, levers):
 
 In the kit, the pattern is already a component: `GXDKHandle` with `palm_normal` calls `attach_palm_to()` if the hand is the avatar's,
 and `GXDKHandleJoint` moves the piece ([handles and joints](../features/handles-and-joints.md)).
+
+## 6 · A profile per hand model: `GXDKHandProfile`
+
+By default every model closes its fingers with the kit's four poses (`body/poses/`) and only copies
+the GXDK hand's phalanx directions, so how each phalanx is turned about itself is left as the model
+has it: on some models the thumb ends up twisted or its pad facing away. A `GXDKHandProfile`
+(fork issue #67, KIT-36) gives one model its own poses and roll:
+
+- `relaxed_pose`, `controller_pose`, `closed_pose`, `grab_pose` (`GXDKFingerPoses`; empty = the
+  kit's, `get_pose_or_default()`), the poses `GXDKControllerFingersModifier3D` blends;
+- `thumb_roll`, `index_roll`, `middle_roll`, `ring_roll`, `little_roll` (`Vector3`, radians, one per
+  phalanx from the base, right hand; `get_roll(finger, side)` mirrors it on the left).
+  `GXDKArmsModifier3D.hand_profile` turns each copied phalanx by it right after aiming it, before
+  the next one is aimed: the finger points the same way, only its pad turns.
+
+Where it goes: `GXDKPlayerAvatar.arms_hand_profile` (`IK_ARMS`) and `body_hand_profile`
+(`FULL_BODY`) — the avatar passes the one of its mode to its hands' modifiers and to the arms; in
+`GXDK_HANDS` nothing changes. On a hand without an avatar, `GXDKAvatarCollisionHand.finger_profile`
+(the avatar's, set in `model_profile`, wins). Without a profile everything behaves as before.
+
+It is made with the editor's **"GXDK Finger Poses"** dock, which shows the controller states on the
+model with this same code ([user manual](../features/finger-pose-manual.md)). For tools and tests,
+`GXDKControllerFingersModifier3D.pose_fingers()` / `use_profile()` and
+`GXDKArmsModifier3D.copy_fingers()`, `get_finger_chain()`, `get_palmar_direction()`,
+`get_hand_shapes()` and `shapes_from_points()` pose and measure a hand outside the frame's pass.

@@ -8,6 +8,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | [locomotion.md](locomotion.md) | Stick movement, two-stick walking (snap turn, jump, crouch), teleport and custom providers; climbing up over a ledge (`GXDKMantleMovement`); moving by pulling the world with the hands (`GXDKWorldPullMovement`); gravity in any direction (walls, ceilings, planets); one movement at a time (priorities, climbing and teleport take control, stopping all locomotion); comfort values and the comfort vignette. |
 | [grab-and-snap.md](grab-and-snap.md) | Grabbing objects, grab points, finger poses, the trigger on what is held (`GXDKHeldAction`), taking objects from afar (`GXDKLongReach`, `GXDKReachable`), axis locks, two-hand scale, throw tuning and throw help towards targets (`GXDKGrabBehaviour`), snap points and zones. |
 | [grab-pose-manual.md](grab-pose-manual.md) | User manual of the "GXDK Grab Pose" dock, step by step with screenshots: the edit mode, Pick point, the pick point and finger handles, Apply and Reset, Mirror, and common problems. |
+| [finger-pose-manual.md](finger-pose-manual.md) | The "GXDK Finger Poses" editor dock (user manual and how it works): the controller finger poses of one hand model seen with the game's code, the final poses (rest, fist, trigger, grip, thumb, holding), the proposal, sliders and handles, Apply per pose, Reset, the check; the `GXDKHandProfile` it saves (poses and per-phalanx roll). |
 | [grab-pose-tool.md](grab-pose-tool.md) | The "GXDK Grab Pose" editor dock (how it works) and its solver: an edit mode where the object stays still and the hand is edited, the solver fitted to the visible mesh (`GXDKGrabSurface.from_meshes()`), handles for the pick point and the fingers, Apply and Reset; fingers closed on the object by themselves (`GXDKFingerPoseSolver`); stored in the `GXDKGrabPoint`. |
 | [handles-and-joints.md](handles-and-joints.md) | Doors, drawers, levers and knobs grabbed and moved within their limits (`GXDKHandle`, `GXDKHandleJoint`), lever turn, toggle with the trigger, climbable when locked. |
 | [hand-focus.md](hand-focus.md) | One function per hand at a time: grab wins over the pointer, the fingertip over a button or panel wins over grab, nothing else while holding, the laser only on a target, locking a hand for a menu (`GXDKHandFocus`). |
@@ -43,6 +44,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | That a held object only slides or only turns on some axes, scales with two hands, or is thrown harder, smoother or without spin | `GXDKGrabBehaviour` as a child of the body ([grab](grab-and-snap.md#gxdkgrabbehaviour-locks-two-hand-scale-and-throw-fork-issue-27-patch-p24)) |
 | To take a grabbable from afar: bring it to the hand or hold it at range | `GXDKLongReach` on the hand + `GXDKReachable` on the object ([grab](grab-and-snap.md#long-reach-gxdklongreach-and-gxdkreachable-fork-issue-21)) |
 | The trigger to act on what the hand holds (gun, torch, spray) | `GXDKHeldAction` ([grab](grab-and-snap.md#gxdkheldaction-the-trigger-reaches-what-the-hand-holds)) |
+| That an avatar's fingers close well with controllers (a twisted thumb, fingers into the palm), or its own finger poses per model | The "GXDK Finger Poses" editor dock, saved in a `GXDKHandProfile` ([manual](finger-pose-manual.md)) |
 | To decide how the hand grabs an object (point and finger pose) | The "GXDK Grab Pose" editor dock on a `GXDKGrabPoint`; from code, `GXDKFingerPoseSolver` |
 | Knobs, doors, drawers or levers | `GXDKHandle` (the handle) + `GXDKHandleJoint` (hinge, slider or twist) |
 | A custom grab the object solves itself | `_xr_custom_pickup_handler` on the body (+ `GXDKAvatarCollisionHand.attach_palm_to`) |
@@ -93,11 +95,12 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 From the body extension (`body/`, see [body](../body/index.md)):
 `GXDKArmsModifier3D`, `GXDKAvatarCollisionHand`, `GXDKBodyCalibration`, `GXDKBodyMeasurements`,
 `GXDKBoneProfile`, `GXDKControllerFingersModifier3D`, `GXDKForearmCollision`,
-`GXDKFullBodyModifier3D`, `GXDKHeadMeshSplitter`, `GXDKPlayerAvatar`, `GXDKShapeGrabPoint`,
+`GXDKFullBodyModifier3D`, `GXDKHandProfile`, `GXDKHeadMeshSplitter`, `GXDKPlayerAvatar`, `GXDKShapeGrabPoint`,
 `GXDKTwoBoneIK`.
 
 **Without `class_name`** (instanced by path, not used as a type): `debug/gxdk_log.gd`,
 `debug/gxdk_axis.gd`, `debug/gxdk_vector.gd`, `spectator/gxdk_spectator_camera.gd`,
 `components/ui/gxdk_ui_2d_in_3d_area.gd`, `samples/showroom/gxdk_showroom.gd` (the showroom's root), `editor/grab_pose/gxdk_grab_pose_dock.gd` (editor only,
-created by `plugin.gd`), `editor/hand_inspector/gxdk_hand_inspector_debugger.gd` and
+created by `plugin.gd`), `editor/finger_pose/` (the "GXDK Finger Poses" dock, its session, gizmo,
+rig and preview modifier; editor only, created by `plugin.gd`), `editor/hand_inspector/gxdk_hand_inspector_debugger.gd` and
 `gxdk_hand_inspector_view.gd` (the debugger's "GXDK Hands" tab, created by `plugin.gd`).

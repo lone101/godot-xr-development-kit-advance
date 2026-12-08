@@ -1,0 +1,329 @@
+#-------------------------------------------------------------------------------
+# gxdk_finger_pose_gizmo.gd
+#-------------------------------------------------------------------------------
+# MIT License
+#
+# Copyright (c) 2026-present Bastiaan Olij, Malcolm A Nixon and contributors
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+#-------------------------------------------------------------------------------
+
+@tool
+extends EditorNode3DGizmoPlugin
+
+## Editor only: the handles of the "GXDK Finger Poses" dock in the 3D viewport.
+##
+## On the node whose hand the dock edits, while in the edit mode: per finger of the edited final
+## pose, its tip (drag to close or open it, keeping its shape), its middle joint (drag to spread
+## it; on the thumb, its base: flex and towards the fingers) and, on an avatar's thumb, a handle
+## beside it for its roll. Each drag searches the value that brings the handle closest to the
+## mouse, with the game's code (the dock's rig), and is one undo step.
+## The phalanges the check flags are drawn in red.
+
+
+#region Constants
+const SESSION := "res://addons/gxdk_advance/editor/finger_pose/gxdk_finger_pose_session.gd"
+const RIG := "res://addons/gxdk_advance/editor/finger_pose/gxdk_finger_pose_rig.gd"
+#endregion
+
+
+#region Private variables
+var _dock: Control
+# Handle drag: [values of the pose, roll] when it started.
+var _drag_restore: Array = []
+#endregion
+
+
+#region Public functions
+func _init(dock: Control) -> void:
+	_dock = dock
+	create_handle_material("handles")
+	create_material("problems", Color(1.0, 0.25, 0.2), false, true)
+
+
+func _get_gizmo_name() -> String:
+	return "GXDKFingerPoses"
+
+
+func _get_priority() -> int:
+	return 1
+
+
+func _has_gizmo(node: Node3D) -> bool:
+	return is_instance_valid(_dock) and _dock.editing and node == _dock.target
+
+
+func _redraw(gizmo: EditorNode3DGizmo) -> void:
+	gizmo.clear()
+	if not _has_gizmo(gizmo.get_node_3d()):
+		return
+	var handles := get_handles()
+	if not handles.is_empty():
+		var ids := PackedInt32Array(handles.keys())
+		var points := PackedVector3Array()
+		for id in ids:
+			points.append(handles[id])
+		gizmo.add_handles(points, get_material("handles", gizmo), ids)
+	var lines := PackedVector3Array()
+	for seg: Array in get_problem_segments():
+		lines.append(seg[0])
+		lines.append(seg[1])
+	if not lines.is_empty():
+		gizmo.add_lines(lines, get_material("problems", gizmo))
+
+
+func _get_handle_name(_gizmo: EditorNode3DGizmo, handle_id: int, _secondary: bool) -> String:
+	return handle_name(handle_id)
+
+
+# Called once when a drag starts (as the grab pose gizmo does).
+func _get_handle_value(_gizmo: EditorNode3DGizmo, handle_id: int, _secondary: bool) -> Variant:
+	begin_drag(handle_id)
+	return handle_id
+
+
+func _set_handle(gizmo: EditorNode3DGizmo, handle_id: int, _secondary: bool, camera: Camera3D,
+		screen_pos: Vector2) -> void:
+	drag(handle_id, camera, screen_pos)
+	gizmo.get_node_3d().update_gizmos()
+
+
+func _commit_handle(gizmo: EditorNode3DGizmo, handle_id: int, _secondary: bool,
+		_restore: Variant, cancel: bool) -> void:
+	end_drag(handle_id, cancel)
+	gizmo.get_node_3d().update_gizmos()
+
+
+## The phalanges flagged by the dock's last check in the pose shown: [code][a, b][/code]
+## segments in the target's space.
+func get_problem_segments() -> Array:
+	var out := []
+	var rig: RefCounted = _dock.rig
+	if not _dock.editing or rig == null or not _dock.showing_final:
+		return out
+	var pv: Array = _dock.preview
+	var final_name: String = _dock.final_pose["name"]
+	for pr: Dictionary in _dock.problems:
+		if pr["final"] != final_name:
+			continue
+		var s: int = pr["side"]
+		var to_target := _to_target(s)
+		var skel: Skeleton3D = rig.evaluate(s, pv[0], pv[1])
+		for ph: Array in rig.shapes(s, skel)["phalanges"]:
+			if ph[3] in pr["fingers"] and (pr["what"] == "fingers" or ph[4] == pr["phalanx"]):
+				out.append([to_target * (ph[0] as Vector3), to_target * (ph[1] as Vector3)])
+	return out
+
+
+## Handles of the fingers of the dock's edited final pose, in the target's space: id -> position.
+## Per side and finger: the tip (closes and opens it), the middle joint (spreads it; on the thumb,
+## flex and towards the fingers) and, on an avatar's thumb, the roll. Ids: side * 100 + kind *
+## 10 + finger (kind 0 tip, 1 joint, 2 roll).
+func get_handles() -> Dictionary:
+	var out := {}
+	var rig: RefCounted = _dock.rig
+	if not _dock.editing or rig == null:
+		return out
+	var pv: Array = _dock.preview
+	var fingers: Array = _dock.final_pose["fingers"]
+	for s: int in _dock.sides:
+		var skel: Skeleton3D = rig.evaluate(s, pv[0], pv[1])
+		var to_target := _to_target(s)
+		var points := _handle_points(s, skel)
+		for id: int in points:
+			if (id % 10) in fingers:
+				out[id] = to_target * (points[id] as Vector3)
+	return out
+
+
+## Name of handle [param id].
+static func handle_name(id: int) -> String:
+	var labels: Array[String] = load(SESSION).FINGER_LABELS
+	var f := id % 10
+	var kind := (id / 10) % 10
+	var side := "Left " if id < 100 else "Right "
+	match kind:
+		0:
+			return side + labels[f].to_lower() + " tip (close / open)"
+		1:
+			return side + labels[f].to_lower() + (" base (flex / towards fingers)"
+				if f == 0 else " middle joint (spread)")
+	return side + "thumb roll"
+
+
+## A handle drag starts: the preview shows the edited final pose as the game does.
+func begin_drag(_id: int) -> void:
+	_dock.select_final_pose(_dock.final_pose["name"])
+	var values := {}
+	var pose: GXDKFingerPoses = _dock.pose
+	for f in 5:
+		for p: String in load(RIG).finger_properties(f):
+			values[p] = pose.get(p)
+	var roll := {}
+	for r: String in GXDKHandProfile.ROLL_PROPERTIES:
+		roll[r] = _dock.draft.get(r)
+	_drag_restore = [values, roll]
+
+
+## Handle [param id] is dragged to [param screen_pos] of [param camera]'s viewport: the finger
+## takes the value that brings the handle closest to the mouse.
+func drag(id: int, camera: Camera3D, screen_pos: Vector2) -> void:
+	var rig: RefCounted = _dock.rig
+	if _drag_restore.is_empty() or rig == null:
+		return
+	var session: GDScript = load(SESSION)
+	var ranges: Array[Vector2] = session.PARAM_RANGES
+	var s := 0 if id < 100 else 1
+	var f := id % 10
+	var kind := (id / 10) % 10
+	var to_screen: Transform3D = (_dock.target as Node3D).global_transform * _to_target(s)
+	var c: Array = rig.final_closures(_dock.final_pose)
+	var cost := func() -> float:
+		var skel: Skeleton3D = rig.evaluate(s, c[0], c[1])
+		var p: Variant = _handle_points(s, skel).get(id)
+		if p == null:
+			return INF
+		return camera.unproject_position(to_screen * (p as Vector3)).distance_squared_to(
+			screen_pos)
+	var pose: GXDKFingerPoses = _dock.pose
+	var draft: GXDKHandProfile = _dock.draft
+	var props: Array = GXDKFingerPoseSolver.CURL_PROPERTIES[f]
+	var spread: String = GXDKFingerPoseSolver.SPREAD_PROPERTIES[f]
+	match kind:
+		0:
+			# Closes or opens the finger keeping its shape: its curls grow together.
+			var joints: Array = [1, 2] if f == 0 else [0, 1, 2]
+			var start: Dictionary = _drag_restore[0]
+			var shape := []
+			var largest := 0.0
+			for k: int in joints:
+				shape.append(rad_to_deg(start[props[k]]))
+				largest = maxf(largest, absf(shape[-1]))
+			if largest < 1.0:
+				shape = [1.0, 1.0] if f == 0 else [1.0, 1.0, 0.75]
+				largest = 1.0
+			_fit_1d(func(t: float) -> void:
+				for i in joints.size():
+					var lim: Vector2 = ranges[joints[i] + 1]
+					pose.set(props[joints[i]], deg_to_rad(clampf(shape[i] / largest * t, lim.x,
+						lim.y))), Vector2(0.0, 90.0), cost)
+		1:
+			var set_spread := func(v: float) -> void: pose.set(spread, deg_to_rad(v))
+			if f > 0:
+				_fit_1d(set_spread, ranges[0], cost)
+			else:
+				var set_towards := func(v: float) -> void: pose.set(props[0], deg_to_rad(v))
+				for i in 2:
+					_fit_1d(set_towards, ranges[1], cost)
+					_fit_1d(set_spread, ranges[0], cost)
+		2:
+			_fit_1d(func(v: float) -> void:
+				var r := draft.thumb_roll
+				r.x = deg_to_rad(v)
+				draft.thumb_roll = r, session.ROLL_RANGE, cost)
+	_dock.refresh()
+
+
+## The drag of handle [param _id] ends: with [param cancel] the values go back; otherwise they are
+## one undo step.
+func end_drag(_id: int, cancel: bool) -> void:
+	if _drag_restore.is_empty():
+		return
+	var pose: GXDKFingerPoses = _dock.pose
+	var draft: GXDKHandProfile = _dock.draft
+	var before: Dictionary = _drag_restore[0]
+	var roll_before: Dictionary = _drag_restore[1]
+	_drag_restore = []
+	if cancel:
+		for p: String in before:
+			pose.set(p, before[p])
+		for p: String in roll_before:
+			draft.set(p, roll_before[p])
+		_dock.refresh()
+		return
+	var undo: EditorUndoRedoManager = _dock.undo_redo
+	undo.create_action("GXDK: Drag finger", UndoRedo.MERGE_DISABLE, draft)
+	for p: String in before:
+		if pose.get(p) != before[p]:
+			undo.add_do_property(pose, p, pose.get(p))
+			undo.add_undo_property(pose, p, before[p])
+	for p: String in roll_before:
+		if draft.get(p) != roll_before[p]:
+			undo.add_do_property(draft, p, draft.get(p))
+			undo.add_undo_property(draft, p, roll_before[p])
+	undo.commit_action()
+	_dock.refresh()
+#endregion
+
+
+#region Private functions
+# Searches [param setter]'s value in [param limits] (degrees) that makes [param cost] smallest:
+# every 3 degrees, then every 0.25 around the best.
+static func _fit_1d(setter: Callable, limits: Vector2, cost: Callable) -> void:
+	var best := limits.x
+	var best_cost := INF
+	for step: float in [3.0, 0.25]:
+		var lo := limits.x if step > 1.0 else maxf(best - 3.0, limits.x)
+		var hi := limits.y if step > 1.0 else minf(best + 3.0, limits.y)
+		var v := lo
+		while v <= hi + 0.001:
+			setter.call(v)
+			var c: float = cost.call()
+			if c < best_cost:
+				best_cost = c
+				best = v
+			v += step
+	setter.call(best)
+
+
+# Handle points of side [param s] of [param skel], in skeleton space (see get_handles()).
+func _handle_points(s: int, skel: Skeleton3D) -> Dictionary:
+	var out := {}
+	var rig: RefCounted = _dock.rig
+	var shapes: Dictionary = rig.shapes(s, skel)
+	if shapes.is_empty():
+		return out
+	var base := s * 100
+	var thumb_mid := {}
+	for ph: Array in shapes["phalanges"]:
+		var f: int = ph[3]
+		var k: int = ph[4]
+		out[base + f] = ph[1]
+		if k == 1:
+			out[base + 10 + f] = ph[0]
+			if f == 0:
+				thumb_mid = {"a": ph[0], "b": ph[1], "r": ph[2]}
+	if rig.kind == rig.AVATAR and not thumb_mid.is_empty():
+		# Beside the thumb's base phalanx, on a fixed side of the metacarpal: it turns with the
+		# roll.
+		var chain: PackedInt32Array = rig.arms.get_finger_chain(s, 0)
+		var axis: Vector3 = (thumb_mid["b"] - thumb_mid["a"]).normalized()
+		var beside := skel.get_bone_global_pose(chain[0]).basis.x
+		beside = beside - axis * beside.dot(axis)
+		if beside.length_squared() > 1e-10:
+			out[base + 20] = (thumb_mid["a"] + thumb_mid["b"]) * 0.5 \
+				+ beside.normalized() * (thumb_mid["r"] as float) * 3.0
+	return out
+
+
+# From the skeleton space of side [param s] to the target's space.
+func _to_target(s: int) -> Transform3D:
+	var skel: Skeleton3D = _dock.rig.get_skeleton(s)
+	return (_dock.target as Node3D).global_transform.affine_inverse() * skel.global_transform
+#endregion

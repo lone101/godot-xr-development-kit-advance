@@ -57,6 +57,11 @@ merges.
   mesh, handles for the pick point and the fingers, and a
   [user manual](DOC/features/grab-pose-manual.md). Tested headless and with real mouse events;
   pending: the pose on the Quest.
+- Finger pose tool in the editor (KIT-36, patch P34, fork issue #67): "GXDK Finger Poses" dock
+  that shows a hand model's controller finger poses with the game's code and saves them, with the
+  roll of each phalanx (twisted avatar thumbs), in a `GXDKHandProfile`
+  ([user manual](DOC/features/finger-pose-manual.md)). Tested headless; pending: the mouse and
+  the Quest.
 - Skills for games (KIT-18): six `gxdk-*` skills in `skills/`, imported into the game's
   `.claude/skills/` with a junction or a copy.
 - Last review of this documentation: 2026-11-29.

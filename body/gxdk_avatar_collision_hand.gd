@@ -92,6 +92,13 @@ signal representation_changed(external: bool)
 ## (trigger and thumb touch, and every finger wrapping what is held) instead of just the trigger
 ## and the grip.
 @export var controller_fingers := true
+
+## Poses of those controller fingers for the GXDK hand (empty = the kit's). While an avatar shows
+## its model, the model's profile rules instead ([member model_profile]).
+@export var finger_profile: GXDKHandProfile:
+	set(value):
+		finger_profile = value
+		_apply_finger_profile()
 #endregion
 
 
@@ -114,6 +121,14 @@ var forearm_guide := Callable()
 ## (a sleeve): [GXDKArmsModifier3D] narrows it around its axis so the skin does not go through
 ## the piece. The piece sets it; it changes neither the length nor the collision.
 var forearm_thickness := 1.0
+
+## The hand profile of the model that draws this hand ([GXDKPlayerAvatar] sets it; null when
+## the GXDK hand shows again): its poses rule the controller fingers over
+## [member finger_profile].
+var model_profile: GXDKHandProfile:
+	set(value):
+		model_profile = value
+		_apply_finger_profile()
 
 ## Forearm with collision of this hand; assigned by itself ([GXDKForearmCollision]).
 var forearm: GXDKForearmCollision
@@ -470,7 +485,21 @@ func _add_controller_fingers() -> void:
 	var mod := GXDKControllerFingersModifier3D.new()
 	mod.name = "GXDKControllerFingersModifier3D"
 	mod.hand = self
+	if _finger_profile_in_use():
+		mod.use_profile(_finger_profile_in_use())
 	_ghost_skeleton.add_child(mod)
+
+
+# The controller fingers take the poses of the profile in use (the kit's without one).
+func _apply_finger_profile() -> void:
+	var mod := get_controller_fingers_modifier()
+	if mod:
+		mod.use_profile(_finger_profile_in_use())
+
+
+# The model's profile or, without one, finger_profile (null = the kit's poses).
+func _finger_profile_in_use() -> GXDKHandProfile:
+	return model_profile if model_profile else finger_profile
 
 
 # Surface grab: GXDK puts the palm at the contact point of its detection, a few millimetres

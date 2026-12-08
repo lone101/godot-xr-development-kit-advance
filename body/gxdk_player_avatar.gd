@@ -93,6 +93,17 @@ const GXDK_HAND_SCENES := [
 		_request_rebuild()
 ## Optional: sets by hand which bone plays each role. Without a profile they are detected.
 @export var bone_profile: GXDKBoneProfile
+## Optional: controller finger poses and finger roll of [member arms_scene]'s hands (made with
+## the editor's "GXDK Finger Poses" dock). Empty = the kit's poses and no roll.
+@export var arms_hand_profile: GXDKHandProfile:
+	set(value):
+		arms_hand_profile = value
+		_apply_hand_profile()
+## Optional: the same for [member body_scene]'s hands.
+@export var body_hand_profile: GXDKHandProfile:
+	set(value):
+		body_hand_profile = value
+		_apply_hand_profile()
 ## The player's XR camera.
 @export var camera_path: NodePath = ^"../XRCamera3D"
 ## GXDK left hand.
@@ -242,6 +253,27 @@ func get_model() -> Node3D:
 ## Skeleton of the active model (null in [code]GXDK_HANDS[/code]).
 func get_skeleton() -> Skeleton3D:
 	return _skeleton
+
+
+## Bones of the active model (role -> index, [method GXDKBoneProfile.resolve]); empty in
+## [code]GXDK_HANDS[/code].
+func get_bones() -> Dictionary:
+	return _bones
+
+
+## The mode that really applies (without a model, [code]GXDK_HANDS[/code]).
+func get_active_mode() -> Mode:
+	return _active_mode
+
+
+## The hand profile of the active model ([member arms_hand_profile] or
+## [member body_hand_profile]); null in [code]GXDK_HANDS[/code] or if it has none.
+func get_hand_profile() -> GXDKHandProfile:
+	if _active_mode == Mode.IK_ARMS:
+		return arms_hand_profile
+	if _active_mode == Mode.FULL_BODY:
+		return body_hand_profile
+	return null
 
 
 ## Short gesture of the avatar's hand ([param side]: 0 left, 1 right):
@@ -407,6 +439,7 @@ func _rebuild() -> void:
 	if not Engine.is_editor_hint():
 		for h in _hands:
 			_use_gxdk_hand(h, _active_mode == Mode.GXDK_HANDS)
+		_apply_hand_profile()
 	else:
 		# The editor shows the same as the game: with arms or body the GXDK hands do not show
 		# (without changing properties that would be saved in the scene).
@@ -498,6 +531,7 @@ func _rebuild() -> void:
 	var arms_meter := meter / _hands_scale if _active_mode == Mode.IK_ARMS else meter
 	_arms_mod.configure(_skeleton, bones, references, forward_s, up_s, arms_meter)
 	_skeleton.add_child(_arms_mod)
+	_apply_hand_profile()
 	if _arms_mod.has_signal(&"modification_processed"):
 		_arms_mod.connect(&"modification_processed", forearms_placed.emit)
 	_apply_shadows()
@@ -803,6 +837,19 @@ func _excluded_rids() -> Array[RID]:
 		if h is CollisionObject3D:
 			rids.append((h as CollisionObject3D).get_rid())
 	return rids
+
+
+# The active model's hand profile goes to the hands (their controller fingers) and to the arms
+# (the roll); null in GXDK_HANDS.
+func _apply_hand_profile() -> void:
+	if Engine.is_editor_hint():
+		return
+	var profile := get_hand_profile()
+	for h in _hands:
+		if h is GXDKAvatarCollisionHand:
+			(h as GXDKAvatarCollisionHand).model_profile = profile
+	if _arms_mod != null and is_instance_valid(_arms_mod):
+		_arms_mod.hand_profile = profile
 
 
 func _use_gxdk_hand(hand: Node3D, use: bool) -> void:

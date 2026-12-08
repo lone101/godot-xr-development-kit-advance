@@ -23,7 +23,7 @@ registers its debugger tab. P24 lets a `GXDKGrabBehaviour` lock the axes of what
 `GXDKPickup` holds. P27 makes the player follow gravity in any direction (walls, ceilings,
 planets). P28 gives the plugin its own identity and install folder, `addons/gxdk_advance/`: a
 global, mechanical patch that `rewrite_paths.py` reapplies to every upstream merge. P29 adds the
-path migration tool to the editor's Project > Tools menu.
+path migration tool to the editor's Project > Tools menu. P34 registers the finger pose dock.
 
 ## P1 · `GXDKRaycastBody`: CSG floor
 
@@ -770,6 +770,26 @@ path migration tool to the editor's Project > Tools menu.
 - **Checked (without a headset):** `tests/test_pickup_bodies` puts a `Control` and a `Node3D` with
   a `Timer` before the hand's `GXDKPickup`; without the patch `get_pickup()` gives `null` and
   prints the script error above.
+- **State in this repository:** applied (2026-12-08).
+- **Upstream:** not sent (KIT-20).
+
+## P34 · `plugin.gd`: the editor's finger pose tool
+
+- **File:** `plugin.gd`: constant `FINGER_POSE_DOCK`, variable `finger_pose_dock`, in
+  `_enter_tree()` and `_exit_tree()`.
+- **Change:** the plugin creates the "GXDK Finger Poses" dock
+  (`editor/finger_pose/gxdk_finger_pose_dock.gd`, new) after the grab pose dock (P9) and removes it
+  on exit. The dock registers its own `EditorNode3DGizmoPlugin` for its handles, so the plugin
+  does not forward any input to it.
+- **Reason:** an `EditorPlugin` must add the dock, and a `plugin.cfg` of its own does not work
+  inside the kit's folder (KIT-03, KIT-17).
+- **Compatibility:** nothing changes at runtime for any project. In the editor one more tab
+  appears next to the Inspector, which can be moved or closed; with it hidden the dock does
+  nothing.
+- **Origin:** fork issue [#67](https://github.com/lone101/godot-xr-development-kit-advance/issues/67),
+  2026-12-08 (KIT-36).
+- **Checked (without a headset):** `tests/editor/gxdk_test_finger_pose` inside the headless editor
+  and, for the screenshots of the [user manual](../features/finger-pose-manual.md), with a window.
 - **State in this repository:** applied (2026-12-08).
 - **Upstream:** not sent (KIT-20).
 
