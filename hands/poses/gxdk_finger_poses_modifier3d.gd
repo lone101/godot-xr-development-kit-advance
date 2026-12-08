@@ -136,6 +136,9 @@ func _process_modification() -> void:
 		if finger_poses.thumb_enabled and (bone_name == "LeftThumbMetacarpal" or bone_name == "RightThumbMetacarpal"):
 			t.basis = t.basis.rotated(Vector3(1.0, 0.0, 0.0), finger_poses.thumb_spread)
 			t.basis = t.basis.rotated(Vector3(0.0, 0.0, 1.0), finger_poses.thumb_metacarpal_curl * (1.0 if hand == 1 else -1.0))
+			# GXDK Advance (P35): twist about the metacarpal's own axis (positive: pad to fingers).
+			var twist: float = finger_poses.thumb_metacarpal_twist * (1.0 if hand == 1 else -1.0)
+			t.basis = t.basis * Basis(Vector3(0.0, -1.0, 0.0), twist)
 		elif finger_poses.thumb_enabled and (bone_name == "LeftThumbProximal" or bone_name == "RightThumbProximal"):
 			t.basis = t.basis.rotated(Vector3(1.0, 0.0, 0.0), finger_poses.thumb_proximal_curl)
 		elif finger_poses.thumb_enabled and (bone_name == "LeftThumbDistal" or bone_name == "RightThumbDistal"):

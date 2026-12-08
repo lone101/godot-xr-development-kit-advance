@@ -35,8 +35,8 @@ extends RefCounted
 ##   ([method GXDKControllerFingersModifier3D.pose_fingers]).[br]
 ## - [constant AVATAR]: a humanoid with arms ([GXDKBoneProfile]), as [GXDKPlayerAvatar] shows it.
 ##   As in game, a hidden GXDK hand per side is posed by [GXDKControllerFingersModifier3D] and
-##   [GXDKArmsModifier3D] copies it onto the model, with the profile's roll
-##   ([method GXDKArmsModifier3D.copy_fingers]).[br]
+##   [GXDKArmsModifier3D] copies it onto the model, with the profile's copy from rest, roll and
+##   the pose's thumb twist ([method GXDKArmsModifier3D.copy_fingers]).[br]
 ## The poses come from [member profile]. [method evaluate] poses a skeleton for some finger
 ## closures; the dock calls it from a preview modifier on the shown skeleton (nothing is saved in
 ## the scene: the modifiers' poses are not stored) and, for trials (handles, the check), on a
@@ -60,9 +60,9 @@ const THUMB_TOLERANCE := 1.25
 ## How much two fingers may go into each other: side by side they only touch.
 const FINGER_TOLERANCE := 0.5
 ## The final poses the dock edits. Each one is what the game shows in one controller state, and
-## is a slice of one of the profile's four poses: the [code]fingers[/code] (indices in
+## is a slice of one of the profile's poses: the [code]fingers[/code] (indices in
 ## [constant FINGERS]) of [code]pose[/code]. It is seen with the controller's [code]inputs[/code]
-## (trigger, grip, index on the trigger, thumb on the controller, as
+## (trigger, grip, index on the trigger, thumb on the controller and thumb away from it, as
 ## [method GXDKControllerFingersModifier3D.compute_closures] takes them), with every finger at
 ## [code]closure[/code] or with the grab pose at [code]held[/code]. Final poses that share a
 ## pose and a finger share its values (the closed index is that of both the fist and the pressed
@@ -86,7 +86,18 @@ const FINAL_POSES: Array = [
 		"fingers": [0], "inputs": [0.0, 0.0, 0.0, 1.0]},
 	{"name": "holding", "label": "Holding something (grab)", "pose": "grab",
 		"fingers": [0, 1, 2, 3, 4], "held": 1.0},
+	{"name": "thumb_up", "label": "Thumb up (grip pressed, thumb off)", "pose": "thumb_up",
+		"fingers": [0], "inputs": [0.0, 1.0, 0.0, 0.0, 1.0]},
 ]
+## Below this rest offset of the thumb's base and of the other fingers' (degrees,
+## [method GXDKArmsModifier3D.get_rest_offset]) the proposal copies them by direction; from it to
+## [constant REST_RELATIVE_FULL] more and more from their rest. The fingers' is larger: copied by
+## direction they close into the fist as the GXDK ones, and a modest offset (a model whose little
+## finger rests spread) does not drag their skin.
+const REST_RELATIVE_START := Vector2(10.0, 20.0)
+## From this rest offset (degrees; thumb, other fingers) the proposal copies them from their rest
+## only.
+const REST_RELATIVE_FULL := Vector2(25.0, 35.0)
 #endregion
 
 
@@ -213,7 +224,7 @@ func evaluate(side: int, closures: Dictionary, held := 0.0, skel: Skeleton3D = n
 	for b: int in start:
 		skel.set_bone_pose_rotation(b, start[b])
 	arms.hand_profile = profile
-	arms.copy_fingers(skel, side, _gxdk[side])
+	arms.copy_fingers(skel, side, _gxdk[side], controller.get_thumb_twist())
 	return skel
 
 
@@ -324,6 +335,10 @@ static func pose_closures(pose_name: String) -> Array:
 			return [uniform(GXDKControllerFingersModifier3D.ON_CONTROLLER), 0.0]
 		"closed":
 			return [uniform(1.0), 0.0]
+		"thumb_up":
+			var c := uniform(1.0)
+			c["thumb_up"] = 1.0
+			return [c, 0.0]
 	return [uniform(0.0), 1.0]
 
 
@@ -335,7 +350,9 @@ func final_closures(final_pose: Dictionary) -> Array:
 	if final_pose.has("held"):
 		return [uniform(0.0), final_pose["held"]]
 	var i: Array = final_pose["inputs"]
-	return [controller.compute_closures(i[0], i[1], i[2], i[3]), 0.0]
+	controller.use_profile(profile)
+	return [controller.compute_closures(i[0], i[1], i[2], i[3], i[4] if i.size() > 4 else 0.0),
+		0.0]
 
 
 ## The final pose called [param final_name], or an empty dictionary.
@@ -347,17 +364,25 @@ static func find_final_pose(final_name: String) -> Dictionary:
 
 
 ## [GXDKFingerPoses] properties of finger [param f] (index in [constant FINGERS]): enabled,
-## spread and the three curls.
+## spread and the three curls; the thumb, also its twist.
 static func finger_properties(f: int) -> Array[String]:
 	var out: Array[String] = [GXDKFingerPoseSolver.ENABLED_PROPERTIES[f],
 		GXDKFingerPoseSolver.SPREAD_PROPERTIES[f]]
 	for p: String in GXDKFingerPoseSolver.CURL_PROPERTIES[f]:
 		out.append(p)
+	if f == 0:
+		out.append("thumb_metacarpal_twist")
 	return out
 
 
+## [GXDKHandProfile] properties of finger [param f] shared by every pose: its roll and how much
+## it is copied from its rest (the last one is shared by the index, middle, ring and little).
+static func profile_properties(f: int) -> Array[String]:
+	return [GXDKHandProfile.ROLL_PROPERTIES[f], GXDKHandProfile.REST_RELATIVE_PROPERTIES[f]]
+
+
 ## true if the final pose [param final_pose] is not the same in [param a] and [param b] (its
-## fingers in its pose, and their roll).
+## fingers in its pose, their roll and copy from rest).
 static func final_differs(final_pose: Dictionary, a: GXDKHandProfile, b: GXDKHandProfile) -> bool:
 	var pa := a.get_pose_or_default(final_pose["pose"])
 	var pb := b.get_pose_or_default(final_pose["pose"])
@@ -365,42 +390,69 @@ static func final_differs(final_pose: Dictionary, a: GXDKHandProfile, b: GXDKHan
 		for p in finger_properties(f):
 			if not is_equal_approx(float(pa.get(p)), float(pb.get(p))):
 				return true
-		var r: String = GXDKHandProfile.ROLL_PROPERTIES[f]
-		if not (a.get(r) as Vector3).is_equal_approx(b.get(r)):
-			return true
+		for r: String in profile_properties(f):
+			var va: Variant = a.get(r)
+			if not (va.is_equal_approx(b.get(r)) if va is Vector3
+					else is_equal_approx(va, b.get(r))):
+				return true
 	return false
 
 
-## A profile whose four poses are copies (of [param from]'s or the kit's) and with its roll:
-## the draft the dock edits before applying.
+## A profile whose poses are copies (of [param from]'s or the kit's) and with its roll and copy
+## from rest: the draft the dock edits before applying.
 static func draft_of(from: GXDKHandProfile) -> GXDKHandProfile:
 	var d := GXDKHandProfile.new()
 	for pose_name: String in GXDKHandProfile.POSE_NAMES:
 		d.set_pose(pose_name, (from.get_pose_or_default(pose_name) if from
 			else GXDKHandProfile.get_default_pose(pose_name)).duplicate() as GXDKFingerPoses)
-	for r: String in GXDKHandProfile.ROLL_PROPERTIES:
-		d.set(r, from.get(r) if from else Vector3.ZERO)
+	for f in FINGERS.size():
+		for r: String in profile_properties(f):
+			d.set(r, from.get(r) if from else GXDKHandProfile.new().get(r))
 	return d
 
 
 ## Proposes every pose for this hand in [member profile] (it should be a draft, see
-## [method draft_of]): the kit's poses; on an avatar, the thumb's roll that turns its pad towards
-## the index in the fist; then, in each pose, the fingers that go into the palm or into each
-## other open or move apart a little at a time until the check passes. Returns what it changed,
-## as lines of text.
+## [method draft_of]): the kit's poses; on an avatar, the copy from rest of the thumb and of the
+## other fingers if their base rests far from the GXDK one's ([method rest_relative_for]), then
+## the thumb's roll that turns its pad towards the index in the fist; then, in each pose, the
+## fingers that go into the palm or into each other open or move apart a little at a time until
+## the check passes. Returns what it changed, as lines of text.
 func propose() -> Array[String]:
 	var notes: Array[String] = []
 	for pose_name: String in GXDKHandProfile.POSE_NAMES:
 		profile.set_pose(pose_name, GXDKHandProfile.get_default_pose(pose_name).duplicate())
-	for r: String in GXDKHandProfile.ROLL_PROPERTIES:
-		profile.set(r, Vector3.ZERO)
+	var blank := GXDKHandProfile.new()
+	for f in FINGERS.size():
+		for r: String in profile_properties(f):
+			profile.set(r, blank.get(r))
 	if kind == AVATAR:
+		notes.append_array(_propose_rest_relative())
 		var roll := _propose_thumb_roll()
 		if absf(roll) > 0.0:
 			notes.append("thumb roll %.1f°: its pad faces the index" % rad_to_deg(roll))
-	for pose_name: String in ["closed", "grab", "controller", "relaxed"]:
+	for pose_name: String in ["closed", "grab", "controller", "relaxed", "thumb_up"]:
 		notes.append_array(_fix_pose(pose_name))
 	return notes
+
+
+## Avatar only: how far (degrees) the base of finger [param f] (index in [constant FINGERS])
+## rests from the GXDK one's, the most of both sides ([method GXDKArmsModifier3D.get_rest_offset]).
+func rest_offset(f: int) -> float:
+	var most := 0.0
+	if kind != AVATAR:
+		return most
+	for s in get_sides():
+		most = maxf(most, rad_to_deg(arms.get_rest_offset(_skeletons[s], s, f, _gxdk[s])))
+	return most
+
+
+## The copy from rest (0..1) the proposal gives the thumb ([param thumb]) or the other fingers
+## when their base rests [param degrees] from the GXDK one's: 0 up to
+## [constant REST_RELATIVE_START], 1 from [constant REST_RELATIVE_FULL].
+static func rest_relative_for(degrees: float, thumb := true) -> float:
+	var a: float = REST_RELATIVE_START.x if thumb else REST_RELATIVE_START.y
+	var b: float = REST_RELATIVE_FULL.x if thumb else REST_RELATIVE_FULL.y
+	return clampf((degrees - a) / (b - a), 0.0, 1.0)
 
 
 ## A line of text for a problem of [method check].
@@ -448,6 +500,25 @@ func _setup() -> void:
 			_holder.add_child(_scratch[s])
 		elif _skeletons[s] != null:
 			_scratch[s] = _scratch[0]
+
+
+# The copy from rest of the thumb and of the other fingers (the one that rests furthest), from
+# how far their bases rest from the GXDK hand's.
+func _propose_rest_relative() -> Array[String]:
+	var notes: Array[String] = []
+	var thumb := rest_offset(0)
+	profile.thumb_rest_relative = rest_relative_for(thumb)
+	if profile.thumb_rest_relative > 0.0:
+		notes.append("thumb copied %d%% from its rest: its metacarpal rests %.0f° from the GXDK one"
+			% [roundi(profile.thumb_rest_relative * 100.0), thumb])
+	var fingers := 0.0
+	for f in range(1, FINGERS.size()):
+		fingers = maxf(fingers, rest_offset(f))
+	profile.fingers_rest_relative = rest_relative_for(fingers, false)
+	if profile.fingers_rest_relative > 0.0:
+		notes.append("fingers copied %d%% from their rest: their bases rest up to %.0f° from the "
+			% [roundi(profile.fingers_rest_relative * 100.0), fingers] + "GXDK ones")
+	return notes
 
 
 # The thumb's metacarpal roll (right hand) that best turns the pad of its two last phalanges

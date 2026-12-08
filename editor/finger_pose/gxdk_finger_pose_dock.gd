@@ -36,9 +36,10 @@ extends "res://addons/gxdk_advance/editor/finger_pose/gxdk_finger_pose_session.g
 ## hands there, only while editing). The fingers are posed every frame with the game's own code
 ## ([code]gxdk_finger_pose_rig.gd[/code]): [GXDKControllerFingersModifier3D] blends the four
 ## poses of a [GXDKHandProfile] and, on an avatar, [GXDKArmsModifier3D] copies them onto the
-## model with the profile's roll.[br]
+## model with the profile's copy from rest and roll.[br]
 ## The dock edits [b]final poses[/b] (hand at rest, fist, index on the trigger, trigger pressed,
-## fingers on the grip, grip pressed, thumb at rest, thumb on the buttons, holding): each one is
+## fingers on the grip, grip pressed, thumb at rest, thumb on the buttons, holding, thumb up):
+## each one is
 ## what the game shows in one controller state, and is a slice of one of the profile's poses
 ## (the rig's [code]FINAL_POSES[/code]). Changes go to a [b]draft[/b]; each final pose has its
 ## own [b]Apply[/b], which moves it to the profile and saves it, and [b]Apply all[/b] does every
@@ -54,9 +55,10 @@ extends "res://addons/gxdk_advance/editor/finger_pose/gxdk_finger_pose_session.g
 
 #region Constants
 const GIZMO := "res://addons/gxdk_advance/editor/finger_pose/gxdk_finger_pose_gizmo.gd"
-## Name of each finger slider: spread and the three curls (thumb, other fingers).
+## Name of each finger slider: spread and the three curls, and the thumb's twist (thumb, other
+## fingers).
 const PARAM_LABELS: Array = [
-	["Flex (spread)", "Towards fingers", "Base", "Tip"],
+	["Flex (spread)", "Towards fingers", "Base", "Tip", "Twist (opposition)"],
 	["Spread", "Base", "Middle", "Tip"],
 ]
 const ROLL_LABELS: Array = [
@@ -91,7 +93,8 @@ var _apply_pose_button: Button
 var _state_option: OptionButton
 var _closure_slider: EditorSpinSlider
 var _held_slider: EditorSpinSlider
-# Per finger: [label, spread, curl 1, curl 2, curl 3, roll 1, roll 2, roll 3].
+# Per finger: {"label", "params" (spread and the three curls; the thumb, also its twist), "roll"
+# (three), "rest" (copy from rest)}.
 var _finger_controls: Array = []
 var _report: RichTextLabel
 #endregion
@@ -254,7 +257,7 @@ func _build() -> void:
 	_side_option.item_selected.connect(set_side)
 	row.add_child(_side_option)
 
-	_section(_content, "Profile (the poses and roll of this hand model)")
+	_section(_content, "Profile (the poses, roll and copy of this hand model)")
 	_profile_label = Label.new()
 	_profile_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_profile_label.add_theme_color_override("font_color",
@@ -324,25 +327,45 @@ func _build_finger(f: int) -> void:
 	l.text = FINGER_LABELS[f]
 	l.add_theme_color_override("font_color", get_theme_color("accent_color", "Editor"))
 	_content.add_child(l)
-	var controls := [l]
-	var props := [GXDKFingerPoseSolver.SPREAD_PROPERTIES[f]]
-	props.append_array(GXDKFingerPoseSolver.CURL_PROPERTIES[f])
+	var controls := {"label": l, "params": [], "roll": []}
+	var props := _param_properties(f)
 	var labels: Array = PARAM_LABELS[0 if f == 0 else 1]
-	for i in 4:
-		var s := _slider(_content, labels[i], PARAM_RANGES[i].x, PARAM_RANGES[i].y, 0, "°")
+	for i in props.size():
+		var limits: Vector2 = PARAM_RANGES[i] if i < 4 else TWIST_RANGE
+		var s := _slider(_content, labels[i], limits.x, limits.y, 0, "°")
 		var prop: String = props[i]
 		s.value_changed.connect(func(v: float) -> void:
 			if not _syncing:
 				set_pose_value(prop, deg_to_rad(v)))
-		controls.append(s)
+		controls["params"].append(s)
 	var roll_labels: Array = ROLL_LABELS[0 if f == 0 else 1]
 	for k in 3:
 		var s := _slider(_content, roll_labels[k], ROLL_RANGE.x, ROLL_RANGE.y, 0, "°")
 		s.value_changed.connect(func(v: float) -> void:
 			if not _syncing:
 				set_roll(f, k, deg_to_rad(v)))
-		controls.append(s)
+		controls["roll"].append(s)
+	var rest := _slider(_content, "Copy from rest" if f == 0 else "Copy from rest (all 4)",
+		0.0, 1.0, 0.0, "")
+	rest.step = 0.01
+	rest.tooltip_text = ("0: the phalanges point where the GXDK ones point; 1: they turn from "
+		+ "this model's rest as the GXDK ones turn from theirs. For fingers that rest far from "
+		+ "the GXDK hand's (a thumb that hooks).")
+	rest.value_changed.connect(func(v: float) -> void:
+		if not _syncing:
+			set_pose_value(GXDKHandProfile.REST_RELATIVE_PROPERTIES[f], v))
+	controls["rest"] = rest
 	_finger_controls.append(controls)
+
+
+# The pose properties of finger [param f]'s sliders: spread, the three curls and, on the thumb,
+# its twist.
+static func _param_properties(f: int) -> Array[String]:
+	var props: Array[String] = [GXDKFingerPoseSolver.SPREAD_PROPERTIES[f]]
+	props.append_array(GXDKFingerPoseSolver.CURL_PROPERTIES[f])
+	if f == 0:
+		props.append("thumb_metacarpal_twist")
+	return props
 
 
 func _sync() -> void:
@@ -398,7 +421,12 @@ func _sync_final_list() -> void:
 		(fp["fingers"] as Array).map(func(f: int) -> String: return FINGER_LABELS[f].to_lower())),
 		(" Shares fingers with: " + ", ".join(shared) + ".") if not shared.is_empty() else "",
 		" [color=orange]Not applied.[/color]" if fp["name"] in changed else ""]
-	_apply_pose_button.disabled = not fp["name"] in changed and _has_file(_profile)
+	var thumb_up_off: bool = fp["pose"] == "thumb_up" \
+		and (_profile == null or _profile.thumb_up_pose == null)
+	if thumb_up_off:
+		_final_label.text += " [color=orange]Off in game until it is applied.[/color]"
+	_apply_pose_button.disabled = not fp["name"] in changed and _has_file(_profile) \
+		and not thumb_up_off
 
 
 func _sync_fingers() -> void:
@@ -408,21 +436,24 @@ func _sync_fingers() -> void:
 	var was := _syncing
 	_syncing = true
 	var fingers: Array = final_pose["fingers"]
+	var avatar: bool = _rig != null and _rig.kind == _rig.AVATAR
 	for f in 5:
-		var controls: Array = _finger_controls[f]
+		var controls: Dictionary = _finger_controls[f]
 		var shown: bool = f in fingers
-		var props := [GXDKFingerPoseSolver.SPREAD_PROPERTIES[f]]
-		props.append_array(GXDKFingerPoseSolver.CURL_PROPERTIES[f])
-		(controls[0] as Control).visible = shown
-		for i in 4:
-			var slider := controls[1 + i] as EditorSpinSlider
+		var props := _param_properties(f)
+		(controls["label"] as Control).visible = shown
+		for i in props.size():
+			var slider := controls["params"][i] as EditorSpinSlider
 			slider.set_value_no_signal(rad_to_deg(edited.get(props[i])))
-			(controls[1 + i] as Control).visible = shown
+			slider.visible = shown
 		var roll: Vector3 = _draft.get(GXDKHandProfile.ROLL_PROPERTIES[f])
 		for k in 3:
-			(controls[5 + k] as EditorSpinSlider).set_value_no_signal(rad_to_deg(roll[k]))
-			(controls[5 + k] as Control).visible = shown and _rig != null \
-				and _rig.kind == _rig.AVATAR
+			var slider := controls["roll"][k] as EditorSpinSlider
+			slider.set_value_no_signal(rad_to_deg(roll[k]))
+			slider.visible = shown and avatar
+		var rest := controls["rest"] as EditorSpinSlider
+		rest.set_value_no_signal(_draft.get_rest_relative(f))
+		rest.visible = shown and avatar
 	_syncing = was
 
 

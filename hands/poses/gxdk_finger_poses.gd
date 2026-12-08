@@ -48,6 +48,10 @@ extends Resource
 ## Distal curl for our thumb
 @export_range(0.0, 90.0, 1.0, "radians_as_degrees") var thumb_distal_curl: float = 0.0
 
+## Twist of our thumb's metacarpal about its own axis (GXDK Advance, P35): turns the thumb's pad
+## towards the fingers, as it does when it opposes them
+@export_range(-45.0, 45.0, 1.0, "radians_as_degrees") var thumb_metacarpal_twist: float = 0.0
+
 @export_group("Index finger", "index_")
 
 ## Enable posing of the index finger
@@ -130,7 +134,7 @@ extends Resource
 
 
 func _validate_property(property: Dictionary) -> void:
-	if not thumb_enabled and property.name in [ "thumb_spread", "thumb_metacarpal_curl", "thumb_proximal_curl", "thumb_distal_curl" ]:
+	if not thumb_enabled and property.name in [ "thumb_spread", "thumb_metacarpal_curl", "thumb_proximal_curl", "thumb_distal_curl", "thumb_metacarpal_twist" ]:
 		property.usage = PROPERTY_USAGE_NONE
 	elif not index_enabled and property.name in [ "index_spread", "index_metacarpal_curl", "index_proximal_curl", "index_intermediate_curl", "index_distal_curl" ]:
 		property.usage = PROPERTY_USAGE_NONE

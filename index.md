@@ -60,8 +60,9 @@ merges.
 - Finger pose tool in the editor (KIT-36, patch P34, fork issue #67): "GXDK Finger Poses" dock
   that shows a hand model's controller finger poses with the game's code and saves them, with the
   roll of each phalanx (twisted avatar thumbs), in a `GXDKHandProfile`
-  ([user manual](DOC/features/finger-pose-manual.md)). Tested headless; pending: the mouse and
-  the Quest.
+  ([user manual](DOC/features/finger-pose-manual.md)). Since #68 (KIT-37, patch P35) the thumb's
+  twist in the poses, a copy from rest for thumbs that fold into a hook, and an optional thumb up.
+  Tested headless; pending: the mouse and the Quest.
 - Skills for games (KIT-18): six `gxdk-*` skills in `skills/`, imported into the game's
   `.claude/skills/` with a junction or a copy.
 - Last review of this documentation: 2026-11-29.

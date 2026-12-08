@@ -1,8 +1,9 @@
 # Avatar fingers and grab
 
 > **When to read:** the fingers or the grab do not look natural, or you make a new grabbable.
-> **Sources:** `body/gxdk_arms_modifier3d.gd` (step 3), `gxdk_controller_fingers_modifier3d.gd`
-> (303 lines), `gxdk_shape_grab_point.gd` (167), `body/poses/*.tres`. Decision: KIT-12.
+> **Sources:** `body/gxdk_arms_modifier3d.gd` (step 3), `body/gxdk_finger_copy.gd`,
+> `gxdk_controller_fingers_modifier3d.gd`, `gxdk_hand_profile.gd`, `gxdk_shape_grab_point.gd`,
+> `body/poses/*.tres`. Decisions: KIT-12, KIT-36, KIT-37.
 
 ## 1 · The avatar's fingers copy the GXDK ones
 
@@ -19,7 +20,11 @@ closing. If the hand is not a `GXDKAvatarCollisionHand`, or with `copy_gxdk_fing
 closes the fingers itself with the trigger (index) and the grip (the other three and some thumb).
 If the model lacks fingers (a mitten), the knuckles are filled in.
 
-Copying local rotations was discarded, because they depend on each skeleton's axes.
+Copying local rotations was discarded, because they depend on each skeleton's axes. A
+`GXDKHandProfile` can instead copy a finger **from its rest** (the same turn from rest as the GXDK
+one, measured against each palm, see [section 6](#6--a-profile-per-hand-model-gxdkhandprofile)),
+which does not depend on the axes either. The copy lives in `GXDKFingerCopy`
+(`body/gxdk_finger_copy.gd`, static functions the arms modifier calls).
 
 ## 2 · Fingers with controllers: `GXDKControllerFingersModifier3D` (KIT-12)
 
@@ -104,7 +109,15 @@ An action that is not in the action map is 0, so all of them are optional.
   (the Quest 3's) and, with the `XR_FB_touch_controller_proximity` extension, in
   `oculus/touch_controller` (checked in the strings of the 4.7.2 executable, not in the editor).
 - The thumb angles were found with forward kinematics. In GXDK, `thumb_spread` (X) brings the thumb towards the
-  palm and `thumb_metacarpal_curl` (Z) crosses it.
+  palm and `thumb_metacarpal_curl` (Z) crosses it. `thumb_metacarpal_twist` (patch P35, default 0)
+  turns the metacarpal about its own axis; positive turns the pad towards the fingers (the twist
+  part of opposition: +20° brings the thumb tip of the kit's controller pose from 30 to 17 mm off
+  the index's base).
+- **Thumb up** (optional): with a `thumb_up_pose` (from a profile, section 6), once the controller's
+  thumb proximity sensor has given a signal, the thumb goes to that pose with weight `grip` × (1 −
+  any thumb touch or proximity): a thumbs up with the grip pressed and the thumb lifted. Without a
+  proximity sensor, or without the pose, the thumb rests on the controller's side as before.
+  `compute_closures()` returns that weight as `"thumb_up"`.
 - **Pending validation on the Quest:** that the proximity and `trigger_curl` paths arrive with
   Meta's runtime, and how the weights and speeds look with a real hand (the
   [test bench](../testing/test-bench.md) only tests it with the simulator).
@@ -178,22 +191,73 @@ and `GXDKHandleJoint` moves the piece ([handles and joints](../features/handles-
 By default every model closes its fingers with the kit's four poses (`body/poses/`) and only copies
 the GXDK hand's phalanx directions, so how each phalanx is turned about itself is left as the model
 has it: on some models the thumb ends up twisted or its pad facing away. A `GXDKHandProfile`
-(fork issue #67, KIT-36) gives one model its own poses and roll:
+(fork issues #67 and #68, KIT-36, KIT-37) gives one model its own poses, roll and copy:
 
 - `relaxed_pose`, `controller_pose`, `closed_pose`, `grab_pose` (`GXDKFingerPoses`; empty = the
   kit's, `get_pose_or_default()`), the poses `GXDKControllerFingersModifier3D` blends;
+- `thumb_up_pose` (optional): the thumb lifted with the grip pressed and the thumb away from the
+  controller ([section 2](#one-closure-per-finger)). Empty = no thumb up; `use_profile()` never puts
+  the kit's (`gxdk_fingers_thumb_up.tres`, the dock's starting point) in its place;
 - `thumb_roll`, `index_roll`, `middle_roll`, `ring_roll`, `little_roll` (`Vector3`, radians, one per
   phalanx from the base, right hand; `get_roll(finger, side)` mirrors it on the left).
   `GXDKArmsModifier3D.hand_profile` turns each copied phalanx by it right after aiming it, before
-  the next one is aimed: the finger points the same way, only its pad turns.
+  the next one is aimed: the finger points the same way, only its pad turns;
+- `thumb_rest_relative`, `fingers_rest_relative` (0..1, default 0; `get_rest_relative(finger)`):
+  how much the thumb, and the other four fingers, are copied **from their rest** instead of by
+  direction (below).
 
-Where it goes: `GXDKPlayerAvatar.arms_hand_profile` (`IK_ARMS`) and `body_hand_profile`
-(`FULL_BODY`) — the avatar passes the one of its mode to its hands' modifiers and to the arms; in
-`GXDK_HANDS` nothing changes. On a hand without an avatar, `GXDKAvatarCollisionHand.finger_profile`
-(the avatar's, set in `model_profile`, wins). Without a profile everything behaves as before.
+The poses' **thumb twist** (`GXDKFingerPoses.thumb_metacarpal_twist`, patch P35) reaches the avatar
+both ways: copied by direction it is added to the metacarpal's roll (a direction does not carry
+it); copied from rest it comes inside the GXDK thumb's turn. The roll is the same in every pose;
+the twist changes with the pose, as the thumb opposes the fingers when it closes.
+
+### The hooked thumb: copy from rest
+
+Copied by direction, a thumb whose rest is far from the GXDK one must turn a lot to point the same
+way, drags the skin of its base and folds into a hook. Copied from its rest, each phalanx turns from
+its own rest as the GXDK one turns from its rest, relative to each palm; the GXDK turn is carried
+through the turn from the GXDK phalanx's rest direction to the avatar's, so a twist about itself
+stays a twist about itself. The test bench's mannequin with its thumb rest turned 38° (44° from the
+GXDK one; `test_finger_pose_tool`), in the kit's fist (left hand; the right one, mirrored):
+
+| Copy | Metacarpal's turn from its rest | Its twist |
+|---|---|---|
+| GXDK hand | 29.1° | 10.5° |
+| Avatar, by direction (`thumb_rest_relative` 0) | 71.1° | −11.4° |
+| Avatar, from rest (`thumb_rest_relative` 1) | 29.1° | 10.5° |
+
+In between, the two copies are blended (spherically) per phalanx. The cost: a thumb copied from rest
+does not land exactly where the GXDK one does, because its rest is elsewhere; the poses, the roll and
+the twist are then what aims it. `GXDKArmsModifier3D.get_rest_offset(skel, side, finger, gxdk)`
+measures how far a finger's base rests from the GXDK one's, and the dock's proposal sets the copy
+from it (thumb: from 10° to 25°; the other fingers: from 20° to 35°).
+
+### Where it goes
+
+`GXDKPlayerAvatar.arms_hand_profile` (`IK_ARMS`) and `body_hand_profile` (`FULL_BODY`) — the avatar
+passes the one of its mode to its hands' modifiers and to the arms; in `GXDK_HANDS` nothing changes.
+On a hand without an avatar, `GXDKAvatarCollisionHand.finger_profile` (the avatar's, set in
+`model_profile`, wins). Without a profile, or with a blank one, everything behaves as before (the
+test bench checks that a blank profile copies the fingers bit for bit as none).
 
 It is made with the editor's **"GXDK Finger Poses"** dock, which shows the controller states on the
 model with this same code ([user manual](../features/finger-pose-manual.md)). For tools and tests,
-`GXDKControllerFingersModifier3D.pose_fingers()` / `use_profile()` and
+`GXDKControllerFingersModifier3D.pose_fingers()` / `use_profile()` / `get_thumb_twist()` and
 `GXDKArmsModifier3D.copy_fingers()`, `get_finger_chain()`, `get_palmar_direction()`,
-`get_hand_shapes()` and `shapes_from_points()` pose and measure a hand outside the frame's pass.
+`get_rest_offset()`, `get_hand_shapes()` and `shapes_from_points()` pose and measure a hand outside
+the frame's pass.
+
+### Evaluated and not done (KIT-37)
+
+- **Poses per bone as local quaternions keyed by `GXDKBoneProfile` roles** (`thumb_r1`…), blended
+  per finger like the controller modifier. It would pose any skeleton directly, but as a second
+  pipeline next to the GXDK hand: the grab points' poses, hand tracking and the contacts all reach
+  the avatar through the GXDK hand, and they would not reach those poses; the dock would need a
+  rotation editor per bone and each model a full set of poses. The copy from rest fixes the hooked
+  thumb with three numbers and keeps one pipeline. The thumb up fits the existing one (an optional
+  fifth pose).
+- **A per-model counterpart of `GXDKGrabPoint.finger_poses`.** A grab point's poses are made for
+  the GXDK hand and reach any avatar through the same copy, so the profile's roll, copy from rest
+  and the poses' twist (a grab point's `GXDKFingerPoses` can carry one too) already apply to them.
+  A per-model table (grab pose → model pose) would have to be kept for every grab point and model;
+  it can be added later (a `GXDKHandProfile` map) if a model still needs it.

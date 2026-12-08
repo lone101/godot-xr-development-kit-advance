@@ -30,9 +30,10 @@ extends EditorPlugin
 # Test of the "GXDK Finger Poses" dock inside the headless editor. It sets up a scene with a
 # GXDKPlayerAvatar (IK arms, the sample mannequin) and an empty node, uses the dock as the user
 # would and checks the result: the edit mode on the avatar's model, the first proposal, the final
-# poses and their preview, a slider and a handle drag with undo, the per-pose Apply (the profile
-# saved and given to the avatar), Reset, the check, the GXDK hands on an empty node and that
-# nothing of the preview is saved in the scene. With a window and GXDK_CAPTURE=<folder> it also
+# poses and their preview, a slider and a handle drag with undo, the thumb's twist and copy from
+# rest, the per-pose Apply (the profile saved and given to the avatar), "Thumb up" off until it is
+# applied, Reset, the check, the GXDK hands on an empty node and that nothing of the preview is
+# saved in the scene. With a window and GXDK_CAPTURE=<folder> it also
 # saves the pictures of the user manual. It prints OK or FAIL and closes the editor.
 
 const SCENE := "res://finger_pose_test.tscn"
@@ -180,6 +181,21 @@ func _run() -> void:
 	_check(dock.gizmo.get_handles().has(120), "the avatar's thumb has a roll handle")
 	dock.set_roll(0, 0, deg_to_rad(12.0))
 	_check(is_equal_approx(draft.thumb_roll.x, deg_to_rad(12.0)), "the roll slider")
+	var thumb_controls: Dictionary = dock.get("_finger_controls")[0]
+	_check(thumb_controls["params"].size() == 5 and (thumb_controls["params"][4] as Control).visible
+		and (thumb_controls["rest"] as Control).visible,
+		"the avatar's thumb shows its twist and copy-from-rest sliders")
+	dock.set_pose_value("thumb_metacarpal_twist", deg_to_rad(10.0))
+	_check(is_equal_approx(draft.controller_pose.thumb_metacarpal_twist, deg_to_rad(10.0)),
+		"the thumb twist slider")
+	var rest_before := draft.thumb_rest_relative
+	dock.set_pose_value("thumb_rest_relative", 0.6)
+	_check(is_equal_approx(draft.thumb_rest_relative, 0.6) and "thumb_buttons" in dock.unapplied
+		and "fist" in dock.unapplied, "the copy-from-rest slider changes the draft's thumb")
+	var draft_history := undo.get_history_undo_redo(undo.get_object_history_id(draft))
+	draft_history.undo()
+	_check(is_equal_approx(draft.thumb_rest_relative, rest_before), "copy from rest: undo")
+	draft_history.redo()
 
 	# Check.
 	dock.check_now()
@@ -202,8 +218,10 @@ func _run() -> void:
 		as GXDKHandProfile
 	_check(loaded != null and loaded.controller_pose != null and is_equal_approx(
 		loaded.controller_pose.index_distal_curl, draft.controller_pose.index_distal_curl)
-		and loaded.thumb_roll.is_zero_approx(),
-		"the saved file has the applied pose and not the unapplied roll")
+		and loaded.thumb_roll.is_zero_approx() and loaded.thumb_up_pose == null
+		and is_equal_approx(loaded.thumb_rest_relative, profile.thumb_rest_relative)
+		and not is_equal_approx(loaded.thumb_rest_relative, 0.6),
+		"the saved file has the applied pose and not the unapplied roll, copy or thumb up")
 	_check(GXDKHandProfile.get_default_pose("controller").index_distal_curl
 		== ResourceLoader.load(GXDKHandProfile.DEFAULT_POSES["controller"], "",
 		ResourceLoader.CACHE_MODE_IGNORE).index_distal_curl, "the kit's pose file is untouched")
@@ -214,8 +232,17 @@ func _run() -> void:
 
 	# Reset drops the unapplied roll.
 	dock.reset()
-	_check(draft.thumb_roll.is_zero_approx() and dock.unapplied.is_empty(),
+	_check(draft.thumb_roll.is_zero_approx() and dock.unapplied.is_empty()
+		and is_equal_approx(draft.controller_pose.thumb_metacarpal_twist, 0.0),
 		"Reset brings the draft back to the profile")
+
+	# "Thumb up" is off in game until it is applied.
+	dock.select_final_pose("thumb_up")
+	_check(profile.thumb_up_pose == null and is_equal_approx(dock.preview[0]["thumb_up"], 1.0),
+		"'Thumb up' is previewed and the profile has none yet")
+	_check(dock.apply_pose("thumb_up") == OK and profile.thumb_up_pose != null
+		and not profile.thumb_up_pose.resource_path.begins_with("res://addons/"),
+		"applying 'Thumb up' gives the profile its own thumb up")
 
 
 	# An empty node: the GXDK hands, only while editing.

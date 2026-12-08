@@ -195,7 +195,8 @@ whether the throw help feels fair (angle and strength).
 
 - `GXDKFingerPoses` (`Resource`): per finger, `*_enabled`, `*_spread` and three curls. The thumb
   uses `thumb_spread` (on X, towards the palm), `thumb_metacarpal_curl` (on Z, across it) and two
-  curls. At rest, the tip of the GXDK thumb falls about 8 cm outwards.
+  curls, plus `thumb_metacarpal_twist` (about the metacarpal itself, positive turning the pad
+  towards the fingers; patch P35, default 0). At rest, the tip of the GXDK thumb falls about 8 cm outwards.
 - `GXDKFingerPosesModifier3D` applies a pose to a skeleton.
 - `GXDKHandPose` (`Node3D`): a pose per action (`pose_action`).
 

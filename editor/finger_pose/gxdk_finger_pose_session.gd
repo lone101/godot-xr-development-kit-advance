@@ -45,6 +45,8 @@ const FINGER_LABELS: Array[String] = ["Thumb", "Index", "Middle", "Ring", "Littl
 const PARAM_RANGES: Array[Vector2] = [Vector2(-20, 20), Vector2(-10, 90), Vector2(0, 90),
 	Vector2(0, 90)]
 const ROLL_RANGE := Vector2(-90, 90)
+## Limits (degrees) of the thumb's twist slider, the same as [GXDKFingerPoses]'.
+const TWIST_RANGE := Vector2(-45, 45)
 ## In-between states of the free preview: name, trigger, grip, index on the trigger, thumb on the
 ## controller (as [method GXDKControllerFingersModifier3D.compute_closures] takes them; -1 =
 ## only near, with the modifier's weight). The first one uses the closure sliders.
@@ -226,9 +228,10 @@ func set_state(state: int) -> void:
 
 
 ## Sets [param property] of the draft's pose of the edited final pose to [param value], with
-## undo.
+## undo. A property of the draft itself (a finger's copy from rest,
+## [constant GXDKHandProfile.REST_RELATIVE_PROPERTIES]) is set on the draft.
 func set_pose_value(property: String, value: Variant) -> void:
-	var edited := pose
+	var edited: Object = _draft if property in GXDKHandProfile.REST_RELATIVE_PROPERTIES else pose
 	if edited == null or edited.get(property) == value:
 		return
 	var undo := _plugin.get_undo_redo()
@@ -323,13 +326,21 @@ func apply_pose(final_name := "") -> Error:
 	return err
 
 
-## Applies every final pose, saves the profile and leaves the edit mode.
+## Applies every final pose, saves the profile and leaves the edit mode. "Thumb up" only if the
+## profile has one or the draft's differs from the kit's: applying it turns the thumb up on in
+## game.
 func apply() -> Error:
 	if not _editing:
 		return ERR_UNCONFIGURED
 	if _needs_file(func() -> void: apply()):
 		return ERR_FILE_BAD_PATH
-	_copy_into_profile(load(RIG).FINAL_POSES)
+	var rig_script: GDScript = load(RIG)
+	var finals: Array = []
+	for fp: Dictionary in rig_script.FINAL_POSES:
+		if fp["pose"] != "thumb_up" or (_profile and _profile.thumb_up_pose) \
+				or rig_script.final_differs(fp, _draft, GXDKHandProfile.new()):
+			finals.append(fp)
+	_copy_into_profile(finals)
 	var err := _commit()
 	if err != OK:
 		_sync()
@@ -662,8 +673,8 @@ func _copy_into_profile(finals: Array) -> void:
 		for f: int in fp["fingers"]:
 			for p: String in rig_script.finger_properties(f):
 				mine.set(p, src.get(p))
-			var r: String = GXDKHandProfile.ROLL_PROPERTIES[f]
-			_profile.set(r, _draft.get(r))
+			for r: String in rig_script.profile_properties(f):
+				_profile.set(r, _draft.get(r))
 	_changed()
 
 
@@ -678,10 +689,10 @@ func _add_copy(undo: EditorUndoRedoManager, from: GXDKHandProfile, to: GXDKHandP
 				if dst.get(p) != src.get(p):
 					undo.add_do_property(dst, p, src.get(p))
 					undo.add_undo_property(dst, p, dst.get(p))
-			var r: String = GXDKHandProfile.ROLL_PROPERTIES[f]
-			if to.get(r) != from.get(r):
-				undo.add_do_property(to, r, from.get(r))
-				undo.add_undo_property(to, r, to.get(r))
+			for r: String in rig_script.profile_properties(f):
+				if to.get(r) != from.get(r):
+					undo.add_do_property(to, r, from.get(r))
+					undo.add_undo_property(to, r, to.get(r))
 
 
 # Saves the profile's pose files (not the kit's) and the profile, and gives it to the avatar or

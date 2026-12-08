@@ -33,6 +33,16 @@ extends Node3D
 ##   the fingertips towards the palm;[br]
 ## - the profile's thumb roll turns the avatar's thumb about its own axis by that angle (mirrored on
 ##   the left) without changing where it points, and the next phalanx carries the twist;[br]
+## - the thumb twist of a pose ([member GXDKFingerPoses.thumb_metacarpal_twist], patch P35) turns
+##   the GXDK thumb's metacarpal about itself, the same with [GXDKFingerPosesModifier3D] and
+##   [GXDKControllerFingersModifier3D], mirrored on the left, and reaches the avatar's thumb both
+##   copied by direction and from its rest;[br]
+## - on a mannequin whose thumb rests 38 degrees off (a "hook" thumb), the copy by direction turns
+##   its metacarpal much more than the GXDK one turns; copied from its rest
+##   ([member GXDKHandProfile.thumb_rest_relative]) it turns as much, with the same twist, and the
+##   proposal asks for it; a blank profile copies exactly as no profile;[br]
+## - the thumb up pose: only with a [member GXDKHandProfile.thumb_up_pose], with the grip pressed
+##   and the thumb away; it lifts the thumb;[br]
 ## - the check passes the kit's poses on the GXDK hand and flags fingers into each other and into
 ##   the palm;[br]
 ## - the final poses (hand at rest, fist, index on the trigger, trigger pressed, fingers on the
@@ -43,8 +53,10 @@ extends Node3D
 ## - in game ([GXDKDesktopSimulator], IK arms), the avatar's
 ##   [member GXDKPlayerAvatar.arms_hand_profile] reaches the hands' controller fingers and the
 ##   arms, the GXDK hand is posed exactly as the rig poses it for the same closures and the
-##   avatar's fingertips land where the rig puts them;
-##   with the GXDK hands, and without a profile, the kit's poses come back.[br]
+##   avatar's fingertips land where the rig puts them (with a thumb twist and a thumb copied
+##   half from its rest); the thumb lifts with the grip pressed once the thumb proximity sensor
+##   has spoken and the thumb is away;
+##   with the GXDK hands, and without a profile, the kit's poses come back (and no thumb up).[br]
 ## With a folder (and without [code]--headless[/code]) it saves pictures of the rig's hands.
 ## Usage: [code]res://tests/test_finger_pose_tool.tscn -- [folder][/code]
 
@@ -59,6 +71,9 @@ const TIP_TOLERANCE := 0.004
 ## Allowed error of the roll (degrees).
 const ROLL_TOLERANCE := 2.0
 const ROLL := 30.0
+## Thumb twist tried (degrees), and how far the "hook" thumb's rest is turned.
+const TWIST := 20.0
+const HOOK := 38.0
 const PROFILE_PATH := "user://gxdk_test_hand_profile.tres"
 
 var _failures: Array[String] = []
@@ -70,6 +85,9 @@ func _ready() -> void:
 	Bench.add_environment(self)
 	_test_gxdk_rig()
 	await _test_avatar_rig()
+	await _test_twist()
+	_test_rest_relative()
+	_test_thumb_up()
 	_test_check()
 	_test_final_poses()
 	_test_propose()
@@ -167,6 +185,211 @@ func _test_avatar_rig() -> void:
 	model.queue_free()
 
 
+## The thumb twist turns the GXDK thumb's metacarpal about itself (P35 and the controller
+## modifier alike, mirrored) and reaches the avatar's thumb by direction and from rest.
+func _test_twist() -> void:
+	var roots: Array[Node] = []
+	var skels: Array[Skeleton3D] = []
+	for s in 2:
+		var root := (load(GXDKPlayerAvatar.GXDK_HAND_SCENES[s]) as PackedScene).instantiate()
+		add_child(root)
+		roots.append(root)
+		skels.append(Rig._find_skeleton(root))
+	var profile: GXDKHandProfile = Rig.draft_of(null)
+	var rig = Rig.new()
+	rig.setup_gxdk(skels[0], skels[1], profile)
+	var c: Array = Rig.pose_closures("controller")
+	for s in 2:
+		var prefix: String = GXDKControllerFingersModifier3D.PREFIXES[s]
+		var meta: int = skels[s].find_bone(prefix + "ThumbMetacarpal")
+		var next: int = skels[s].find_bone(prefix + "ThumbProximal")
+		var tip: int = skels[s].find_bone(prefix + "ThumbTip")
+		var index: int = skels[s].find_bone(prefix + "IndexProximal")
+		profile.controller_pose.thumb_metacarpal_twist = 0.0
+		var sk: Skeleton3D = rig.evaluate(s, c[0], c[1])
+		var before := sk.get_bone_global_pose(meta)
+		var dir := sk.get_bone_global_pose(next).origin - before.origin
+		var gap := sk.get_bone_global_pose(tip).origin.distance_to(
+			sk.get_bone_global_pose(index).origin)
+		profile.controller_pose.thumb_metacarpal_twist = deg_to_rad(TWIST)
+		sk = rig.evaluate(s, c[0], c[1])
+		var after := sk.get_bone_global_pose(meta)
+		var angle := _turn_about(before, after, dir)
+		var moved := rad_to_deg(dir.angle_to(sk.get_bone_global_pose(next).origin - after.origin))
+		var gap_after := sk.get_bone_global_pose(tip).origin.distance_to(
+			sk.get_bone_global_pose(index).origin)
+		print("gxdk side %d: twist %.2f deg (expected %.1f), axis moved %.2f deg, thumb tip to "
+			% [s, angle, -TWIST if s == 1 else TWIST, moved]
+			+ "index base %.4f -> %.4f m" % [gap, gap_after])
+		if absf(angle - (-TWIST if s == 1 else TWIST)) > 0.5 or moved > 0.5:
+			_fail("GXDK side %d: the thumb twist does not turn the metacarpal about itself" % s)
+		if gap_after > gap - 0.003:
+			_fail("GXDK side %d: a positive twist does not bring the thumb to the fingers" % s)
+	# GXDKFingerPosesModifier3D (P35) twists the metacarpal as the controller modifier does.
+	var copy := Rig._copy_skeleton(skels[1])
+	add_child(copy)
+	var poses := GXDKFingerPosesModifier3D.new()
+	poses.finger_poses = profile.controller_pose
+	copy.add_child(poses)
+	var meta_r: int = copy.find_bone("RightThumbMetacarpal")
+	var seen := {}
+	var read := func() -> void:
+		if not seen.has("q"):
+			seen["q"] = copy.get_bone_pose_rotation(meta_r)
+	copy.skeleton_updated.connect(read)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	copy.skeleton_updated.disconnect(read)
+	var expected: Quaternion = rig.evaluate(1, c[0], c[1]).get_bone_pose_rotation(meta_r)
+	var diff: float = (seen.get("q", Quaternion()) as Quaternion).angle_to(expected)
+	print("gxdk: GXDKFingerPosesModifier3D thumb metacarpal %.6f rad from the controller "
+		% diff + "modifier's")
+	if not seen.has("q") or diff > ROTATION_TOLERANCE:
+		_fail("GXDKFingerPosesModifier3D does not twist the thumb as the controller modifier")
+	copy.queue_free()
+	rig.dispose()
+	for r in roots:
+		r.queue_free()
+	# The avatar: by direction the twist is added about the copied metacarpal; from rest it comes
+	# with the GXDK turn. Both: the metacarpal turns by it about itself.
+	var model := (load(Bench.ARMS_MODEL) as PackedScene).instantiate() as Node3D
+	add_child(model)
+	var avatar_profile: GXDKHandProfile = Rig.draft_of(null)
+	var avatar_rig = Rig.new()
+	avatar_rig.setup_avatar(Rig._find_skeleton(model), avatar_profile)
+	for w: float in [0.0, 1.0]:
+		avatar_profile.thumb_rest_relative = w
+		for s in 2:
+			var chain: PackedInt32Array = avatar_rig.arms.get_finger_chain(s, 0)
+			avatar_profile.controller_pose.thumb_metacarpal_twist = 0.0
+			var sk: Skeleton3D = avatar_rig.evaluate(s, c[0], c[1])
+			var before := sk.get_bone_global_pose(chain[0])
+			var dir := sk.get_bone_global_pose(chain[1]).origin - before.origin
+			avatar_profile.controller_pose.thumb_metacarpal_twist = deg_to_rad(TWIST)
+			sk = avatar_rig.evaluate(s, c[0], c[1])
+			var after := sk.get_bone_global_pose(chain[0])
+			var angle := _turn_about(before, after, dir)
+			var moved := rad_to_deg(dir.angle_to(sk.get_bone_global_pose(chain[1]).origin
+				- after.origin))
+			print("avatar side %d, from rest %.0f: thumb twist %.2f deg, axis moved %.2f deg" % [
+				s, w, angle, moved])
+			if absf(angle - (-TWIST if s == 1 else TWIST)) > ROLL_TOLERANCE or moved > 1.0:
+				_fail("avatar side %d, from rest %.0f: the thumb twist does not reach it" % [s, w])
+	avatar_rig.dispose()
+	model.queue_free()
+
+
+## A mannequin whose thumb rests [constant HOOK] degrees off: by direction its metacarpal turns
+## much more than the GXDK one; from its rest it turns as much and with the same twist. The
+## proposal asks for the copy from rest; a blank profile copies exactly as none.
+func _test_rest_relative() -> void:
+	var model := (load(Bench.ARMS_MODEL) as PackedScene).instantiate() as Node3D
+	add_child(model)
+	var skel := Rig._find_skeleton(model)
+	var plain_rig = Rig.new()
+	plain_rig.setup_avatar(skel, Rig.draft_of(null))
+	var plain_offset: float = plain_rig.rest_offset(0)
+	var plain_notes: Array[String] = plain_rig.propose()
+	print("mannequin: thumb rests %.1f deg from the GXDK one, fingers up to %.1f; proposal %s" % [
+		plain_offset, maxf(maxf(plain_rig.rest_offset(1), plain_rig.rest_offset(2)),
+		maxf(plain_rig.rest_offset(3), plain_rig.rest_offset(4))), plain_notes])
+	# A blank profile, or one by direction only, copies exactly as no profile.
+	var c := Rig.uniform(1.0)
+	plain_rig.profile = null
+	var none := _finger_rotations(plain_rig, plain_rig.evaluate(1, c))
+	plain_rig.profile = GXDKHandProfile.new()
+	var blank := _finger_rotations(plain_rig, plain_rig.evaluate(1, c))
+	if none != blank:
+		_fail("a blank profile does not copy the fingers exactly as no profile")
+	plain_rig.dispose()
+	# The hook: the thumb's metacarpal rest (and with it the whole thumb) turned HOOK degrees
+	# about the hand's up axis.
+	for s in 2:
+		var bones := GXDKBoneProfile.detect(skel)
+		var meta: int = bones["thumb_%s1" % ("l" if s == 0 else "r")]
+		var rest := skel.get_bone_rest(meta)
+		var parent_global := skel.get_bone_global_rest(skel.get_bone_parent(meta)).basis
+		var turn := Basis(parent_global.inverse() * Vector3.UP,
+			deg_to_rad(HOOK if s == 1 else -HOOK))
+		rest.basis = turn * rest.basis
+		skel.set_bone_rest(meta, rest)
+		skel.set_bone_pose_rotation(meta, rest.basis.get_rotation_quaternion())
+	var profile: GXDKHandProfile = Rig.draft_of(null)
+	var rig = Rig.new()
+	rig.setup_avatar(skel, profile)
+	var offset: float = rig.rest_offset(0)
+	print("hooked mannequin: thumb rests %.1f deg from the GXDK one" % offset)
+	if offset < plain_offset + HOOK * 0.5:
+		_fail("the hooked thumb's rest offset is %.1f deg" % offset)
+	for s in 2:
+		var turns := []
+		for w: float in [0.0, 1.0]:
+			profile.thumb_rest_relative = w
+			turns.append(_thumb_turns(rig, s, rig.evaluate(s, c)))
+		var gxdk_turn: Array = turns[0][1]
+		print(("hooked side %d: metacarpal turn from rest %.1f deg (twist %.1f) by direction, "
+			+ "%.1f (twist %.1f) from rest; GXDK %.1f (twist %.1f)") % [s, turns[0][0][0],
+			turns[0][0][1], turns[1][0][0], turns[1][0][1], gxdk_turn[0], gxdk_turn[1]])
+		if turns[0][0][0] < gxdk_turn[0] + 10.0:
+			_fail("hooked side %d: by direction the thumb does not hook (%.1f deg)" % [s,
+				turns[0][0][0]])
+		if absf(turns[1][0][0] - gxdk_turn[0]) > 1.0 or absf(turns[1][0][1] - gxdk_turn[1]) > 1.0:
+			_fail("hooked side %d: from rest the thumb does not turn as the GXDK one" % s)
+	var draft: GXDKHandProfile = Rig.draft_of(null)
+	rig.profile = draft
+	var notes: Array[String] = rig.propose()
+	print("hooked proposal: %s" % [notes])
+	if draft.thumb_rest_relative < 0.99:
+		_fail("the proposal does not copy the hooked thumb from its rest (%.2f)"
+			% draft.thumb_rest_relative)
+	for pose_name: String in GXDKHandProfile.POSE_NAMES:
+		var problems: Array[Dictionary] = rig.check_pose(pose_name)
+		if not problems.is_empty():
+			_fail("hooked: the proposal's %s pose is flagged: %s" % [pose_name,
+				Rig.describe(problems[0])])
+	rig.dispose()
+	model.queue_free()
+
+
+## The thumb up: only with a pose for it, with the grip pressed and the thumb away; it lifts the
+## thumb.
+func _test_thumb_up() -> void:
+	var mod := GXDKControllerFingersModifier3D.new()
+	if mod.compute_closures(0.0, 1.0, 0.0, 0.0, 1.0)["thumb_up"] != 0.0:
+		_fail("without a thumb up pose the thumb lifts")
+	var profile := GXDKHandProfile.new()
+	mod.use_profile(profile)
+	if mod.thumb_up_pose != null:
+		_fail("a profile without a thumb up takes the kit's")
+	profile.thumb_up_pose = GXDKHandProfile.get_default_pose("thumb_up")
+	mod.use_profile(profile)
+	var up := func(grip: float, thumb_on: float, away: float) -> float:
+		return mod.compute_closures(0.0, grip, 0.0, thumb_on, away)["thumb_up"]
+	if not is_equal_approx(up.call(1.0, 0.0, 1.0), 1.0) \
+			or not is_equal_approx(up.call(0.5, 0.0, 1.0), 0.5) \
+			or up.call(1.0, 0.0, 0.0) != 0.0 or up.call(0.0, 0.0, 1.0) != 0.0:
+		_fail("the thumb up does not follow the grip and the thumb being away")
+	mod.free()
+	var root := (load(GXDKPlayerAvatar.GXDK_HAND_SCENES[1]) as PackedScene).instantiate()
+	add_child(root)
+	var draft: GXDKHandProfile = Rig.draft_of(null)
+	var rig = Rig.new()
+	rig.setup_gxdk(null, Rig._find_skeleton(root), draft)
+	var fp: Dictionary = Rig.find_final_pose("thumb_up")
+	var c: Array = rig.final_closures(fp)
+	var sk: Skeleton3D = rig.evaluate(1, c[0], c[1])
+	var tip := sk.find_bone("RightThumbTip")
+	var palm: Vector3 = (rig.shapes(1, sk)["palm"] as Transform3D).origin
+	var lifted := sk.get_bone_global_pose(tip).origin.distance_to(palm)
+	sk = rig.evaluate(1, Rig.uniform(1.0))
+	var fist := sk.get_bone_global_pose(tip).origin.distance_to(palm)
+	print("thumb up: closures %s, thumb tip to palm %.4f m (fist %.4f)" % [c[0], lifted, fist])
+	if not is_equal_approx(c[0]["thumb_up"], 1.0) or lifted < fist + 0.02:
+		_fail("the final pose 'Thumb up' does not lift the thumb")
+	rig.dispose()
+	root.queue_free()
+
+
 ## The kit's closed and grab poses pass; fingers pushed into each other or into the palm do not.
 func _test_check() -> void:
 	var model := (load(Bench.ARMS_MODEL) as PackedScene).instantiate() as Node3D
@@ -234,6 +457,7 @@ func _test_final_poses() -> void:
 		"trigger_pressed": [0.0, 1.0, 0.0], "grip_touch": [0.125, 0.0, 0.5],
 		"grip_pressed": [0.25, 0.0, 1.0], "thumb_rest": [0.0, 0.0, 0.0],
 		"thumb_buttons": [0.5, 0.0, 0.0], "holding": [0.0, 0.0, 0.0],
+		"thumb_up": [0.25, 0.0, 1.0],
 	}
 	for fp: Dictionary in Rig.FINAL_POSES:
 		var c: Array = rig.final_closures(fp)
@@ -248,7 +472,8 @@ func _test_final_poses() -> void:
 		# Each finger it owns is at the closure of its pose.
 		var pose_closure: float = Rig.pose_closures(fp["pose"])[0]["index"]
 		for f: int in fp["fingers"]:
-			if fp["pose"] != "grab" and absf(c[0][Rig.FINGERS[f]] - pose_closure) > 1e-4:
+			if not fp["pose"] in ["grab", "thumb_up"] \
+					and absf(c[0][Rig.FINGERS[f]] - pose_closure) > 1e-4:
 				_fail("final pose %s: the %s is not at its pose" % [fp["name"], Rig.FINGERS[f]])
 		if Rig.final_differs(fp, draft, GXDKHandProfile.new()):
 			_fail("final pose %s: a fresh draft differs from the kit's" % fp["name"])
@@ -329,8 +554,11 @@ func _test_in_game() -> void:
 	var profile := GXDKHandProfile.new()
 	var closed := GXDKHandProfile.get_default_pose("closed").duplicate() as GXDKFingerPoses
 	closed.index_distal_curl = deg_to_rad(20.0)
+	closed.thumb_metacarpal_twist = deg_to_rad(15.0)
 	profile.closed_pose = closed
 	profile.thumb_roll = Vector3(deg_to_rad(20.0), 0.0, 0.0)
+	profile.thumb_rest_relative = 0.5
+	profile.thumb_up_pose = GXDKHandProfile.get_default_pose("thumb_up")
 	var player := Bench.make_player(1)
 	var avatar := player.get_node("XROrigin3D/GXDKPlayerAvatar") as GXDKPlayerAvatar
 	avatar.arms_hand_profile = profile
@@ -414,6 +642,18 @@ func _test_in_game() -> void:
 		_fail("in game: the avatar's fingertips are %.4f m from the rig's" % tip_error)
 	avatar_rig.dispose()
 	model.queue_free()
+	# The thumb up: once the proximity sensor has spoken, the thumb away with the grip pressed.
+	if mod.get_target_closure("thumb_up") != 0.0:
+		_fail("in game: the thumb lifts before the proximity sensor has spoken")
+	sim.set_hand_input(RIGHT, &"thumb_proximity", true)
+	await get_tree().create_timer(0.2).timeout
+	sim.set_hand_input(RIGHT, &"thumb_proximity", false)
+	sim.set_hand_input(RIGHT, &"thumb_touch", false)
+	await get_tree().create_timer(0.6).timeout
+	print("in game: thumb up target %.2f, smoothed %.2f" % [mod.get_target_closure("thumb_up"),
+		mod.get_finger_closure("thumb_up")])
+	if mod.get_target_closure("thumb_up") < 0.99 or mod.get_finger_closure("thumb_up") < 0.9:
+		_fail("in game: the thumb does not lift with the grip pressed and the thumb away")
 	# Back to the GXDK hands: the kit's poses.
 	avatar.mode = GXDKPlayerAvatar.Mode.GXDK_HANDS
 	await get_tree().process_frame
@@ -431,7 +671,9 @@ func _test_in_game() -> void:
 	var arms_plain := (plain.get_node("XROrigin3D/GXDKPlayerAvatar") as GXDKPlayerAvatar) \
 		.get_skeleton().get_node_or_null("GXDKArmsModifier3D") as GXDKArmsModifier3D
 	for pose_name: String in GXDKHandProfile.POSE_NAMES:
-		if plain_mod.get(pose_name + "_pose") != GXDKHandProfile.get_default_pose(pose_name):
+		var kit := GXDKHandProfile.get_default_pose(pose_name) if pose_name != "thumb_up" \
+			else null
+		if plain_mod.get(pose_name + "_pose") != kit:
 			_fail("without a profile the %s pose is not the kit's" % pose_name)
 	if arms_plain.hand_profile != null:
 		_fail("without a profile the arms have one")
@@ -449,6 +691,61 @@ func _tip_to_palm(rig, side: int, finger: int, closure: float) -> float:
 		if ph[3] == finger:
 			tip = ph[1]
 	return tip.distance_to((sh["palm"] as Transform3D).origin)
+
+
+## Signed angle (degrees) of the turn from [param before] to [param after] about [param axis].
+static func _turn_about(before: Transform3D, after: Transform3D, axis: Vector3) -> float:
+	var q := (after.basis.orthonormalized() * before.basis.orthonormalized().inverse()) \
+		.get_rotation_quaternion()
+	return rad_to_deg(q.get_angle()) * signf(q.get_axis().dot(axis))
+
+
+## The local rotation of every finger bone of the right hand of [param skel].
+static func _finger_rotations(rig, skel: Skeleton3D) -> Array:
+	var out := []
+	for f in Rig.FINGERS.size():
+		for b: int in rig.arms.get_finger_chain(1, f):
+			out.append(skel.get_bone_pose_rotation(b))
+	return out
+
+
+## How much the thumb's metacarpal of side [param s] has turned from its rest, relative to the
+## palm, on the avatar [param skel] and on the rig's GXDK hand: per hand [angle, twist about its
+## rest direction] in degrees.
+static func _thumb_turns(rig, s: int, skel: Skeleton3D) -> Array:
+	var chain: PackedInt32Array = rig.arms.get_finger_chain(s, 0)
+	var g: Skeleton3D = rig._gxdk[s]
+	var idx := GXDKFingerCopy.gxdk_indices(g, s)
+	var cg: PackedInt32Array = idx[4]
+	var palm_a := GXDKAvatarCollisionHand.palm_frame(
+		skel.get_bone_global_pose(skel.get_bone_parent(chain[0])).origin,
+		skel.get_bone_global_pose(rig.arms.get_finger_chain(s, 2)[0]).origin,
+		skel.get_bone_global_pose(rig.arms.get_finger_chain(s, 1)[0]).origin,
+		skel.get_bone_global_pose(rig.arms.get_finger_chain(s, 4)[0]).origin)
+	var rest_a := GXDKAvatarCollisionHand.palm_frame(
+		skel.get_bone_global_rest(skel.get_bone_parent(chain[0])).origin,
+		skel.get_bone_global_rest(rig.arms.get_finger_chain(s, 2)[0]).origin,
+		skel.get_bone_global_rest(rig.arms.get_finger_chain(s, 1)[0]).origin,
+		skel.get_bone_global_rest(rig.arms.get_finger_chain(s, 4)[0]).origin)
+	return [_turn(skel, chain[0], chain[1], palm_a, rest_a),
+		_turn(g, cg[0], cg[1], GXDKFingerCopy.gxdk_palm(g, idx),
+		GXDKFingerCopy.gxdk_palm(g, idx, true))]
+
+
+# [angle, twist about the rest direction] (degrees) of bone [param b] (child [param child]) from
+# its rest, in its palm's frame ([param palm] now, [param rest_palm] at rest).
+static func _turn(skel: Skeleton3D, b: int, child: int, palm: Transform3D,
+		rest_palm: Transform3D) -> Array:
+	var p := palm.basis.get_rotation_quaternion()
+	var pr := rest_palm.basis.get_rotation_quaternion()
+	var q := p.inverse() * skel.get_bone_global_pose(b).basis.get_rotation_quaternion() \
+		* skel.get_bone_global_rest(b).basis.get_rotation_quaternion().inverse() * pr
+	if q.w < 0.0:
+		q = -q
+	var dir := (pr.inverse() * (skel.get_bone_global_rest(child).origin
+		- skel.get_bone_global_rest(b).origin)).normalized()
+	var along := Vector3(q.x, q.y, q.z).dot(dir)
+	return [rad_to_deg(q.get_angle()), rad_to_deg(2.0 * atan2(along, q.w))]
 
 
 ## Fingertips of side [param side] in the hand bone's space (per finger chain).

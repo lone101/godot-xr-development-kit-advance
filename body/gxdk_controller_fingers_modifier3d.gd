@@ -56,7 +56,12 @@ extends SkeletonModifier3D
 ## With hand tracking it does nothing (the hand the Meta Quest derives from the controller counts
 ## as controllers, [method GXDKAvatarCollisionHand.is_controller_hand]). An action that is not in
 ## the action map is 0.[br]
-## The four poses can come from a [GXDKHandProfile] ([method use_profile]), made for a hand model
+## With [member thumb_up_pose] the thumb lifts (a thumbs up) while the grip is pressed and the
+## thumb is away from the controller: only on controllers whose thumb proximity sensor has given
+## a signal ([member thumb_proximity_action]); on the others the thumb rests on the controller's
+## side as before. The poses' thumb twist ([member GXDKFingerPoses.thumb_metacarpal_twist]) turns
+## the thumb's metacarpal about itself.[br]
+## The poses can come from a [GXDKHandProfile] ([method use_profile]), made for a hand model
 ## with the editor's "GXDK Finger Poses" dock, which previews them with [method pose_fingers]: the
 ## same blend the game uses.
 
@@ -91,6 +96,9 @@ const ON_CONTROLLER := 0.5
 ## Every finger wrapping what is held.
 @export var grab_pose: GXDKFingerPoses = preload(
 		"res://addons/gxdk_advance/body/poses/gxdk_fingers_grab.tres")
+## Thumb lifted while the grip is pressed and the thumb is away from the controller (only its
+## thumb is used). Empty = no thumb up.
+@export var thumb_up_pose: GXDKFingerPoses
 
 @export_group("Actions")
 ## Trigger (float 0..1): curls the index.
@@ -152,6 +160,8 @@ var _target := {}                  # finger -> closure requested by the controll
 var _closure := {}                 # finger -> smoothed closure
 var _held := 0.0                   # grab_pose weight, smoothed
 var _trigger_touch_seen := false
+var _thumb_proximity_seen := false
+var _twist := 0.0                  # thumb twist of the last pose applied
 var _last_us := 0
 #endregion
 
@@ -174,30 +184,43 @@ func get_held_weight() -> float:
 	return _held
 
 
-## The poses of [param profile] (the kit's where it has none; null = all the kit's).
+## Twist of the thumb's metacarpal ([member GXDKFingerPoses.thumb_metacarpal_twist], right hand)
+## in the last pose this modifier applied; 0 if it applied none.
+func get_thumb_twist() -> float:
+	return _twist
+
+
+## The poses of [param profile] (the kit's where it has none; null = all the kit's). Its
+## [member GXDKHandProfile.thumb_up_pose] only if it has one: the kit's is not used in game.
 func use_profile(profile: GXDKHandProfile) -> void:
 	for pose_name: String in GXDKHandProfile.POSE_NAMES:
 		var p: GXDKFingerPoses = profile.get_pose(pose_name) if profile else null
-		set(pose_name + "_pose", p if p else GXDKHandProfile.get_default_pose(pose_name))
+		if pose_name == "thumb_up":
+			thumb_up_pose = p
+		else:
+			set(pose_name + "_pose", p if p else GXDKHandProfile.get_default_pose(pose_name))
 
 
 ## Poses the fingers of side [param side] (0 left, 1 right) of a GXDK hand skeleton
 ## [param skel] as this modifier does in game, without reading the controllers or smoothing:
 ## [param closures] is finger -> closure (0 relaxed, [constant ON_CONTROLLER] on the controller,
-## 1 closed; a missing finger is 0) and [param held], the weight of [member grab_pose]. For
-## previews and tests (the editor's "GXDK Finger Poses" dock).
+## 1 closed; a missing finger is 0), with [code]"thumb_up"[/code] the weight of
+## [member thumb_up_pose], and [param held], the weight of [member grab_pose]. For previews and
+## tests (the editor's "GXDK Finger Poses" dock).
 func pose_fingers(skel: Skeleton3D, side: int, closures: Dictionary, held := 0.0) -> void:
 	var bones := _find_bones(skel, side)
 	for d: String in FINGERS:
-		var v := _path(d, closures.get(d, 0.0)).lerp(_pose(grab_pose, d), held)
+		var v := _blend(d, closures.get(d, 0.0), closures.get("thumb_up", 0.0), held)
 		_apply(skel, side, bones[d], d, v)
 
 
 ## Closures the controllers request (finger -> 0..1) for these inputs, already through the
 ## curves. [param trigger_on] is how close the index is to the trigger (touch, proximity, the
-## Touch Plus curl); [param thumb_on], the same for the thumb.
+## Touch Plus curl); [param thumb_on], the same for the thumb. [param thumb_away] (0..1) is how
+## sure it is that the thumb is off the controller (its proximity sensor says so): with the grip
+## pressed and a [member thumb_up_pose], [code]"thumb_up"[/code] is its weight.
 func compute_closures(trigger: float, grip: float, trigger_on: float,
-		thumb_on: float) -> Dictionary:
+		thumb_on: float, thumb_away := 0.0) -> Dictionary:
 	trigger = clampf(trigger, 0.0, 1.0)
 	grip = clampf(grip, 0.0, 1.0)
 	var on := clampf(maxf(trigger_on, trigger), 0.0, 1.0)
@@ -209,6 +232,7 @@ func compute_closures(trigger: float, grip: float, trigger_on: float,
 		"middle": three,
 		"ring": three,
 		"little": three,
+		"thumb_up": grip * clampf(thumb_away, 0.0, 1.0) if thumb_up_pose else 0.0,
 	}
 #endregion
 
@@ -233,10 +257,11 @@ func _process_modification() -> void:
 	_last_us = now
 	var held := 1.0 if pickup and pickup.has_picked_up() else 0.0
 	_held = _smooth(_held, held, blend_speed, dt)
-	for d: String in FINGERS:
-		var speed := thumb_blend_speed if d == "thumb" else blend_speed
+	for d: String in _target:
+		var speed := thumb_blend_speed if d.begins_with("thumb") else blend_speed
 		_closure[d] = _smooth(_closure.get(d, _target[d]), _target[d], speed, dt)
-		var v := _path(d, _closure[d]).lerp(_pose(grab_pose, d), _held)
+	for d: String in FINGERS:
+		var v := _blend(d, _closure[d], _closure["thumb_up"], _held)
 		_apply(skel, hand.hand, _bones[d], d, v)
 
 
@@ -262,10 +287,17 @@ func _read_targets() -> Dictionary:
 	trigger_on = maxf(trigger_on, trigger_proximity_weight * _value(trigger_proximity_action))
 	if not _trigger_touch_seen:
 		trigger_on = maxf(trigger_on, grip_index_fallback * grip)
-	var thumb_on := thumb_proximity_weight * _value(thumb_proximity_action)
+	var near := _value(thumb_proximity_action)
+	if near > 0.0:
+		_thumb_proximity_seen = true
+	var thumb_on := thumb_proximity_weight * near
+	var touch_any := near
 	for a: String in thumb_touch_actions:
-		thumb_on = maxf(thumb_on, _value(a))
-	return compute_closures(trigger, grip, trigger_on, thumb_on)
+		var v := _value(a)
+		thumb_on = maxf(thumb_on, v)
+		touch_any = maxf(touch_any, v)
+	var away := 1.0 - touch_any if _thumb_proximity_seen else 0.0
+	return compute_closures(trigger, grip, trigger_on, thumb_on, away)
 
 
 func _value(action: String) -> float:
@@ -290,32 +322,50 @@ static func _smooth(current: float, target: float, speed: float, dt: float) -> f
 	return lerpf(current, target, 1.0 - exp(-speed * dt))
 
 
-# Pose of [param d] with closure [param c]: from relaxed to controller up to ON_CONTROLLER and
+# Values of [param d] (see [method _pose]) with closure [param c], the thumb up at [param up]
+# and holding at [param held]. The thumb's twist of the result is kept for get_thumb_twist().
+func _blend(d: String, c: float, up: float, held: float) -> Array:
+	var v := _path(d, c)
+	if d == "thumb" and up > 0.0 and thumb_up_pose:
+		v = _mix(v, _pose(thumb_up_pose, d), up)
+	v = _mix(v, _pose(grab_pose, d), held)
+	if d == "thumb":
+		_twist = v[1]
+	return v
+
+
+# Values of [param d] with closure [param c]: from relaxed to controller up to ON_CONTROLLER and
 # from controller to closed after that.
-func _path(d: String, c: float) -> Vector4:
+func _path(d: String, c: float) -> Array:
 	if c <= ON_CONTROLLER:
-		return _pose(relaxed_pose, d).lerp(_pose(controller_pose, d), c / ON_CONTROLLER)
-	return _pose(controller_pose, d).lerp(_pose(closed_pose, d),
+		return _mix(_pose(relaxed_pose, d), _pose(controller_pose, d), c / ON_CONTROLLER)
+	return _mix(_pose(controller_pose, d), _pose(closed_pose, d),
 		(c - ON_CONTROLLER) / (1.0 - ON_CONTROLLER))
 
 
-## Spread and three curls of a finger from a pose (as
-## [GXDKFingerPosesModifier3D] reads them).
-static func _pose(p: GXDKFingerPoses, d: String) -> Vector4:
+static func _mix(a: Array, b: Array, t: float) -> Array:
+	return [(a[0] as Vector4).lerp(b[0], t), lerpf(a[1], b[1], t)]
+
+
+## Values of a finger in a pose (as [GXDKFingerPosesModifier3D] reads them):
+## [code][Vector4(spread, three curls), twist][/code]; the twist is the thumb's metacarpal one.
+static func _pose(p: GXDKFingerPoses, d: String) -> Array:
 	if p == null:
-		return Vector4()
+		return [Vector4(), 0.0]
 	if d == "thumb":
-		return Vector4(p.thumb_spread, p.thumb_metacarpal_curl, p.thumb_proximal_curl,
-			p.thumb_distal_curl)
-	return Vector4(p.get(d + "_spread"), p.get(d + "_proximal_curl"),
-		p.get(d + "_intermediate_curl"), p.get(d + "_distal_curl"))
+		return [Vector4(p.thumb_spread, p.thumb_metacarpal_curl, p.thumb_proximal_curl,
+			p.thumb_distal_curl), p.thumb_metacarpal_twist]
+	return [Vector4(p.get(d + "_spread"), p.get(d + "_proximal_curl"),
+		p.get(d + "_intermediate_curl"), p.get(d + "_distal_curl")), 0.0]
 
 
 ## Like [GXDKFingerPosesModifier3D]: from rest, turns about X (curl) and the spread about X
-## (thumb) or Z (the rest), with each hand's sign.
+## (thumb) or Z (the rest), with each hand's sign, and the thumb's metacarpal about its own -Y
+## (twist: positive turns its pad towards the fingers).
 static func _apply(skel: Skeleton3D, hand_side: int, bones: Array[int], d: String,
-		v: Vector4) -> void:
+		values: Array) -> void:
 	var side := 1.0 if hand_side == 1 else -1.0
+	var v: Vector4 = values[0]
 	for k in bones.size():
 		var i := bones[k]
 		if i < 0:
@@ -325,6 +375,7 @@ static func _apply(skel: Skeleton3D, hand_side: int, bones: Array[int], d: Strin
 			if d == "thumb":
 				b = b.rotated(Vector3(1.0, 0.0, 0.0), v.x)
 				b = b.rotated(Vector3(0.0, 0.0, 1.0), v.y * side)
+				b = b * Basis(Vector3(0.0, -1.0, 0.0), (values[1] as float) * side)
 			else:
 				b = b.rotated(Vector3(0.0, 0.0, 1.0), v.x * side)
 				b = b.rotated(Vector3(1.0, 0.0, 0.0), v.y)

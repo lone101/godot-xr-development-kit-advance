@@ -8,7 +8,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | [locomotion.md](locomotion.md) | Stick movement, two-stick walking (snap turn, jump, crouch), teleport and custom providers; climbing up over a ledge (`GXDKMantleMovement`); moving by pulling the world with the hands (`GXDKWorldPullMovement`); gravity in any direction (walls, ceilings, planets); one movement at a time (priorities, climbing and teleport take control, stopping all locomotion); comfort values and the comfort vignette. |
 | [grab-and-snap.md](grab-and-snap.md) | Grabbing objects, grab points, finger poses, the trigger on what is held (`GXDKHeldAction`), taking objects from afar (`GXDKLongReach`, `GXDKReachable`), axis locks, two-hand scale, throw tuning and throw help towards targets (`GXDKGrabBehaviour`), snap points and zones. |
 | [grab-pose-manual.md](grab-pose-manual.md) | User manual of the "GXDK Grab Pose" dock, step by step with screenshots: the edit mode, Pick point, the pick point and finger handles, Apply and Reset, Mirror, and common problems. |
-| [finger-pose-manual.md](finger-pose-manual.md) | The "GXDK Finger Poses" editor dock (user manual and how it works): the controller finger poses of one hand model seen with the game's code, the final poses (rest, fist, trigger, grip, thumb, holding), the proposal, sliders and handles, Apply per pose, Reset, the check; the `GXDKHandProfile` it saves (poses and per-phalanx roll). |
+| [finger-pose-manual.md](finger-pose-manual.md) | The "GXDK Finger Poses" editor dock (user manual and how it works): the controller finger poses of one hand model seen with the game's code, the final poses (rest, fist, trigger, grip, thumb, holding), the proposal, sliders and handles, Apply per pose, Reset, the check; the `GXDKHandProfile` it saves (poses, per-phalanx roll, the thumb's twist, copy from rest for hooked thumbs, thumb up). |
 | [grab-pose-tool.md](grab-pose-tool.md) | The "GXDK Grab Pose" editor dock (how it works) and its solver: an edit mode where the object stays still and the hand is edited, the solver fitted to the visible mesh (`GXDKGrabSurface.from_meshes()`), handles for the pick point and the fingers, Apply and Reset; fingers closed on the object by themselves (`GXDKFingerPoseSolver`); stored in the `GXDKGrabPoint`. |
 | [handles-and-joints.md](handles-and-joints.md) | Doors, drawers, levers and knobs grabbed and moved within their limits (`GXDKHandle`, `GXDKHandleJoint`), lever turn, toggle with the trigger, climbable when locked. |
 | [hand-focus.md](hand-focus.md) | One function per hand at a time: grab wins over the pointer, the fingertip over a button or panel wins over grab, nothing else while holding, the laser only on a target, locking a hand for a menu (`GXDKHandFocus`). |
@@ -94,7 +94,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 
 From the body extension (`body/`, see [body](../body/index.md)):
 `GXDKArmsModifier3D`, `GXDKAvatarCollisionHand`, `GXDKBodyCalibration`, `GXDKBodyMeasurements`,
-`GXDKBoneProfile`, `GXDKControllerFingersModifier3D`, `GXDKForearmCollision`,
+`GXDKBoneProfile`, `GXDKControllerFingersModifier3D`, `GXDKFingerCopy`, `GXDKForearmCollision`,
 `GXDKFullBodyModifier3D`, `GXDKHandProfile`, `GXDKHeadMeshSplitter`, `GXDKPlayerAvatar`, `GXDKShapeGrabPoint`,
 `GXDKTwoBoneIK`.
 

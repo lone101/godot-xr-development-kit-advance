@@ -42,6 +42,13 @@ extends Resource
 ## and the finger looks broken. The [b]roll[/b] values turn each phalanx about its own axis after
 ## the copy (the base, middle and tip phalanx of each finger; for the thumb, its metacarpal,
 ## proximal and distal). They are given for the right hand; the left one is mirrored.[br]
+## A thumb whose rest is far from the GXDK one turns a lot to point where the GXDK thumb points,
+## and drags the skin of its base (a "hook" thumb). [member thumb_rest_relative] copies it instead
+## as the same turn from its own rest that the GXDK thumb makes from its rest (twist included);
+## [member fingers_rest_relative] does the same for the other fingers. The poses' thumb twist
+## ([member GXDKFingerPoses.thumb_metacarpal_twist]) reaches the avatar either way.[br]
+## [member thumb_up_pose], if set, lifts the thumb while the grip is pressed and the thumb is
+## away from the controller (controllers with a thumb proximity sensor).[br]
 ## [GXDKPlayerAvatar] takes one per model ([member GXDKPlayerAvatar.arms_hand_profile],
 ## [member GXDKPlayerAvatar.body_hand_profile]) and passes it to the hands and the arms;
 ## [member GXDKAvatarCollisionHand.finger_profile] is the one of the GXDK hand. The editor's
@@ -49,18 +56,24 @@ extends Resource
 
 
 #region Constants
-## The poses of a profile, in closure order; the last one is the one used while holding.
-const POSE_NAMES: Array[String] = ["relaxed", "controller", "closed", "grab"]
+## The poses of a profile: the closure ones in order, the one used while holding and the
+## optional thumb up one ([member thumb_up_pose]: without it there is no thumb up).
+const POSE_NAMES: Array[String] = ["relaxed", "controller", "closed", "grab", "thumb_up"]
 ## The kit's poses, used where a profile has none.
 const DEFAULT_POSES := {
 	"relaxed": "res://addons/gxdk_advance/body/poses/gxdk_fingers_relaxed.tres",
 	"controller": "res://addons/gxdk_advance/body/poses/gxdk_fingers_on_controller.tres",
 	"closed": "res://addons/gxdk_advance/body/poses/gxdk_fingers_closed.tres",
 	"grab": "res://addons/gxdk_advance/body/poses/gxdk_fingers_grab.tres",
+	"thumb_up": "res://addons/gxdk_advance/body/poses/gxdk_fingers_thumb_up.tres",
 }
 ## Roll properties, in the order of [constant GXDKBoneProfile.FINGERS].
 const ROLL_PROPERTIES: Array[String] = [
 	"thumb_roll", "index_roll", "middle_roll", "ring_roll", "little_roll"]
+## Rest-relative copy property of each finger, in the order of [constant GXDKBoneProfile.FINGERS].
+const REST_RELATIVE_PROPERTIES: Array[String] = [
+	"thumb_rest_relative", "fingers_rest_relative", "fingers_rest_relative",
+	"fingers_rest_relative", "fingers_rest_relative"]
 #endregion
 
 
@@ -74,6 +87,9 @@ const ROLL_PROPERTIES: Array[String] = [
 @export var closed_pose: GXDKFingerPoses
 ## Every finger wrapping what is held. Empty = the kit's.
 @export var grab_pose: GXDKFingerPoses
+## Only its thumb is used: the thumb lifted (a thumbs up) while the grip is pressed and the thumb
+## is away from the controller. Empty = no thumb up (the thumb rests on the controller's side).
+@export var thumb_up_pose: GXDKFingerPoses
 
 @export_group("Roll")
 ## Roll of the thumb's metacarpal, proximal and distal about their own axis (right hand; the
@@ -87,6 +103,14 @@ const ROLL_PROPERTIES: Array[String] = [
 @export_custom(PROPERTY_HINT_RANGE, "-90,90,0.5,radians_as_degrees") var ring_roll := Vector3.ZERO
 ## Roll of the little finger's base, middle and tip phalanx about their own axis.
 @export_custom(PROPERTY_HINT_RANGE, "-90,90,0.5,radians_as_degrees") var little_roll := Vector3.ZERO
+
+@export_group("Copy")
+## How the avatar's thumb copies the GXDK one ([GXDKArmsModifier3D]): 0 points each phalanx
+## where the GXDK one points (relative to the palm); 1 turns it from its own rest as the GXDK one
+## turns from its rest, twist included. For thumbs that rest far from the GXDK one.
+@export_range(0.0, 1.0, 0.01) var thumb_rest_relative := 0.0
+## Like [member thumb_rest_relative], for the index, middle, ring and little fingers.
+@export_range(0.0, 1.0, 0.01) var fingers_rest_relative := 0.0
 #endregion
 
 
@@ -96,7 +120,8 @@ func get_pose(pose_name: String) -> GXDKFingerPoses:
 	return get(pose_name + "_pose") as GXDKFingerPoses
 
 
-## This profile's pose [param pose_name] or, if it has none, the kit's.
+## This profile's pose [param pose_name] or, if it has none, the kit's (the kit's thumb up is
+## only a starting point for editing one: in game, no [member thumb_up_pose] = no thumb up).
 func get_pose_or_default(pose_name: String) -> GXDKFingerPoses:
 	var p := get_pose(pose_name)
 	return p if p else get_default_pose(pose_name)
@@ -120,6 +145,12 @@ func has_roll() -> bool:
 		if not (get(p) as Vector3).is_zero_approx():
 			return true
 	return false
+
+
+## How much finger [param finger] (index in [constant GXDKBoneProfile.FINGERS]) is copied from
+## its rest (0..1, see [member thumb_rest_relative]).
+func get_rest_relative(finger: int) -> float:
+	return clampf(get(REST_RELATIVE_PROPERTIES[finger]), 0.0, 1.0)
 
 
 ## The kit's pose [param pose_name] (one of [constant POSE_NAMES]).
