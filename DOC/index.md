@@ -68,3 +68,5 @@ we are taking it. It is organised so that an AI loads only the context of its ta
   code review ([releases](changes/releases.md)).
 - 2026-12-02: release candidate `1.0.0-RC1-advance.8` (KIT-33): patch P32 (#61) and the skills brought up
   to date.
+- 2026-12-08: release candidate `1.0.0-RC3-advance.8` (KIT-33): patch P33 (#65) and the grab pose tool's
+  edit mode, handles and user manual (#64, KIT-35) ([releases](changes/releases.md)).
