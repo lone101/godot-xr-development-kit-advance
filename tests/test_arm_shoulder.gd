@@ -127,6 +127,8 @@ func _section(mi: MeshInstance3D, skel: Skeleton3D, upper: int, lower: int,
 	var k := bo.size() / vs.size()
 	var get_pose := func(b: int) -> Transform3D:
 		return pose[b] if not pose.is_empty() else skel.get_bone_global_rest(b)
+	# At rest, the skin as imported: the arms modifier lengthens the arm through the bind poses.
+	var skin := mi.skin if not pose.is_empty() else GXDKBoneStretch.rest_skin(mi.skin)
 	var joint: Vector3 = (get_pose.call(upper) as Transform3D).origin
 	var elbow: Vector3 = (get_pose.call(lower) as Transform3D).origin
 	var axis := (elbow - joint).normalized()
@@ -141,10 +143,10 @@ func _section(mi: MeshInstance3D, skel: Skeleton3D, upper: int, lower: int,
 			if w <= 0.0:
 				continue
 			var bind := bo[i * k + j]
-			var bone := mi.skin.get_bind_bone(bind)
+			var bone := skin.get_bind_bone(bind)
 			if bone < 0:
-				bone = skel.find_bone(mi.skin.get_bind_name(bind))
-			p += ((get_pose.call(bone) as Transform3D) * mi.skin.get_bind_pose(bind) * vs[i]) * w
+				bone = skel.find_bone(skin.get_bind_name(bind))
+			p += ((get_pose.call(bone) as Transform3D) * skin.get_bind_pose(bind) * vs[i]) * w
 			if w > best_w:
 				best_w = w
 				best = bone

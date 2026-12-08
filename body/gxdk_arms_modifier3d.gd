@@ -515,6 +515,10 @@ func _process_modification() -> void:
 	for s in 2:
 		var hand := hands[s]
 		if not _sides[s] or not hand or not hand.is_inside_tree():
+			if _sides[s]:
+				var side := "_l" if s == 0 else "_r"
+				GXDKBoneStretch.reset(skel, _bones["upper_arm" + side])
+				GXDKBoneStretch.reset(skel, _bones["lower_arm" + side])
 			continue
 		var suffix := "_l" if s == 0 else "_r"
 		# With hand tracking, the real palm (from the joints) rules over the GXDK hand's rest
@@ -572,20 +576,12 @@ func _store_tips(skel: Skeleton3D, s: int) -> void:
 
 
 ## Step 8: with [member GXDKAvatarCollisionHand.forearm_thickness] < 1 (a sleeve wraps it),
-## narrows the forearm around its axis, without changing its length or twist. The hand, its
-## child, is set afterwards in skeleton space.
+## narrows the forearm's mesh around its axis, without changing its length or twist. The bone is
+## not scaled ([GXDKBoneStretch]), so the hand does not inherit it.
 func _narrow_forearm(skel: Skeleton3D, lower_arm: int, hand_bone: int, hand: Node3D) -> void:
 	var f: Variant = hand.get(&"forearm_thickness")
-	if not (f is float) or (f as float) >= 0.999:
-		return
-	var g := skel.get_bone_global_pose(lower_arm)
-	var axis := (g.basis * skel.get_bone_rest(hand_bone).origin).normalized()
-	var k := clampf(f as float, 0.2, 1.0)
-	var column := func(c: Vector3) -> Vector3:
-		var a := axis * axis.dot(c)
-		return a + (c - a) * k
-	skel.set_bone_global_pose(lower_arm, Transform3D(Basis(column.call(g.basis.x),
-		column.call(g.basis.y), column.call(g.basis.z)), g.origin))
+	var k := clampf(f as float, 0.2, 1.0) if f is float else 1.0
+	GXDKBoneStretch.set_thickness(skel, lower_arm, hand_bone, 1.0 if k >= 0.999 else k)
 
 
 ## The hand's forearm guide (step 7) in skeleton space, or null if there is none.
@@ -617,10 +613,9 @@ func _guided_arm(skel: Skeleton3D, s: int, guide: Transform3D) -> Vector3:
 			shoulder_slide * _meter)
 		v = elbow - shoulder
 	elif v.length() < arm_length:
-		# Shrinking the arm with the elbow bent shears the forearm: the child bone inherits the
-		# arm's non-uniform scale and its pose (position, rotation and scale) can't undo it, so
-		# the forearm mesh gets squashed and pokes out of the piece. The shoulder, which is not
-		# seen, retracts along the arm by what used to be shrunk (`guided_stretch.x`).
+		# The shoulder, which is not seen, retracts along the arm by what used to be shrunk
+		# (`guided_stretch.x`): a short upper arm made the forearm poke out of the piece (and,
+		# while the arm bones were scaled, sheared it; GXDKBoneStretch no longer does).
 		shoulder -= v.normalized() * minf(arm_length - v.length(),
 			arm_length * (1.0 - guided_stretch.x))
 		v = elbow - shoulder

@@ -34,6 +34,7 @@ working, and the avatar inherits them.
 | `GXDKShapeGrabPoint` | `GXDKGrabPoint` (`@tool`) | A grab point that computes the palm pose from the object's shape. |
 | `GXDKBoneProfile` | `Resource` (`@tool`) | Role → bone; detects Godot humanoid, VRM and Mixamo. |
 | `GXDKTwoBoneIK` | `RefCounted` | Analytic two-bone IK that assumes no local axes. |
+| `GXDKBoneStretch` | `RefCounted` | Lengthens or narrows a bone's mesh through the skin, without scaling the bone, so the hand and fingers do not shear (#69). |
 | `GXDKHeadMeshSplitter` | `RefCounted` | Splits head and neck into separate meshes to hide them without scaling the bone (KIT-13). |
 
 ## Tree of `gxdk_avatar_character_body_3d.tscn`
