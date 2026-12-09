@@ -355,6 +355,42 @@ func final_closures(final_pose: Dictionary) -> Array:
 		0.0]
 
 
+## Where finger [param f] takes its values from in the final pose [param final_pose], so that
+## every finger can be edited in every final pose: [code]{"final": the final pose that holds
+## them, "pose": its pose, "weight": how much the shown finger is that pose (1 = exactly)}[/code].
+## A finger of the final pose holds its own values. Any other one shows, as the game does, the
+## pose its closure is nearest to (the index of "Fingers on the grip" is the hand at rest's);
+## between two poses, the nearer one, with its weight. Empty if no final pose holds it.
+func finger_source(final_pose: Dictionary, f: int) -> Dictionary:
+	if f in final_pose["fingers"]:
+		return {"final": final_pose, "pose": final_pose["pose"], "weight": 1.0}
+	var c: Array = final_closures(final_pose)
+	var closures: Dictionary = c[0]
+	var pose_name := "relaxed"
+	var weight := 1.0
+	if float(c[1]) >= 0.5:
+		pose_name = "grab"
+		weight = c[1]
+	elif f == 0 and float(closures.get("thumb_up", 0.0)) >= 0.5:
+		pose_name = "thumb_up"
+		weight = closures["thumb_up"]
+	else:
+		var x: float = closures[FINGERS[f]]
+		var on := GXDKControllerFingersModifier3D.ON_CONTROLLER
+		var stops: Array = [[0.0, "relaxed"], [on, "controller"], [1.0, "closed"]]
+		var best: Array = stops[0]
+		for stop: Array in stops:
+			if absf(x - stop[0]) < absf(x - best[0]):
+				best = stop
+		pose_name = best[1]
+		var span := on if x < on else 1.0 - on
+		weight = 1.0 - absf(x - best[0]) / span if span > 0.0 else 1.0
+	for fp: Dictionary in FINAL_POSES:
+		if fp["pose"] == pose_name and f in fp["fingers"]:
+			return {"final": fp, "pose": pose_name, "weight": clampf(weight, 0.0, 1.0)}
+	return {}
+
+
 ## The final pose called [param final_name], or an empty dictionary.
 static func find_final_pose(final_name: String) -> Dictionary:
 	for fp: Dictionary in FINAL_POSES:

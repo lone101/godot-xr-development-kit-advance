@@ -89,6 +89,23 @@ var draft: GXDKHandProfile:
 var final_pose: Dictionary:
 	get:
 		return load(RIG).find_final_pose(_final)
+## Where each finger (0 thumb … 4 little) takes its values from in the edited final pose, so
+## that every finger is editable in every final pose: per finger, the rig's
+## [code]finger_source()[/code] ([code]final[/code], [code]pose[/code], [code]weight[/code]) and
+## [code]edited[/code], the draft's pose that holds it. A finger that is not of the final pose
+## edits the pose it shows there; it is applied with that final pose (or "Apply all"). Empty
+## dictionaries outside the edit mode.
+var finger_sources: Array:
+	get:
+		var out := []
+		for f in 5:
+			var src: Dictionary = {}
+			if _rig and _editing and _draft:
+				src = _rig.finger_source(final_pose, f).duplicate()
+				if not src.is_empty():
+					src["edited"] = _draft.get_pose(src["pose"])
+			out.append(src)
+		return out
 ## The draft's pose that holds the final pose being edited.
 var pose: GXDKFingerPoses:
 	get:
@@ -227,11 +244,13 @@ func set_state(state: int) -> void:
 	_sync()
 
 
-## Sets [param property] of the draft's pose of the edited final pose to [param value], with
-## undo. A property of the draft itself (a finger's copy from rest,
-## [constant GXDKHandProfile.REST_RELATIVE_PROPERTIES]) is set on the draft.
+## Sets [param property] of the draft's pose that holds its finger in the edited final pose
+## ([member finger_sources]) to [param value], with undo. A property of the draft itself (a
+## finger's copy from rest, [constant GXDKHandProfile.REST_RELATIVE_PROPERTIES]) is set on the
+## draft.
 func set_pose_value(property: String, value: Variant) -> void:
-	var edited: Object = _draft if property in GXDKHandProfile.REST_RELATIVE_PROPERTIES else pose
+	var edited: Object = _draft if property in GXDKHandProfile.REST_RELATIVE_PROPERTIES \
+		else _pose_of_property(property)
 	if edited == null or edited.get(property) == value:
 		return
 	var undo := _plugin.get_undo_redo()
@@ -653,6 +672,17 @@ func _copy_into_draft(from: GXDKHandProfile, finals: Array, action: String) -> v
 	undo.commit_action()
 	_changed()
 	_sync()
+
+
+# The draft's pose that holds the finger of the pose property [param property] in the edited
+# final pose (that of the final pose itself if no finger has it).
+func _pose_of_property(property: String) -> GXDKFingerPoses:
+	var rig_script: GDScript = load(RIG)
+	for f in 5:
+		if property in rig_script.finger_properties(f):
+			var src: Dictionary = finger_sources[f]
+			return src["edited"] if not src.is_empty() else pose
+	return pose
 
 
 # The fingers (and roll) of [param finals] from the draft into the profile: a pose the profile

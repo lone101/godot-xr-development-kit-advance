@@ -49,6 +49,12 @@
   thumb up; KIT-36, KIT-37, [manual](../features/finger-pose-manual.md)). Pending on the Quest.
 - [x] 2026-12-08 · **No hand shear with lengthened arms** ([#69](https://github.com/lone101/godot-xr-development-kit-advance/issues/69)): the arm is lengthened
   through the skin (`GXDKBoneStretch`, KIT-38, [IK arms](../body/ik-arms.md)). Pending on the Quest.
+- [x] 2026-12-09 · **Every finger editable in every final pose** ([#71](https://github.com/lone101/godot-xr-development-kit-advance/issues/71)): a finger that is
+  not of the final pose edits the pose it shows there ([manual](../features/finger-pose-manual.md#4-edit-the-fingers)).
+- [ ] **Joint gizmos in the Finger Poses tool** ([#72](https://github.com/lone101/godot-xr-development-kit-advance/issues/72)): move each phalanx of every
+  finger from the 3D view. Planned for 2026-12-11.
+- [ ] **Recompute the hand's deformation from the bones** ([#73](https://github.com/lone101/godot-xr-development-kit-advance/issues/73)): skin weights of
+  the hand from its finger bones, from the dock, saved in the game. Planned for 2026-12-11.
 - [ ] **Hand size in `FULL_BODY`** ([#70](https://github.com/lone101/godot-xr-development-kit-advance/issues/70)): an option to scale only the hands of a
   full-body model, without shear and keeping grab and fingertip consistent.
 

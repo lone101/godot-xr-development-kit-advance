@@ -435,16 +435,25 @@ func _sync_fingers() -> void:
 		return
 	var was := _syncing
 	_syncing = true
-	var fingers: Array = final_pose["fingers"]
 	var avatar: bool = _rig != null and _rig.kind == _rig.AVATAR
+	var sources := finger_sources
 	for f in 5:
 		var controls: Dictionary = _finger_controls[f]
-		var shown: bool = f in fingers
+		# Every finger is editable in every final pose: one that is not of this final pose edits
+		# the pose it shows here (finger_sources).
+		var src: Dictionary = sources[f]
+		var shown := not src.is_empty()
+		var finger_pose: GXDKFingerPoses = src["edited"] if shown else edited
 		var props := _param_properties(f)
-		(controls["label"] as Control).visible = shown
+		var l := controls["label"] as Label
+		l.visible = shown
+		l.text = FINGER_LABELS[f]
+		if shown and src["final"]["name"] != final_pose["name"]:
+			l.text += "  · from \"%s\"%s, applied with it" % [src["final"]["label"],
+				(" (%d%% of it)" % roundi(src["weight"] * 100.0)) if src["weight"] < 0.995 else ""]
 		for i in props.size():
 			var slider := controls["params"][i] as EditorSpinSlider
-			slider.set_value_no_signal(rad_to_deg(edited.get(props[i])))
+			slider.set_value_no_signal(rad_to_deg(finger_pose.get(props[i])))
 			slider.visible = shown
 		var roll: Vector3 = _draft.get(GXDKHandProfile.ROLL_PROPERTIES[f])
 		for k in 3:

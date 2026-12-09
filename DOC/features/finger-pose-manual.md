@@ -102,14 +102,19 @@ profile's four poses: some fingers of `relaxed`, `controller`, `closed` or `grab
 
 ## 4. Edit the fingers
 
-Only the fingers of the selected final pose are shown and editable.
+Every finger is shown and editable in every final pose. The fingers of the final pose hold its
+own values. Any other finger shows, as the game does, the pose its closure is nearest to, and its
+title says which final pose that is ("Middle · from "Hand at rest", applied with it"; between
+two poses, the nearer one and how much of it is shown). Editing it changes that final pose, which
+gets its `•`: apply it there or with **Apply all**. **Apply pose**, **Revert** and **Kit's** only
+act on the final pose's own fingers.
 
 - **Sliders** (degrees, as in `GXDKFingerPoses`): spread and three curls (base, middle, tip); for
   the thumb, flex, towards the fingers, base, tip and **Twist (opposition)** (see
   [twist](#twist)). On an avatar, three **roll** sliders per finger turn each phalanx about itself
   (see [roll](#roll)), and **Copy from rest** (0 to 1; the index, middle, ring and little share
   one) chooses how the finger is copied (see [copy from rest](#copy-from-rest)).
-- **Handles** in the 3D view, per finger of the pose: the **tip** closes or opens the finger
+- **Handles** in the 3D view, on every finger (a borrowed one edits the pose it comes from): the **tip** closes or opens the finger
   keeping its shape, the **middle joint** spreads it (on the thumb, its base: flex and towards the
   fingers) and, on an avatar's thumb, a handle beside it turns its **roll**. Each drag searches the
   values that bring the handle closest to the mouse and is one undo step; Escape cancels it.

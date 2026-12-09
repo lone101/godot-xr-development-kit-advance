@@ -150,10 +150,39 @@ func _run() -> void:
 	_check(is_equal_approx(draft.controller_pose.index_distal_curl, before), "undo")
 	history.redo()
 
-	# Handles: the index's on both sides, and dragging the tip closes it.
+	# Every finger is editable in every final pose: one that is not of it edits the pose it shows
+	# there (the middle on "Index on the trigger" is the hand at rest's).
+	var missing: Array[String] = []
+	for fp: Dictionary in load(
+			"res://addons/gxdk_advance/editor/finger_pose/gxdk_finger_pose_rig.gd").FINAL_POSES:
+		dock.select_final_pose(fp["name"])
+		for f in 5:
+			if (dock.finger_sources[f] as Dictionary).is_empty():
+				missing.append("%s/%d" % [fp["name"], f])
+	_check(missing.is_empty(), "every finger has a pose to edit in every final pose %s" % [
+		missing])
+	dock.select_final_pose("trigger_touch")
+	var src: Dictionary = dock.finger_sources[2]
+	var middle_label := dock._finger_controls[2]["label"] as Label
+	_check(src.get("pose") == "relaxed" and src["final"]["name"] == "rest"
+		and dock.finger_sources[1]["final"]["name"] == "trigger_touch" and middle_label.visible
+		and middle_label.text.contains("Hand at rest"),
+		"on 'Index on the trigger' the middle is shown, from 'Hand at rest'")
+	var relaxed: GXDKFingerPoses = draft.get_pose("relaxed")
+	var middle_before: float = relaxed.middle_proximal_curl
+	var controller_middle: float = draft.controller_pose.middle_proximal_curl
+	dock.set_pose_value("middle_proximal_curl", deg_to_rad(40.0))
+	_check(is_equal_approx(relaxed.middle_proximal_curl, deg_to_rad(40.0))
+		and is_equal_approx(draft.controller_pose.middle_proximal_curl, controller_middle)
+		and "rest" in dock.unapplied and src["edited"] == relaxed,
+		"its slider edits the hand at rest's middle")
+	undo.get_history_undo_redo(undo.get_object_history_id(relaxed)).undo()
+	_check(is_equal_approx(relaxed.middle_proximal_curl, middle_before), "borrowed finger: undo")
+
+	# Handles: on both sides, for every finger, and dragging the index's tip closes it.
 	var handles: Dictionary = dock.gizmo.get_handles()
 	_check(handles.has(1) and handles.has(11) and handles.has(101) and handles.has(111)
-		and not handles.has(102), "handles for the index on both sides, not for other fingers")
+		and handles.has(102) and handles.has(4), "handles on both sides, for every finger")
 	var cam := Camera3D.new()
 	EditorInterface.get_base_control().add_child(cam)
 	var tip: Vector3 = avatar.global_transform * (handles[101] as Vector3)

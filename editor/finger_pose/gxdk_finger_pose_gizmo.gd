@@ -131,7 +131,9 @@ func get_problem_segments() -> Array:
 	return out
 
 
-## Handles of the fingers of the dock's edited final pose, in the target's space: id -> position.
+## Handles of every finger the dock's edited final pose shows (its own and those it shows from
+## another pose, see the session's [code]finger_sources[/code]), in the target's space:
+## id -> position.
 ## Per side and finger: the tip (closes and opens it), the middle joint (spreads it; on the thumb,
 ## flex and towards the fingers) and, on an avatar's thumb, the roll. Ids: side * 100 + kind *
 ## 10 + finger (kind 0 tip, 1 joint, 2 roll).
@@ -141,7 +143,11 @@ func get_handles() -> Dictionary:
 	if not _dock.editing or rig == null:
 		return out
 	var pv: Array = _dock.preview
-	var fingers: Array = _dock.final_pose["fingers"]
+	var fingers: Array = []
+	var sources: Array = _dock.finger_sources
+	for f in 5:
+		if not (sources[f] as Dictionary).is_empty():
+			fingers.append(f)
 	for s: int in _dock.sides:
 		var skel: Skeleton3D = rig.evaluate(s, pv[0], pv[1])
 		var to_target := _to_target(s)
@@ -168,13 +174,14 @@ static func handle_name(id: int) -> String:
 
 
 ## A handle drag starts: the preview shows the edited final pose as the game does.
-func begin_drag(_id: int) -> void:
+func begin_drag(id: int) -> void:
 	_dock.select_final_pose(_dock.final_pose["name"])
 	var values := {}
-	var pose: GXDKFingerPoses = _dock.pose
-	for f in 5:
-		for p: String in load(RIG).finger_properties(f):
-			values[p] = pose.get(p)
+	var pose: GXDKFingerPoses = _edited_pose(id % 10)
+	if pose == null:
+		return
+	for p: String in load(RIG).finger_properties(id % 10):
+		values[p] = pose.get(p)
 	var roll := {}
 	for r: String in GXDKHandProfile.ROLL_PROPERTIES:
 		roll[r] = _dock.draft.get(r)
@@ -201,7 +208,9 @@ func drag(id: int, camera: Camera3D, screen_pos: Vector2) -> void:
 			return INF
 		return camera.unproject_position(to_screen * (p as Vector3)).distance_squared_to(
 			screen_pos)
-	var pose: GXDKFingerPoses = _dock.pose
+	var pose: GXDKFingerPoses = _edited_pose(f)
+	if pose == null:
+		return
 	var draft: GXDKHandProfile = _dock.draft
 	var props: Array = GXDKFingerPoseSolver.CURL_PROPERTIES[f]
 	var spread: String = GXDKFingerPoseSolver.SPREAD_PROPERTIES[f]
@@ -242,10 +251,10 @@ func drag(id: int, camera: Camera3D, screen_pos: Vector2) -> void:
 
 ## The drag of handle [param _id] ends: with [param cancel] the values go back; otherwise they are
 ## one undo step.
-func end_drag(_id: int, cancel: bool) -> void:
+func end_drag(id: int, cancel: bool) -> void:
 	if _drag_restore.is_empty():
 		return
-	var pose: GXDKFingerPoses = _dock.pose
+	var pose: GXDKFingerPoses = _edited_pose(id % 10)
 	var draft: GXDKHandProfile = _dock.draft
 	var before: Dictionary = _drag_restore[0]
 	var roll_before: Dictionary = _drag_restore[1]
@@ -273,6 +282,12 @@ func end_drag(_id: int, cancel: bool) -> void:
 
 
 #region Private functions
+# The draft's pose that holds finger [param f]'s values in the edited final pose (null if none).
+func _edited_pose(f: int) -> GXDKFingerPoses:
+	var src: Dictionary = _dock.finger_sources[f]
+	return src.get("edited") as GXDKFingerPoses
+
+
 # Searches [param setter]'s value in [param limits] (degrees) that makes [param cost] smallest:
 # every 3 degrees, then every 0.25 around the best.
 static func _fit_1d(setter: Callable, limits: Vector2, cost: Callable) -> void:
