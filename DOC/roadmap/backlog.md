@@ -55,6 +55,8 @@
   finger from the 3D view. Planned for 2026-12-11.
 - [ ] **Recompute the hand's deformation from the bones** ([#73](https://github.com/lone101/godot-xr-development-kit-advance/issues/73)): skin weights of
   the hand from its finger bones, from the dock, saved in the game. Planned for 2026-12-11.
+- [ ] **GXDK hands visible in the editor with IK arms** ([#74](https://github.com/lone101/godot-xr-development-kit-advance/issues/74)): with an arms
+  model the collision hands' GXDK meshes should stay hidden in the editor, as in game.
 - [ ] **Hand size in `FULL_BODY`** ([#70](https://github.com/lone101/godot-xr-development-kit-advance/issues/70)): an option to scale only the hands of a
   full-body model, without shear and keeping grab and fingertip consistent.
 
