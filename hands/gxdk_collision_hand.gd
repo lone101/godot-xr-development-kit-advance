@@ -192,7 +192,8 @@ const ORIENT_DISPLACEMENT := 0.05
 		show_hand_mesh = value
 
 		if _hand_mesh:
-			_hand_mesh.visible = show_hand_mesh
+			# GXDK Advance (P36): not while another node draws this hand.
+			_hand_mesh.visible = show_hand_mesh and not are_visuals_hidden()
 
 ## If [code]true[/code], we show a ghost hand if hand placement doesn't match.
 @export var enable_ghost_hand : bool = true
@@ -288,6 +289,9 @@ var _finger_pose_modifier: GXDKFingerPosesModifier3D
 
 # GXDK Advance (P25): inputs set from code
 var _virtual_inputs: Dictionary = {}
+
+# GXDK Advance (P36): instance ids of the nodes that draw this hand in its place
+var _visual_hiders: PackedInt64Array = []
 #endregion
 
 
@@ -820,7 +824,8 @@ func _process(_delta):
 	# Our hand should now be positioned so we can do our ghost logic.
 	if _ghost_mesh:
 		_ghost_mesh.visible = false
-		if enable_ghost_hand:
+		# GXDK Advance (P36): not while another node draws this hand.
+		if enable_ghost_hand and not are_visuals_hidden():
 			if (_ghost_mesh.global_position - _hand_mesh.global_position).length() > 0.005:
 				_ghost_mesh.visible = true
 			else:
@@ -1022,7 +1027,8 @@ func _update_hand_meshes():
 	if hand_scene:
 		_hand_mesh = hand_scene.instantiate()
 		if _hand_mesh:
-			_hand_mesh.visible = show_hand_mesh
+			# GXDK Advance (P36): not while another node draws this hand.
+			_hand_mesh.visible = show_hand_mesh and not are_visuals_hidden()
 			add_child(_hand_mesh)
 			_update_hand_material(_hand_mesh, material_override, true)
 
@@ -1199,4 +1205,57 @@ func _emit_input_change(action_name: String, before : Variant, after : Variant) 
 			var now : Vector2 = type_convert(after, TYPE_VECTOR2)
 			if now != type_convert(before, TYPE_VECTOR2):
 				input_vector2_changed.emit(action_name, now)
+#endregion
+
+
+#region GXDK Advance (P36): hand drawn by another node
+## Hides this hand's own mesh and ghost hand while [param by] draws the hand in their place (a
+## player avatar's arms or body, a piece that covers the hand), and shows them again with
+## [param hidden] false once nobody else hides them. It does not change
+## [member show_hand_mesh] or [member enable_ghost_hand], so it works in the editor without
+## saving anything in the scene and whatever writes those properties meanwhile is kept.
+## Collisions, tracking, grabbing and the hand's children do not change. A node that is freed
+## stops hiding the hand. GXDK Advance (P36).
+func set_visuals_hidden_by(by: Object, hidden: bool) -> void:
+	var id : int = by.get_instance_id()
+	var at : int = _visual_hiders.find(id)
+	if hidden == (at >= 0):
+		return
+
+	if hidden:
+		_visual_hiders.push_back(id)
+	else:
+		_visual_hiders.remove_at(at)
+	_update_visuals_hidden()
+
+
+## Returns [code]true[/code] if [param by] hides this hand's mesh and ghost hand, see
+## [method set_visuals_hidden_by]. GXDK Advance (P36).
+func is_visuals_hidden_by(by: Object) -> bool:
+	return _visual_hiders.has(by.get_instance_id())
+
+
+## Returns [code]true[/code] while some node draws this hand in its place, see
+## [method set_visuals_hidden_by]. GXDK Advance (P36).
+func are_visuals_hidden() -> bool:
+	if _visual_hiders.is_empty():
+		return false
+
+	# A node that was freed no longer draws this hand.
+	for i in range(_visual_hiders.size() - 1, -1, -1):
+		if not is_instance_id_valid(_visual_hiders[i]):
+			_visual_hiders.remove_at(i)
+			if _visual_hiders.is_empty():
+				_update_visuals_hidden()
+
+	return not _visual_hiders.is_empty()
+
+
+# Applies the state of set_visuals_hidden_by() to the meshes that exist.
+func _update_visuals_hidden() -> void:
+	var hidden : bool = not _visual_hiders.is_empty()
+	if _hand_mesh:
+		_hand_mesh.visible = show_hand_mesh and not hidden
+	if _ghost_mesh and hidden:
+		_ghost_mesh.visible = false
 #endregion

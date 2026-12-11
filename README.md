@@ -125,12 +125,13 @@ do not, so they have to be rewritten. More in
 | P33 | `GXDKPickup.get_pickup()` no longer fails (leaving the hand without its pickup) when a hand holds a `Control` or another node that is not a `Node3D`. |
 | P34 | `plugin.gd` registers the editor's "GXDK Finger Poses" dock. |
 | P35 | `GXDKFingerPoses` gets `thumb_metacarpal_twist`, a turn of the thumb's metacarpal about itself (the twist of opposition), applied by `GXDKFingerPosesModifier3D`. |
+| P36 | `GXDKCollisionHand.set_visuals_hidden_by()`: another node (the player avatar's arms or body) draws the hand, so its mesh and ghost hand hide without writing `show_hand_mesh` or `enable_ghost_hand`, in the editor and in game (KIT-41). |
 
 **New components** (English API with the `GXDK` prefix):
 
 | Where | What |
 |---|---|
-| `body/` | Player body: two-bone IK arms (lengthened through the skin, so the hand and fingers never shear, #69), full body (standing, seated or automatic), fingers driven by the controllers (thumb half closed by proximity, index by the trigger, the rest by the grip), shape grab, forearm collision, the head hidden without scaling the bone and a shadow with a head, and height and arm calibration (`GXDKBodyCalibration`). ([body extension](DOC/body/index.md)). |
+| `body/` | Player body: two-bone IK arms (lengthened through the skin, so the hand and fingers never shear, #69), full body (standing, seated or automatic), fingers driven by the controllers (thumb half closed by proximity, index by the trigger, the rest by the grip), shape grab, forearm collision, the head hidden without scaling the bone and a shadow with a head, and height and arm calibration (`GXDKBodyCalibration`). `GXDKPlayerAvatar.mode` is the one choice of what is drawn — the GXDK hands, the IK arms or the full body — in the editor and in game (KIT-41, #75). ([body extension](DOC/body/index.md)). |
 | `components/cues/` | Haptics, sound and highlight on pointing, grabbing, using, snapping and handle limits and detents, set up in the inspector (`GXDKCues`). |
 | `components/buttons/`, `player/interaction_functions/` | Physical buttons pressed with the fingertip and touching 2D UI in 3D with the index tip, with controllers or hand tracking (`GXDKPressButton`, `GXDKFingertipTouch`). |
 | `components/ui/keyboard/` | Virtual keyboard and number pad that type into the focused `LineEdit` or `TextEdit`, with the pointer or the fingertip, fixed or following the player (`GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`). |

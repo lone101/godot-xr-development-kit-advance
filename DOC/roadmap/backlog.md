@@ -69,6 +69,16 @@
   `GXDKAvatarCollisionHand` remembers `preview_external()` and `GXDKPlayerAvatar` checks it every
   editor frame ([player body](../body/player-body.md#modes)); editor test
   `tests/editor/gxdk_test_avatar_preview`.
+- [x] 2026-12-11 · **One representation: GXDK hands, IK arms or full body** ([#75](https://github.com/lone101/godot-xr-development-kit-advance/issues/75), KIT-41,
+  patch P36): `GXDKPlayerAvatar.mode` is the only choice of what is drawn and the hands obey it
+  through `GXDKCollisionHand.set_visuals_hidden_by()`, in the editor and in game, for
+  `GXDKAvatarCollisionHand` and plain `GXDKCollisionHand`, without writing `show_hand_mesh` or
+  `enable_ghost_hand`; the hands come back without a usable model or when the avatar leaves the
+  tree; one avatar per pair of hands; configuration warnings
+  ([player body](../body/player-body.md#one-representation-kit-41)). Tests
+  `test_avatar_representation` and `tests/editor/gxdk_test_avatar_representation`. Pending on the
+  Quest. Not covered: freeing a hand node in game leaves its RID in the exclusion lists of
+  `GXDKRaycastBody` and `GXDKPhysicalMovementHandler` (core), which log an error every frame.
 - [ ] **Hand size in `FULL_BODY`** ([#70](https://github.com/lone101/godot-xr-development-kit-advance/issues/70)): an option to scale only the hands of a
   full-body model, without shear and keeping grab and fingertip consistent.
 

@@ -14,8 +14,11 @@ Start with `<kit>/DOC/body/index.md`; from there, only the page you need.
 1. Instance `res://addons/gxdk_advance/body/gxdk_avatar_character_body_3d.tscn` (one
    per stage, named `Player`) instead of `gxdk_character_body_3d.tscn`.
 2. In `Player/XROrigin3D/GXDKPlayerAvatar`, set `mode` (`GXDK_HANDS`, `IK_ARMS` or `FULL_BODY`) and
-   `arms_scene` and/or `body_scene`. If the model of the requested mode is missing, it falls back to
-   `GXDK_HANDS` and warns.
+   `arms_scene` and/or `body_scene`. `mode` is the one choice of what is drawn (KIT-41): with arms
+   or a body the GXDK hands hide their mesh and ghost hand, in the editor too, and keep collision,
+   grabbing and pointers. Do not write the hands' `show_hand_mesh` or `enable_ghost_hand` to hide
+   them, and keep one `GXDKPlayerAvatar` per player. If the model of the requested mode is missing
+   (or has no `Skeleton3D`), the GXDK hands are drawn and the node shows a configuration warning.
 3. **Essential:** if you change properties inside the instance, the stage's `.tscn` must end with
    `[editable path="Player"]`. Without that line the editor works, but **exporting drops the
    changes** and there are no arms on the headset.

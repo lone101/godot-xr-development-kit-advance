@@ -1,7 +1,9 @@
 # `GXDKPlayerAvatar`: modes, set-up and scale
 
 > **When to read:** you put the avatar in a scene, change its mode or adjust its size.
-> **Sources:** `body/gxdk_player_avatar.gd` (924 lines).
+> **Sources:** `body/gxdk_player_avatar.gd` (946 lines), `body/gxdk_avatar_measure.gd` (155: arm and
+> hand lengths, the forearm's radius and the model's skeleton, measured at rest); KIT-41 and patch
+> P36 for the one representation.
 
 ## Modes
 
@@ -11,18 +13,55 @@
 | `IK_ARMS` | 1 | `arms_scene` on a **virtual torso** under the camera: shoulders `shoulder_drop` (0.27 m) below the eyes and `shoulder_back` (0.07 m) behind; the torso follows the head's yaw with `yaw_follow_speed`. |
 | `FULL_BODY` | 2 | `body_scene` standing on the player's floor, scaled to their eye height. The torso follows the head when the turn exceeds `torso_turn_threshold` (40°) and recentres slowly (`torso_recenter_speed`). |
 
-- If the model of the requested mode is missing, it warns and falls back to `GXDK_HANDS`.
 - Changing `mode` in game rebuilds the avatar (deferred) and emits `mode_changed(mode)`.
-- Outside `GXDK_HANDS`, the GXDK hands are hidden (`external_representation`) but keep collision,
-  grabbing and pointer.
 - If the active model's hand profile has a `hand_skin` (`GXDKHandSkin`), the model's hand meshes
   get a copy with those skin weights when the model is built
   ([avatar fingers](fingers-and-grab.md#the-hands-skin-gxdkhandskin)).
-- In the editor (`@tool`) the model is shown at rest, and the GXDK hands are hidden with
-  `preview_external()` without changing saved properties. The avatar checks it every editor frame
-  and the hand remembers it, so they stay hidden when a hand builds its mesh again, its script
-  reloads or the scene is reopened (fork issue #74). The model has no owner: it is not saved
+- In the editor (`@tool`) the model is shown at rest. The model has no owner: it is not saved
   in the scene.
+
+## One representation (KIT-41)
+
+`mode` is the **one choice** of what is drawn: the GXDK hands, the arms or the body, never two of
+them and never none (fork issues #74 and #75). It is one node with a selector, not a node per
+representation: the three share the camera, the hands, the bone profile and the scale, a game
+switches with one property, and saved scenes keep loading.
+
+- Outside `GXDK_HANDS` the avatar asks the hands at `left_hand_path` and `right_hand_path` to stop
+  drawing their own mesh and ghost hand with `GXDKCollisionHand.set_visuals_hidden_by(avatar, true)`
+  (patch [P36](../changes/core-patches.md#p36--gxdkcollisionhand-a-hand-drawn-by-another-node)).
+  The hand keeps collision, grabbing, grab poses, pointers, teleport, the wrist panel, hand
+  tracking and every child node; only what the hand node itself draws goes.
+- **Nothing the hand saves is written**: `show_hand_mesh` and `enable_ghost_hand` keep the value
+  the scene or the game gave them, so the editor shows what the game shows without changing the
+  scene, a hand the game hides stays hidden in `GXDK_HANDS`, and whatever writes those properties
+  while the arms are drawn does not bring the GXDK hands back.
+- It holds for both kinds of hand. A `GXDKAvatarCollisionHand` is also told in game
+  (`external_representation`), which gives it the avatar's finger shapes
+  ([collision hand](collision-hand.md)). A plain `GXDKCollisionHand` is hidden just the same, but
+  the model only follows it: the avatar warns about what is missing.
+- The GXDK hands are drawn again as soon as nothing replaces them: back in `GXDK_HANDS`, when the
+  model of the chosen mode is missing or has no `Skeleton3D` (`get_active_mode()` says
+  `GXDK_HANDS`, with a warning in the editor and in the log), and when the avatar leaves the tree
+  or is freed. An avatar that comes back into the tree is built again.
+- A hand that reaches its path after the avatar was built is taken (the avatar looks for it while
+  a path finds nothing), and a hand that leaves the tree has the avatar built again.
+- **One avatar per pair of hands.** With two `GXDKPlayerAvatar` on the same hands, the first in
+  tree order draws them and the other draws nothing and warns.
+- In the editor the avatar checks its hands every frame: a hand whose script reloads forgets who
+  draws it and builds its mesh again.
+
+Configuration warnings of `GXDKPlayerAvatar` (the yellow triangle in the scene dock):
+
+| Warning | When |
+|---|---|
+| `IK_ARMS needs a model in arms_scene` / `FULL_BODY needs a model in body_scene` | The chosen mode has no model: the GXDK hands are drawn. |
+| `arms_scene` / `body_scene` `has no Skeleton3D` | The model cannot follow the hands: the GXDK hands are drawn. |
+| `camera_path finds no node` | No XR camera at the path. |
+| `left_hand_path` / `right_hand_path` `finds no node`, `must be a GXDKCollisionHand`, `points to a hand set to the other side` | The path is empty or wrong, or the hand's `hand` property is the other side. |
+| `left_hand_path and right_hand_path point to the same hand` | |
+| `With arms or a body the hands should be GXDKAvatarCollisionHand` | Arms or a body on plain `GXDKCollisionHand`s: no finger collision of the model, controller fingers, hand profile or hand tracking palm. |
+| `another GXDKPlayerAvatar (...) already draws these hands` | A second avatar on the same hands. |
 
 ## Set-up in a stage
 
@@ -39,7 +78,7 @@
 | Group | Property | Default | What it does |
 |---|---|---|---|
 | General | `bone_profile` | null | Optional `GXDKBoneProfile`; without it, auto-detection. |
-| | `camera_path`, `left_hand_path`, `right_hand_path` | `../XRCamera3D`, `../LeftCollisionHand`, `../RightCollisionHand` | |
+| | `camera_path`, `left_hand_path`, `right_hand_path` | `../XRCamera3D`, `../LeftCollisionHand`, `../RightCollisionHand` | The XR camera and the two hands this avatar draws. Changing one rebuilds the avatar. |
 | | `model_forward` | (0, 0, 0) | The model's forward; 0 = deduce it from the feet (or +Z). |
 | | `cast_shadows` | false | Avatar shadow; can be changed in game. In `FULL_BODY` the hidden head casts a shadow without being seen (`SHADOWS_ONLY`, KIT-13). Whatever the model brings without a shadow stays without one. |
 | Arms | `shoulder_drop`, `shoulder_back` | 0.27 / 0.07 m | Virtual torso. |
