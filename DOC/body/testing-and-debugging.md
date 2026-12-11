@@ -22,6 +22,8 @@ python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check" --tests
 | `tests/measure_hand.gd` | Hand and arm length of a model. |
 | `tests/test_full_body` | Hidden head, shadow, seated. |
 | `tests/test_arm_shoulder` | The arm next to the shoulder. |
+| `tests/test_arm_ik` | Elbow, shoulder, forearm twist and full reach along paths of the hand, and the arms' cost (fork issue #76). |
+| `tests/test_full_body_motion` | Feet, knees, hips and head while walking, sidestepping, turning, crouching and leaning (fork issue #76). |
 | `tests/test_hand_shear` | Hand and fingers without shear with the arm lengthened or stretched (#69). |
 | `tests/test_hand_wall` | Physical hand against a wall. |
 | `tests/test_forearm_wall` | Forearm collision. |

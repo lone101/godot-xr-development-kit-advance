@@ -43,6 +43,7 @@ facing +Z, shoulder cut closed): `<kit>/DOC/body/models-and-bones.md`.
 | The forearm not to go through tables | `GXDKForearmCollision` (already in the scene) | `forearm-collision.md` |
 | A weapon or tool on the arm | `forearm_guide`, `hand_covered` | `arm-attachments.md` |
 | To touch panels and buttons with the visible finger | A `GXDKFingertipTouch` on each hand follows the avatar's index tip by itself; raise the `GXDKPressButton`s' `stop_margin` to about 0.016 (the avatar's finger is thicker) | skill `gxdk-player` |
+| Elbows, shoulders or knees that look wrong | The arms modifier's `elbow_follow` (1 = from where the hand is; 0 = fixed `elbow_direction`), `shoulder_raise`, `shoulder_reach`, `reach_softness`, `forearm_twist_limit`; the full body's `leg_reach`, `max_hip_drop`, `leg_softness`, `step_lead`, `knee_direction`. Both are children of the avatar's skeleton, not in the inspector | `ik-arms.md`, `full-body.md` |
 | To read a hand or finger bone in code | Read it in the skeleton's `skeleton_updated`: elsewhere `get_bone_global_pose()` gives the pose before the IK | `player-body.md` |
 
 All the pages in the table are in `<kit>/DOC/body/`.

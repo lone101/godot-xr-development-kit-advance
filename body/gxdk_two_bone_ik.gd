@@ -53,9 +53,13 @@ static func lengths(skel: Skeleton3D, root: int, mid: int, tip: int) -> Vector2:
 ## short. Returns where the tip ends up.
 ## [param lengthen]: both bones are already lengthened in that proportion (without thickening);
 ## [param length] must come multiplied by it.
+## [param softness] (0..0.5, 0 = none): from that fraction of the reach short of it, the chain
+## is solved for a distance that only approaches the reach (exponentially), and the bones
+## stretch by what is missing (up to [param max_stretch]; with 1 the tip stays a little short).
+## Without it the joint snaps straight in the last centimetres before full extension.
 static func solve(skel: Skeleton3D, root: int, mid: int, tip: int, length: Vector2,
 		target: Vector3, pole: Vector3, drag_root: bool, max_slide := INF,
-		max_stretch := 1.0, lengthen := 1.0) -> Vector3:
+		max_stretch := 1.0, lengthen := 1.0, softness := 0.0) -> Vector3:
 	var a := length.x
 	var b := length.y
 	var base := skel.get_bone_global_pose(root)
@@ -63,21 +67,27 @@ static func solve(skel: Skeleton3D, root: int, mid: int, tip: int, length: Vecto
 	var v := target - origin
 	if v.length_squared() < 1e-10:
 		return origin
-	var k := 1.0
 	var reach := (a + b) * 0.9995
-	if v.length() > reach:
-		if drag_root:
-			origin += v.normalized() * minf(v.length() - reach, max_slide)
-			v = target - origin
-		if v.length() > reach:
-			k = minf(v.length() / reach, maxf(max_stretch, 1.0))
-			a *= k
-			b *= k
-			reach *= k
-			if v.length() > reach:
-				target = origin + v.normalized() * reach
+	if drag_root and v.length() > reach:
+		origin += v.normalized() * minf(v.length() - reach, max_slide)
+		v = target - origin
+	# Distance the triangle is solved for, with the bones at their length.
+	var dist := v.length()
+	var solved := dist
+	var soft_start := reach * (1.0 - clampf(softness, 0.0, 0.5))
+	if softness > 0.0 and dist > soft_start:
+		var span := reach - soft_start
+		solved = soft_start + span * (1.0 - exp(-(dist - soft_start) / span))
+	elif dist > reach:
+		solved = reach
+	var k := clampf(dist / solved, 1.0, maxf(max_stretch, 1.0))
+	a *= k
+	b *= k
+	solved *= k
+	if dist > solved:
+		target = origin + v.normalized() * solved
 	v = target - origin
-	var d := clampf(v.length(), absf(a - b) + 0.001 * (a + b), reach)
+	var d := clampf(v.length(), absf(a - b) + 0.001 * (a + b), (a + b) * 0.9995)
 	var axis := v.normalized()
 	var n := pole - axis * axis.dot(pole)
 	if n.length_squared() < 1e-8:

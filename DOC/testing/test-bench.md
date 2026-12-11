@@ -55,8 +55,10 @@ Without a headset there are two `ERROR: GXDK: Couldn't locate head tracker!` per
 | `gxdk_test_bench.gd` | Utilities (`preload`, no `class_name`): player with the mannequin (`make_player(mode)`), fake controller trackers, boxes, light, desktop camera (`GXDKFreeCamera` without keyboard), screenshots (`GXDKDesktopSimulator.capture_viewport()`), reading bones after the modifiers (`read_bones`) and `finish()`. |
 | `test_avatar_modes` | The three `GXDKPlayerAvatar` modes in four head poses. |
 | `test_avatar_representation` | One representation (KIT-41, fork issue #75): with `GXDKAvatarCollisionHand`s and with plain `GXDKCollisionHand`s, what the hand nodes draw (mesh and ghost hand) in each mode, with controllers and with hand tracking, with the hand held back by a wall, after the hand builds its meshes again, after the game writes `show_hand_mesh` and `enable_ghost_hand`, switching `mode` in game, without a model or with one without a skeleton, with the avatar removed, freed or added in game, a hand that arrives later, two avatars on the same hands and the configuration warnings. |
+| `test_full_body_motion` | `FULL_BODY` while the camera moves (fork issue #76): walking forwards and sideways, stopping, turning on the spot, crouching, standing up, leaning and reaching forwards with the controllers; feet, knees, hips and head every frame. |
 | `test_full_body` | `GXDKPlayerAvatar`'s full body: the head hidden by splitting its mesh and its shadow (KIT-13), the split cache, and seated (KIT-14). |
 | `test_arm_shoulder` | `IK_ARMS` arm next to the shoulder with the mannequin in T pose: arm section in the pose against rest, closed stump and `twist_share`. |
+| `test_arm_ik` | `IK_ARMS` arms' IK (fork issue #76, KIT-42), with the hands moved by hand: where the elbow points in nine poses per side, five paths of the hand in 1 cm steps (around the hanging pose, behind the back, across and along the chest, overhead), the hand rolling ±210°, reaching out to 1.45 of the arm in 5 mm steps and the arms' cost with and without the new properties. |
 | `test_hand_shear` | `IK_ARMS` hand and fingers with the arm lengthened (calibrated to 0.59 m) and stretched by `arm_stretch`: no shear, the hand's size and the arm mesh's length (fork issue #69). |
 | `test_hand_wall` | Physical hand against a wall, in the three modes. |
 | `test_forearm_wall` | `GXDKForearmCollision`: the forearm brakes the hand on a low wall. |
@@ -122,6 +124,8 @@ Without a headset there are two `ERROR: GXDK: Couldn't locate head tracker!` per
 | `test_avatar_modes` | `[mode 0\|1\|2\|-1] [folder]` | There is a model in `GXDK_HANDS` or it is missing in the others; the avatar's palm (`get_hand_frame`) is more than 5 cm from the physical hand's; in `FULL_BODY`, the model's head is more than 25 cm from the camera. |
 | `test_avatar_representation` | none | In any case of the list above a hand node draws something next to the arms or the body, the GXDK hands do not draw exactly one mesh (and their ghost hand against the wall) when they are the representation, the avatar wrote `show_hand_mesh` or `enable_ghost_hand`, `mode_changed` is not emitted once per switch, or a configuration warning is missing or left over. |
 | `test_full_body` | `[folder]` | A split mesh stays in `GXDKHeadMeshSplitter`'s cache after its source mesh is freed; with `hide_head`: there are no head meshes, one is visible, they have fewer than 500 triangles or a head and neck triangle stays in the body; the head bone is scaled (< 0.5) or more than 25 cm from the camera. With `cast_shadows` the head is not `SHADOWS_ONLY` and visible, or the body casts no shadow; without them, the head is not off or the body casts a shadow. Seated (`AUTO`, 1.6 m standing, eyes at 1.18 m): it sits before `seated_detect_time` or has not sat after 2 s; hips outside 0.35–0.70 m, a thigh more than 35° from horizontal, a knee less than 25 cm in front of the hip or an ankle more than 20 cm above the floor; leaning 25 cm moves the seat more than 1 cm; back at 1.6 m it does not stand up (hips < 0.8 m). With a folder (and a window), screenshots from outside, from the eyes and looking down, crouched, seated and leaning. |
+| `test_arm_ik` | none | An elbow goes more than 2 cm into the torso; along a path the elbow turns more than 12° or moves more than 4.5 cm per centimetre of hand; rolling the hand, the forearm turns more than 6° per 2° step or the wrist leaves the hand by more than 1.2 cm; reaching out, the elbow moves more than 1.2 cm sideways per 5 mm of hand, the shoulder does not start following before 0.97 of the arm, or with the hand overhead it rises less than 1 cm. Prints the cost per pass. |
+| `test_full_body_motion` | none | A planted foot slides more than 1 cm in a frame; both feet are in the air more than 30 frames in one stretch; walking 2.4 m takes fewer than 6 steps; a foot goes more than 2 cm under the floor; a knee bends more than 1 cm backwards or 4 cm inwards from the hip-ankle line, turns more than 45° from its foot (measured from the model's toes at rest), or moves more than 2.5 cm in a frame beyond what its ankle moves; the head bone is more than 25 cm from the camera; after the turn a foot faces more than 40° from the torso. Prints how far the arms stretch reaching forwards. |
 | `test_arm_shoulder` | `[folder]` | The arms model has open edges (uncapped stump); with the controllers in front of the chest, the width or thickness of the arm between 10 % and 40 % of its length (skin computed on the pose) change more than 15 % against rest (computed with the skin as imported, `GXDKBoneStretch.rest_skin`); changing `twist_share` moves that section more than 2 mm. With a folder (and a window), screenshots of each shoulder from outside and from behind. |
 | `test_hand_skin` | `[folder]` | Computing changes fewer than 100 vertices, or any with an amount of 0 or without hand bones; `apply()` does not show a copy on each mesh, the copy loses surfaces, materials or size, a second `apply()` builds another copy, or the model's own mesh changes; a hand vertex still has more than 0.05 on two fingers, its weights do not sum 1 or it loses what it had outside the hand; a vertex outside the result changes; in the rig's fist, the middle of a middle or tip phalanx is more than 1 % off its thickness at rest or more than 1 mm off where its bone takes it (fewer than 6 phalanges measured per hand also fails); `remove()` does not give every mesh back; saved and loaded it has other vertices, bones or weights; a mesh with another vertex count is not skipped; in game the avatar does not apply its profile's hand skin, does not rebuild without it, or rebuilds for a profile with the same one. With a folder (and a window), pictures of the right hand holding and in a fist with the model's weights and the computed ones. |
 | `test_hand_shear` | none | With the wrist bent (more than 10°) and the arm lengthened (`player_arm_length` 0.59 m, `lengthen` > 1.05) or stretched (no lengthening, the controllers past the reach, upper arm ×1.1 or more): two axes of the global basis of the hand or of a finger bone have \|cos\| over 0.005, the hand's scale changes more than 1 % against rest, or, with the skin computed by hand, the mesh of the upper arm or the forearm reaches the next joint more than 2 % further or shorter than at rest. |
@@ -206,10 +210,19 @@ pictures of its [user manual](../features/finger-pose-manual.md#tests).
 
 ## Results (Godot 4.7.2, without a headset)
 
-All `OK` as of 2026-12-11 (52 scenes, `test_hand_skin` included, plus the four editor tests). Measurements with the mannequin:
+All `OK` as of 2026-12-11 (53 scenes, `test_arm_ik` and `test_full_body_motion` included, plus the five editor tests). Measurements with the mannequin:
 
 - **Modes:** the avatar's palm 1–1.3 cm from the physical one in `IK_ARMS` and 1–2 mm in
   `FULL_BODY`; head 12.5 cm from the camera in the four poses (crouched included).
+- **Arms' IK** (`test_arm_ik`, 2026-12-11): elbow at most 0.7 cm into the torso, at most 3.9° of
+  swivel per centimetre of hand, the forearm at most 1.5° per 2° of hand roll, 0.7 cm of elbow
+  sideways per 5 mm of reach; the shoulder follows from 0.84 of the arm and rises 5.1 cm with
+  the hand overhead. Two arms: 288 µs arm only (307 µs without the #76 properties), 503 µs with
+  fingers, on the desktop.
+- **Full body moving** (`test_full_body_motion`, 2026-12-11): 12 steps walking 2.4 m, planted
+  feet slide at most 0.07 cm per frame, knees at most 7° from their foot and 2 cm per frame beyond
+  the ankle, feet 0.1 cm under the floor; the arms stretch to about 1.9 times their length
+  reaching 0.5 m further (the chest does not follow the hands).
 - **Wall:** the physical hand stays 5–12 cm from the face in the three modes.
 - **Forearm:** with forearms the right hand stays at y = 1.03 (`IK_ARMS`) and 0.99
   (`FULL_BODY`), on the low wall; without them it goes down to 0.75.
@@ -301,7 +314,8 @@ All `OK` as of 2026-12-11 (52 scenes, `test_hand_skin` included, plus the four e
 From the loading screen: the hitch when instancing a big stage with the screen in view, and that custom logo and text read well.
 
 The rest: palm alignment with the controller, how the shoulder and the
-elbow feel, the full body's steps, how grabs and fingers look with real controllers, and the capped
+elbow feel (the elbow direction and the shoulder following the hand, #76), the full body's steps
+(their cadence and the hips going down for the feet, #76), how grabs and fingers look with real controllers, and the capped
 shoulder stump from above. See [decisions](../changes/decisions.md#pending-validation-on-the-headset).
 
 ## Adding a test

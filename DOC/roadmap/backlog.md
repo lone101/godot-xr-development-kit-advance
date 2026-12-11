@@ -79,6 +79,15 @@
   `test_avatar_representation` and `tests/editor/gxdk_test_avatar_representation`. Pending on the
   Quest. Not covered: freeing a hand node in game leaves its RID in the exclusion lists of
   `GXDKRaycastBody` and `GXDKPhysicalMovementHandler` (core), which log an error every frame.
+- [x] 2026-12-11 · **IK arms and full body without jumps** ([#76](https://github.com/lone101/godot-xr-development-kit-advance/issues/76), KIT-42):
+  the elbow points from where the hand is and no longer flips or goes into the torso, the
+  shoulder follows a raised or long reach, the arm and the leg straighten softly at full reach,
+  the forearm's twist does not jump past half a turn; in `FULL_BODY` the hips go down for the
+  feet to reach the floor, the knees point over their feet and the steps keep up with the body
+  ([IK arms](../body/ik-arms.md#elbow-shoulder-and-forearm-twist-kit-42),
+  [full body](../body/full-body.md#every-frame)). Tests `test_arm_ik` and
+  `test_full_body_motion`. Pending on the Quest. Not done: the chest following the hands when
+  reaching far.
 - [ ] **Hand size in `FULL_BODY`** ([#70](https://github.com/lone101/godot-xr-development-kit-advance/issues/70)): an option to scale only the hands of a
   full-body model, without shear and keeping grab and fingertip consistent.
 

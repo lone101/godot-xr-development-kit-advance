@@ -35,9 +35,14 @@ extends SkeletonModifier3D
 ## per side:[br]
 ## 1. Puts the hand bone at the pose of its [GXDKCollisionHand], with the palm aligned with the
 ##    GXDK hand's, so GXDK's collisions, grabbing and pointer still work.[br]
-## 2. Solves the elbow with [GXDKTwoBoneIK]; if the controller is further than the avatar's arm
-##    reaches, the shoulder slides towards it. The forearm turns about its axis with part of the
-##    hand's twist (like the radius over the ulna), so the wrist does not twist.[br]
+## 2. Solves the elbow with [GXDKTwoBoneIK] and [GXDKArmPose]. The elbow points where an arm's
+##    would for where the hand is ([member elbow_follow]), the shoulder (the model's clavicle, if
+##    it has one) rises with the hand overhead and goes with a long reach ([member shoulder_raise],
+##    [member shoulder_reach]), and the arm straightens softly near full extension
+##    ([member reach_softness]); if the controller is further than the avatar's arm reaches, the
+##    shoulder slides towards it. The forearm turns about its axis with part of the hand's twist
+##    (like the radius over the ulna, up to [member forearm_twist_limit]), so the wrist does not
+##    twist.[br]
 ## 3. Copies the fingers of the GXDK hand ([member copy_gxdk_fingers]): each phalanx of
 ##    the avatar points where the GXDK one points relative to its palm, so it inherits hand
 ##    tracking, trigger and grip and the finger poses of [GXDKGrabPoint]s, with any skeleton.
@@ -104,11 +109,29 @@ const GXDK_FINGERS := [
 ## Part of the hand's twist (relative to the forearm, about its axis) the forearm takes.
 ## 0 = all in the wrist; 0.6 looks like a real arm.
 @export_range(0.0, 1.0, 0.05) var twist_share := 0.6
+## Most the forearm turns about its axis with the hand's twist (pronation and supination). The
+## twist is followed continuously, so a hand that turns past half a turn does not flip the
+## forearm.
+@export_range(0.0, 180.0, 1.0, "radians_as_degrees") var forearm_twist_limit := deg_to_rad(110.0)
 ## Where the elbow points in the avatar's frame: x = outwards, y = up, z = forwards (mirrored per
-## side).
+## side), with the hand in front of the chest.
 @export var elbow_direction := Vector3(0.6, -1.0, -0.4)
+## How much the elbow direction follows where the hand is (0 = always [member elbow_direction]):
+## hanging, the elbow goes back; overhead or behind the back, outwards; across the chest,
+## forwards, out of the torso. It also never lines up with the shoulder→hand line, where the
+## elbow would flip.
+@export_range(0.0, 1.0, 0.05) var elbow_follow := 1.0
 ## How far the shoulder can slide towards an out-of-reach controller (m).
 @export var shoulder_slide := 0.05
+## How far the shoulder rises with the hand overhead (m). It turns the model's shoulder bone
+## (clavicle), so the skin follows; without one, the arm's root moves.
+@export var shoulder_raise := 0.04
+## How far the shoulder goes towards the hand as the arm nears full extension (m), before it
+## slides with [member shoulder_slide].
+@export var shoulder_reach := 0.03
+## Fraction of the reach short of full extension from which the arm straightens softly (the
+## missing length is stretched, within [member arm_stretch]). 0 = the elbow snaps straight.
+@export_range(0.0, 0.3, 0.01) var reach_softness := 0.05
 ## How much the arm can stretch lengthwise if it still does not reach (1 = none).
 @export_range(1.0, 1.5, 0.01) var arm_stretch := 1.25
 ## If true, the physical hand collides with the avatar's palm and fingers instead of the generic
@@ -209,6 +232,8 @@ var _forearm_back: Array[Vector3] = [Vector3.UP, Vector3.UP]
 var _forearm_frame: Array[Transform3D] = [Transform3D(), Transform3D()]
 var _forearm_frame_valid: Array[bool] = [false, false]
 var _elbow: Array[Vector3] = [Vector3(), Vector3()]   # elbow in skeleton space
+var _twist: Array[float] = [0.0, 0.0]          # hand twist over the forearm, unwrapped
+var _clavicle: Array[int] = [-1, -1]           # shoulder bone the upper arm hangs from, or -1
 # The avatar's palm, in skeleton space.
 var _hand_frame: Array[Transform3D] = [Transform3D(), Transform3D()]
 # Gesture in progress per side: type, elapsed time, duration and strength (0..1).
@@ -252,6 +277,9 @@ func configure(skel: Skeleton3D, bones: Dictionary, references: Array[Transform3
 			continue
 		_sides[s] = true
 		var upper_arm: int = _bones["upper_arm" + suffix]
+		var clavicle: int = _bones.get("shoulder" + suffix, -1)
+		_clavicle[s] = clavicle if clavicle >= 0 and skel.get_bone_parent(upper_arm) == clavicle \
+			else -1
 		var lower_arm: int = _bones["lower_arm" + suffix]
 		var hand_bone: int = _bones["hand" + suffix]
 		_length[s] = GXDKTwoBoneIK.lengths(skel, upper_arm, lower_arm, hand_bone) * lengthen
@@ -539,8 +567,6 @@ func _process_modification() -> void:
 			else:
 				target.origin -= to_shoulder * press_advance * _meter * weight
 		var outward := _left * (1.0 if s == 0 else -1.0)
-		var pole := outward * elbow_direction.x + _up * elbow_direction.y \
-			+ _forward * elbow_direction.z
 		var hb: int = _bones["hand" + suffix]
 		var lower_arm: int = _bones["lower_arm" + suffix]
 		var bas := target.basis.orthonormalized()
@@ -548,9 +574,15 @@ func _process_modification() -> void:
 		if guide != null:
 			target.origin = _guided_arm(skel, s, guide as Transform3D)
 		else:
-			GXDKTwoBoneIK.solve(skel, _bones["upper_arm" + suffix], lower_arm, hb, _length[s],
-				target.origin, pole, true, shoulder_slide * _meter, arm_stretch, lengthen)
-			_share_twist(skel, lower_arm, hb, bas)
+			var upper_arm: int = _bones["upper_arm" + suffix]
+			GXDKArmPose.follow_shoulder(skel, _clavicle[s], upper_arm, target.origin,
+				_length[s].x + _length[s].y, _up, shoulder_raise * _meter, shoulder_reach * _meter)
+			var pole := GXDKArmPose.elbow_pole(elbow_direction, elbow_follow,
+				target.origin - skel.get_bone_global_pose(upper_arm).origin, outward, _up, _forward)
+			GXDKTwoBoneIK.solve(skel, upper_arm, lower_arm, hb, _length[s], target.origin, pole,
+				true, shoulder_slide * _meter, arm_stretch, lengthen, reach_softness)
+			_twist[s] = GXDKArmPose.share_twist(skel, lower_arm, hb, bas, _twist[s], twist_share,
+				forearm_twist_limit)
 		_narrow_forearm(skel, lower_arm, hb, hand)
 		skel.set_bone_global_pose(hb, Transform3D(bas, target.origin))
 		_place_fingers(skel, s, hand, bas, weight)
@@ -675,24 +707,6 @@ func _store_forearm_frame(skel: Skeleton3D, s: int, lower_arm: int, hand_bone: i
 	_forearm_frame[s] = Transform3D(Basis(back.cross(-f), back, -f), wrist)
 	_elbow[s] = g.origin
 	_forearm_frame_valid[s] = true
-
-
-## Turns the forearm about its own axis by [member twist_share] of the twist the hand is missing
-## relative to its rest posture over the forearm. The hand's final pose does not change (it is
-## set afterwards in skeleton space); only the wrist stops twisting.
-func _share_twist(skel: Skeleton3D, lower_arm: int, hand_bone: int, hand_basis: Basis) -> void:
-	if twist_share <= 0.0:
-		return
-	var g := skel.get_bone_global_pose(lower_arm)
-	var ba := g.basis.orthonormalized()
-	var rest := skel.get_bone_rest(hand_bone)
-	var axis := (ba * rest.origin).normalized()
-	var neutral := ba * rest.basis.orthonormalized()
-	var q := (hand_basis * neutral.inverse()).get_rotation_quaternion()
-	var twist := wrapf(2.0 * atan2(Vector3(q.x, q.y, q.z).dot(axis), q.w), -PI, PI)
-	# On the non-orthonormalised basis: the lengthening goes along `axis` and is kept.
-	skel.set_bone_global_pose(lower_arm,
-		Transform3D(Basis(axis, twist * twist_share) * g.basis, g.origin))
 
 
 ## Step 3: fingers copied from the GXDK hand (or closed with trigger and grip) and, with
