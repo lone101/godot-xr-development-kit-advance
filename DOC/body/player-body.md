@@ -16,7 +16,9 @@
 - Outside `GXDK_HANDS`, the GXDK hands are hidden (`external_representation`) but keep collision,
   grabbing and pointer.
 - In the editor (`@tool`) the model is shown at rest, and the GXDK hands are hidden with
-  `preview_external()` without changing saved properties. The model has no owner: it is not saved
+  `preview_external()` without changing saved properties. The avatar checks it every editor frame
+  and the hand remembers it, so they stay hidden when a hand builds its mesh again, its script
+  reloads or the scene is reopened (fork issue #74). The model has no owner: it is not saved
   in the scene.
 
 ## Set-up in a stage

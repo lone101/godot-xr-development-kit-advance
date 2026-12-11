@@ -140,6 +140,8 @@ var forearm: GXDKForearmCollision
 var _previous_mesh := true
 var _mesh_hidden := false
 var _previous_ghost := true
+# Editor only: another model draws the hand (preview_external()).
+var _preview_hidden := false
 var _frame_cache := Transform3D()
 var _frame_of: Skeleton3D
 # Avatar shapes: [0] the palm (box), the rest the phalanges (capsules).
@@ -403,9 +405,17 @@ static func palm_frame(wrist: Vector3, middle: Vector3, index: Vector3,
 ## Editor only: hides the GXDK hand mesh when another model (arms or body) draws the hand,
 ## without touching [code]show_hand_mesh[/code] or [member external_representation], so the scene
 ## saves nothing different. In game [member external_representation] rules.
+## The hand remembers it: the mesh stays hidden when the hand builds it again (a property that
+## changes, its scene reloading) or [code]show_hand_mesh[/code] is set, until it is called with
+## false.
 func preview_external(hide_mesh: bool) -> void:
-	if _hand_mesh != null:
-		_hand_mesh.visible = show_hand_mesh and not hide_mesh
+	_preview_hidden = hide_mesh
+	_apply_preview()
+
+
+## true while [method preview_external] hides the GXDK hand mesh.
+func is_preview_external() -> bool:
+	return _preview_hidden
 
 
 ## The avatar's palm and phalanges as this hand's collision shapes, in its space: [param palm] is
@@ -468,11 +478,30 @@ func clear_avatar_shapes() -> void:
 #region Private functions
 func _ready() -> void:
 	super()
-	if not Engine.is_editor_hint():
+	if Engine.is_editor_hint():
+		# GXDK builds the mesh again, in sight, on every change of its hand properties.
+		hand_mesh_changed.connect(_apply_preview)
+		_apply_preview()
+	else:
 		if _pickup:
 			_pickup.picked_up.connect(_on_picked_up)
 		hand_mesh_changed.connect(_add_controller_fingers)
 		_add_controller_fingers()
+
+
+func _process(delta) -> void:
+	if Engine.is_editor_hint():
+		# GXDK shows the mesh again when show_hand_mesh is set.
+		if _preview_hidden and _hand_mesh != null and _hand_mesh.visible:
+			_hand_mesh.visible = false
+		return
+	super(delta)
+
+
+# The editor preview: the mesh in sight only if no other model draws the hand.
+func _apply_preview() -> void:
+	if _hand_mesh != null:
+		_hand_mesh.visible = show_hand_mesh and not _preview_hidden
 
 
 # With controllers, the GXDK hand's fingers are placed by GXDKControllerFingersModifier3D,

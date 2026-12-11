@@ -397,6 +397,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		_preview_hands()
 	if _model and _camera:
 		_place(delta)
 
@@ -443,9 +445,7 @@ func _rebuild() -> void:
 	else:
 		# The editor shows the same as the game: with arms or body the GXDK hands do not show
 		# (without changing properties that would be saved in the scene).
-		for h in _hands:
-			if h != null and h.has_method("preview_external"):
-				h.preview_external(_active_mode != Mode.GXDK_HANDS)
+		_preview_hands()
 	if _active_mode == Mode.GXDK_HANDS:
 		mode_changed.emit(_active_mode)
 		return
@@ -851,6 +851,16 @@ func _apply_hand_profile() -> void:
 			(h as GXDKAvatarCollisionHand).model_profile = profile
 	if _arms_mod != null and is_instance_valid(_arms_mod):
 		_arms_mod.hand_profile = profile
+
+
+# Editor only: the GXDK hand meshes hide while a model draws the hands. Checked every frame: a
+# hand whose script reloads forgets it and builds its mesh again.
+func _preview_hands() -> void:
+	var hide_mesh := _active_mode != Mode.GXDK_HANDS
+	for h in _hands:
+		if is_instance_valid(h) and h.has_method("is_preview_external") \
+				and h.is_preview_external() != hide_mesh:
+			h.preview_external(hide_mesh)
 
 
 func _use_gxdk_hand(hand: Node3D, use: bool) -> void:

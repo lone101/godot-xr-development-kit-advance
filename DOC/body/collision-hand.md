@@ -1,7 +1,7 @@
 # `GXDKAvatarCollisionHand`
 
 > **When to read:** you touch the physical hand, make a custom grab or the palm comes out turned.
-> **Sources:** `body/gxdk_avatar_collision_hand.gd` (564 lines), `extends GXDKCollisionHand`.
+> **Sources:** `body/gxdk_avatar_collision_hand.gd` (619 lines), `extends GXDKCollisionHand`.
 
 It is a complete `GXDKCollisionHand` (physics, grabbing, pointer, signals) that can give up its
 look to an avatar.
@@ -11,6 +11,8 @@ look to an avatar.
 - `external_representation`: hides the GXDK mesh and ghost hand (and restores them when turned
   off). Emits `representation_changed(external)`.
 - `preview_external(hide_mesh)`: the same, only in the editor and without changing properties.
+  The hand remembers it (`is_preview_external()`): the mesh stays hidden when GXDK builds it again
+  (a change of `hand` or `alternative_hand_scene`) or `show_hand_mesh` is set (fork issue #74).
 - `hand_covered`: a piece wraps the hand. The GXDK mesh is hidden, or the avatar shrinks it
   (`GXDKArmsModifier3D.covered_hand_scale`).
 
