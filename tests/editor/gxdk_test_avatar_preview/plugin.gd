@@ -53,6 +53,21 @@ func _frames(n: int) -> void:
 		await get_tree().process_frame
 
 
+# Opens the scene [param path] and waits until it is the edited one and stays so: the editor may
+# still be opening the scenes of its last session (another editor test's), which come to the
+# front later.
+func _open_scene(path: String) -> void:
+	for attempt in 20:
+		EditorInterface.open_scene_from_path(path)
+		for wait in 2:
+			await _frames(10)
+			var root := EditorInterface.get_edited_scene_root()
+			if root == null or root.scene_file_path != path:
+				break
+			if wait == 1:
+				return
+
+
 func _check(ok: bool, what: String) -> void:
 	print(("  ok    " if ok else "  FAIL  ") + what)
 	if not ok:
@@ -112,12 +127,11 @@ func _run() -> void:
 	ResourceSaver.save(packed, SCENE)
 	root.free()
 
-	EditorInterface.open_scene_from_path(SCENE)
-	await _frames(10)
+	await _open_scene(SCENE)
 	var scene := EditorInterface.get_edited_scene_root()
 	_check(scene != null and scene.name == "AvatarPreviewTest", "scene open")
 	if scene == null:
-		_finish()
+		await _finish()
 		return
 	_check(_hands()[0].get_script() == hand_script and _hands()[0].get("_hand_mesh") != null,
 		"the rig's hands are the subclass and have their GXDK mesh")
@@ -175,10 +189,17 @@ func _run() -> void:
 		"hidden after the scene is reopened")
 	_check(_hands()[0].get("show_hand_mesh") == true,
 		"show_hand_mesh is untouched")
-	_finish()
+	await _finish()
 
 
 func _finish() -> void:
+	# Nothing is left for the next editor test: the editor would open this scene again.
+	if EditorInterface.get_edited_scene_root() != null:
+		EditorInterface.close_scene()
+		await _frames(5)
+	for file: String in [SCENE, RIG, HAND_SCRIPT, HAND_SCRIPT + ".uid"]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	if _fails.is_empty():
 		print("OK editor_avatar_preview")
 	else:

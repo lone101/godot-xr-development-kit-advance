@@ -46,6 +46,21 @@ func _frames(n: int) -> void:
 		await get_tree().process_frame
 
 
+# Opens the scene [param path] and waits until it is the edited one and stays so: the editor may
+# still be opening the scenes of its last session (another editor test's), which come to the
+# front later.
+func _open_scene(path: String) -> void:
+	for attempt in 20:
+		EditorInterface.open_scene_from_path(path)
+		for wait in 2:
+			await _frames(10)
+			var root := EditorInterface.get_edited_scene_root()
+			if root == null or root.scene_file_path != path:
+				break
+			if wait == 1:
+				return
+
+
 func _check(ok: bool, what: String) -> void:
 	print(("  ok    " if ok else "  FAIL  ") + what)
 	if not ok:
@@ -75,8 +90,7 @@ func _run() -> void:
 	ps.pack(body)
 	ResourceSaver.save(ps, SCENE)
 	body.free()
-	EditorInterface.open_scene_from_path(SCENE)
-	await _frames(10)
+	await _open_scene(SCENE)
 	var scene := EditorInterface.get_edited_scene_root()
 	var dock = EditorInterface.get_base_control().find_child("GXDK Grab Pose", true, false)
 	_check(dock != null, "the 'GXDK Grab Pose' dock is in the editor")

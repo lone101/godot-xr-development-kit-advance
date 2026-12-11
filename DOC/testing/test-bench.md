@@ -179,6 +179,9 @@ headless editor (`--headless --editor`). The plugin sets up its scene, uses the 
 prints `OK <name>` or `FAIL <name>: …` and closes the editor. Then `check.py` leaves the host as
 it was. The log stays in `<output>/editor_<name>.log`. The `ERROR: Parameter "t" is null` of
 `texture_2d_get` when saving comes from the scene thumbnail without a window and does not count.
+The editor opens again the scenes of its last session (the previous editor test's), and one can
+come to the front after the test has opened its own: each plugin opens its scene with an
+`_open_scene()` that waits until it is the edited one and stays so.
 
 To see it with a window (for example for a screenshot), copy the folder by hand to
 `<output>/host/addons/`, add it to `editor_plugins/enabled` of its `project.godot` and open
@@ -200,7 +203,7 @@ pictures of its [user manual](../features/finger-pose-manual.md#tests).
 
 ## Results (Godot 4.7.2, without a headset)
 
-All `OK` as of 2026-12-02 (45 scenes, `test_body_slope_and_turn`, `test_path_migration`, `test_showroom`, `test_world_pull`, `test_gravity_direction`, `test_mixed_reality`, `test_grab_behaviour`, `test_gaze_pointer`, `test_tracked_hand` and `test_simulated_hands` included, plus the two editor tests). Measurements with the mannequin:
+All `OK` as of 2026-12-11 (52 scenes, `test_hand_skin` included, plus the four editor tests). Measurements with the mannequin:
 
 - **Modes:** the avatar's palm 1–1.3 cm from the physical one in `IK_ARMS` and 1–2 mm in
   `FULL_BODY`; head 12.5 cm from the camera in the four poses (crouched included).
