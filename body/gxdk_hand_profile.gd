@@ -51,7 +51,9 @@ extends Resource
 ## away from the controller (controllers with a thumb proximity sensor).[br]
 ## [GXDKPlayerAvatar] takes one per model ([member GXDKPlayerAvatar.arms_hand_profile],
 ## [member GXDKPlayerAvatar.body_hand_profile]) and passes it to the hands and the arms;
-## [member GXDKAvatarCollisionHand.finger_profile] is the one of the GXDK hand. The editor's
+## [member GXDKAvatarCollisionHand.finger_profile] is the one of the GXDK hand.
+## [member hand_skin], if set, replaces the skin weights of the model's hands with ones computed
+## from its finger bones, for hands that pinch or collapse when posed. The editor's
 ## "GXDK Finger Poses" dock creates and edits them on the model itself.
 
 
@@ -111,6 +113,13 @@ const REST_RELATIVE_PROPERTIES: Array[String] = [
 @export_range(0.0, 1.0, 0.01) var thumb_rest_relative := 0.0
 ## Like [member thumb_rest_relative], for the index, middle, ring and little fingers.
 @export_range(0.0, 1.0, 0.01) var fingers_rest_relative := 0.0
+
+@export_group("Skin")
+## Optional: the hand's skin weights computed again from its finger bones ([GXDKHandSkin], a
+## file of the game made with the "GXDK Finger Poses" dock). [GXDKPlayerAvatar] applies it to
+## its model when it builds it; the imported model is not changed. Empty = the model's own
+## weights.
+@export var hand_skin: GXDKHandSkin
 #endregion
 
 

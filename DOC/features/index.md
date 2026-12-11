@@ -95,7 +95,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 From the body extension (`body/`, see [body](../body/index.md)):
 `GXDKArmsModifier3D`, `GXDKAvatarCollisionHand`, `GXDKBodyCalibration`, `GXDKBodyMeasurements`,
 `GXDKBoneProfile`, `GXDKControllerFingersModifier3D`, `GXDKFingerCopy`, `GXDKForearmCollision`,
-`GXDKFullBodyModifier3D`, `GXDKHandProfile`, `GXDKHeadMeshSplitter`, `GXDKPlayerAvatar`, `GXDKShapeGrabPoint`,
+`GXDKFullBodyModifier3D`, `GXDKHandProfile`, `GXDKHandSkin`, `GXDKHeadMeshSplitter`, `GXDKPlayerAvatar`, `GXDKShapeGrabPoint`,
 `GXDKTwoBoneIK`.
 
 **Without `class_name`** (instanced by path, not used as a type): `debug/gxdk_log.gd`,

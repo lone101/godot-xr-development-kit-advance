@@ -49,6 +49,9 @@ extends "res://addons/gxdk_advance/editor/finger_pose/gxdk_finger_pose_session.g
 ## check flags fingers going into each other or into the palm. Nothing is saved in the scene
 ## while editing; every edit of the draft has undo and redo (applying saves files: it has
 ## none).[br]
+## On an avatar model, its [b]Skin[/b] section computes the hand's skin weights again from the
+## finger bones ([GXDKHandSkin]), previews them on the poses being edited and saves them as a
+## file of the game that the profile uses; the imported model is never changed.[br]
 ## [code]plugin.gd[/code] creates it (patch P34). It has no [code]class_name[/code]: it only exists
 ## in the editor.
 
@@ -85,6 +88,14 @@ var gizmo: EditorNode3DGizmoPlugin:
 var handle_detail: int:
 	get:
 		return _handle_detail
+## The hand skin computed or loaded in this edit mode (null if none): what "Preview" shows.
+var hand_skin: GXDKHandSkin:
+	get:
+		return _skin
+## true while the model shows [member hand_skin] instead of what the game uses.
+var skin_preview: bool:
+	get:
+		return _skin_preview
 #endregion
 
 
@@ -92,6 +103,13 @@ var handle_detail: int:
 var _gizmo: EditorNode3DGizmoPlugin
 var _handle_detail := 1
 var _focusing := false                # the selection is the focus helper for a moment
+var _skin: GXDKHandSkin
+var _skin_preview := false
+var _skin_box: Control
+var _skin_label: Label
+var _skin_check: CheckBox
+var _skin_blend: EditorSpinSlider
+var _skin_amount: EditorSpinSlider
 var _title: Label
 var _mode: Label
 var _edit_button: Button
@@ -156,6 +174,81 @@ func set_handle_detail(detail: int) -> void:
 	_handle_detail = clampi(detail, 0, HANDLE_DETAIL_NAMES.size() - 1)
 	_changed()
 	_sync()
+
+
+## Computes the hand skin of the edited avatar model again from its finger bones (see
+## [GXDKHandSkin]: [param joint_blend] and [param amount] are its), keeps it in memory and
+## previews it on the model. Null if the hand edited is not a model's (the GXDK hand has its own
+## skin) or it has no hand vertices. Nothing is saved until [method save_skin].
+func recompute_skin(joint_blend := 0.3, amount := 1.0) -> GXDKHandSkin:
+	var skel := _skin_skeleton()
+	if skel == null:
+		_set_status("Only an avatar model's hands have a skin to compute again.", true)
+		return null
+	# Computed on the model's own weights, whatever it shows now.
+	var computed := GXDKHandSkin.compute(_skin_model(), skel, _skin_bones(skel), joint_blend,
+		amount)
+	if computed.is_empty():
+		_set_status("No hand vertices to weight again were found on this model.", true)
+		return null
+	_skin = computed
+	set_skin_preview(true)
+	_set_status(("Hand skin computed again: %d vertices (not saved yet). Look at it in each "
+		+ "pose, then save it.") % computed.get_vertex_count(), false)
+	return computed
+
+
+## Shows on the model the computed hand skin ([param on]) or what the game uses (the applied
+## profile's, or the model's own weights).
+func set_skin_preview(on: bool) -> void:
+	_skin_preview = on and _skin != null
+	_show_skin()
+	_sync()
+
+
+## Saves the computed hand skin as [param path] (a file of the game, not in the kit's folder)
+## and the profile uses it from then on (it is saved too, and given to the avatar). A profile
+## without a file asks where to save it first. No undo, as when applying.
+func save_skin(path: String) -> Error:
+	if _skin == null or not _editing:
+		return ERR_UNCONFIGURED
+	if path.begins_with(KIT_FOLDER):
+		_set_status("The kit's folder is not written: choose a folder of the game.", true)
+		return ERR_FILE_NO_PERMISSION
+	if _needs_file(func() -> void: save_skin(path)):
+		return ERR_FILE_BAD_PATH
+	var skin := _skin
+	var err := ResourceSaver.save(skin, path)
+	if err != OK:
+		_set_status("The hand skin could not be saved (error %d)." % err, true)
+		return err
+	skin.take_over_path(path)
+	_profile.hand_skin = skin
+	err = _commit()
+	if err == OK:
+		_set_status("Hand skin saved as %s and used by the profile %s." % [path,
+			_profile.resource_path], false)
+	_skin_preview = false
+	_show_skin()
+	_sync()
+	return err
+
+
+## The profile stops using a hand skin (the model's own weights again); its file is not deleted.
+func remove_skin() -> Error:
+	if not _editing:
+		return ERR_UNCONFIGURED
+	_skin = null
+	_skin_preview = false
+	var err := OK
+	if _profile != null and _profile.hand_skin != null:
+		_profile.hand_skin = null
+		if _has_file(_profile):
+			err = _commit()
+		_set_status("The profile uses the model's own skin weights again.", false)
+	_show_skin()
+	_sync()
+	return err
 
 
 ## How far (m) from the centre of [param box] the 3D view is left by [method focus_view].
@@ -263,6 +356,58 @@ static func _focus_entries() -> Array:
 					if (view as Control).is_visible_in_tree():
 						in_sight.append(entry)
 	return in_sight if not in_sight.is_empty() else all.slice(0, 1)
+
+
+func _begin_session(node: Node3D, keep: GXDKHandProfile = null) -> void:
+	var kept := _skin if keep != null else null
+	var previewed := _skin_preview and keep != null
+	super(node, keep)
+	_skin = kept if kept != null else (_profile.hand_skin if _profile else null)
+	_skin_preview = previewed and _skin != null and _editing
+	if _editing and _skin_preview:
+		_show_skin()
+
+
+func _end_session() -> void:
+	if _editing and _skin_preview:
+		_skin_preview = false
+		_show_skin()
+	super()
+
+
+# The skeleton of the avatar model whose hands are edited (null on the GXDK hand).
+func _skin_skeleton() -> Skeleton3D:
+	if not _editing or _rig == null or _rig.kind != _rig.AVATAR or not _rig.is_valid():
+		return null
+	return _rig.get_skeleton(_rig.get_sides()[0])
+
+
+# The node that holds the meshes of the model edited.
+func _skin_model() -> Node:
+	var avatar := _target as GXDKPlayerAvatar
+	return avatar.get_model() if avatar else _target
+
+
+func _skin_bones(skel: Skeleton3D) -> Dictionary:
+	var avatar := _target as GXDKPlayerAvatar
+	return avatar.get_bones() if avatar else GXDKBoneProfile.detect(skel)
+
+
+# The model shows the computed hand skin (while previewing) or what the game uses: the hand skin
+# of the profile its avatar has, or its own weights.
+func _show_skin() -> void:
+	var skel := _skin_skeleton()
+	var model := _skin_model() if skel else null
+	if model == null or not is_instance_valid(model):
+		return
+	GXDKHandSkin.remove(model)
+	var shown := _skin
+	if not _skin_preview:
+		var used: GXDKHandProfile = _profile_owner.get(_profile_property) \
+			if _profile_owner != null and is_instance_valid(_profile_owner) else null
+		shown = used.hand_skin if used else null
+	if shown != null:
+		shown.apply(skel)
 
 
 # Brings the editor 3D viewport [param view], once it has centred on [param center], to
@@ -470,6 +615,41 @@ func _build() -> void:
 	for f in 5:
 		_build_finger(f)
 
+	_skin_box = VBoxContainer.new()
+	_content.add_child(_skin_box)
+	_section(_skin_box, "Skin (the hand mesh's weights, from the finger bones)")
+	_skin_label = Label.new()
+	_skin_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_skin_label.add_theme_color_override("font_color",
+		get_theme_color("font_disabled_color", "Editor"))
+	_skin_box.add_child(_skin_label)
+	_skin_blend = _slider(_skin_box, "Joint blend", 0.05, 0.5, 0.3, "")
+	_skin_blend.step = 0.01
+	_skin_blend.tooltip_text = ("How much of each phalanx, from the joint, shares its weights "
+		+ "with the next bone: low folds sharply, high bends the whole phalanx.")
+	_skin_amount = _slider(_skin_box, "Amount", 0.0, 1.0, 1.0, "")
+	_skin_amount.step = 0.01
+	_skin_amount.tooltip_text = "0: the model's own weights; 1: only the computed ones."
+	row = HBoxContainer.new()
+	_skin_box.add_child(row)
+	_button(row, "Recompute", "Compute the hand's skin weights again from its finger bones and "
+		+ "preview them (nothing is saved)", func() -> void:
+			recompute_skin(_skin_blend.value, _skin_amount.value))
+	_skin_check = CheckBox.new()
+	_skin_check.text = "Preview"
+	_skin_check.tooltip_text = "Show the computed skin (on) or what the game uses now (off)"
+	_skin_check.toggled.connect(func(on: bool) -> void:
+		if not _syncing:
+			set_skin_preview(on))
+	row.add_child(_skin_check)
+	row = HBoxContainer.new()
+	_skin_box.add_child(row)
+	_button(row, "Save as…", "Save the computed skin as a file of the game; the profile uses "
+		+ "it from then on", func() -> void:
+			_ask_path(true, "Save the hand skin", func(p: String) -> void: save_skin(p)))
+	_button(row, "Remove", "The profile stops using a hand skin: the model's own weights",
+		func() -> void: remove_skin())
+
 	_section(_content, "Free preview (the game's blend)")
 	_state_option = OptionButton.new()
 	for st: Array in STATES:
@@ -565,11 +745,31 @@ func _sync() -> void:
 		_profile_label.text = "Profile: %s%s" % [path if path != "" else "(not saved yet)",
 			_owner_text(" · used by ")]
 		_sync_final_list()
+		_sync_skin()
 		_state_option.selected = _state if _free else -1
 		_closure_slider.set_value_no_signal(_closure)
 		_held_slider.set_value_no_signal(_held)
 		_sync_fingers()
 	_syncing = false
+
+
+func _sync_skin() -> void:
+	_skin_box.visible = _rig != null and _rig.kind == _rig.AVATAR
+	if not _skin_box.visible:
+		return
+	var used := _profile.hand_skin if _profile else null
+	var text := "The model's own weights."
+	if _skin != null and _skin != used:
+		text = "Computed, not saved: %d vertices." % _skin.get_vertex_count()
+	elif used != null:
+		text = "The profile uses %s (%d vertices)." % [used.resource_path
+			if used.resource_path != "" else "a skin without a file", used.get_vertex_count()]
+	_skin_label.text = text
+	_skin_check.set_pressed_no_signal(_skin_preview)
+	_skin_check.disabled = _skin == null
+	if _skin != null:
+		_skin_blend.set_value_no_signal(_skin.joint_blend)
+		_skin_amount.set_value_no_signal(_skin.amount)
 
 
 func _sync_final_list() -> void:

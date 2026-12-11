@@ -1,7 +1,7 @@
 # `GXDKPlayerAvatar`: modes, set-up and scale
 
 > **When to read:** you put the avatar in a scene, change its mode or adjust its size.
-> **Sources:** `body/gxdk_player_avatar.gd` (698 lines).
+> **Sources:** `body/gxdk_player_avatar.gd` (924 lines).
 
 ## Modes
 
@@ -15,6 +15,9 @@
 - Changing `mode` in game rebuilds the avatar (deferred) and emits `mode_changed(mode)`.
 - Outside `GXDK_HANDS`, the GXDK hands are hidden (`external_representation`) but keep collision,
   grabbing and pointer.
+- If the active model's hand profile has a `hand_skin` (`GXDKHandSkin`), the model's hand meshes
+  get a copy with those skin weights when the model is built
+  ([avatar fingers](fingers-and-grab.md#the-hands-skin-gxdkhandskin)).
 - In the editor (`@tool`) the model is shown at rest, and the GXDK hands are hidden with
   `preview_external()` without changing saved properties. The avatar checks it every editor frame
   and the hand remembers it, so they stay hidden when a hand builds its mesh again, its script

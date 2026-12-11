@@ -6,8 +6,9 @@
 > **Sources:** `editor/finger_pose/` (`gxdk_finger_pose_dock.gd`, `gxdk_finger_pose_session.gd`,
 > `gxdk_finger_pose_gizmo.gd`, `gxdk_finger_pose_rig.gd`, `gxdk_finger_pose_preview.gd`),
 > `body/gxdk_hand_profile.gd`, `body/gxdk_controller_fingers_modifier3d.gd`,
-> `body/gxdk_arms_modifier3d.gd`, `body/gxdk_finger_copy.gd`; KIT-36, KIT-37 and KIT-39, fork
-> issues #67, #68, #71 and #72, patches P34 and P35. Checked against the code on 2026-12-11.
+> `body/gxdk_arms_modifier3d.gd`, `body/gxdk_finger_copy.gd`, `body/gxdk_hand_skin.gd`; KIT-36,
+> KIT-37, KIT-39 and KIT-40, fork issues #67, #68, #71, #72 and #73, patches P34 and P35. Checked
+> against the code on 2026-12-11.
 
 The screenshots show the test bench's mannequin (`tests/models/gxdk_test_mannequin_arms.glb`) in a
 `GXDKPlayerAvatar` with `IK_ARMS`.
@@ -22,6 +23,9 @@ The screenshots show the test bench's mannequin (`tests/models/gxdk_test_mannequ
    the profile to the avatar. **Apply all** does every pose and leaves the edit mode.
 4. **Reset** drops what is not applied. **Check now** looks for fingers into each other or into the
    palm.
+5. If the model's hand mesh pinches or collapses when the fingers bend, **Skin > Recompute** tries
+   new skin weights from the finger bones; look at them in each pose and **Save as…** if they
+   are better ([skin](#7-skin-the-hand-meshs-weights)).
 
 ## 1. Enter the edit mode
 
@@ -201,6 +205,60 @@ same as `GXDKAvatarCollisionHand` gets), fuller than the skin, so it allows some
   `GXDKHandProfile`; **Save as…** saves the applied profile as a new file.
 - **Reset** drops every unapplied change: the draft is the applied profile again (one undo step).
 
+## 7. Skin: the hand mesh's weights
+
+Only on an avatar model (the GXDK hand has its own skin). A model's hand often comes weighted for
+the poses its author tried: a vertex of one finger also follows the next finger's bone, or a joint
+shares its weights along the whole phalanx. Posed by the kit, such a hand pinches between the
+fingers, gets thinner where it bends or drags the palm. The **Skin** section computes the hand's
+weights again from its finger bones, as a `GXDKHandSkin`:
+
+1. Set **Joint blend** (how much of each phalanx, from the joint, shares its weights with the next
+   bone: 0.05 folds sharply, 0.5 bends the whole phalanx; 0.3 by default) and **Amount** (0 = the
+   model's own weights, 1 = only the computed ones).
+2. **Recompute** computes them and turns **Preview** on: the model shows them at once. Go through
+   the final poses (and the free preview) and compare with Preview off, which shows what the game
+   uses now. Nothing is saved yet, and it has no undo: recompute with other values instead.
+3. **Save as…** saves the result as a `.tres` of the game (never in the kit's folder) and the
+   profile uses it from then on (`GXDKHandProfile.hand_skin`); the profile is saved too, and a
+   profile without a file asks for one first. **Remove** makes the profile forget it (the file
+   stays).
+
+In game, `GXDKPlayerAvatar` gives each mesh of its model a copy with those weights when it builds
+the model. **The imported model is never changed**: its file and its mesh resource stay as they
+are, and removing the hand skin brings them back.
+
+What it does to each vertex of the hand:
+
+- What the vertex had on the hand and finger bones goes to the hand bone and to **one** finger:
+  the one it was weighted to most (of two that had it alike, the nearest).
+- Along that finger, the weight goes to the bone of the phalanx the vertex is on at rest, shared
+  with the next bone only around the joint (*Joint blend*). The middle of a phalanx follows one
+  bone: it keeps its thickness when the finger bends.
+- A vertex that was mostly the hand bone's (the palm, the web between the fingers) stays the
+  hand's. What it had on other bones (the forearm, at the wrist) stays as it was.
+
+**Limits** (it is a helper, not a replacement for weighting the model in a 3D program):
+
+- Which finger a vertex belongs to comes from the model's own weights. A vertex the model gave to
+  the wrong finger stays wrong.
+- On a mesh whose fingers are joined (no gap between them), neighbouring vertices of two fingers
+  now follow one finger each: where the fingers bend differently the skin between them can crease
+  or show a sliver. Lower **Amount**, or keep the model's weights.
+- Where a vertex is along its finger is read at rest: the rest pose needs fairly straight fingers.
+- It is still linear skinning: a joint bent far loses some volume on its inner side, and there are
+  no creases, nails or knuckles beyond the bones.
+- The copy of the mesh has no levels of detail of its own.
+- It is tied to the mesh it was computed on: after importing the model again with another
+  topology (another vertex count), it is skipped; compute it again.
+- Bones that hang from the hand and are not fingers (a twist or prop bone) lose their weights on
+  the hand's vertices to the hand bone.
+
+On the test bench's mannequin (a generated model with joined, lumpy fingers) it leaves no vertex
+on two fingers (1356 of 3825 were) and the middle of each phalanx keeps its thickness in a fist
+within 0.6 % (up to 21 % off with the model's weights), but a few slivers show between fingers:
+**pending validation on a hand modelled with separate fingers**, and in VR.
+
 ## How it works
 
 - **`GXDKHandProfile`** (`body/gxdk_hand_profile.gd`, a `Resource`): the four poses
@@ -228,6 +286,10 @@ same as `GXDKAvatarCollisionHand` gets), fuller than the skin, so it allows some
   sliders on a hidden copy of the hand, posed by the game's code, and keeps the one that leaves
   the handle closest to the mouse on screen; it never turns a bone directly, so what a handle can
   reach is exactly what the sliders can (KIT-39).
+- **The hand skin** is `GXDKHandSkin` (`body/gxdk_hand_skin.gd`, a `Resource`): `compute()` reads
+  the meshes at rest and keeps, per mesh surface, only the vertices that change, with their bones
+  by name; `apply()` gives each `MeshInstance3D` a copy of its mesh with them and `remove()` gives
+  the original back. See [avatar fingers](../body/fingers-and-grab.md#the-hands-skin-gxdkhandskin).
 - **Focus view** has no editor function to call: the dock selects for a moment an invisible box
   around the hands, triggers the 3D viewport's own "Focus Selection" entry (found by its
   shortcut's name) and then sets the view's distance with a pinch gesture on the viewport. If a
@@ -270,8 +332,14 @@ same as `GXDKAvatarCollisionHand` gets), fuller than the skin, so it allows some
   spread, a phalanx's roll, a phalanx of a borrowed finger, Focus view on each side and on both
   (the view centred and close, the avatar still selected and edited), the thumb's twist and
   copy-from-rest sliders, Apply pose (file, avatar property, kit files untouched), "Thumb up" off
-  until applied, Reset, the check, the GXDK hands only while editing (with phalanx handles and no
-  roll ones) and nothing of the preview in the saved scene.
+  until applied, the Skin section (Recompute, Preview on and off, the kit's folder refused, Save
+  as, the profile's file pointing at it, Remove), Reset, the check, the GXDK hands only while
+  editing (with phalanx handles, no roll ones and no skin) and nothing of the preview in the
+  saved scene.
+- `tests/test_hand_skin`: `GXDKHandSkin` on the mannequin (one finger per vertex, the rest of the
+  mesh untouched, a phalanx's thickness in a fist, apply and remove without changing the model's
+  mesh, saved and loaded) and `GXDKPlayerAvatar` applying its profile's hand skin in game. With a
+  folder and a window it saves pictures of the hand with both weights.
 
 All pass with `check.py --tests` ([test bench](../testing/test-bench.md)).
 
@@ -280,5 +348,5 @@ All pass with `check.py --tests` ([test bench](../testing/test-bench.md)).
 and open the host project with a window and `GXDK_CAPTURE=<folder for the pictures>`. It saves
 `dock.png` and `hand_<final pose>.png`.
 
-**Pending validation:** with a window and the mouse (the handles and Focus view were only driven
+**Pending validation:** the hand skin on a model with separate fingers; with a window and the mouse (the handles and Focus view were only driven
 by the test, in the headless editor of Godot 4.7.2), and in VR on the Quest with controllers.

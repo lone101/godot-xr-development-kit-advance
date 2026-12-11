@@ -247,6 +247,28 @@ model with this same code ([user manual](../features/finger-pose-manual.md)). Fo
 `get_rest_offset()`, `get_hand_shapes()` and `shapes_from_points()` pose and measure a hand outside
 the frame's pass.
 
+### The hand's skin: `GXDKHandSkin`
+
+Optional (KIT-40, fork issue #73): `GXDKHandProfile.hand_skin` holds the skin weights of the
+model's hands computed again from its finger bones, for hands that pinch between the fingers or
+get thinner where they bend. `body/gxdk_hand_skin.gd`, a `Resource` saved as a file of the game.
+
+| Member | What it does |
+|---|---|
+| `GXDKHandSkin.compute(model, skel, bones, blend := 0.3, how_much := 1.0)` (static) | Reads the meshes under `model` skinned to `skel` at rest (`bones`: roles from `GXDKBoneProfile`) and returns the vertices that change. Each hand vertex ends on the hand bone and one finger; along the finger, on the bone of its phalanx, shared with the next only around the joint. |
+| `joint_blend` (0.05–0.5, 0.3), `amount` (0–1, 1) | What it was computed with. |
+| `bone_names`, `surfaces` | The data: per mesh surface, the changed vertices with up to 4 bones (by name) and weights. |
+| `apply(skel) -> int` | Gives each of its meshes a copy with the new weights (cached per mesh). A mesh that is missing, has another vertex count or lacks a bone is skipped. |
+| `GXDKHandSkin.remove(model) -> int` (static) | Gives the meshes their own mesh back. |
+| `GXDKHandSkin.source_mesh(mi)`, `skinned_meshes(model, skel)`, `skinned_vertex(...)` (static) | The mesh a `MeshInstance3D` came with, the meshes of a skeleton, and a vertex skinned by hand (for checks and tests). |
+| `is_empty()`, `get_vertex_count()` | Whether, and how many, vertices change. |
+
+`GXDKPlayerAvatar` applies the hand skin of the active model's profile right after instancing the
+model (in the editor too), before the head is split or the forearm measured; a profile with
+another hand skin rebuilds the model. The imported model and its mesh resource are never changed.
+It is made, previewed and saved with the "GXDK Finger Poses" dock; its limits are in the
+[manual](../features/finger-pose-manual.md#7-skin-the-hand-meshs-weights).
+
 ### Evaluated and not done (KIT-37)
 
 - **Poses per bone as local quaternions keyed by `GXDKBoneProfile` roles** (`thumb_r1`…), blended

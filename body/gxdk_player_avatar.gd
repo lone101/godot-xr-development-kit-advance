@@ -99,11 +99,13 @@ const GXDK_HAND_SCENES := [
 	set(value):
 		arms_hand_profile = value
 		_apply_hand_profile()
+		_check_hand_skin()
 ## Optional: the same for [member body_scene]'s hands.
 @export var body_hand_profile: GXDKHandProfile:
 	set(value):
 		body_hand_profile = value
 		_apply_hand_profile()
+		_check_hand_skin()
 ## The player's XR camera.
 @export var camera_path: NodePath = ^"../XRCamera3D"
 ## GXDK left hand.
@@ -218,6 +220,7 @@ var _head_meshes: Array[GeometryInstance3D] = []
 var _shadow_settings := {}        # geometry -> the model's original cast_shadow
 var _arms_mod: GXDKArmsModifier3D
 var _active_mode := Mode.GXDK_HANDS
+var _hand_skin: GXDKHandSkin      # the hand skin the model was built with
 var _model_angle := 0.0           # yaw of the model's forward in its space
 var _model_shoulders := Vector3(0.0, 1.18, 0.0)
 var _model_eyes := 1.45           # model's eye height at rest (m, model space)
@@ -417,6 +420,7 @@ func _rebuild() -> void:
 		_model.queue_free()
 		_model = null
 	_skeleton = null
+	_hand_skin = null
 	_body_mod = null
 	_arms_mod = null
 	_head_meshes = []
@@ -457,6 +461,11 @@ func _rebuild() -> void:
 		push_error("GXDKPlayerAvatar: the model has no Skeleton3D")
 		_apply_shadows()
 		return
+	# Before anything reads or splits the meshes: the hands' own skin weights, if the profile
+	# has them (in the editor too, which shows what the game does).
+	_hand_skin = _profile_hand_skin()
+	if _hand_skin:
+		_hand_skin.apply(_skeleton)
 	var bones := bone_profile.resolve(_skeleton) if bone_profile \
 		else GXDKBoneProfile.detect(_skeleton)
 	# From skeleton space to model space (the skeleton may come rotated or scaled).
@@ -861,6 +870,19 @@ func _preview_hands() -> void:
 		if is_instance_valid(h) and h.has_method("is_preview_external") \
 				and h.is_preview_external() != hide_mesh:
 			h.preview_external(hide_mesh)
+
+
+# The hand skin of the active model's profile (null without one).
+func _profile_hand_skin() -> GXDKHandSkin:
+	var profile := get_hand_profile()
+	return profile.hand_skin if profile else null
+
+
+# A profile with another hand skin: the model is built again with it (the meshes may already be
+# split or measured).
+func _check_hand_skin() -> void:
+	if _skeleton != null and _profile_hand_skin() != _hand_skin:
+		_request_rebuild()
 
 
 func _use_gxdk_hand(hand: Node3D, use: bool) -> void:

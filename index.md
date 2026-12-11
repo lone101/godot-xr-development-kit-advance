@@ -62,7 +62,9 @@ merges.
   roll of each phalanx (twisted avatar thumbs), in a `GXDKHandProfile`
   ([user manual](DOC/features/finger-pose-manual.md)). Since #68 (KIT-37, patch P35) the thumb's
   twist in the poses, a copy from rest for thumbs that fold into a hook, and an optional thumb up.
-  Since #72 (KIT-39) a handle per phalanx and per phalanx roll, and "Focus view".
+  Since #72 (KIT-39) a handle per phalanx and per phalanx roll, and "Focus view". Since #73
+  (KIT-40) the hand's skin weights can be computed again from the finger bones (`GXDKHandSkin`);
+  pending: a model with separate fingers.
   Tested headless; pending: the mouse and the Quest.
 - Skills for games (KIT-18): six `gxdk-*` skills in `skills/`, imported into the game's
   `.claude/skills/` with a junction or a copy.

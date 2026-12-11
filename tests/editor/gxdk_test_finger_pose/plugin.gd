@@ -38,6 +38,7 @@ extends EditorPlugin
 
 const SCENE := "res://finger_pose_test.tscn"
 const PROFILE := "res://finger_pose_test_profile.tres"
+const SKIN := "res://finger_pose_test_skin.tres"
 const ARMS_MODEL := "res://tests/models/gxdk_test_mannequin_arms.glb"
 
 var _fails: Array[String] = []
@@ -77,8 +78,9 @@ func _run() -> void:
 	ps.pack(root)
 	ResourceSaver.save(ps, SCENE)
 	root.free()
-	if FileAccess.file_exists(PROFILE):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(PROFILE))
+	for file: String in [PROFILE, SKIN]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	EditorInterface.open_scene_from_path(SCENE)
 	await _frames(10)
 	var scene := EditorInterface.get_edited_scene_root()
@@ -274,6 +276,7 @@ func _run() -> void:
 	_check(dock.apply_pose("thumb_up") == OK and profile.thumb_up_pose != null
 		and not profile.thumb_up_pose.resource_path.begins_with("res://addons/"),
 		"applying 'Thumb up' gives the profile its own thumb up")
+	await _test_skin(dock, avatar, profile)
 
 
 	# An empty node: the GXDK hands, only while editing.
@@ -291,6 +294,8 @@ func _run() -> void:
 		func(k: int) -> bool: return k >= dock.gizmo.ROLL or k == dock.gizmo.THUMB_ROLL)
 	_check(gxdk_handles.has(dock.gizmo.handle_id(1, dock.gizmo.BEND + 1, 1))
 		and roll_kinds.is_empty(), "the GXDK hand has a handle per phalanx and none for the roll")
+	_check(dock.recompute_skin() == null and not (dock.get("_skin_box") as Control).visible,
+		"the GXDK hand has no skin to compute again")
 	_check(await dock.focus_view(), "Focus view on the GXDK hands of the empty node")
 	_check(dock.editing and dock.target == spot_node, "... which is still edited")
 	dock.set_handle_detail(dock.gizmo.JOINT_HANDLES)
@@ -579,6 +584,48 @@ func _test_focus_view(dock: Control, avatar: GXDKPlayerAvatar) -> void:
 	_check(sizes[1] > sizes[0] * 2.0, "with 'Both' the box holds the two hands")
 	_check(avatar.get_children(true).all(func(n: Node) -> bool:
 		return not n.name.begins_with("GXDKFingerPoseFocus")), "the focus helper is gone")
+
+
+# The hand skin (fork issue #73): computed again from the finger bones, previewed on the model,
+# saved as a file of the game that the profile uses, and removed.
+func _test_skin(dock: Control, avatar: GXDKPlayerAvatar, profile: GXDKHandProfile) -> void:
+	var copies := func() -> int:
+		return GXDKHandSkin.skinned_meshes(avatar.get_model(), avatar.get_skeleton()).filter(
+			func(mi: MeshInstance3D) -> bool: return mi.mesh != GXDKHandSkin.source_mesh(mi)).size()
+	_check(dock.hand_skin == null and not dock.skin_preview and copies.call() == 0
+		and (dock.get("_skin_box") as Control).visible,
+		"an avatar model has the Skin section, and its own weights to start with")
+	var skin: GXDKHandSkin = dock.recompute_skin(0.25, 0.9)
+	_check(skin != null and skin.get_vertex_count() > 100 and dock.hand_skin == skin
+		and is_equal_approx(skin.joint_blend, 0.25) and is_equal_approx(skin.amount, 0.9),
+		"Recompute gives the hand's weights from its finger bones (%d vertices)"
+		% (skin.get_vertex_count() if skin else 0))
+	if skin == null:
+		return
+	_check(dock.skin_preview and copies.call() > 0, "... and previews them on the model")
+	dock.select_final_pose("fist")
+	await _frames(3)
+	_check(dock.skin_preview and copies.call() > 0, "the preview stays while the poses are edited")
+	dock.set_skin_preview(false)
+	_check(copies.call() == 0 and profile.hand_skin == null,
+		"with the preview off the model shows its own weights; nothing is saved yet")
+	_check(dock.save_skin("res://addons/gxdk_advance/body/skin.tres") == ERR_FILE_NO_PERMISSION
+		and profile.hand_skin == null, "the hand skin is not saved in the kit's folder")
+	_check(dock.save_skin(SKIN) == OK and FileAccess.file_exists(SKIN)
+		and profile.hand_skin == skin and skin.resource_path == SKIN,
+		"'Save as' saves the hand skin as a file and the profile uses it")
+	_check(FileAccess.get_file_as_string(PROFILE).contains(SKIN.get_file()),
+		"the profile's file points at the hand skin's file")
+	await _frames(5)
+	_check(dock.editing and not dock.skin_preview and copies.call() > 0,
+		"once saved the model shows it, as the game will")
+	var model_file := ProjectSettings.globalize_path(ARMS_MODEL)
+	_check(FileAccess.get_modified_time(model_file) < FileAccess.get_modified_time(
+		ProjectSettings.globalize_path(SKIN)), "the imported model's file is not written")
+	_check(dock.remove_skin() == OK and profile.hand_skin == null and copies.call() == 0
+		and not FileAccess.get_file_as_string(PROFILE).contains(SKIN.get_file()),
+		"'Remove' brings the model's own weights back and the profile forgets the hand skin")
+	_check(dock.editing and dock.target == avatar, "the avatar is still edited")
 
 
 func _finish() -> void:
