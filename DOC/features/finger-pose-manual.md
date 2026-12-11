@@ -230,34 +230,48 @@ are, and removing the hand skin brings them back.
 
 What it does to each vertex of the hand:
 
-- What the vertex had on the hand and finger bones goes to the hand bone and to **one** finger:
-  the one it was weighted to most (of two that had it alike, the nearest).
+- What the vertex had on the finger bones goes to **one** finger: the one it was weighted to most
+  (of two that had it alike, the nearest). Only the skin between two fingers (the web, or joined
+  fingers) keeps what the model gave the second one, along that finger's bones; never a finger
+  the vertex did not follow.
 - Along that finger, the weight goes to the bone of the phalanx the vertex is on at rest, shared
-  with the next bone only around the joint (*Joint blend*). The middle of a phalanx follows one
-  bone: it keeps its thickness when the finger bends.
-- A vertex that was mostly the hand bone's (the palm, the web between the fingers) stays the
-  hand's. What it had on other bones (the forearm, at the wrist) stays as it was.
+  with the next bone only around the joint (*Joint blend*): half at the joint, falling fast and
+  then slowly. The middle of a phalanx follows one bone: it keeps its thickness when the finger
+  bends.
+- On the palm, behind the finger's first joint, the finger's first bone keeps what it had and the
+  rest goes to the hand.
+- What it had on the hand's own bones (the hand, the metacarpals) stays theirs, as the model
+  shared it: the palm, the knuckles and the skin at the base of the thumb. What it had on other
+  bones (the forearm, at the wrist) stays as it was.
 
 **Limits** (it is a helper, not a replacement for weighting the model in a 3D program):
 
 - Which finger a vertex belongs to comes from the model's own weights. A vertex the model gave to
   the wrong finger stays wrong.
-- On a mesh whose fingers are joined (no gap between them), neighbouring vertices of two fingers
-  now follow one finger each: where the fingers bend differently the skin between them can crease
-  or show a sliver. Lower **Amount**, or keep the model's weights.
+- On a mesh whose fingers are joined (no gap between them), only the skin nearest both fingers
+  keeps following both: where the fingers bend differently the skin a little further can crease.
+  Lower **Amount**, or keep the model's weights.
 - Where a vertex is along its finger is read at rest: the rest pose needs fairly straight fingers.
 - It is still linear skinning: a joint bent far loses some volume on its inner side, and there are
   no creases, nails or knuckles beyond the bones.
 - The copy of the mesh has no levels of detail of its own.
 - It is tied to the mesh it was computed on: after importing the model again with another
   topology (another vertex count), it is skipped; compute it again.
-- Bones that hang from the hand and are not fingers (a twist or prop bone) lose their weights on
-  the hand's vertices to the hand bone.
+- Bones that hang from the hand and are not fingers (metacarpals, a twist or prop bone) are taken
+  as the hand's: they keep what they had, but none of what the fingers had.
 
-On the test bench's mannequin (a generated model with joined, lumpy fingers) it leaves no vertex
-on two fingers (1356 of 3825 were) and the middle of each phalanx keeps its thickness in a fist
-within 0.6 % (up to 21 % off with the model's weights), but a few slivers show between fingers:
-**pending validation on a hand modelled with separate fingers**, and in VR.
+Measured on the test bench (`tests/test_hand_skin`, Godot 4.7.2):
+
+- **The kit's GXDK right hand** (separate fingers, weighted by hand), posed in a fist by the tool:
+  computed from its own weights, its vertices end 0.38 mm on average from where the artist's put
+  them (0.41 mm holding). With its weights spoiled on purpose (a third of each finger bone's on
+  the next finger, a quarter on the bone before), the hand is 3.7 mm off; computed from the
+  spoiled weights, 0.9 mm.
+- **The mannequin** (a generated model with joined, lumpy fingers): vertices on two fingers go
+  from 1356 to 698 of 3825 (the skin between them), and the middle of each phalanx keeps its
+  thickness in a fist within 0.6 % (up to 21 % off with the model's weights).
+
+**Pending validation in VR**.
 
 ## How it works
 
@@ -336,10 +350,12 @@ within 0.6 % (up to 21 % off with the model's weights), but a few slivers show b
   as, the profile's file pointing at it, Remove), Reset, the check, the GXDK hands only while
   editing (with phalanx handles, no roll ones and no skin) and nothing of the preview in the
   saved scene.
-- `tests/test_hand_skin`: `GXDKHandSkin` on the mannequin (one finger per vertex, the rest of the
-  mesh untouched, a phalanx's thickness in a fist, apply and remove without changing the model's
-  mesh, saved and loaded) and `GXDKPlayerAvatar` applying its profile's hand skin in game. With a
-  folder and a window it saves pictures of the hand with both weights.
+- `tests/test_hand_skin`: `GXDKHandSkin` on the mannequin (one finger per vertex but the skin
+  between two, the rest of the mesh untouched, a phalanx's thickness in a fist, apply and remove
+  without changing the model's mesh, saved and loaded), on the GXDK hand against its artist's
+  weights (computed from them and from spoiled ones, in a fist and holding) and
+  `GXDKPlayerAvatar` applying its profile's hand skin in game. With a folder and a window it
+  saves pictures of the hand with both weights.
 
 All pass with `check.py --tests` ([test bench](../testing/test-bench.md)).
 

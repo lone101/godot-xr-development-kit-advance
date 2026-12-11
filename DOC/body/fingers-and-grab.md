@@ -255,7 +255,7 @@ get thinner where they bend. `body/gxdk_hand_skin.gd`, a `Resource` saved as a f
 
 | Member | What it does |
 |---|---|
-| `GXDKHandSkin.compute(model, skel, bones, blend := 0.3, how_much := 1.0)` (static) | Reads the meshes under `model` skinned to `skel` at rest (`bones`: roles from `GXDKBoneProfile`) and returns the vertices that change. Each hand vertex ends on the hand bone and one finger; along the finger, on the bone of its phalanx, shared with the next only around the joint. |
+| `GXDKHandSkin.compute(model, skel, bones, blend := 0.3, how_much := 1.0)` (static) | Reads the meshes under `model` skinned to `skel` at rest (`bones`: roles from `GXDKBoneProfile`) and returns the vertices that change. Each hand vertex keeps what it had on the hand's own bones and ends on one finger (only the skin between two keeps both); along the finger, on the bone of its phalanx, shared with the next only around the joint. On the kit's GXDK hand it stays within 0.4 mm of the artist's weights in a fist. |
 | `joint_blend` (0.05–0.5, 0.3), `amount` (0–1, 1) | What it was computed with. |
 | `bone_names`, `surfaces` | The data: per mesh surface, the changed vertices with up to 4 bones (by name) and weights. |
 | `apply(skel) -> int` | Gives each of its meshes a copy with the new weights (cached per mesh). A mesh that is missing, has another vertex count or lacks a bone is skipped. |

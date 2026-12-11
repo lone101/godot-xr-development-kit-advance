@@ -27,10 +27,14 @@
 extends Node3D
 
 ## Headless test of [GXDKHandSkin] (fork issue #73) with the sample mannequin's arms:[br]
-## - computing gives every hand vertex weights on one finger only (the model's own weights mix
-##   fingers), leaves what is not hand as it was and keeps what each vertex had on the forearm;[br]
+## - computing gives every hand vertex weights on one finger (the model's own weights mix
+##   fingers; only the skin between two fingers keeps both, and never a finger it did not have),
+##   leaves what is not hand as it was and keeps what each vertex had on the forearm;[br]
 ## - with the fist the tool's rig poses, the middle of each phalanx keeps its thickness and
-##   moves as one piece with its bone;[br]
+##   moves as one piece with its bone (but the thumb's next to the palm);[br]
+## - on the kit's GXDK hand (separate fingers, weighted by hand), computing from its own weights
+##   stays close to them in a fist and holding, and computing from spoiled weights repairs most
+##   of the harm;[br]
 ## - applying shows a copy of each mesh and never changes the model's own mesh; removing gives it
 ##   back; a mesh with another vertex count is skipped;[br]
 ## - an amount of 0 and a model without hands change nothing;[br]
@@ -46,6 +50,14 @@ const Rig := preload("res://addons/gxdk_advance/editor/finger_pose/gxdk_finger_p
 const SKIN_PATH := "user://gxdk_test_hand_skin.tres"
 ## A phalanx's middle keeps its thickness within this share with the computed weights.
 const THICKNESS_TOLERANCE := 0.01
+## At most this share of the vertices that followed two fingers still does (the skin between them).
+const MAX_STILL_MIXED := 0.6
+## Computed from the GXDK hand's own weights, its vertices stay this close to where the artist's
+## put them in a fist, on average (metres).
+const ARTIST_MEAN := 0.0005
+## Computed from spoiled weights, the hand is at most this share as far from the artist's as the
+## spoiled one.
+const REPAIRED_SHARE := 0.35
 
 var _failures: Array[String] = []
 
@@ -53,6 +65,7 @@ var _failures: Array[String] = []
 func _ready() -> void:
 	Bench.add_environment(self)
 	_test_compute()
+	_test_artist()
 	if Bench.arg_str(0, "") != "" and Bench.can_capture():
 		await _capture(Bench.arg_str(0, ""))
 	await _test_avatar()
@@ -162,7 +175,144 @@ func _test_compute() -> void:
 	model.queue_free()
 
 
-# Per hand vertex: weights that sum 1, on one finger only, and what it had outside the hand.
+# Against a hand weighted by hand: the kit's GXDK right hand (separate fingers), posed in a fist
+# and holding by the tool's rig. Computed from its own weights, it stays close to them; computed
+# from spoiled ones (a third of each finger bone's weight on the next finger, a quarter on the bone
+# before), it comes most of the way back.
+func _test_artist() -> void:
+	var model := (load(GXDKPlayerAvatar.GXDK_HAND_SCENES[1]) as PackedScene).instantiate() as Node3D
+	add_child(model)
+	var skel := Rig._find_skeleton(model)
+	var bones := GXDKBoneProfile.detect(skel)
+	var meshes := GXDKHandSkin.skinned_meshes(model, skel)
+	if meshes.is_empty():
+		_fail("the GXDK hand has no skinned mesh")
+		return
+	var mi := meshes[0]
+	var rig = Rig.new()
+	rig.setup_gxdk(null, skel, GXDKHandProfile.new())
+	var artist_mesh := mi.mesh
+	var artist := artist_mesh.surface_get_arrays(0)
+	var spoiled := _spoil(artist, mi, skel)
+	var spoiled_mesh := ArrayMesh.new()
+	spoiled_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, spoiled, [], {},
+		artist_mesh.surface_get_format(0) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+	var computed := GXDKHandSkin.compute(model, skel, bones)
+	computed.apply(skel)
+	var from_artist: Array = mi.mesh.surface_get_arrays(0)
+	GXDKHandSkin.remove(model)
+	mi.mesh = spoiled_mesh
+	GXDKHandSkin.compute(model, skel, bones).apply(skel)
+	var repaired: Array = mi.mesh.surface_get_arrays(0)
+	GXDKHandSkin.remove(model)
+	mi.mesh = artist_mesh
+	for final_name: String in ["fist", "holding"]:
+		var closures: Array = rig.final_closures(Rig.find_final_pose(final_name))
+		var posed := _globals(rig.evaluate(1, closures[0], closures[1]))
+		var ref := _skinned(mi, skel, artist, posed)
+		var off := [_mean_distance(ref, _skinned(mi, skel, from_artist, posed)),
+			_mean_distance(ref, _skinned(mi, skel, spoiled, posed)),
+			_mean_distance(ref, _skinned(mi, skel, repaired, posed))]
+		print("GXDK hand %s, mean distance to the artist's: computed %.2f mm, spoiled %.2f mm, "
+			% [final_name, off[0] * 1000.0, off[1] * 1000.0]
+			+ "computed from the spoiled %.2f mm" % (off[2] * 1000.0))
+		if off[0] > ARTIST_MEAN:
+			_fail("GXDK hand %s: computed from the artist's weights, %.2f mm off them"
+				% [final_name, off[0] * 1000.0])
+		if off[2] > off[1] * REPAIRED_SHARE:
+			_fail("GXDK hand %s: computed from spoiled weights, %.2f mm off the artist's (spoiled %.2f)"
+				% [final_name, off[2] * 1000.0, off[1] * 1000.0])
+	rig.dispose()
+	model.queue_free()
+
+
+# The artist's weights spoiled as a careless weighting does: a third of each finger bone's weight
+# on the same bone of the next finger, and a quarter on the bone before it.
+func _spoil(arrays: Array, mi: MeshInstance3D, skel: Skeleton3D) -> Array:
+	var out := arrays.duplicate(true)
+	var bo: PackedInt32Array = out[Mesh.ARRAY_BONES]
+	var we: PackedFloat32Array = out[Mesh.ARRAY_WEIGHTS]
+	var per := bo.size() / (out[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var binds: Array = GXDKHandSkin._binds(mi, skel)
+	var bind_of := {}
+	for i in binds.size():
+		bind_of[skel.get_bone_name(binds[i][0])] = i
+	var fingers := ["Index", "Middle", "Ring", "Little"]
+	for v in bo.size() / per:
+		var w := {}
+		for k in per:
+			if we[v * per + k] > 0.0:
+				w[bo[v * per + k]] = (w.get(bo[v * per + k], 0.0) as float) + we[v * per + k]
+		var add := {}
+		for bi: int in w:
+			var bone_name := skel.get_bone_name(binds[bi][0])
+			for f in fingers.size():
+				if not bone_name.contains(fingers[f]) or bone_name.contains("Metacarpal"):
+					continue
+				var next: String = bone_name.replace(fingers[f], fingers[f + 1 if f < 3 else 2])
+				var before := skel.get_bone_name(skel.get_bone_parent(binds[bi][0]))
+				for pair: Array in [[next, 0.33], [before, 0.25]]:
+					if bind_of.has(pair[0]):
+						add[bind_of[pair[0]]] = (add.get(bind_of[pair[0]], 0.0) as float) \
+							+ (w[bi] as float) * (pair[1] as float)
+						add[bi] = (add.get(bi, 0.0) as float) - (w[bi] as float) * (pair[1] as float)
+		for b: int in add:
+			w[b] = (w.get(b, 0.0) as float) + (add[b] as float)
+		var order := w.keys()
+		order.sort_custom(func(x: int, y: int) -> bool: return w[x] > w[y])
+		order = order.slice(0, per)
+		var total := 0.0
+		for b: int in order:
+			total += maxf(w[b], 0.0)
+		for k in per:
+			bo[v * per + k] = order[k] if k < order.size() else 0
+			we[v * per + k] = maxf(w[order[k]], 0.0) / total if k < order.size() else 0.0
+	out[Mesh.ARRAY_BONES] = bo
+	out[Mesh.ARRAY_WEIGHTS] = we
+	return out
+
+
+# Each bone's pose in the skeleton's space, from its local poses (the copy the rig poses is not
+# updated until the next frame).
+func _globals(skel: Skeleton3D) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for b in skel.get_bone_count():
+		var local := Transform3D(Basis(skel.get_bone_pose_rotation(b))
+			.scaled(skel.get_bone_pose_scale(b)), skel.get_bone_pose_position(b))
+		var parent := skel.get_bone_parent(b)
+		out.append(out[parent] * local if parent >= 0 else local)
+	return out
+
+
+# Every vertex of [param arrays] (a surface of [param mi]) skinned with the bone poses
+# [param globals].
+func _skinned(mi: MeshInstance3D, skel: Skeleton3D, arrays: Array,
+		globals: Array[Transform3D]) -> PackedVector3Array:
+	var vs: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bo: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var we: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var per := bo.size() / vs.size()
+	var binds: Array = GXDKHandSkin._binds(mi, skel)
+	var out := PackedVector3Array()
+	out.resize(vs.size())
+	for v in vs.size():
+		for k in per:
+			var w := we[v * per + k]
+			if w > 0.0:
+				var bind: Array = binds[bo[v * per + k]]
+				out[v] += (globals[bind[0]] * (bind[1] as Transform3D) * vs[v]) * w
+	return out
+
+
+func _mean_distance(a: PackedVector3Array, b: PackedVector3Array) -> float:
+	var total := 0.0
+	for i in a.size():
+		total += a[i].distance_to(b[i])
+	return total / maxf(a.size(), 1.0)
+
+
+# Per hand vertex: weights that sum 1, on one finger (two only for the skin between them, that
+# followed both), and what it had outside the hand.
 func _check_weights(mi: MeshInstance3D, skel: Skeleton3D, bones: Dictionary,
 		skin: GXDKHandSkin) -> void:
 	var before := GXDKHandSkin.source_mesh(mi).surface_get_arrays(0)
@@ -189,8 +339,10 @@ func _check_weights(mi: MeshInstance3D, skel: Skeleton3D, bones: Dictionary,
 	var untouched_differs := 0
 	var bad_sum := 0
 	var outside_lost := 0
+	var new_finger := 0
 	for v in vs.size():
 		var fingers := [{}, {}]
+		var had := {}
 		var sums := [0.0, 0.0]
 		var outside := [0.0, 0.0]
 		for side in 2:
@@ -201,10 +353,18 @@ func _check_weights(mi: MeshInstance3D, skel: Skeleton3D, bones: Dictionary,
 				sums[side] += w
 				if w > 0.05 and finger_of.has(bone):
 					fingers[side][finger_of[bone]] = true
+				if side == 0 and w > 0.0 and finger_of.has(bone):
+					had[finger_of[bone]] = true
 				if not hand_bones.has(bone):
 					outside[side] += w
 			if (fingers[side] as Dictionary).size() > 1:
 				mixed[side] += 1
+		# A finger it follows now, it followed before: only the skin between two fingers keeps
+		# both.
+		for f: String in fingers[1]:
+			if not had.has(f):
+				new_finger += 1
+				break
 		if not is_changed.has(v):
 			for k in per:
 				if before[Mesh.ARRAY_BONES][v * per + k] != after[Mesh.ARRAY_BONES][v * per + k] \
@@ -219,8 +379,11 @@ func _check_weights(mi: MeshInstance3D, skel: Skeleton3D, bones: Dictionary,
 			outside_lost += 1
 	print("%s: %d of %d vertices changed; on two fingers at once: %d before, %d after" % [
 		mi.name, is_changed.size(), vs.size(), mixed[0], mixed[1]])
-	if mixed[1] > 0:
-		_fail("%s: %d vertices still follow two fingers" % [mi.name, mixed[1]])
+	if mixed[1] > mixed[0] * MAX_STILL_MIXED:
+		_fail("%s: %d vertices still follow two fingers (%d before)" % [mi.name, mixed[1],
+			mixed[0]])
+	if new_finger > 0:
+		_fail("%s: %d vertices follow a finger they did not follow" % [mi.name, new_finger])
 	if untouched_differs > 0:
 		_fail("%s: %d vertices outside the result changed" % [mi.name, untouched_differs])
 	if bad_sum > 0:
@@ -241,6 +404,10 @@ func _check_fist(mi: MeshInstance3D, skel: Skeleton3D, bones: Dictionary, posed:
 	for finger: String in GXDKBoneProfile.FINGERS:
 		for k in [2, 3]:
 			if not bones.has(finger + suffix + str(k)) or not bones.has(finger + suffix + str(k - 1)):
+				continue
+			# The thumb's phalanx next to the palm keeps what the model gave the palm (the skin
+			# around the thumb's base), as a hand weighted by hand does: not one piece.
+			if finger == "thumb" and k == 2:
 				continue
 			var bone: int = bones[finger + suffix + str(k)]
 			var a := skel.get_bone_global_rest(bone).origin

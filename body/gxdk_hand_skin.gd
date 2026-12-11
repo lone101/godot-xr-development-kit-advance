@@ -36,11 +36,15 @@ extends Resource
 ## phalanx. Posed by the kit (controller fingers, grab poses), such a hand pinches between the
 ## fingers, collapses at the joints or drags the palm.[br]
 ## [method compute] reads the hand's vertices at rest and gives each one, instead of the weights
-## it had on the hand and finger bones, weights on the hand bone and on [b]one[/b] finger: the
-## finger it was weighted to most (the nearest of two that had it alike). Along that finger the
-## weight goes to the bone of the phalanx the vertex is on, shared with the next bone only
-## around the joint ([member joint_blend]). A vertex that was mostly the hand bone's (the palm,
-## the web between the fingers) stays the hand's. What a vertex had on any other bone (the
+## it had on the hand and finger bones, weights on the hand's own bones and on [b]one[/b] finger:
+## the finger it was weighted to most (the nearest of two that had it alike). Along that finger
+## the weight goes to the bone of the phalanx the vertex is on, shared with the next bone only
+## around the joint ([member joint_blend]): half at the joint, falling fast and then slowly, a
+## sharp fold that still carries the skin around it. Behind the finger's first joint (the palm)
+## the finger's first bone keeps what it had and the rest is the hand's. What the vertex had on
+## the hand's own bones (the hand, the metacarpals) stays theirs, as it was shared. Only the skin
+## between two fingers (nearer the second than [constant WEB] times as far as its own) keeps what
+## the second one had, along that finger's bones. What a vertex had on any other bone (the
 ## forearm, at the wrist) stays as it was.[br]
 ## The result holds only the vertices that change, per mesh and surface, with bones by name. It
 ## is saved in the game (a file of its own, used by the model's [member GXDKHandProfile.hand_skin])
@@ -64,9 +68,13 @@ const MIN_HAND_SHARE := 0.05
 ## Length of the fingertip beyond the last bone, in lengths of the phalanx before it (as
 ## [member GXDKArmsModifier3D.tip_length]).
 const TIP_LENGTH := 0.75
-## How much of the hand's part of a vertex was on the hand bone itself, and what it becomes:
-## up to [code]x[/code] the vertex is all its finger's, from [code]y[/code] all the hand's.
-const HAND_SHARE := Vector2(0.3, 0.7)
+## Share a vertex gives the bone across a joint over most of the joint's blend, past the fold
+## itself.
+const JOINT_TAIL := 0.175
+## A vertex between two fingers keeps what the model gave the second one: all of it up to
+## [code]x[/code] times as far from the second finger's bones as from its own finger's, nothing
+## from [code]y[/code].
+const WEB := Vector2(1.2, 1.8)
 #endregion
 
 
@@ -317,18 +325,30 @@ func _chain_weights(chain: Dictionary, hand: int, i: int, t: float) -> Dictionar
 	if i > 0:
 		var h: float = joint_blend * minf(here, length.call(i - 1)) if i > 1 \
 			else joint_blend * here
-		var share := 0.5 * (1.0 - smoothstep(0.0, h, t * here))
+		var share := _joint_share(t * here, h)
 		if share > 0.0:
 			out[owner_of.call(i - 1)] = share
 			out[owner_of.call(i)] -= share
 	if i < points.size() - 2:
 		var next: float = length.call(i + 1)
 		var h := joint_blend * (minf(here, next) if i > 0 else next)
-		var share := 0.5 * (1.0 - smoothstep(0.0, h, (1.0 - t) * here))
+		var share := _joint_share((1.0 - t) * here, h)
 		if share > 0.0:
 			out[owner_of.call(i + 1)] = share + (out.get(owner_of.call(i + 1), 0.0) as float)
 			out[owner_of.call(i)] -= share
 	return out
+
+
+# What a vertex [param distance] from a joint gives the bone on the other side, the joint's
+# weights being shared up to [param reach] from it: half at the joint, falling fast to
+# [constant JOINT_TAIL] and then slowly to nothing, as a hand weighted by hand does (a sharp fold
+# that still carries the skin around it).
+static func _joint_share(distance: float, reach: float) -> float:
+	if reach <= 0.0 or distance >= reach:
+		return 0.0
+	var u := distance / reach
+	return (0.5 - JOINT_TAIL) * (1.0 - smoothstep(0.0, 0.25, u)) \
+		+ JOINT_TAIL * (1.0 - smoothstep(0.5, 1.0, u))
 
 
 # The changes of one surface (see [member surfaces]; without "mesh" and "surface"), or empty.
@@ -421,20 +441,67 @@ func _compute_surface(arrays: Array, skel: Skeleton3D, binds: Array, hands: Arra
 			if second >= 0 and of_chain[second] > 0.6 * of_chain[best] \
 					and _locate(chains[second]["points"], rest)[2] \
 					< _locate(chains[best]["points"], rest)[2]:
+				var swapped := best
 				best = second
+				second = swapped
 			var at := _locate(chains[best]["points"], rest)
 			var along := _chain_weights(chains[best], hand_bone, at[0], at[1])
-			var on_hand := smoothstep(HAND_SHARE.x, HAND_SHARE.y, 1.0 - of_fingers / hand_share)
-			target = {hand_bone: on_hand}
 			var chain_bones: PackedInt32Array = chains[best]["bones"]
+			var first := chain_bones[0]
+			# How much the vertex is past the finger's first joint (0 = in the palm, behind it).
+			var past := 1.0 - (along.get(hand_bone, 0.0) as float)
+			# What the model gave the hand's own bones stays theirs (the palm, the knuckles, the
+			# skin between a finger and the palm).
+			var on_hand := 1.0 - of_fingers / hand_share
+			# What the model gave the finger's first bone, its other bones and the other fingers.
+			var on_first := (old.get(first, 0.0) as float) / hand_share
+			var on_finger := of_chain[best] / hand_share
+			var on_others := (of_fingers - of_chain[best]) / hand_share
+			# Between two fingers (the web, or the skin that joins them), the second one keeps
+			# what the model gave it, along its own bones.
+			var web := {}
+			if second >= 0 and second != best and of_chain[second] > 0.0:
+				var at_second := _locate(chains[second]["points"], rest)
+				var kept := of_chain[second] / hand_share * (1.0 - smoothstep(WEB.x, WEB.y,
+					(at_second[2] as float) / maxf(at[2], 1e-9)))
+				if kept > 0.0:
+					on_others -= kept
+					web = _chain_weights(chains[second], hand_bone, at_second[0], at_second[1])
+					for b: int in web:
+						web[b] = (web[b] as float) * kept
+			# Past the joint, all of it goes along the finger. Behind it, the first bone keeps its
+			# own and the rest is the hand's.
+			target = {hand_bone: on_hand + (1.0 - past) * (on_finger - on_first + on_others)}
+			var shares := {first: (1.0 - past) * on_first}
 			for b: int in along:
-				# A bone this mesh is not bound to gives its share to the bone before it.
-				var to := b
-				var k := chain_bones.find(b)
-				while not bound.has(to):
-					k -= 1
-					to = chain_bones[k] if k >= 0 else hand_bone
-				target[to] = (target.get(to, 0.0) as float) + (along[b] as float) * (1.0 - on_hand)
+				if b != hand_bone:
+					shares[b] = (shares.get(b, 0.0) as float) + (along[b] as float) \
+						* (on_finger + on_others)
+			for from: Array in [[shares, chain_bones], [web, chains[second]["bones"]
+					if second >= 0 else chain_bones]]:
+				var of_chain_bones: PackedInt32Array = from[1]
+				for b: int in from[0]:
+					# A bone this mesh is not bound to gives its share to the bone before it.
+					var to := b
+					var k := of_chain_bones.find(b)
+					while not bound.has(to):
+						k -= 1
+						to = of_chain_bones[k] if k >= 0 else hand_bone
+					target[to] = (target.get(to, 0.0) as float) + (from[0][b] as float)
+		# The hand's part is shared among the hand's own bones (the hand, the metacarpals) as the
+		# model shared it.
+		var own_bones := {}
+		var own_sum := 0.0
+		for b: int in old:
+			if place.has(b) and place[b][0] == h and place[b][1] < 0:
+				own_bones[b] = old[b]
+				own_sum += old[b]
+		if own_sum > 0.0 and target.has(hand_bone):
+			var on_hand_bone: float = target[hand_bone]
+			target.erase(hand_bone)
+			for b: int in own_bones:
+				target[b] = (target.get(b, 0.0) as float) \
+					+ on_hand_bone * (own_bones[b] as float) / own_sum
 		var mixed := {}
 		for b: int in old:
 			var kept := 1.0 if not (place.has(b) and place[b][0] == h) else 1.0 - amount

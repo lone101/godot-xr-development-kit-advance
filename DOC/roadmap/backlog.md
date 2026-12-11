@@ -56,13 +56,13 @@
   phalanx's roll, on every finger of every final pose, with undo and the sliders' limits; a
   **Handles** option chooses how many show. **Focus view** centres the 3D view on the hand shown
   ([manual](../features/finger-pose-manual.md#handles)). Pending: with the mouse in a window.
-- [ ] **Recompute the hand's deformation from the bones** ([#73](https://github.com/lone101/godot-xr-development-kit-advance/issues/73), KIT-40): done
-  on 2026-12-11 — `GXDKHandSkin` (skin weights of the hand from its finger bones), computed,
-  previewed and saved from the dock's Skin section as a file of the game that
-  `GXDKHandProfile.hand_skin` uses and `GXDKPlayerAvatar` applies; tests `test_hand_skin` and the
-  editor one ([manual](../features/finger-pose-manual.md#7-skin-the-hand-meshs-weights)). Still
-  open: on the mannequin (joined fingers) a few slivers show between fingers; validate and tune it
-  on a hand modelled with separate fingers before closing.
+- [x] 2026-12-11 · **Recompute the hand's deformation from the bones** ([#73](https://github.com/lone101/godot-xr-development-kit-advance/issues/73), KIT-40):
+  `GXDKHandSkin` (skin weights of the hand from its finger bones), computed, previewed and saved
+  from the dock's Skin section as a file of the game that `GXDKHandProfile.hand_skin` uses and
+  `GXDKPlayerAvatar` applies. Tuned against the kit's GXDK hand (separate fingers, weighted by
+  hand): 0.38 mm from the artist's in a fist, and spoiled weights brought from 3.7 mm to 0.9 mm;
+  the skin between two fingers keeps both. Tests `test_hand_skin` and the editor one
+  ([manual](../features/finger-pose-manual.md#7-skin-the-hand-meshs-weights)). Pending: VR.
 - [x] 2026-12-11 · **GXDK hands visible in the editor with IK arms** ([#74](https://github.com/lone101/godot-xr-development-kit-advance/issues/74)): the
   hands hid when the scene opened, but GXDK shows its mesh again whenever it builds it (a hand
   property that changes, the hand's script reloading) or `show_hand_mesh` is set. Now
