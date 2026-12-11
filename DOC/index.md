@@ -77,3 +77,6 @@ we are taking it. It is organised so that an AI loads only the context of its ta
   handles and Focus view (#71, #72, KIT-39), the hand's skin weights computed again
   (`GXDKHandSkin`, #73, KIT-40) and the GXDK hands hidden in the editor with arms or a body (#74)
   ([releases](changes/releases.md)).
+- 2026-12-12: release candidate `1.0.0-RC6-advance.8` (KIT-33): one player representation at a
+  time, GXDK hands, IK arms or full body (#75, P36, KIT-41), and arm and full-body IK without
+  elbow flips or sliding feet (#76, KIT-42) ([releases](changes/releases.md)).
