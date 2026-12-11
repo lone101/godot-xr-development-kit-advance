@@ -51,8 +51,11 @@
   through the skin (`GXDKBoneStretch`, KIT-38, [IK arms](../body/ik-arms.md)). Pending on the Quest.
 - [x] 2026-12-09 · **Every finger editable in every final pose** ([#71](https://github.com/lone101/godot-xr-development-kit-advance/issues/71)): a finger that is
   not of the final pose edits the pose it shows there ([manual](../features/finger-pose-manual.md#4-edit-the-fingers)).
-- [ ] **Joint gizmos in the Finger Poses tool** ([#72](https://github.com/lone101/godot-xr-development-kit-advance/issues/72)): move each phalanx of every
-  finger from the 3D view. Planned for 2026-12-11.
+- [x] 2026-12-11 · **Joint gizmos in the Finger Poses tool** ([#72](https://github.com/lone101/godot-xr-development-kit-advance/issues/72), KIT-39): a
+  handle per phalanx (its curl; the base one, curl and spread) and, on an avatar, one for each
+  phalanx's roll, on every finger of every final pose, with undo and the sliders' limits; a
+  **Handles** option chooses how many show. **Focus view** centres the 3D view on the hand shown
+  ([manual](../features/finger-pose-manual.md#handles)). Pending: with the mouse in a window.
 - [ ] **Recompute the hand's deformation from the bones** ([#73](https://github.com/lone101/godot-xr-development-kit-advance/issues/73)): skin weights of
   the hand from its finger bones, from the dock, saved in the game. Planned for 2026-12-11.
 - [x] 2026-12-11 · **GXDK hands visible in the editor with IK arms** ([#74](https://github.com/lone101/godot-xr-development-kit-advance/issues/74)): the

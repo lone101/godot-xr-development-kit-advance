@@ -65,6 +65,13 @@ const ROLL_LABELS: Array = [
 	["Roll metacarpal", "Roll base", "Roll tip"],
 	["Roll base", "Roll middle", "Roll tip"],
 ]
+## The handles the gizmo shows ([member handle_detail]): the finger ones (tip, middle joint and
+## the thumb's roll), also one per phalanx, and also the roll of each phalanx (avatar only).
+const HANDLE_DETAIL_NAMES: Array[String] = ["Fingers", "Joints", "Joints and roll"]
+## Margin (m) around the hands when the 3D view is centred on them ([method focus_view]).
+const FOCUS_MARGIN := 0.04
+## How far the 3D view is left from the hands, in diagonals of their box.
+const FOCUS_DISTANCE := 1.6
 #endregion
 
 
@@ -73,11 +80,18 @@ const ROLL_LABELS: Array = [
 var gizmo: EditorNode3DGizmoPlugin:
 	get:
 		return _gizmo
+## Which handles the gizmo shows in the viewport, an index of [constant HANDLE_DETAIL_NAMES]
+## ([method set_handle_detail]).
+var handle_detail: int:
+	get:
+		return _handle_detail
 #endregion
 
 
 #region Private variables
 var _gizmo: EditorNode3DGizmoPlugin
+var _handle_detail := 1
+var _focusing := false                # the selection is the focus helper for a moment
 var _title: Label
 var _mode: Label
 var _edit_button: Button
@@ -86,6 +100,7 @@ var _reset_button: Button
 var _message: RichTextLabel
 var _content: Control
 var _side_option: OptionButton
+var _handle_option: OptionButton
 var _profile_label: Label
 var _final_list: ItemList
 var _final_label: RichTextLabel
@@ -135,10 +150,152 @@ func cleanup() -> void:
 	_gizmo = null
 	queue_free()
 
+
+## Chooses the handles the gizmo shows: an index of [constant HANDLE_DETAIL_NAMES].
+func set_handle_detail(detail: int) -> void:
+	_handle_detail = clampi(detail, 0, HANDLE_DETAIL_NAMES.size() - 1)
+	_changed()
+	_sync()
+
+
+## How far (m) from the centre of [param box] the 3D view is left by [method focus_view].
+static func focus_distance(box: AABB) -> float:
+	return maxf(box.size.length() * FOCUS_DISTANCE, 0.3)
+
+
+## The box (global) around the hands shown, in the pose shown; without size outside the edit
+## mode.
+func get_hands_bounds() -> AABB:
+	var box := AABB()
+	var first := true
+	if _rig == null or not _editing:
+		return box
+	var pv := preview
+	for s in sides:
+		var shown: Skeleton3D = _rig.get_skeleton(s)
+		var shapes: Dictionary = _rig.shapes(s, _rig.evaluate(s, pv[0], pv[1]))
+		if shown == null or shapes.is_empty():
+			continue
+		var points: Array[Vector3] = [(shapes["palm"] as Transform3D).origin]
+		for ph: Array in shapes["phalanges"]:
+			points.append(ph[0])
+			points.append(ph[1])
+		for p in points:
+			var g := shown.global_transform * p
+			box = AABB(g, Vector3.ZERO) if first else box.expand(g)
+			first = false
+	return box.grow(FOCUS_MARGIN) if not first else box
+
+
+## Centres the editor's 3D view on the hands shown (the chosen side, or both): on an avatar with
+## arms the model rests with its arms apart, so its hands are far from the controllers' and it is
+## easy to look at the wrong ones. It uses the editor's own "Focus Selection" on a helper box
+## around the hands, which is selected for a moment, and then brings the view to
+## [method focus_distance]; the selection and the edit mode stay as they were. Call it with
+## [code]await[/code]; false if there is no hand or the editor's entry is not found.
+func focus_view() -> bool:
+	var box := get_hands_bounds()
+	var entries := _focus_entries()
+	if _focusing or not box.has_volume() or entries.is_empty():
+		if not _focusing:
+			_set_status("The 3D view could not be centred on the hand.", true)
+		return false
+	_focusing = true
+	var helper := MeshInstance3D.new()
+	helper.name = "GXDKFingerPoseFocus"
+	var mesh := BoxMesh.new()
+	mesh.size = box.size
+	helper.mesh = mesh
+	helper.transparency = 1.0
+	helper.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_target.add_child(helper, false, Node.INTERNAL_MODE_BACK)
+	helper.global_transform = Transform3D(Basis(), box.get_center())
+	var selection := EditorInterface.get_selection()
+	var selected := selection.get_selected_nodes()
+	selection.clear()
+	selection.add_node(helper)
+	# The editor takes the selection's size in its next frames.
+	for i in 2:
+		await get_tree().process_frame
+	var center := box.get_center()
+	for entry: Array in entries:
+		(entry[0] as PopupMenu).id_pressed.emit(entry[1])
+	selection.clear()
+	for n in selected:
+		if is_instance_valid(n):
+			selection.add_node(n)
+	helper.get_parent().remove_child(helper)
+	helper.queue_free()
+	# Until the editor has told the selection is back.
+	for i in 2:
+		await get_tree().process_frame
+	_focusing = false
+	if _editing and is_instance_valid(_target):
+		_target.update_gizmos()
+	for entry: Array in entries:
+		await _zoom_view(entry[2], center, focus_distance(box))
+	_set_status("3D view centred on %s." % ("both hands" if sides.size() > 1 else "the %s hand"
+		% SIDE_NAMES[sides[0]].to_lower()), false)
+	return true
 #endregion
 
 
 #region Private functions
+# The editor's "Focus Selection" entry of each 3D viewport in sight (of the first one if none
+# is): [code][popup, id, viewport][/code]. The editor has no function for it; the entry is
+# found by its shortcut's name, which is not translated.
+static func _focus_entries() -> Array:
+	var all := []
+	var in_sight := []
+	for i in 4:
+		var view: Node = EditorInterface.get_editor_viewport_3d(i)
+		while view != null and view.get_class() != "Node3DEditorViewport":
+			view = view.get_parent()
+		if view == null:
+			continue
+		for button: MenuButton in view.find_children("*", "MenuButton", true, false):
+			var popup := button.get_popup()
+			for item in popup.item_count:
+				var shortcut := popup.get_item_shortcut(item)
+				if shortcut != null and shortcut.resource_name == "Focus Selection":
+					var entry := [popup, popup.get_item_id(item), view]
+					all.append(entry)
+					if (view as Control).is_visible_in_tree():
+						in_sight.append(entry)
+	return in_sight if not in_sight.is_empty() else all.slice(0, 1)
+
+
+# Brings the editor 3D viewport [param view], once it has centred on [param center], to
+# [param distance] from it. The editor only lets the view's distance be scaled, with a pinch
+# gesture on the viewport's input surface: the distance is read from its camera when it stops.
+func _zoom_view(view: Control, center: Vector3, distance: float) -> void:
+	var sub := view.find_children("*", "SubViewport", true, false)
+	var camera: Camera3D = (sub[0] as SubViewport).get_camera_3d() if not sub.is_empty() else null
+	var surface: Control = null
+	for c in view.get_children():
+		if c.get_class() == "Control" and c.has_signal("gui_input"):
+			surface = c
+			break
+	if camera == null or surface == null:
+		return
+	var last := camera.global_position
+	var still := 0
+	for i in 90:
+		await get_tree().process_frame
+		if not is_instance_valid(camera) or not is_instance_valid(surface):
+			return
+		still = still + 1 if camera.global_position.distance_to(last) < 1e-4 else 0
+		last = camera.global_position
+		if still >= 3 and i >= 5:
+			break
+	var current := last.distance_to(center)
+	if current < 1e-3 or absf(current - distance) < distance * 0.02:
+		return
+	var pinch := InputEventMagnifyGesture.new()
+	pinch.factor = current / distance
+	surface.gui_input.emit(pinch)
+
+
 func _process(delta: float) -> void:
 	if not _editing:
 		return
@@ -172,7 +329,7 @@ func _on_history_changed() -> void:
 
 
 func _on_selection_changed() -> void:
-	if not is_visible_in_tree():
+	if not is_visible_in_tree() or _focusing:
 		return
 	var nodes := EditorInterface.get_selection().get_selected_nodes()
 	var node: Node = nodes[0] if nodes.size() == 1 else null
@@ -256,6 +413,20 @@ func _build() -> void:
 	_side_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_side_option.item_selected.connect(set_side)
 	row.add_child(_side_option)
+	_button(row, "Focus view", "Centre the 3D view on the hand shown (or on both): on an "
+		+ "avatar the model's hands are not where the controllers' hands are", func() -> void:
+			focus_view())
+	row = _row(_content, "Handles")
+	_handle_option = OptionButton.new()
+	for n in HANDLE_DETAIL_NAMES:
+		_handle_option.add_item(n)
+	_handle_option.tooltip_text = ("Handles in the 3D view. Fingers: the tip (close / open), "
+		+ "the middle joint (spread) and the thumb's roll. Joints: also one in the middle of "
+		+ "each phalanx, which turns it about its joint. Joints and roll: also one beside each "
+		+ "phalanx for its roll (avatar only).")
+	_handle_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_handle_option.item_selected.connect(set_handle_detail)
+	row.add_child(_handle_option)
 
 	_section(_content, "Profile (the poses, roll and copy of this hand model)")
 	_profile_label = Label.new()
@@ -389,6 +560,7 @@ func _sync() -> void:
 	if _editing:
 		_side_option.selected = _side
 		_side_option.disabled = _rig.get_sides().size() < 2
+		_handle_option.selected = _handle_detail
 		var path := _profile.resource_path if _has_file(_profile) else ""
 		_profile_label.text = "Profile: %s%s" % [path if path != "" else "(not saved yet)",
 			_owner_text(" · used by ")]

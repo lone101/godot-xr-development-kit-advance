@@ -206,6 +206,8 @@ func _run() -> void:
 		"dragging the tip closes the index (%.1f° → %.1f°, %.1f mm from the goal)" % [
 		rad_to_deg(curl_before), rad_to_deg(draft.controller_pose.index_proximal_curl),
 		reached.distance_to(goal) * 1000.0])
+	await _test_joint_handles(dock, avatar, cam)
+	await _test_focus_view(dock, avatar)
 	dock.select_final_pose("thumb_buttons")
 	_check(dock.gizmo.get_handles().has(120), "the avatar's thumb has a roll handle")
 	dock.set_roll(0, 0, deg_to_rad(12.0))
@@ -283,6 +285,15 @@ func _run() -> void:
 		return n.name.begins_with("GXDKFingerPosePreview"))
 	_check(dock.editing and dock.rig.kind == dock.rig.GXDK and hands.size() == 2,
 		"an empty node gets the two GXDK hands")
+	dock.set_handle_detail(dock.gizmo.ROLL_HANDLES)
+	var gxdk_handles: Dictionary = dock.gizmo.get_handles()
+	var roll_kinds: Array = gxdk_handles.keys().map(dock.gizmo.handle_kind).filter(
+		func(k: int) -> bool: return k >= dock.gizmo.ROLL or k == dock.gizmo.THUMB_ROLL)
+	_check(gxdk_handles.has(dock.gizmo.handle_id(1, dock.gizmo.BEND + 1, 1))
+		and roll_kinds.is_empty(), "the GXDK hand has a handle per phalanx and none for the roll")
+	_check(await dock.focus_view(), "Focus view on the GXDK hands of the empty node")
+	_check(dock.editing and dock.target == spot_node, "... which is still edited")
+	dock.set_handle_detail(dock.gizmo.JOINT_HANDLES)
 	_check(avatar.get_skeleton().get_children(true).filter(func(n: Node) -> bool:
 		return n.name.begins_with("GXDKFingerPosePreview")).is_empty(),
 		"the avatar's preview modifier is gone")
@@ -383,6 +394,191 @@ func _capture_dock(dock: Control, path: String) -> void:
 	scroll.scroll_vertical = 0
 	image.save_png(path)
 	print("  screenshot: ", path, " ", image.get_size())
+
+
+# The handles of each phalanx (fork issue #72): which ones show with each "Handles" choice, a
+# drag of one phalanx's curl, the base phalanx's curl and spread, a roll, the sliders' limits, a
+# finger that is not of the final pose, cancel and undo.
+func _test_joint_handles(dock: Control, avatar: GXDKPlayerAvatar, cam: Camera3D) -> void:
+	var gizmo: EditorNode3DGizmoPlugin = dock.gizmo
+	var undo := get_undo_redo()
+	var draft: GXDKHandProfile = dock.draft
+	var pose := draft.controller_pose
+	var bend: int = gizmo.BEND
+	var roll: int = gizmo.ROLL
+	var id := func(kind: int, f: int) -> int: return gizmo.handle_id(1, kind, f)
+	var at := func(handle: int) -> Vector3:
+		return avatar.global_transform * (gizmo.get_handles()[handle] as Vector3)
+	var has := func(kinds: Array, f: int) -> bool:
+		var handles: Dictionary = gizmo.get_handles()
+		return kinds.all(func(k: int) -> bool:
+			return handles.has(gizmo.handle_id(0, k, f)) and handles.has(gizmo.handle_id(1, k, f)))
+	dock.select_final_pose("trigger_touch")
+	_check(dock.handle_detail == gizmo.JOINT_HANDLES, "the dock starts with the joint handles")
+	var all_bend := true
+	for f in 5:
+		all_bend = all_bend and has.call([gizmo.TIP, gizmo.SPREAD, bend, bend + 1, bend + 2], f)
+	_check(all_bend, "a handle per phalanx on every finger of both hands, with the finger ones")
+	_check(not gizmo.get_handles().keys().any(func(h: int) -> bool:
+		return gizmo.handle_kind(h) >= roll), "no roll handles with 'Joints'")
+	dock.set_handle_detail(gizmo.ROLL_HANDLES)
+	var all_roll: bool = has.call([roll + 1, roll + 2], 0) and not gizmo.get_handles().has(
+		id.call(roll, 0)) and gizmo.get_handles().has(id.call(gizmo.THUMB_ROLL, 0))
+	for f in range(1, 5):
+		all_roll = all_roll and has.call([roll, roll + 1, roll + 2], f)
+	_check(all_roll, "with 'Joints and roll', a roll handle per phalanx (the thumb's "
+		+ "metacarpal keeps its own)")
+	dock.set_handle_detail(0)
+	_check(not gizmo.get_handles().keys().any(func(h: int) -> bool:
+		return gizmo.handle_kind(h) >= bend) and has.call([gizmo.TIP, gizmo.SPREAD], 1),
+		"with 'Fingers', only the finger handles")
+	dock.set_handle_detail(gizmo.ROLL_HANDLES)
+	_check(gizmo.handle_name(id.call(bend + 1, 1)) == "Right index middle phalanx (curl)"
+		and gizmo.handle_name(id.call(roll + 2, 0)) == "Right thumb tip phalanx (roll)"
+		and gizmo.handle_name(id.call(bend, 2)) == "Right middle base phalanx (curl / spread)",
+		"the handles have their names")
+
+	# One phalanx: the index's middle one, 20 degrees more closed.
+	var handle: int = id.call(bend + 1, 1)
+	var here: Vector3 = at.call(handle)
+	cam.look_at_from_position(here + Vector3(0.12, 0.2, 0.3), here)
+	var before := [pose.index_proximal_curl, pose.index_intermediate_curl, pose.index_distal_curl,
+		pose.index_spread]
+	# Away from the limit it is at.
+	var turn := deg_to_rad(-20.0 if before[1] > deg_to_rad(45.0) else 20.0)
+	pose.index_intermediate_curl = before[1] + turn
+	var goal: Vector3 = at.call(handle)
+	pose.index_intermediate_curl = before[1]
+	gizmo.begin_drag(handle)
+	gizmo.drag(handle, cam, cam.unproject_position(goal))
+	gizmo.end_drag(handle, false)
+	_check(absf(pose.index_intermediate_curl - before[1] - turn) < deg_to_rad(1.5)
+		and is_equal_approx(pose.index_proximal_curl, before[0])
+		and is_equal_approx(pose.index_distal_curl, before[2])
+		and is_equal_approx(pose.index_spread, before[3]),
+		"dragging a phalanx's handle turns that phalanx alone (%.1f° → %.1f°)" % [
+		rad_to_deg(before[1]), rad_to_deg(pose.index_intermediate_curl)])
+	var pose_history := undo.get_history_undo_redo(undo.get_object_history_id(draft))
+	pose_history.undo()
+	_check(is_equal_approx(pose.index_intermediate_curl, before[1]), "phalanx drag: one undo step")
+	pose_history.redo()
+	_check(not is_equal_approx(pose.index_intermediate_curl, before[1]), "phalanx drag: redo")
+	pose_history.undo()
+	# Cancelled: nothing changes.
+	gizmo.begin_drag(handle)
+	gizmo.drag(handle, cam, cam.unproject_position(goal))
+	gizmo.end_drag(handle, true)
+	_check(is_equal_approx(pose.index_intermediate_curl, before[1]),
+		"a cancelled drag changes nothing")
+	# Far beyond what the joint gives: the slider's limit.
+	handle = id.call(bend + 2, 1)
+	var limits: Vector2 = dock.PARAM_RANGES[3]
+	for sign_y: float in [1.0, -1.0]:
+		gizmo.begin_drag(handle)
+		gizmo.drag(handle, cam, cam.unproject_position(at.call(handle)) + Vector2(0, 4000 * sign_y))
+		gizmo.end_drag(handle, true if sign_y < 0.0 else false)
+		_check(rad_to_deg(pose.index_distal_curl) >= limits.x - 0.01
+			and rad_to_deg(pose.index_distal_curl) <= limits.y + 0.01,
+			"a drag far away stays within the slider's limits (%.1f°)"
+			% rad_to_deg(pose.index_distal_curl))
+		if sign_y > 0.0:
+			pose_history.undo()
+
+	# The base phalanx: curl and spread.
+	handle = id.call(bend, 1)
+	pose.index_proximal_curl = before[0] + deg_to_rad(15.0)
+	pose.index_spread = before[3] + deg_to_rad(8.0)
+	goal = at.call(handle)
+	pose.index_proximal_curl = before[0]
+	pose.index_spread = before[3]
+	gizmo.begin_drag(handle)
+	gizmo.drag(handle, cam, cam.unproject_position(goal))
+	gizmo.end_drag(handle, false)
+	var reached: Vector3 = at.call(handle)
+	_check(reached.distance_to(goal) < 0.003
+		and pose.index_proximal_curl > before[0] + deg_to_rad(8.0)
+		and pose.index_spread > before[3] + deg_to_rad(3.0)
+		and is_equal_approx(pose.index_intermediate_curl, before[1]),
+		"the base phalanx's handle curls and spreads it (curl %+.1f°, spread %+.1f°, %.1f mm)" % [
+		rad_to_deg(pose.index_proximal_curl - before[0]),
+		rad_to_deg(pose.index_spread - before[3]), reached.distance_to(goal) * 1000.0])
+	pose_history.undo()
+	_check(is_equal_approx(pose.index_proximal_curl, before[0])
+		and is_equal_approx(pose.index_spread, before[3]), "base phalanx drag: undo")
+
+	# The roll of one phalanx (avatar).
+	handle = id.call(roll + 1, 1)
+	var roll_before := draft.index_roll
+	draft.index_roll = roll_before + Vector3(0.0, deg_to_rad(25.0), 0.0)
+	goal = at.call(handle)
+	draft.index_roll = roll_before
+	_check(goal.distance_to(at.call(handle)) > 0.002, "a phalanx's roll handle turns with its roll")
+	gizmo.begin_drag(handle)
+	gizmo.drag(handle, cam, cam.unproject_position(goal))
+	gizmo.end_drag(handle, false)
+	_check(absf(draft.index_roll.y - roll_before.y - deg_to_rad(25.0)) < deg_to_rad(3.0)
+		and is_equal_approx(draft.index_roll.x, roll_before.x)
+		and is_equal_approx(draft.index_roll.z, roll_before.z),
+		"dragging it sets that phalanx's roll (%.1f°)" % rad_to_deg(draft.index_roll.y))
+	pose_history.undo()
+	_check(draft.index_roll.is_equal_approx(roll_before), "roll drag: undo")
+
+	# A finger that is not of this final pose: its handles edit the pose it comes from.
+	var src: Dictionary = dock.finger_sources[2]
+	var borrowed: GXDKFingerPoses = src["edited"]
+	var middle_before := borrowed.middle_intermediate_curl
+	handle = id.call(bend + 1, 2)
+	borrowed.middle_intermediate_curl = middle_before + deg_to_rad(15.0)
+	goal = at.call(handle)
+	borrowed.middle_intermediate_curl = middle_before
+	here = at.call(handle)
+	cam.look_at_from_position(here + Vector3(0.12, 0.2, 0.3), here)
+	gizmo.begin_drag(handle)
+	gizmo.drag(handle, cam, cam.unproject_position(goal))
+	gizmo.end_drag(handle, false)
+	_check(borrowed != pose and src["final"]["name"] != "trigger_touch"
+		and borrowed.middle_intermediate_curl > middle_before + deg_to_rad(5.0),
+		"a phalanx handle of a finger from another pose edits that pose (\"%s\", %+.1f°)" % [
+		src["final"]["label"], rad_to_deg(borrowed.middle_intermediate_curl - middle_before)])
+	undo.get_history_undo_redo(undo.get_object_history_id(draft)).undo()
+	_check(is_equal_approx(borrowed.middle_intermediate_curl, middle_before),
+		"borrowed phalanx drag: undo")
+
+	# The GXDK hand has no roll: no roll handles on it (checked on the empty node below).
+	dock.set_handle_detail(gizmo.JOINT_HANDLES)
+	await _frames(1)
+
+
+# "Focus view" (fork issue #72): the 3D view centres on the hand shown, and the selection and
+# the edit mode stay as they were.
+func _test_focus_view(dock: Control, avatar: GXDKPlayerAvatar) -> void:
+	var view_camera := EditorInterface.get_editor_viewport_3d(0).get_camera_3d()
+	var selection := EditorInterface.get_selection()
+	for side: int in [1, 0, 2]:
+		dock.set_side(side)
+		await _frames(2)
+		var box: AABB = dock.get_hands_bounds()
+		var ok: bool = await dock.focus_view()
+		await _frames(40)
+		var to_hand := box.get_center() - view_camera.global_position
+		var forward := -view_camera.global_basis.z
+		var off_axis := (to_hand - forward * to_hand.dot(forward)).length()
+		var wanted: float = dock.focus_distance(box)
+		_check(ok and box.has_volume() and off_axis < 0.02 and to_hand.dot(forward) > 0.0
+			and absf(to_hand.length() - wanted) < wanted * 0.1 and to_hand.length() < 3.0,
+			"Focus view centres the 3D view on %s and comes close (%.1f cm off its axis, %.2f m "
+			% [dock.SIDE_NAMES[side].to_lower(), off_axis * 100.0, to_hand.length()]
+			+ "away for a box of %.2f m)" % box.size.length())
+		_check(dock.editing and dock.target == avatar
+			and selection.get_selected_nodes() == ([avatar] as Array[Node]),
+			"... and the avatar is still selected and edited")
+	var sizes: Array[float] = []
+	for side: int in [1, 2]:
+		dock.set_side(side)
+		sizes.append((dock.get_hands_bounds() as AABB).size.length())
+	_check(sizes[1] > sizes[0] * 2.0, "with 'Both' the box holds the two hands")
+	_check(avatar.get_children(true).all(func(n: Node) -> bool:
+		return not n.name.begins_with("GXDKFingerPoseFocus")), "the focus helper is gone")
 
 
 func _finish() -> void:

@@ -6,8 +6,8 @@
 > **Sources:** `editor/finger_pose/` (`gxdk_finger_pose_dock.gd`, `gxdk_finger_pose_session.gd`,
 > `gxdk_finger_pose_gizmo.gd`, `gxdk_finger_pose_rig.gd`, `gxdk_finger_pose_preview.gd`),
 > `body/gxdk_hand_profile.gd`, `body/gxdk_controller_fingers_modifier3d.gd`,
-> `body/gxdk_arms_modifier3d.gd`, `body/gxdk_finger_copy.gd`; KIT-36 and KIT-37, fork issues #67
-> and #68, patches P34 and P35. Checked against the code on 2026-12-08.
+> `body/gxdk_arms_modifier3d.gd`, `body/gxdk_finger_copy.gd`; KIT-36, KIT-37 and KIT-39, fork
+> issues #67, #68, #71 and #72, patches P34 and P35. Checked against the code on 2026-12-11.
 
 The screenshots show the test bench's mannequin (`tests/models/gxdk_test_mannequin_arms.glb`) in a
 `GXDKPlayerAvatar` with `IK_ARMS`.
@@ -46,6 +46,11 @@ Open the scene, select one of these and open the **GXDK Finger Poses** tab (next
   node is selected. **Edit** enters it again after Apply all.
 - **Hand:** *Left*, *Right* or *Both (mirrored)*. Poses are mirrored by the kit's code: what you
   set on one side is the other side's too.
+- **Focus view** (next to *Hand*) centres the 3D view on the hand shown, or on both with *Both*,
+  and comes close to it. On an avatar with arms the editor shows the model at rest, with its
+  arms apart: the model's hands are **not** where the controllers' hands are, and it is easy to
+  look at the wrong ones and think the sliders do nothing. The selection and the edit mode stay
+  as they were.
 
 ## 2. The proposal
 
@@ -114,14 +119,32 @@ act on the final pose's own fingers.
   [twist](#twist)). On an avatar, three **roll** sliders per finger turn each phalanx about itself
   (see [roll](#roll)), and **Copy from rest** (0 to 1; the index, middle, ring and little share
   one) chooses how the finger is copied (see [copy from rest](#copy-from-rest)).
-- **Handles** in the 3D view, on every finger (a borrowed one edits the pose it comes from): the **tip** closes or opens the finger
-  keeping its shape, the **middle joint** spreads it (on the thumb, its base: flex and towards the
-  fingers) and, on an avatar's thumb, a handle beside it turns its **roll**. Each drag searches the
-  values that bring the handle closest to the mouse and is one undo step; Escape cancels it.
+- **Handles** in the 3D view, on every finger (a borrowed one edits the pose it comes from). The
+  **Handles** option of the dock chooses how many show (see the table below). Each drag searches
+  the values that bring the handle closest to the mouse, within the sliders' limits, and is one
+  undo step; Escape cancels it.
 - Every edit of the draft has undo and redo (Ctrl+Z).
 - **Revert** drops this pose's unapplied changes; **Kit's** puts the kit's values on its fingers.
 - **Load…** / **Save as…** under the pose: take the values of a `GXDKFingerPoses` file, or save the
   pose that holds this one as a file of its own, which other profiles can use.
+
+### Handles
+
+| *Handles* option | Handle (mark) | Where | What a drag does |
+|---|---|---|---|
+| Fingers, and the next two | Finger (dot) | The fingertip | Closes or opens the whole finger, keeping its shape. |
+| | Finger (dot) | The middle joint | Spreads the finger; on the thumb (its base joint), flex and towards the fingers. |
+| | Finger (dot) | Beside the thumb's base phalanx, avatar only | The roll of the thumb's metacarpal. |
+| Joints (the default), and the next | Phalanx (ring) | The middle of each phalanx | Turns that phalanx alone about its joint: its curl. The base phalanx (the thumb's metacarpal) has two turns, curl and spread. |
+| Joints and roll | Phalanx roll (ring) | Beside each phalanx, avatar only | The roll of that phalanx (the same value as its roll slider, shared by every pose). |
+
+- The values are the sliders': a phalanx handle moves one slider (two on the base phalanx), a
+  roll handle one roll slider, and they stop at the same limits (curl 0° to 90°, the base
+  -10° to 90°, spread ±20°, roll ±90°).
+- A roll handle sits on a fixed side of its bone, so it goes round the phalanx as the roll
+  changes. The GXDK hand has no roll: it shows no roll handles.
+- With *Both*, each hand has its handles; dragging either edits the same (mirrored) pose.
+- Hovering a handle shows its name ("Right index middle phalanx (curl)").
 
 ### Roll
 
@@ -200,6 +223,15 @@ same as `GXDKAvatarCollisionHand` gets), fuller than the skin, so it allows some
   profile, the files and the check; **the dock** (`gxdk_finger_pose_dock.gd`) extends it with the
   panel, and **the gizmo** (`gxdk_finger_pose_gizmo.gd`) draws the handles and the problems.
   `plugin.gd` creates the dock (patch P34).
+- **The handles** have an id (`handle_id(side, kind, finger)`; kinds `TIP`, `SPREAD`,
+  `THUMB_ROLL`, `BEND + phalanx` and `ROLL + phalanx`). A drag tries values of the handle's
+  sliders on a hidden copy of the hand, posed by the game's code, and keeps the one that leaves
+  the handle closest to the mouse on screen; it never turns a bone directly, so what a handle can
+  reach is exactly what the sliders can (KIT-39).
+- **Focus view** has no editor function to call: the dock selects for a moment an invisible box
+  around the hands, triggers the 3D viewport's own "Focus Selection" entry (found by its
+  shortcut's name) and then sets the view's distance with a pinch gesture on the viewport. If a
+  future editor changes those, the button reports that it could not centre the view.
 
 ## Common problems
 
@@ -209,6 +241,9 @@ same as `GXDKAvatarCollisionHand` gets), fuller than the skin, so it allows some
 - **The avatar does not use the profile in game:** it is in the mode whose property was not set
   (`arms_hand_profile` for `IK_ARMS`, `body_hand_profile` for `FULL_BODY`). In `GXDK_HANDS` the kit's
   poses are used.
+- **The sliders and handles seem to do nothing (avatar with arms):** you are probably looking at
+  the controllers' hands; the model's are at the end of its arms. Press **Focus view**.
+- **Too many handles on the hand:** choose *Fingers* in **Handles**, or one side in **Hand**.
 - **The thumb still looks twisted:** try its roll slider or handle in "Hand closed" and "Thumb on
   the buttons": the roll is shared by every pose. If it should twist more in one pose only, use
   that pose's **Twist (opposition)**.
@@ -230,8 +265,13 @@ same as `GXDKAvatarCollisionHand` gets), fuller than the skin, so it allows some
   phalanges whose cause is not found yet; without a profile, the kit's poses).
 - `tests/editor/gxdk_test_finger_pose`: the dock inside the headless editor on a
   `GXDKPlayerAvatar` and on an empty node: the edit mode, the proposal, the final poses, a slider
-  with undo, a handle drag, the thumb's twist and copy-from-rest sliders, Apply pose (file, avatar
-  property, kit files untouched), "Thumb up" off until applied, Reset, the check, the GXDK hands only while editing and nothing of the preview in the saved scene.
+  with undo, a handle drag, the handles of each *Handles* option on both hands, a phalanx drag
+  (that phalanx alone, undo, redo, cancel, the slider's limits), the base phalanx's curl and
+  spread, a phalanx's roll, a phalanx of a borrowed finger, Focus view on each side and on both
+  (the view centred and close, the avatar still selected and edited), the thumb's twist and
+  copy-from-rest sliders, Apply pose (file, avatar property, kit files untouched), "Thumb up" off
+  until applied, Reset, the check, the GXDK hands only while editing (with phalanx handles and no
+  roll ones) and nothing of the preview in the saved scene.
 
 All pass with `check.py --tests` ([test bench](../testing/test-bench.md)).
 
@@ -240,5 +280,5 @@ All pass with `check.py --tests` ([test bench](../testing/test-bench.md)).
 and open the host project with a window and `GXDK_CAPTURE=<folder for the pictures>`. It saves
 `dock.png` and `hand_<final pose>.png`.
 
-**Pending validation:** with a window and the mouse (the handles were only driven by the test),
-and in VR on the Quest with controllers.
+**Pending validation:** with a window and the mouse (the handles and Focus view were only driven
+by the test, in the headless editor of Godot 4.7.2), and in VR on the Quest with controllers.
