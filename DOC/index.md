@@ -73,3 +73,7 @@ we are taking it. It is organised so that an AI loads only the context of its ta
 - 2026-12-08: release candidate `1.0.0-RC4-advance.8` (KIT-33): the finger pose tool and hand profiles
   (#67, #68, P34, P35, KIT-36, KIT-37) and no hand shear with lengthened arms (#69, KIT-38)
   ([releases](changes/releases.md)).
+- 2026-12-11: release candidate `1.0.0-RC5-advance.8` (KIT-33): the finger pose tool's phalanx
+  handles and Focus view (#71, #72, KIT-39), the hand's skin weights computed again
+  (`GXDKHandSkin`, #73, KIT-40) and the GXDK hands hidden in the editor with arms or a body (#74)
+  ([releases](changes/releases.md)).
