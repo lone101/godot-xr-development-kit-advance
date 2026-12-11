@@ -1,7 +1,7 @@
 # Forearm collision: `GXDKForearmCollision`
 
 > **When to read:** the avatar's forearm goes through things or the hand brakes oddly.
-> **Sources:** `body/gxdk_forearm_collision.gd` (305 lines).
+> **Sources:** `body/gxdk_forearm_collision.gd` (318 lines).
 
 ## Problem
 

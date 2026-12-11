@@ -69,6 +69,25 @@
   `GXDKAvatarCollisionHand` remembers `preview_external()` and `GXDKPlayerAvatar` checks it every
   editor frame ([player body](../body/player-body.md#modes)); editor test
   `tests/editor/gxdk_test_avatar_preview`.
+- [x] 2026-12-11 · **One representation: GXDK hands, IK arms or full body** ([#75](https://github.com/lone101/godot-xr-development-kit-advance/issues/75), KIT-41,
+  patch P36): `GXDKPlayerAvatar.mode` is the only choice of what is drawn and the hands obey it
+  through `GXDKCollisionHand.set_visuals_hidden_by()`, in the editor and in game, for
+  `GXDKAvatarCollisionHand` and plain `GXDKCollisionHand`, without writing `show_hand_mesh` or
+  `enable_ghost_hand`; the hands come back without a usable model or when the avatar leaves the
+  tree; one avatar per pair of hands; configuration warnings
+  ([player body](../body/player-body.md#one-representation-kit-41)). Tests
+  `test_avatar_representation` and `tests/editor/gxdk_test_avatar_representation`. Pending on the
+  Quest. Not covered: freeing a hand node in game leaves its RID in the exclusion lists of
+  `GXDKRaycastBody` and `GXDKPhysicalMovementHandler` (core), which log an error every frame.
+- [x] 2026-12-11 · **IK arms and full body without jumps** ([#76](https://github.com/lone101/godot-xr-development-kit-advance/issues/76), KIT-42):
+  the elbow points from where the hand is and no longer flips or goes into the torso, the
+  shoulder follows a raised or long reach, the arm and the leg straighten softly at full reach,
+  the forearm's twist does not jump past half a turn; in `FULL_BODY` the hips go down for the
+  feet to reach the floor, the knees point over their feet and the steps keep up with the body
+  ([IK arms](../body/ik-arms.md#elbow-shoulder-and-forearm-twist-kit-42),
+  [full body](../body/full-body.md#every-frame)). Tests `test_arm_ik` and
+  `test_full_body_motion`. Pending on the Quest. Not done: the chest following the hands when
+  reaching far.
 - [ ] **Hand size in `FULL_BODY`** ([#70](https://github.com/lone101/godot-xr-development-kit-advance/issues/70)): an option to scale only the hands of a
   full-body model, without shear and keeping grab and fingertip consistent.
 

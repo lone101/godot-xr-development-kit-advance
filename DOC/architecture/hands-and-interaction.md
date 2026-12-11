@@ -39,6 +39,12 @@ instead of going through it.
   `set_virtual_input(action, value)` adds inputs from code (a hand tracking pinch or pose), combined
   with the controller's, and `aim_transform` holds an aim ray that `GXDKPointer` and `GXDKTeleport`
   follow instead of their bone ([tracked hands](../features/tracked-hands.md)).
+- **Look:** `show_hand_mesh`, `enable_ghost_hand`, `material_override`, `alternative_hand_scene`.
+  Since patch [P36](../changes/core-patches.md#p36--gxdkcollisionhand-a-hand-drawn-by-another-node),
+  `set_visuals_hidden_by(node, hidden)` hides the hand's mesh and ghost hand while another node
+  draws the hand (the player avatar's arms or body), without writing those properties:
+  `are_visuals_hidden()`, `is_visuals_hidden_by(node)`
+  ([one representation](../body/player-body.md#one-representation-kit-41)).
 
 ## Grabbing: `GXDKPickup`
 

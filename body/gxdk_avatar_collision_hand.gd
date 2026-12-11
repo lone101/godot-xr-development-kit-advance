@@ -35,7 +35,9 @@ extends GXDKCollisionHand
 ## It inherits the GXDK hand without touching the core: physics, collision, grabbing
 ## ([GXDKPickup]), pointer and button signals are still GXDK's. It adds:[br]
 ## - [member external_representation]: hides GXDK's hand mesh and ghost hand because another
-##   model draws them ([GXDKPlayerAvatar]). Turning it off restores the previous values.[br]
+##   model draws them ([GXDKPlayerAvatar] sets it in game), with
+##   [method GXDKCollisionHand.set_visuals_hidden_by]: [code]show_hand_mesh[/code] and
+##   [code]enable_ghost_hand[/code] are not written, so what the game sets there is kept.[br]
 ## - [method get_palm_frame]: where the GXDK hand's palm falls in this hand's space, so the
 ##   avatar's hand is placed where the collisions are.[br]
 ## - [method get_live_palm_frame]: the same frame taken from the hand tracking joints, if there
@@ -136,11 +138,7 @@ var forearm: GXDKForearmCollision
 
 
 #region Private variables
-# GXDK values saved while the avatar rules.
-var _previous_mesh := true
-var _mesh_hidden := false
-var _previous_ghost := true
-# Editor only: another model draws the hand (preview_external()).
+# Another model draws the hand (preview_external()).
 var _preview_hidden := false
 var _frame_cache := Transform3D()
 var _frame_of: Skeleton3D
@@ -402,15 +400,14 @@ static func palm_frame(wrist: Vector3, middle: Vector3, index: Vector3,
 	return Transform3D(Basis(x, y, z), (wrist + middle) * 0.5)
 
 
-## Editor only: hides the GXDK hand mesh when another model (arms or body) draws the hand,
-## without touching [code]show_hand_mesh[/code] or [member external_representation], so the scene
-## saves nothing different. In game [member external_representation] rules.
-## The hand remembers it: the mesh stays hidden when the hand builds it again (a property that
-## changes, its scene reloading) or [code]show_hand_mesh[/code] is set, until it is called with
-## false.
+## Hides the GXDK hand mesh and ghost hand when another model draws the hand, without touching
+## [code]show_hand_mesh[/code] or [member external_representation], so a scene saves nothing
+## different (for editor tools). The hand remembers it until it is called with false.
+## [GXDKPlayerAvatar] does not need it: it hides the hands it draws, in the editor and in game,
+## with [method GXDKCollisionHand.set_visuals_hidden_by].
 func preview_external(hide_mesh: bool) -> void:
 	_preview_hidden = hide_mesh
-	_apply_preview()
+	_apply_mesh()
 
 
 ## true while [method preview_external] hides the GXDK hand mesh.
@@ -478,30 +475,11 @@ func clear_avatar_shapes() -> void:
 #region Private functions
 func _ready() -> void:
 	super()
-	if Engine.is_editor_hint():
-		# GXDK builds the mesh again, in sight, on every change of its hand properties.
-		hand_mesh_changed.connect(_apply_preview)
-		_apply_preview()
-	else:
+	if not Engine.is_editor_hint():
 		if _pickup:
 			_pickup.picked_up.connect(_on_picked_up)
 		hand_mesh_changed.connect(_add_controller_fingers)
 		_add_controller_fingers()
-
-
-func _process(delta) -> void:
-	if Engine.is_editor_hint():
-		# GXDK shows the mesh again when show_hand_mesh is set.
-		if _preview_hidden and _hand_mesh != null and _hand_mesh.visible:
-			_hand_mesh.visible = false
-		return
-	super(delta)
-
-
-# The editor preview: the mesh in sight only if no other model draws the hand.
-func _apply_preview() -> void:
-	if _hand_mesh != null:
-		_hand_mesh.visible = show_hand_mesh and not _preview_hidden
 
 
 # With controllers, the GXDK hand's fingers are placed by GXDKControllerFingersModifier3D,
@@ -591,21 +569,10 @@ func _apply_representation() -> void:
 		clear_avatar_shapes()
 
 
-# GXDK's mesh and ghost hand are hidden if another model draws them or the hand is covered;
-# when it stops being so the previous values come back.
+# GXDK's mesh and ghost hand are hidden while another model draws them or the hand is covered
+# (P36: show_hand_mesh and enable_ghost_hand are not written).
 func _apply_mesh() -> void:
-	var hide_mesh := external_representation or hand_covered
-	if hide_mesh == _mesh_hidden:
-		return
-	_mesh_hidden = hide_mesh
-	if hide_mesh:
-		_previous_mesh = show_hand_mesh
-		_previous_ghost = enable_ghost_hand
-		show_hand_mesh = false
-		enable_ghost_hand = false
-	else:
-		show_hand_mesh = _previous_mesh
-		enable_ghost_hand = _previous_ghost
+	set_visuals_hidden_by(self, external_representation or hand_covered or _preview_hidden)
 
 
 static func _find_skeleton(n: Node) -> Skeleton3D:

@@ -14,8 +14,11 @@ Start with `<kit>/DOC/body/index.md`; from there, only the page you need.
 1. Instance `res://addons/gxdk_advance/body/gxdk_avatar_character_body_3d.tscn` (one
    per stage, named `Player`) instead of `gxdk_character_body_3d.tscn`.
 2. In `Player/XROrigin3D/GXDKPlayerAvatar`, set `mode` (`GXDK_HANDS`, `IK_ARMS` or `FULL_BODY`) and
-   `arms_scene` and/or `body_scene`. If the model of the requested mode is missing, it falls back to
-   `GXDK_HANDS` and warns.
+   `arms_scene` and/or `body_scene`. `mode` is the one choice of what is drawn (KIT-41): with arms
+   or a body the GXDK hands hide their mesh and ghost hand, in the editor too, and keep collision,
+   grabbing and pointers. Do not write the hands' `show_hand_mesh` or `enable_ghost_hand` to hide
+   them, and keep one `GXDKPlayerAvatar` per player. If the model of the requested mode is missing
+   (or has no `Skeleton3D`), the GXDK hands are drawn and the node shows a configuration warning.
 3. **Essential:** if you change properties inside the instance, the stage's `.tscn` must end with
    `[editable path="Player"]`. Without that line the editor works, but **exporting drops the
    changes** and there are no arms on the headset.
@@ -40,6 +43,7 @@ facing +Z, shoulder cut closed): `<kit>/DOC/body/models-and-bones.md`.
 | The forearm not to go through tables | `GXDKForearmCollision` (already in the scene) | `forearm-collision.md` |
 | A weapon or tool on the arm | `forearm_guide`, `hand_covered` | `arm-attachments.md` |
 | To touch panels and buttons with the visible finger | A `GXDKFingertipTouch` on each hand follows the avatar's index tip by itself; raise the `GXDKPressButton`s' `stop_margin` to about 0.016 (the avatar's finger is thicker) | skill `gxdk-player` |
+| Elbows, shoulders or knees that look wrong | The arms modifier's `elbow_follow` (1 = from where the hand is; 0 = fixed `elbow_direction`), `shoulder_raise`, `shoulder_reach`, `reach_softness`, `forearm_twist_limit`; the full body's `leg_reach`, `max_hip_drop`, `leg_softness`, `step_lead`, `knee_direction`. Both are children of the avatar's skeleton, not in the inspector | `ik-arms.md`, `full-body.md` |
 | To read a hand or finger bone in code | Read it in the skeleton's `skeleton_updated`: elsewhere `get_bone_global_pose()` gives the pose before the IK | `player-body.md` |
 
 All the pages in the table are in `<kit>/DOC/body/`.

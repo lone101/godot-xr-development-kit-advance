@@ -1,8 +1,8 @@
 # Full body: `GXDKFullBodyModifier3D`
 
 > **When to read:** you touch `FULL_BODY` (head, torso, legs, steps).
-> **Sources:** `body/gxdk_full_body_modifier3d.gd`, `body/gxdk_head_mesh_splitter.gd` and
-> `GXDKPlayerAvatar._hide_head()`; KIT-13.
+> **Sources:** `body/gxdk_full_body_modifier3d.gd` (457 lines), `body/gxdk_head_mesh_splitter.gd`
+> and `GXDKPlayerAvatar._hide_head()`; KIT-13.
 
 `GXDKPlayerAvatar` creates it in `FULL_BODY`, before `GXDKArmsModifier3D`. `GXDKPlayerAvatar` puts
 the model's root on the real floor under the head (ray with `floor_mask`), with the torso's yaw
@@ -19,10 +19,31 @@ and scaled to the eye height. Reach it with
    further than `step_threshold` (22 cm), turns more than `foot_turn_threshold` (35°) or stays
    still in a bad place. Both never step at once (`step_duration` 0.22 s, `step_height` 7 cm,
    `stance_width` 22 cm, `knee_direction`). Without a floor (flying, falling) they hang at rest.
+   Since fork issue #76:
+   - The hips go down as much as the planted feet need to stay within `leg_reach` (0.97) of the
+     legs' length, up to `max_hip_drop` (6 cm), eased at `hip_drop_speed` (0.6 m/s). Before, a
+     foot away from under the hip did not reach the floor and dragged with the body.
+   - The knee straightens softly near full extension (`leg_softness`, 4 %,
+     [`GXDKTwoBoneIK.solve`](ik-arms.md#gxdktwoboneik)) and points over its own foot
+     (`knee_direction` turned with the foot), which turns along its step.
+   - Walking, a step lands `step_lead` (0.3 s) of the body's velocity ahead, so the feet keep up
+     with it.
 3. **Seated** (`seated`, set by `GXDKPlayerAvatar` from `posture`): hips on the seat and legs bent
    in front ([seated](#seated-kit-14)).
 
 The modifier does not touch the head's scale: `GXDKPlayerAvatar` hides it when mounting the model.
+
+Measured in `tests/test_full_body_motion` with the mannequin (walking, sidestepping, turning,
+crouching, leaning), before → after #76:
+
+- **Walking forwards:** no step landed, and both feet were in the air for 178 frames → 12 steps.
+- **Walking sideways:** a planted foot slid up to 2.8 cm per frame → 0.01 cm.
+- **Turning on the spot:** the knee was 36° from its foot → 7°.
+- **Crouching:** the feet went 1.6 cm under the floor → 0.1 cm.
+- **Knee jumps:** up to 5.3 cm per frame more than its ankle → 2 cm.
+
+The chest does not follow the hands: reaching 0.5 m further in front stretches the arms to about
+twice their length. Pending.
 
 ## Seated (KIT-14)
 

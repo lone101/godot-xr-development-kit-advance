@@ -136,11 +136,24 @@ func _exclude() -> void:
 	_query.exclude = rids
 
 
+# false while the hand is gone; a new hand at hand_path (the rig swapped it) is taken.
+func _has_hand() -> bool:
+	if is_instance_valid(_hand) and _hand.is_inside_tree():
+		return true
+	_hand = get_node_or_null(hand_path) as GXDKAvatarCollisionHand
+	if _hand == null:
+		return false
+	_hand.forearm = self
+	_has_arm = false
+	_exclude()
+	return true
+
+
 func _on_forearms_placed() -> void:
 	var wrist: Variant = _avatar.get_forearm_frame(side)
 	var elbow: Variant = _avatar.get_elbow(side)
 	var origin := get_parent() as Node3D
-	if wrist == null or elbow == null or origin == null:
+	if wrist == null or elbow == null or origin == null or not _has_hand():
 		_has_arm = false
 		return
 	var m := (wrist as Transform3D).origin
@@ -154,7 +167,7 @@ func _physics_process(_delta: float) -> void:
 	if Engine.is_editor_hint() or _capsule == null:
 		return
 	var origin := get_parent() as Node3D
-	if not _has_arm or origin == null or _length < 0.05:
+	if not _has_arm or origin == null or _length < 0.05 or not _has_hand():
 		_deactivate()
 		return
 	# Where the forearm would go with the hand on the controller (or on the grab, if there is

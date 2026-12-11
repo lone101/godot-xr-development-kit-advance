@@ -38,8 +38,11 @@ extends SkeletonModifier3D
 ##    down if the player crouches) and spine and neck bent to reach it, with part of the head's
 ##    turn spread along the torso.[br]
 ## 2. Legs with [GXDKTwoBoneIK] towards feet planted on the floor (a ray downwards). A foot steps
-##    when the body moves away from it or turns too much, and never both at once. Without a floor
-##    underneath (flying, falling) the legs hang at rest.[br]
+##    when the body moves away from it or turns too much, and never both at once. The hips go
+##    down as much as the planted feet need to stay within [member leg_reach] of the legs'
+##    length, the knees straighten softly near full extension ([member leg_softness]) and each
+##    knee points over its foot. Without a floor underneath (flying, falling) the legs hang at
+##    rest.[br]
 ## 3. Seated ([member seated], decided by [GXDKPlayerAvatar]): hips on the seat with the torso
 ##    towards the head, thighs forwards and feet on the floor in front of the knees.[br]
 ## The head is not touched: [GXDKPlayerAvatar] hides it by splitting its mesh
@@ -68,8 +71,23 @@ extends SkeletonModifier3D
 @export var step_height := 0.07
 ## Distance between the feet when standing (m), whatever the model's at rest.
 @export var stance_width := 0.22
-## Where the knee points in the avatar's frame (x = out, y = up, z = forwards).
+## Where the knee points in the avatar's frame (x = out, y = up, z = forwards), turned with
+## its foot.
 @export var knee_direction := Vector3(0.12, 0.0, 1.0)
+## Most of the leg's length a planted foot may be from its hip (0.9..1): the hips go down for it,
+## up to [member max_hip_drop]. With straight legs a foot a little away from under the hip does
+## not reach the floor and drags with the body.
+@export_range(0.9, 1.0, 0.005) var leg_reach := 0.97
+## How far the hips may go down for the planted feet to reach (m).
+@export var max_hip_drop := 0.06
+## How fast the hips go down or up for the feet (m/s).
+@export var hip_drop_speed := 0.6
+## How far ahead of the moving body a step lands, in seconds of its velocity: walking, the feet
+## keep up with it instead of trailing behind.
+@export var step_lead := 0.3
+## Fraction of the leg's length short of full extension from which the knee straightens softly
+## ([method GXDKTwoBoneIK.solve]); 0 = it snaps straight.
+@export_range(0.0, 0.2, 0.01) var leg_softness := 0.04
 
 @export_group("Seated")
 ## Seat height above the floor (m). 0 = deduce it from the head: the hips go under the eyes with
@@ -113,6 +131,9 @@ var _legs := [false, false]
 var _leg_length: Array[Vector2] = [Vector2(), Vector2()]
 var _feet := [{}, {}]
 var _last_us := 0
+var _drop := 0.0                 # hips lowered for the feet (skeleton units), eased
+var _velocity := Vector3()       # hips' velocity over the floor (world m/s), eased
+var _last_hips := Vector3.INF    # hips in the world last frame
 var _knee_height := 0.0          # knees at rest above the floor (skeleton units)
 var _seat_level := -INF          # seated hips above the floor (skeleton units)
 #endregion
@@ -143,7 +164,7 @@ func configure(skel: Skeleton3D, bones: Dictionary, forward: Vector3, up: Vector
 			_leg_length[s] = GXDKTwoBoneIK.lengths(skel, _bones["upper_leg" + suffix],
 				_bones["lower_leg" + suffix], _bones["foot" + suffix])
 		_feet[s] = {"planted": false, "pos": Vector3(), "yaw": 0.0, "t": 1.0, "wait": 0.0,
-			"from": Vector3(), "to": Vector3()}
+			"from": Vector3(), "to": Vector3(), "from_yaw": 0.0}
 	var knees: Array[float] = []
 	for suffix in ["_l", "_r"]:
 		if _bones.has("lower_leg" + suffix):
@@ -200,6 +221,9 @@ func _process_modification() -> void:
 	if seated:
 		hips = _seated_hips(skel, hips_rest, d_rest, head_target, relative_yaw)
 	else:
+		var drop := _hip_drop(skel, hips, hips_rest)
+		_drop = move_toward(_drop, drop, hip_drop_speed * _meter * dt) if dt > 0.0 else drop
+		hips -= _up * _drop
 		for _pass in 2:
 			var head_now := _pose_torso(skel, hips, hips_rest.basis, head_target, relative_yaw)
 			var error := head_target - head_now
@@ -218,6 +242,7 @@ func _process_modification() -> void:
 			_pose_seated_leg(skel, s)
 		else:
 			_pose_leg(skel, s, hips, dt)
+	_track_velocity(skel.global_transform * hips, dt)
 
 
 ## Seated hips: on the seat, under the head with the torso upright, and sliding up to
@@ -334,25 +359,62 @@ func _pose_leg(skel: Skeleton3D, s: int, hips: Vector3, dt: float) -> void:
 	var other: Dictionary = _feet[1 - s]
 	if state.t >= 1.0 and (other.t >= 1.0 or not other.planted):
 		# Still with the foot somewhat out of place: after a moment, a step to put it back.
-		var mismatch: float = (target_g - state.pos).slide(up_g).length()
+		var lead := _velocity.slide(up_g) * step_lead
+		var mismatch: float = (target_g + lead * 0.5 - state.pos).slide(up_g).length()
 		state.wait = state.wait + dt if mismatch > step_threshold * 0.25 else 0.0
 		var far: bool = mismatch > step_threshold or state.wait > 0.6
 		var turned := absf(angle_difference(state.yaw, yaw_g)) > foot_turn_threshold
 		if far or turned:
 			state.from = state.pos
+			state.from_yaw = state.yaw
 			# A bit beyond the ideal place, in the step's direction.
-			state.to = target_g + (target_g - state.pos).slide(up_g) * 0.3
+			state.to = target_g + lead + (target_g - state.pos).slide(up_g) * 0.3 \
+				* clampf(1.0 - lead.length() / maxf(step_threshold, 0.01), 0.0, 1.0)
 			state.t = 0.0
 			state.wait = 0.0
 	if state.t < 1.0:
 		state.t = minf(state.t + dt / maxf(step_duration, 0.01), 1.0)
 		var t: float = state.t
 		state.pos = (state.from as Vector3).lerp(state.to, t) + up_g * sin(PI * t) * step_height
-		state.yaw = lerp_angle(state.yaw, yaw_g, t)
+		# Turned along the step, at the pace the foot travels.
+		state.yaw = lerp_angle(state.from_yaw, yaw_g, smoothstep(0.0, 1.0, t))
 	var target: Vector3 = g_skel.affine_inverse() * state.pos
+	var foot_yaw := angle_difference(yaw_g, state.yaw)
+	# The knee points over its foot, which turns later than the body.
 	GXDKTwoBoneIK.solve(skel, upper_leg, _bones["lower_leg" + suffix], foot, _leg_length[s],
-		target, pole, false)
-	_orient_foot(skel, foot, foot_rest, angle_difference(yaw_g, state.yaw))
+		target, Basis(_up, foot_yaw) * pole, false, INF, 1.0, 1.0, leg_softness)
+	_orient_foot(skel, foot, foot_rest, foot_yaw)
+
+
+## How far (skeleton units) the hips at [param hips] go down so each planted foot is within
+## [member leg_reach] of its leg's length from its hip, up to [member max_hip_drop].
+func _hip_drop(skel: Skeleton3D, hips: Vector3, hips_rest: Transform3D) -> float:
+	var drop := 0.0
+	var to_skel := skel.global_transform.affine_inverse()
+	for s in 2:
+		var state: Dictionary = _feet[s]
+		if not _legs[s] or not state.planted:
+			continue
+		var upper_leg: int = _bones["upper_leg_l" if s == 0 else "upper_leg_r"]
+		var joint := hips + skel.get_bone_global_rest(upper_leg).origin - hips_rest.origin
+		var v: Vector3 = to_skel * (state.pos as Vector3) - joint
+		var reach := (_leg_length[s].x + _leg_length[s].y) * leg_reach
+		# A foot further than the reach across still asks for the most drop (no jump when it gets
+		# there).
+		var across := minf((v - _up * _up.dot(v)).length(), reach)
+		var down := -_up.dot(v)
+		drop = maxf(drop, down - sqrt(reach * reach - across * across))
+	return clampf(drop, 0.0, max_hip_drop * _meter)
+
+
+## Eases the hips' velocity over the floor (for [member step_lead]); a jump of more than half a
+## metre (a teleport) starts again from rest.
+func _track_velocity(hips_g: Vector3, dt: float) -> void:
+	if dt <= 0.0 or _last_hips == Vector3.INF or hips_g.distance_to(_last_hips) > 0.5:
+		_velocity = Vector3()
+	else:
+		_velocity = _velocity.lerp((hips_g - _last_hips) / dt, 1.0 - exp(-8.0 * dt))
+	_last_hips = hips_g
 
 
 func _orient_foot(skel: Skeleton3D, foot: int, foot_rest: Transform3D, yaw: float) -> void:

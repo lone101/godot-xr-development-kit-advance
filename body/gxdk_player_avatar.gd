@@ -41,10 +41,13 @@ extends Node3D
 ## - [code]FULL_BODY[/code]: [member body_scene] standing on the player's floor, scaled to their
 ##   eye height; [GXDKFullBodyModifier3D] (torso, head and legs) and then
 ##   [GXDKArmsModifier3D].[br]
-## Outside [code]GXDK_HANDS[/code] the GXDK hands are hidden but keep collision, grabbing and
-## pointer ([member GXDKAvatarCollisionHand.external_representation]). The mode can be changed
-## in game with [member mode]. In the editor ([code]@tool[/code]) it only shows the model at rest;
-## the model has no owner, so it is not saved in the scene.
+## [member mode] is the one choice of what is drawn (KIT-41): outside [code]GXDK_HANDS[/code]
+## the hands at [member left_hand_path] and [member right_hand_path] stop drawing their own mesh
+## and ghost hand ([method GXDKCollisionHand.set_visuals_hidden_by]; nothing they save is
+## written) but keep collision, grabbing and pointer, and they show again when the avatar goes
+## back to [code]GXDK_HANDS[/code], has no usable model or leaves the tree. The mode can be
+## changed in game with [member mode]. In the editor ([code]@tool[/code]) it shows the same as
+## the game, with the model at rest; the model has no owner, so it is not saved in the scene.
 
 
 #region Signals
@@ -72,6 +75,8 @@ enum Posture { STANDING, SEATED, AUTO }
 const GXDK_HAND_SCENES := [
 	"res://addons/gxdk_advance/hands/gltf/LeftHandHumanoid.gltf",
 	"res://addons/gxdk_advance/hands/gltf/RightHandHumanoid.gltf"]
+## Group of the avatars in the tree: two on the same hands, the first in tree order draws them.
+const AVATAR_GROUP := &"gxdk_player_avatars"
 #endregion
 
 
@@ -81,16 +86,19 @@ const GXDK_HAND_SCENES := [
 	set(value):
 		mode = value
 		_request_rebuild()
+		update_configuration_warnings()
 ## Arms-only model (with its humanoid skeleton) for [code]IK_ARMS[/code].
 @export var arms_scene: PackedScene:
 	set(value):
 		arms_scene = value
 		_request_rebuild()
+		update_configuration_warnings()
 ## Full body model (humanoid with legs) for [code]FULL_BODY[/code].
 @export var body_scene: PackedScene:
 	set(value):
 		body_scene = value
 		_request_rebuild()
+		update_configuration_warnings()
 ## Optional: sets by hand which bone plays each role. Without a profile they are detected.
 @export var bone_profile: GXDKBoneProfile
 ## Optional: controller finger poses and finger roll of [member arms_scene]'s hands (made with
@@ -107,11 +115,24 @@ const GXDK_HAND_SCENES := [
 		_apply_hand_profile()
 		_check_hand_skin()
 ## The player's XR camera.
-@export var camera_path: NodePath = ^"../XRCamera3D"
-## GXDK left hand.
-@export var left_hand_path: NodePath = ^"../LeftCollisionHand"
-## GXDK right hand.
-@export var right_hand_path: NodePath = ^"../RightCollisionHand"
+@export var camera_path: NodePath = ^"../XRCamera3D":
+	set(value):
+		camera_path = value
+		_request_rebuild()
+		update_configuration_warnings()
+## GXDK left hand: the [GXDKCollisionHand] this avatar draws in every [member mode] (a
+## [GXDKAvatarCollisionHand] for everything the arms and the body can do).
+@export var left_hand_path: NodePath = ^"../LeftCollisionHand":
+	set(value):
+		left_hand_path = value
+		_request_rebuild()
+		update_configuration_warnings()
+## GXDK right hand, see [member left_hand_path].
+@export var right_hand_path: NodePath = ^"../RightCollisionHand":
+	set(value):
+		right_hand_path = value
+		_request_rebuild()
+		update_configuration_warnings()
 ## The model's forward in its own space. (0, 0, 0) = detect it from the feet (or +Z).
 @export var model_forward := Vector3.ZERO
 ## Whether the avatar's body or arms cast a shadow (can be changed in game). The head hidden by
@@ -237,8 +258,8 @@ var _seated_time := 0.0
 var _seat_anchor := Vector3()
 var _seat_anchored := false
 var _rebuild_pending := false
-# Hand -> [show_hand_mesh, enable_ghost_hand] (hands that are not GXDKAvatarCollisionHand).
-var _previous_meshes := {}
+var _hand_missing := false        # a hand path finds nothing yet: looked for every frame
+var _model_problem := ""          # why the model of the chosen mode cannot be used
 var _bones := {}                  # roles of the current model (GXDKBoneProfile)
 var _meter := 1.0                 # one model metre in skeleton space
 # Per side: PackedVector2Array (t from the wrist 0 to the elbow 1, radius in model m); empty =
@@ -355,7 +376,9 @@ func get_forearm_radius(side: int, up_to := 1.0, percentile := 0.9) -> float:
 	if _skeleton == null or not is_instance_valid(_skeleton) or side < 0 or side > 1:
 		return 0.0
 	if _forearm_radii.is_empty():
-		_forearm_radii = [_measure_forearm("_l"), _measure_forearm("_r")]
+		for suffix in ["_l", "_r"]:
+			_forearm_radii.append(GXDKAvatarMeasure.forearm_points(_skeleton, _model, _bones,
+				suffix, _meter))
 	var radii: Array[float] = []
 	for v in (_forearm_radii[side] as PackedVector2Array):
 		if v.x >= 0.0 and v.x <= up_to:
@@ -395,15 +418,75 @@ func get_hands_scale() -> float:
 
 
 #region Private functions
+func _enter_tree() -> void:
+	add_to_group(AVATAR_GROUP)
+	_rebuild_other_avatars()
+	# Back in the tree: the hands showed themselves when it left.
+	if is_node_ready():
+		_request_rebuild()
+
+
+func _exit_tree() -> void:
+	# Nothing draws the hands in their place any more.
+	_draw_hands(false)
+	for h in _hands:
+		if is_instance_valid(h) and h is GXDKAvatarCollisionHand:
+			(h as GXDKAvatarCollisionHand).model_profile = null
+	_rebuild_other_avatars()
+
+
 func _ready() -> void:
 	_request_rebuild()
 
 
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
-		_preview_hands()
+		# A hand whose script reloads forgets who draws it and builds its mesh again.
+		_draw_hands(_active_mode != Mode.GXDK_HANDS)
+	if _hand_missing and _hand_arrived():
+		_request_rebuild()
 	if _model and _camera:
 		_place(delta)
+
+
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings := PackedStringArray()
+	if mode == Mode.IK_ARMS and arms_scene == null:
+		warnings.append("IK_ARMS needs a model in arms_scene: without one the GXDK hands are drawn.")
+	if mode == Mode.FULL_BODY and body_scene == null:
+		warnings.append("FULL_BODY needs a model in body_scene: without one the GXDK hands are drawn.")
+	if _model_problem != "":
+		warnings.append(_model_problem)
+	if not is_inside_tree():
+		return warnings
+	if get_node_or_null(camera_path) == null:
+		warnings.append("camera_path finds no node: the arms and the body follow the XR camera.")
+	var hands: Array[Node] = [get_node_or_null(left_hand_path), get_node_or_null(right_hand_path)]
+	var paths := ["left_hand_path", "right_hand_path"]
+	var plain := false
+	for s in 2:
+		if hands[s] == null:
+			warnings.append("%s finds no node: it must be the %s GXDKCollisionHand." % [paths[s],
+				"left" if s == 0 else "right"])
+		elif not hands[s] is GXDKCollisionHand:
+			warnings.append("%s must be a GXDKCollisionHand (%s is a %s): the avatar cannot hide it."
+				% [paths[s], hands[s].name, hands[s].get_class()])
+		else:
+			if (hands[s] as GXDKCollisionHand).hand != s:
+				warnings.append("%s points to a hand set to the other side (its 'hand' property)."
+					% paths[s])
+			plain = plain or not hands[s] is GXDKAvatarCollisionHand
+	if hands[0] != null and hands[0] == hands[1]:
+		warnings.append("left_hand_path and right_hand_path point to the same hand.")
+	if plain and mode != Mode.GXDK_HANDS:
+		warnings.append("With arms or a body the hands should be GXDKAvatarCollisionHand: on a "
+			+ "plain GXDKCollisionHand the model follows the hand, but its fingers do not collide "
+			+ "and there are no controller fingers, hand profile or hand tracking palm.")
+	var other := _avatar_before()
+	if other != null:
+		warnings.append("another GXDKPlayerAvatar (%s) already draws these hands: this one draws "
+			% get_path_to(other) + "nothing. Keep one avatar per player and choose with its mode.")
+	return warnings
 
 
 func _request_rebuild() -> void:
@@ -416,6 +499,8 @@ func _request_rebuild() -> void:
 
 func _rebuild() -> void:
 	_rebuild_pending = false
+	if not is_inside_tree():
+		return
 	if _model:
 		_model.queue_free()
 		_model = null
@@ -433,33 +518,48 @@ func _rebuild() -> void:
 	_bones = {}
 	_forearm_radii = []
 	_camera = get_node_or_null(camera_path)
-	_hands = [get_node_or_null(left_hand_path), get_node_or_null(right_hand_path)]
+	_model_problem = ""
+	_resolve_hands()
 
 	_active_mode = mode
 	var scene: PackedScene = arms_scene if mode == Mode.IK_ARMS \
 		else (body_scene if mode == Mode.FULL_BODY else null)
-	if mode != Mode.GXDK_HANDS and not scene:
+	if _avatar_before() != null:
+		# One avatar per pair of hands: the first in the tree draws them (KIT-41).
+		push_warning("GXDKPlayerAvatar: %s draws nothing, another avatar already draws its hands"
+			% get_path())
+		_hands = [null, null]
+		_hand_missing = false
+		_active_mode = Mode.GXDK_HANDS
+	elif mode != Mode.GXDK_HANDS and not scene:
 		push_warning("GXDKPlayerAvatar: missing the model for %s; using the GXDK hands"
 			% Mode.keys()[mode])
 		_active_mode = Mode.GXDK_HANDS
-	if not Engine.is_editor_hint():
-		for h in _hands:
-			_use_gxdk_hand(h, _active_mode == Mode.GXDK_HANDS)
-		_apply_hand_profile()
-	else:
-		# The editor shows the same as the game: with arms or body the GXDK hands do not show
-		# (without changing properties that would be saved in the scene).
-		_preview_hands()
+	# One representation (KIT-41): the hands draw themselves only in GXDK_HANDS, in the editor
+	# as in game, without writing anything they save in the scene.
+	_draw_hands(_active_mode != Mode.GXDK_HANDS)
+	_apply_hand_profile()
+	update_configuration_warnings()
 	if _active_mode == Mode.GXDK_HANDS:
 		mode_changed.emit(_active_mode)
 		return
 
 	_model = scene.instantiate()
 	add_child(_model)
-	_skeleton = _find_skeleton(_model)
+	_skeleton = GXDKAvatarMeasure.find_skeleton(_model)
 	if not _skeleton:
-		push_error("GXDKPlayerAvatar: the model has no Skeleton3D")
-		_apply_shadows()
+		# A model that cannot follow the hands is not a representation: the GXDK hands stay.
+		_model_problem = "%s has no Skeleton3D: the GXDK hands are drawn." % (
+			"arms_scene" if mode == Mode.IK_ARMS else "body_scene")
+		push_error("GXDKPlayerAvatar: the model has no Skeleton3D; using the GXDK hands")
+		remove_child(_model)
+		_model.queue_free()
+		_model = null
+		_active_mode = Mode.GXDK_HANDS
+		_draw_hands(false)
+		_apply_hand_profile()
+		update_configuration_warnings()
+		mode_changed.emit(_active_mode)
 		return
 	# Before anything reads or splits the meshes: the hands' own skin weights, if the profile
 	# has them (in the editor too, which shows what the game does).
@@ -469,7 +569,7 @@ func _rebuild() -> void:
 	var bones := bone_profile.resolve(_skeleton) if bone_profile \
 		else GXDKBoneProfile.detect(_skeleton)
 	# From skeleton space to model space (the skeleton may come rotated or scaled).
-	var rel := _relative(_model, _skeleton)
+	var rel := GXDKAvatarMeasure.relative(_model, _skeleton)
 	var meter := 1.0 / maxf(rel.basis.get_scale().x, 1e-6)
 	_bones = bones
 	_meter = meter
@@ -489,7 +589,7 @@ func _rebuild() -> void:
 	if bones.has("upper_arm_l") and bones.has("upper_arm_r"):
 		_model_shoulders = (rest.call("upper_arm_l") + rest.call("upper_arm_r")) * 0.5
 	if player_arm_length > 0.0 and scale_by_arm_length:
-		var model_length := _model_arm_length(bones) / meter
+		var model_length := GXDKAvatarMeasure.arm_length(_skeleton, bones) / meter
 		if model_length > 0.0:
 			_arms_scale = clampf(player_arm_length / model_length, 0.5, 2.0)
 	_hands_scale = _arms_scale
@@ -676,94 +776,14 @@ func _apply_shadows() -> void:
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-## Average shoulder→wrist length of the model's two arms, in skeleton space (0 if it has no
-## arms).
-func _model_arm_length(bones: Dictionary) -> float:
-	var total := 0.0
-	var n := 0
-	for suffix in ["_l", "_r"]:
-		if bones.has("upper_arm" + suffix) and bones.has("lower_arm" + suffix) \
-				and bones.has("hand" + suffix):
-			var l := GXDKTwoBoneIK.lengths(_skeleton, bones["upper_arm" + suffix],
-				bones["lower_arm" + suffix], bones["hand" + suffix])
-			total += l.x + l.y
-			n += 1
-	return total / n if n > 0 else 0.0
-
-
-## (t, radius) of each forearm vertex [param suffix] at rest: t from the wrist (0) to the elbow
-## (1) and radius in model m.
-func _measure_forearm(suffix: String) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	if not _bones.has("lower_arm" + suffix) or not _bones.has("hand" + suffix):
-		return points
-	var lower_arm: int = _bones["lower_arm" + suffix]
-	var hand_bone: int = _bones["hand" + suffix]
-	var elbow := _skeleton.get_bone_global_rest(lower_arm).origin
-	var axis := _skeleton.get_bone_global_rest(hand_bone).origin - elbow
-	var length := axis.length()
-	if length < 1e-6:
-		return points
-	axis /= length
-	# Forearm bones: it and those hanging from it without going through the hand (forearm twist).
-	var of_forearm := {}
-	for b in _skeleton.get_bone_count():
-		var p := b
-		while p >= 0 and p != hand_bone and p != lower_arm:
-			p = _skeleton.get_bone_parent(p)
-		of_forearm[b] = p == lower_arm
-	for mi in _model.find_children("*", "MeshInstance3D", true, false):
-		var mesh := (mi as MeshInstance3D).mesh
-		# As imported: the arms modifier may have stretched the forearm's bind poses.
-		var skin := GXDKBoneStretch.rest_skin((mi as MeshInstance3D).skin)
-		if mesh == null:
-			continue
-		var to_skeleton := _skeleton.global_transform.affine_inverse() \
-			* (mi as MeshInstance3D).global_transform if mi.is_inside_tree() \
-			else _relative(_model, _skeleton).affine_inverse() * _relative(_model, mi as Node3D)
-		for s in mesh.get_surface_count():
-			var arr := mesh.surface_get_arrays(s)
-			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			if arr[Mesh.ARRAY_BONES] == null or vs.is_empty():
-				continue
-			var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
-			var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
-			var k := bo.size() / vs.size()
-			for i in vs.size():
-				var best := -1
-				var weight := 0.0
-				for j in k:
-					if we[i * k + j] > weight:
-						weight = we[i * k + j]
-						best = bo[i * k + j]
-				if best < 0:
-					continue
-				var bone := best
-				var q: Vector3
-				if skin != null and best < skin.get_bind_count():
-					bone = skin.get_bind_bone(best)
-					if bone < 0:
-						bone = _skeleton.find_bone(skin.get_bind_name(best))
-					if bone < 0 or not of_forearm.get(bone, false):
-						continue
-					q = _skeleton.get_bone_global_rest(bone) * skin.get_bind_pose(best) * vs[i]
-				else:
-					if not of_forearm.get(bone, false):
-						continue
-					q = to_skeleton * vs[i]
-				var t := (q - elbow).dot(axis)
-				points.append(Vector2(1.0 - t / length, ((q - elbow) - axis * t).length() / _meter))
-	return points
-
-
 ## Splits [code]_arms_scale[/code] between the model's scale (which sets the hands' size) and a
 ## lengthening along the upper arm and forearm, so big hands in the model, or a long calibrated
 ## arm, do not leave giant hands.
 func _split_scale(bones: Dictionary, meter: float) -> void:
 	if hand_ratio <= 0.0 and player_hand_length <= 0.0:
 		return
-	var model_hand := _model_hand_length(bones) / meter
-	var model_arm := _model_arm_length(bones) / meter
+	var model_hand := GXDKAvatarMeasure.hand_length(_skeleton, bones) / meter
+	var model_arm := GXDKAvatarMeasure.arm_length(_skeleton, bones) / meter
 	if model_hand <= 0.0 or model_arm <= 0.0:
 		return
 	var target := player_hand_length
@@ -772,22 +792,6 @@ func _split_scale(bones: Dictionary, meter: float) -> void:
 	_hands_scale = clampf(target / model_hand, _arms_scale / maxf(max_arm_lengthen, 1.0),
 		_arms_scale)
 	_lengthen = _arms_scale / _hands_scale
-
-
-## Average wrist→middle fingertip length (the last phalanx is taken like the middle one), in
-## skeleton space (0 if bones are missing).
-func _model_hand_length(bones: Dictionary) -> float:
-	var total := 0.0
-	var n := 0
-	for suffix in ["_l", "_r"]:
-		if bones.has("hand" + suffix) and bones.has("middle" + suffix + "2") \
-				and bones.has("middle" + suffix + "3"):
-			var m := _skeleton.get_bone_global_rest(bones["hand" + suffix]).origin
-			var c2 := _skeleton.get_bone_global_rest(bones["middle" + suffix + "2"]).origin
-			var c3 := _skeleton.get_bone_global_rest(bones["middle" + suffix + "3"]).origin
-			total += m.distance_to(c3 + (c3 - c2))
-			n += 1
-	return total / n if n > 0 else 0.0
 
 
 ## Yaw of a basis (where -Z faces) around [param up], as an angle of
@@ -862,14 +866,71 @@ func _apply_hand_profile() -> void:
 		_arms_mod.hand_profile = profile
 
 
-# Editor only: the GXDK hand meshes hide while a model draws the hands. Checked every frame: a
-# hand whose script reloads forgets it and builds its mesh again.
-func _preview_hands() -> void:
-	var hide_mesh := _active_mode != Mode.GXDK_HANDS
+# Who draws the hands (KIT-41): this avatar's model ([param by_avatar]) or the hands themselves.
+# In game a GXDKAvatarCollisionHand is also told, so it takes the avatar's shapes; in the editor
+# only its mesh is hidden, so the scene saves nothing. Safe to call every frame.
+func _draw_hands(by_avatar: bool) -> void:
 	for h in _hands:
-		if is_instance_valid(h) and h.has_method("is_preview_external") \
-				and h.is_preview_external() != hide_mesh:
-			h.preview_external(hide_mesh)
+		_draw_hand(h, by_avatar)
+
+
+func _draw_hand(h: Node3D, by_avatar: bool) -> void:
+	if not is_instance_valid(h) or not h is GXDKCollisionHand:
+		return
+	if h is GXDKAvatarCollisionHand and not Engine.is_editor_hint():
+		(h as GXDKAvatarCollisionHand).external_representation = by_avatar
+	var hand := h as GXDKCollisionHand
+	if hand.is_visuals_hidden_by(self) != by_avatar:
+		hand.set_visuals_hidden_by(self, by_avatar)
+
+
+# Takes the hands at the paths. One that is no longer this avatar's draws itself again, and one
+# that leaves the tree (the rig swaps it) has the avatar built again.
+func _resolve_hands() -> void:
+	var hands: Array[Node3D] = [get_node_or_null(left_hand_path) as Node3D,
+		get_node_or_null(right_hand_path) as Node3D]
+	for h in _hands:
+		if not hands.has(h):
+			_draw_hand(h, false)
+	_hands = hands
+	_hand_missing = false
+	for s in 2:
+		var h := _hands[s]
+		if h == null:
+			_hand_missing = _hand_missing \
+				or not (left_hand_path if s == 0 else right_hand_path).is_empty()
+		elif not h.tree_exited.is_connected(_request_rebuild):
+			h.tree_exited.connect(_request_rebuild)
+
+
+# true when a hand path that found nothing finds a node now.
+func _hand_arrived() -> bool:
+	return (_hands[0] == null and has_node(left_hand_path)) \
+		or (_hands[1] == null and has_node(right_hand_path))
+
+
+# Another avatar, earlier in the tree, on one of this avatar's hands (null if none).
+func _avatar_before() -> GXDKPlayerAvatar:
+	if not is_inside_tree():
+		return null
+	var mine := [get_node_or_null(left_hand_path), get_node_or_null(right_hand_path)]
+	for n in get_tree().get_nodes_in_group(AVATAR_GROUP):
+		var other := n as GXDKPlayerAvatar
+		if other == null or other == self or other.is_greater_than(self):
+			continue
+		for path: NodePath in [other.left_hand_path, other.right_hand_path]:
+			var h := other.get_node_or_null(path)
+			if h != null and mine.has(h):
+				return other
+	return null
+
+
+# An avatar came or left: the others decide again who draws their hands.
+func _rebuild_other_avatars() -> void:
+	for n in get_tree().get_nodes_in_group(AVATAR_GROUP):
+		if n != self and n is GXDKPlayerAvatar:
+			(n as GXDKPlayerAvatar)._request_rebuild()
+			(n as GXDKPlayerAvatar).update_configuration_warnings()
 
 
 # The hand skin of the active model's profile (null without one).
@@ -883,42 +944,4 @@ func _profile_hand_skin() -> GXDKHandSkin:
 func _check_hand_skin() -> void:
 	if _skeleton != null and _profile_hand_skin() != _hand_skin:
 		_request_rebuild()
-
-
-func _use_gxdk_hand(hand: Node3D, use: bool) -> void:
-	if not hand:
-		return
-	if hand is GXDKAvatarCollisionHand:
-		(hand as GXDKAvatarCollisionHand).external_representation = not use
-		return
-	if not "show_hand_mesh" in hand:
-		return
-	if not use and not _previous_meshes.has(hand):
-		_previous_meshes[hand] = [hand.show_hand_mesh, hand.enable_ghost_hand]
-		hand.show_hand_mesh = false
-		hand.enable_ghost_hand = false
-	elif use and _previous_meshes.has(hand):
-		hand.show_hand_mesh = _previous_meshes[hand][0]
-		hand.enable_ghost_hand = _previous_meshes[hand][1]
-		_previous_meshes.erase(hand)
-
-
-static func _relative(ancestor: Node, node: Node3D) -> Transform3D:
-	var t := Transform3D()
-	var n: Node = node
-	while n and n != ancestor:
-		if n is Node3D:
-			t = (n as Node3D).transform * t
-		n = n.get_parent()
-	return t
-
-
-static func _find_skeleton(n: Node) -> Skeleton3D:
-	if n is Skeleton3D:
-		return n
-	for c in n.get_children():
-		var s := _find_skeleton(c)
-		if s:
-			return s
-	return null
 #endregion

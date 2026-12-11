@@ -66,6 +66,13 @@ merges.
   (KIT-40) the hand's skin weights can be computed again from the finger bones (`GXDKHandSkin`);
   pending: a model with separate fingers.
   Tested headless; pending: the mouse and the Quest.
+- One representation of the player (KIT-41, patch P36, fork issue #75): `GXDKPlayerAvatar.mode`
+  chooses the GXDK hands, the IK arms or the full body and the hands hide by themselves, in the
+  editor and in game. Tested headless; pending: the Quest.
+- IK arms and full body without jumps (KIT-42, fork issue #76): the elbow points from where the
+  hand is, the shoulder follows the reach, soft full reach, no forearm twist jumps; in full body
+  the hips go down for the feet and the knees point over them. Tested headless; pending: the
+  Quest and the chest following the hands.
 - Skills for games (KIT-18): six `gxdk-*` skills in `skills/`, imported into the game's
   `.claude/skills/` with a junction or a copy.
 - Last review of this documentation: 2026-11-29.

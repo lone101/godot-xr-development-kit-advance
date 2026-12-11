@@ -825,3 +825,27 @@ Godot 4.7 re-saved `hands/gxdk_hand_palm.shape`, `hands/gxdk_hand_digit.shape`,
   rotation of `GXDKControllerFingersModifier3D` (0.000000 rad apart).
 - **State in this repository:** applied (2026-12-08).
 - **Upstream:** not sent (KIT-20).
+
+## P36 · `GXDKCollisionHand`: a hand drawn by another node
+
+- **File:** `hands/gxdk_collision_hand.gd`: the `show_hand_mesh` setter, `_process()` (the ghost
+  hand), `_update_hand_meshes()` (the new mesh's `visible`), the private `_visual_hiders` and a new
+  region at the end with `set_visuals_hidden_by()`, `is_visuals_hidden_by()`,
+  `are_visuals_hidden()` and `_update_visuals_hidden()`.
+- **Change:** `set_visuals_hidden_by(by, hidden)` keeps a list of the nodes that draw the hand in
+  its place; while it is not empty the hand's mesh is not visible and the ghost hand does not
+  show, whatever `show_hand_mesh` and `enable_ghost_hand` say (three one-line conditions). Those
+  two exported properties are never written. A freed node leaves the list by itself. Without
+  callers nothing changes.
+- **Reason:** the player is drawn as the GXDK hands, IK arms or a full body, one of them
+  (KIT-41). The avatar hid the hands by writing `show_hand_mesh` and `enable_ghost_hand` and
+  restoring them later, which only worked in game, lost what anything else wrote meanwhile and
+  let the mesh come back when GXDK built it again; a plain `GXDKCollisionHand` could not be
+  hidden in the editor at all (fork issues #74 and #75). The mesh's visibility is written in
+  three places of the core, so the gap had to be opened there.
+- **Origin:** fork issue [#75](https://github.com/lone101/godot-xr-development-kit-advance/issues/75),
+  2026-12-11 (KIT-41).
+- **Checked (without a headset):** `tests/test_avatar_representation` (both kinds of hand, in
+  game) and `tests/editor/gxdk_test_avatar_representation` (in the editor).
+- **State in this repository:** applied (2026-12-11).
+- **Upstream:** not sent (KIT-20).

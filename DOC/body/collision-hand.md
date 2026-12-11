@@ -1,18 +1,25 @@
 # `GXDKAvatarCollisionHand`
 
 > **When to read:** you touch the physical hand, make a custom grab or the palm comes out turned.
-> **Sources:** `body/gxdk_avatar_collision_hand.gd` (619 lines), `extends GXDKCollisionHand`.
+> **Sources:** `body/gxdk_avatar_collision_hand.gd` (586 lines), `extends GXDKCollisionHand`.
 
 It is a complete `GXDKCollisionHand` (physics, grabbing, pointer, signals) that can give up its
 look to an avatar.
 
 ## Look
 
-- `external_representation`: hides the GXDK mesh and ghost hand (and restores them when turned
-  off). Emits `representation_changed(external)`.
-- `preview_external(hide_mesh)`: the same, only in the editor and without changing properties.
-  The hand remembers it (`is_preview_external()`): the mesh stays hidden when GXDK builds it again
-  (a change of `hand` or `alternative_hand_scene`) or `show_hand_mesh` is set (fork issue #74).
+All three hide the GXDK mesh and ghost hand through
+`GXDKCollisionHand.set_visuals_hidden_by(hand, true)` (patch
+[P36](../changes/core-patches.md#p36--gxdkcollisionhand-a-hand-drawn-by-another-node)): the
+exported `show_hand_mesh` and `enable_ghost_hand` are never written, so what the game sets there
+is kept and the hand shows again only when nothing hides it.
+
+- `external_representation`: another model draws this hand. `GXDKPlayerAvatar` sets it in game
+  with arms or a body ([one representation](player-body.md#one-representation-kit-41)); it also
+  lets the hand take the avatar's shapes. Emits `representation_changed(external)`.
+- `preview_external(hide_mesh)` / `is_preview_external()`: the same without touching
+  `external_representation`, for editor tools (nothing is saved in the scene). The avatar no
+  longer needs it: it hides its hands itself, in the editor and in game.
 - `hand_covered`: a piece wraps the hand. The GXDK mesh is hidden, or the avatar shrinks it
   (`GXDKArmsModifier3D.covered_hand_scale`).
 
