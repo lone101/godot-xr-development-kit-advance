@@ -80,6 +80,26 @@ extends Node3D
 		if is_inside_tree():
 			_update_area()
 			_update_material()
+
+## Draw the display over everything: without a depth test, in the transparent pass, so it shows
+## even behind a wall. Meant for short-lived menus: it breaks the stereo depth cues and can be
+## uncomfortable when something is in front, so place the panel closer than the geometry when
+## possible. Has no effect with [member custom_material]. GXDK Advance (P40).
+@export var always_on_top: bool = false:
+	set(value):
+		always_on_top = value
+		if is_inside_tree():
+			_update_material()
+
+## Order of the display among transparent materials: a higher value is drawn later, on top. Give
+## a [GXDKPointer] over an [member always_on_top] panel a higher
+## [member GXDKPointer.laser_render_priority]. Has no effect with [member custom_material].
+## GXDK Advance (P40).
+@export_range(-128, 127) var render_priority: int = 0:
+	set(value):
+		render_priority = value
+		if _material:
+			_material.render_priority = render_priority
 #endregion
 
 
@@ -131,6 +151,9 @@ func _update_material():
 		var render_modes = ""
 		if unshaded:
 			render_modes = "unshaded"
+		# GXDK Advance (P40): no depth test, and ALPHA below puts it in the transparent pass.
+		if always_on_top:
+			render_modes += (", " if not render_modes.is_empty() else "") + "depth_test_disabled"
 
 		var new_code = "shader_type spatial;\n"
 		if not render_modes.is_empty():
@@ -152,10 +175,13 @@ func _update_material():
 			new_code += "	ALPHA = color.a;\n"
 		else:
 			_transparent_bg = false
+			if always_on_top:
+				new_code += "	ALPHA = 1.0;\n"
 		new_code += "}\n"
 
 		if _material.shader.code != new_code:
 			_material.shader.code = new_code
+		_material.render_priority = render_priority
 
 		_set_shader_parameters()
 
@@ -180,7 +206,7 @@ func _set_shader_parameters():
 # Update our properties
 func _validate_property(property) -> void:
 	# If we have a custom material, we don't set a number of properties.
-	if custom_material and property.name in [ "display_viewport", "unshaded", "linear_filtering" ]:
+	if custom_material and property.name in [ "display_viewport", "unshaded", "linear_filtering", "always_on_top", "render_priority" ]:
 		property.usage = PROPERTY_USAGE_NO_EDITOR
 
 

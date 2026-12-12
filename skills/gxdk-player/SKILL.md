@@ -60,8 +60,17 @@ To see every component wired in one scene before building your own, open
    the eye gaze pose action of the action map) and the head otherwise. Signal
    `dwell_selected(target, point)`; turn it on and off with `enabled`. Details:
    `DOC/features/ui-and-pointer.md` of the kit.
+9. **A menu that walls do not hide** (optional, a pause or confirmation panel): on the
+   `GXDKUI2Din3D`, `always_on_top = true` (drawn without a depth test, after the geometry;
+   `render_priority` orders it among transparents), and on each `GXDKPointer` (also
+   `GXDKFingertipTouch` and `GXDKGazePointer`) `laser_on_top = true`, whose
+   `laser_render_priority` (1) must stay above the panel's (0). Turn them on before showing the
+   menu (the panel compiles its variant the first time) and off when it closes. It breaks the
+   stereo depth when a wall is in front: only for short-lived menus, and place the panel closer
+   than the geometry when you can. A `custom_material` ignores both. Details:
+   `DOC/features/ui-and-pointer.md#always-on-top-fork-issue-79` of the kit.
 
-8. **Hand tracking** (optional): a `GXDKTrackedHandInput` child of each `GXDKCollisionHand` makes
+10. **Hand tracking** (optional): a `GXDKTrackedHandInput` child of each `GXDKCollisionHand` makes
    a thumb–index pinch press `grip` and `trigger` on the hand (so `GXDKPickup` grabs and
    `GXDKPointer` clicks) and gives the hand an aim ray that the pointer and the teleport follow. A
    `GXDKHandPoseSignals` next to it emits `pose_started(pose_name)` / `pose_ended(pose_name)` for

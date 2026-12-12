@@ -129,6 +129,7 @@ do not, so they have to be rewritten. More in
 | P37 | `GXDKLoadingScreen` puts its spinning logo straight while the editor saves, so neither its scene nor a game's scene keeps the turn (KIT-43). |
 | P38 | `GXDKFrameLimitedSubViewport` does not save `render_target_update_mode`, which it rewrites every frame (KIT-43). |
 | P39 | `GXDKTeleport` keeps its aiming ray a pure rotation: with a scaled hand it logged `Basis must be normalized` every frame and scaled the ray (KIT-43). |
+| P40 | `GXDKUI2Din3D.always_on_top` / `render_priority` and `GXDKPointer.laser_on_top` / `laser_render_priority`: a menu, its laser and its dot drawn over the geometry, without a depth test (off by default, fork issue #79). |
 
 **New components** (English API with the `GXDK` prefix):
 

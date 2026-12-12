@@ -7,12 +7,14 @@
 > `player/interaction_functions/gxdk_fingertip_touch.gd`,
 > `player/interaction_functions/gxdk_gaze_pointer.gd`, `components/ui/`,
 > `components/buttons/`, `components/ui/keyboard/`, `components/gxdk_frame_limited_sub_viewport.gd`,
-> `ui/buttons/`, `tests/test_wrist_panel.gd`.
+> `ui/buttons/`, `shaders/laser_on_top.gdshader`, `tests/test_wrist_panel.gd`,
+> `tests/test_ui_on_top.gd`; patch P40 and KIT-44 for always on top.
 
 ## `GXDKPointer` (`GXDKHandAttachment`)
 
 `enabled`, `press_action` (`"trigger"`), `color`, `cast_distance` (3 m), `collision_mask`,
-`collide_with_areas` (true), `collide_with_bodies` (false), `show_laser`, `show_target`.
+`collide_with_areas` (true), `collide_with_bodies` (false), `show_laser`, `show_target`,
+`laser_on_top` (false) and `laser_render_priority` (1): see [always on top](#always-on-top-fork-issue-79).
 As a `GXDKHandAttachment`, it is anchored to a bone of the hand with `bone_name`,
 `position_offset` and `rotation_offset`. To show the laser only on UI and keep it off while the
 hand grabs or teleports, add a [`GXDKHandFocus`](hand-focus.md) to the hand. With hand tracking
@@ -65,10 +67,54 @@ ring's look, and eye tracking on a device that has it (the Quest 3 has none: it 
   coordinates.
 - `GXDKFrameLimitedSubViewport` (`SubViewport`): `target_fps` (30; −1 without a limit) so the UI is
   not redrawn every frame.
+- `always_on_top` (false) and `render_priority` (0): see
+  [always on top](#always-on-top-fork-issue-79).
 - **Patch P2**: `_set_shader_parameters()` checks `_material != null`. With `custom_material` the
   internal material is not created and it failed every frame. **Patch P11**: with
   `custom_material`, `_process()` does nothing (it used to recompute every frame). See
   [patches](../changes/core-patches.md#p2--gxdkui2din3d-null-material).
+
+### Always on top (fork issue #79)
+
+A menu opened next to a wall or a large object (a pause panel about a metre in front of the head)
+is hidden by that geometry, and so are the pointer's laser and dot, although the pointer still hits
+the panel. Patch P40 adds, off by default:
+
+| Property | Default | Note |
+|---|---|---|
+| `GXDKUI2Din3D.always_on_top` | false | The display is drawn without a depth test (`depth_test_disabled`) and in the transparent pass (the shader writes `ALPHA`, 1.0 without `transparent_bg`), so after all opaque geometry. Works with `transparent_bg`, `unshaded` and `linear_filtering` on or off. |
+| `GXDKUI2Din3D.render_priority` | 0 | The material's render priority: its order among transparent materials (a higher one is drawn later). |
+| `GXDKPointer.laser_on_top` | false | The laser and the target dot use their variants without a depth test (`shaders/laser_on_top.gdshader`, `shaders/unshaded_with_alpha_nodepth.gdshader`); off, they get their own shaders back. `GXDKFingertipTouch` and `GXDKGazePointer` inherit it. |
+| `GXDKPointer.laser_render_priority` | 1 | Their render priority while `laser_on_top` is on (0 otherwise): keep it above the panel's `render_priority` so the laser is drawn over the panel. |
+
+With `custom_material` the panel's two properties do nothing (and are hidden in the inspector): the
+game's material decides, for example with `no_depth_test` and `render_priority` on a
+`StandardMaterial3D` (which also has to be transparent to draw after the opaque geometry).
+
+```gdscript
+pause_panel.always_on_top = true          # render_priority 0
+right_pointer.laser_on_top = true         # laser_render_priority 1, drawn over the panel
+```
+
+**Comfort.** Drawn over a wall that is closer than the panel, the stereo depth of the two
+disagrees (the eyes converge on the panel, the occlusion says the wall is in front), and that is
+uncomfortable to look at for long. Use it for short-lived menus (pause, confirmations), and when
+something is in front, place the panel closer than that geometry (for example, nearer the head)
+rather than leaving it behind. Other transparent materials with a higher priority (particles,
+glass) can still draw over the panel.
+
+The panel's shader is still generated in code (upstream's shader baker TODO stays): turning
+`always_on_top` on compiles a new variant the first time, so turn it on before showing the menu,
+or keep it on, to avoid the hitch when it opens. The pointer's variants are fixed files.
+
+Tested in `tests/test_ui_on_top` (OK/FAIL): defaults unchanged, every combination of
+`transparent_bg`, `unshaded` and `linear_filtering`, the custom material untouched, the pointer's
+shaders and priorities (above the panel's) and back. Run with a window (without `--headless`) it
+also renders a panel behind a wall and checks that the centre of the screen is the panel's colour
+only with the option on: it passed with Godot 4.8 in the Mobile and Forward+ renderers on the PC
+(2026-12-12). The laser over the panel is checked through its materials, not on screen.
+`tests/test_showroom` checks the `AlwaysOnTop` station's wiring.
+**Pending validation on the Quest 3** (and with the desktop simulator by hand).
 
 ## Virtual keyboard and number pad (fork issue #23)
 

@@ -112,6 +112,7 @@ func _build() -> void:
 	_build_gravity_wall()
 	_build_control_wall()
 	_build_inventory()
+	_build_always_on_top()
 
 	_own(_root)
 	# The functions are added inside the player's hands and camera: its children must be editable.
@@ -377,6 +378,28 @@ func _build_hand_focus() -> void:
 	button.text = "Point or touch"
 	button.add_theme_font_size_override("font_size", 32)
 	button.set_anchors_preset(Control.PRESET_FULL_RECT)
+
+
+## A menu behind a wall (fork issue #79): the button draws the panel and the lasers on top.
+func _build_always_on_top() -> void:
+	var s := _station("AlwaysOnTop", Vector3(0, 0, 6.5), PI, "ALWAYS ON TOP",
+		"The menu is behind the wall: point at it,\n"
+		+ "then press the button to draw it and the laser on top.\n"
+		+ "Only for short menus: depth looks wrong.", Vector3(-1.1, 1.75, -0.6))
+	_table(s, Vector3(0.5, TABLE_TOP, 0.4))
+	_press_button(s, "OnTopButton", Vector3(0.0, TABLE_TOP + 0.03, -0.35)).toggle_mode = true
+	# The pointers do not collide with bodies, so the wall hides the panel but not its clicks.
+	_static_box(s, "Wall", Vector3(0, 1.3, -1.3), Vector3(1.6, 1.8, 0.1), WALL_COLOR)
+	var panel := _unique_node(_add(s, GXDKUI2Din3D.new(), "OnTopPanel",
+		Vector3(0, 1.45, -2.0))) as GXDKUI2Din3D
+	panel.display_size = Vector2(0.6, 0.3)
+	var viewport := _viewport(panel, "OnTopViewport", Vector2i(600, 300))
+	panel.display_viewport = viewport
+	var box := _ui_box(viewport, 16)
+	_unique_node(_ui_label(box, "Clicked 0 times", 34, "OnTopCount"))
+	var click := _unique_node(_add(box, Button.new(), "OnTopClick")) as Button
+	click.text = "Click me"
+	click.add_theme_font_size_override("font_size", 34)
 
 
 func _build_hand_zone() -> void:
