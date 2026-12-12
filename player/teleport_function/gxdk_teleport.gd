@@ -549,7 +549,9 @@ func _physics_process(delta):
 			forward = inv_origin_basis * global_basis.y
 		var target_basis = _xr_origin.global_basis * Basis.looking_at(forward, Vector3.UP, true)
 
-		_raycast.basis = _raycast.basis.slerp(target_basis.orthonormalized(), 0.25)
+		# GXDK Advance (P39): the raycast took the hand's global scale when it became top level;
+		# slerp() needs two rotations ("Basis must be normalized") and the ray would be scaled.
+		_raycast.basis = _raycast.basis.orthonormalized().slerp(target_basis.orthonormalized(), 0.25)
 		_raycast.position = lerp(_raycast.position, global_position, 0.25)
 
 	if not enabled or not _raycast:
