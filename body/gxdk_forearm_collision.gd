@@ -77,6 +77,8 @@ var _hand: GXDKAvatarCollisionHand
 var _avatar: GXDKPlayerAvatar
 var _capsule: CapsuleShape3D
 var _query := PhysicsShapeQueryParameters3D.new()
+# Reused result of the sweep queries (Godot 4.8, no Array or Dictionary per query).
+var _shape_hits := _make_shape_hits()
 var _space: PhysicsDirectSpaceState3D
 var _elbow_origin := Vector3()      # elbow of the last IK in XROrigin3D's space
 var _wrist_hand := Vector3()        # wrist of the last IK in the hand's space
@@ -285,12 +287,21 @@ func _unstick(elbow: Vector3, dir: Vector3) -> Variant:
 	return null
 
 
+# Any blocking collider is enough, so the count of results does not matter: since Godot 4.8 Jolt
+# gives one result per shape against a ConcavePolygonShape3D, not one per triangle.
 func _hits(elbow: Vector3, dir: Vector3) -> bool:
 	_query.transform = _pose(elbow, dir)
-	for r in _space.intersect_shape(_query, 6):
-		if _blocks(r.collider):
+	_space.intersect_shape_into(_query, _shape_hits)
+	for i in _shape_hits.get_intersection_count():
+		if _blocks(_shape_hits.get_collider(i)):
 			return true
 	return false
+
+
+static func _make_shape_hits() -> PhysicsIntersectShapeResult3D:
+	var hits := PhysicsIntersectShapeResult3D.new()
+	hits.max_intersections = 6
+	return hits
 
 
 # What the forearm does not go through: everything except loose rigid bodies and characters.

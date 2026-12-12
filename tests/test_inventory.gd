@@ -121,6 +121,7 @@ func _ready() -> void:
 	await _test_snap_and_return()
 	await _test_world_wins()
 	_test_save()
+	_test_scene_path()
 	await _test_torso()
 	await _test_avatar()
 	Bench.finish(get_tree(), "inventory", _failures)
@@ -527,6 +528,47 @@ func _make_tracker(side: int) -> XRControllerTracker:
 	t.set_input(&"grip", 0.0)
 	XRServer.add_tracker(t)
 	return t
+
+
+# 7b. A definition with scene_path: saved and loaded without loading the scene, which loads when
+# a copy is taken out.
+func _test_scene_path() -> void:
+	const SCENE_PATH := "res://addons/gxdk_advance/samples/showroom/inventory/bolt.tscn"
+	const DEF_PATH := "user://gxdk_test_lazy_item.tres"
+	var def := GXDKItemDefinition.new()
+	def.id = &"lazy_bolt"
+	def.tags = [&"part"] as Array[StringName]
+	def.scene_path = SCENE_PATH
+	ResourceSaver.save(def, DEF_PATH)
+	def = null
+	var text := FileAccess.get_file_as_string(DEF_PATH)
+	if text.contains("PackedScene"):
+		_failures.append("scene_path: the saved definition references the scene as a resource")
+	var loaded := ResourceLoader.load(DEF_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) \
+		as GXDKItemDefinition
+	if not loaded or not loaded.has_scene() or loaded.scene != null:
+		_failures.append("scene_path: the loaded definition has no scene_path or a loaded scene")
+	elif ResourceLoader.has_cached(SCENE_PATH):
+		_failures.append("scene_path: loading the definition loaded the scene")
+	elif not _parts_accept(loaded):
+		_failures.append("scene_path: a section by tags does not accept it")
+	elif ResourceLoader.has_cached(SCENE_PATH):
+		_failures.append("scene_path: a section by tags loaded the scene")
+	else:
+		var packed := loaded.get_scene()
+		var body := packed.instantiate() if packed else null
+		if not body is RigidBody3D:
+			_failures.append("scene_path: get_scene() does not give the bolt's scene")
+		if body:
+			body.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(DEF_PATH))
+
+
+func _parts_accept(item: GXDKItemDefinition) -> bool:
+	for section in _inv.sections:
+		if section.id == &"parts":
+			return section.accepts(item)
+	return false
 
 
 func _make_items() -> void:

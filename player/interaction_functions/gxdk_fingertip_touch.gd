@@ -65,6 +65,8 @@ static var _instances: Array[GXDKFingertipTouch] = []
 
 var _query := PhysicsShapeQueryParameters3D.new()
 var _sphere := SphereShape3D.new()
+# Reused result of the per-frame query (Godot 4.8, no Array or Dictionary per frame).
+var _hits := _make_hits()
 # Avatar whose index tip this tip follows, and the skeleton it listens to.
 var _avatar: GXDKPlayerAvatar
 var _avatar_skeleton: Skeleton3D
@@ -73,6 +75,12 @@ var _avatar_skeleton: Skeleton3D
 ## Every [GXDKFingertipTouch] in the tree (what [GXDKPressButton] reads).
 static func get_fingertips() -> Array[GXDKFingertipTouch]:
 	return _instances
+
+
+static func _make_hits() -> PhysicsIntersectShapeResult3D:
+	var hits := PhysicsIntersectShapeResult3D.new()
+	hits.max_intersections = 8
+	return hits
 
 
 ## The panel ([GXDKUI2Din3D]'s area) the tip has its focus on, or null.
@@ -157,8 +165,10 @@ func _process(_delta: float) -> void:
 	_query.collision_mask = collision_mask
 	_query.collide_with_areas = true
 	_query.collide_with_bodies = false
-	for hit: Dictionary in get_world_3d().direct_space_state.intersect_shape(_query, 8):
-		var area := hit.collider as Area3D
+	# The closest panel wins, so a repeated area (one result per shape) changes nothing.
+	get_world_3d().direct_space_state.intersect_shape_into(_query, _hits)
+	for i in _hits.get_intersection_count():
+		var area := _hits.get_collider(i) as Area3D
 		if not area or not area.has_method("_xr_pointer_input") or not "display_size" in area:
 			continue
 		var size: Vector2 = area.display_size
