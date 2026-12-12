@@ -3,24 +3,24 @@
 [ext_resource type="Script" uid="uid://xrt2em8pwic" path="res://addons/gxdk_advance/debug/gxdk_axis.gd" id="1_8umds"]
 [ext_resource type="PackedScene" uid="uid://xrt21y5e026" path="res://addons/gxdk_advance/debug/gxdk_vector.tscn" id="1_axhod"]
 
-[node name="Axis" type="Node3D"]
+[node name="Axis" type="Node3D" unique_id=1119136571]
 script = ExtResource("1_8umds")
 
-[node name="Forward" parent="." instance=ExtResource("1_axhod")]
+[node name="Forward" parent="." unique_id=213198949 instance=ExtResource("1_axhod")]
 color = Color(0, 0, 1, 1)
 
-[node name="Z" type="Label3D" parent="Forward"]
+[node name="Z" type="Label3D" parent="Forward" unique_id=263068447]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.125)
 pixel_size = 0.001
 billboard = 2
 modulate = Color(0, 0, 1, 1)
 text = "Z"
 
-[node name="Up" parent="." instance=ExtResource("1_axhod")]
+[node name="Up" parent="." unique_id=825558550 instance=ExtResource("1_axhod")]
 transform = Transform3D(1, 0, 0, 0, -4.37114e-08, 1, 0, -1, -4.37114e-08, 0, 0, 0)
 color = Color(0, 1, 0, 1)
 
-[node name="Y" type="Label3D" parent="Up"]
+[node name="Y" type="Label3D" parent="Up" unique_id=2122168236]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.125)
 pixel_size = 0.001
 billboard = 2
@@ -28,18 +28,18 @@ modulate = Color(0, 1, 0, 1)
 text = "Y
 "
 
-[node name="Left" parent="." instance=ExtResource("1_axhod")]
+[node name="Left" parent="." unique_id=1559587422 instance=ExtResource("1_axhod")]
 transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, 0, 0, 0)
 color = Color(1, 0, 0, 1)
 
-[node name="X" type="Label3D" parent="Left"]
+[node name="X" type="Label3D" parent="Left" unique_id=1457373496]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.125)
 pixel_size = 0.001
 billboard = 2
 modulate = Color(1, 0, 0, 1)
 text = "X	"
 
-[node name="Label3D" type="Label3D" parent="."]
+[node name="Label3D" type="Label3D" parent="." unique_id=2134105552]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.01, 0.01, 0)
 pixel_size = 0.001
 billboard = 2

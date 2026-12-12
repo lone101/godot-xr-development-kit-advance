@@ -1,6 +1,6 @@
 ---
 name: gxdk-migrate
-description: Move a game to the GXDK Advance kit from GodotVR's original Godot XR Development Kit, from an earlier GXDK Advance in addons/godot-xr-development-kit or from XR Tools — replacing the addon with the release zip in addons/gxdk_advance, rewriting the game's res:// paths with the kit's migration tool (tools/gxdk_migrate_paths.gd), checking scenes with [editable path], and what changes in behaviour (patches P1-P35). Use it when installing, updating or replacing the kit, or when you see errors about classes or paths that no longer exist after updating it.
+description: Move a game to the GXDK Advance kit from GodotVR's original Godot XR Development Kit, from an earlier GXDK Advance in addons/godot-xr-development-kit or from XR Tools — replacing the addon with the release zip in addons/gxdk_advance, rewriting the game's res:// paths with the kit's migration tool (tools/gxdk_migrate_paths.gd), checking scenes with [editable path], and what changes in behaviour (patches P1-P39), including the move to Godot 4.8 (1.0.0-RC7-advance.8). Use it when installing, updating or replacing the kit, or when you see errors about classes or paths that no longer exist after updating it.
 ---
 
 # Migrating a game to GXDK Advance
@@ -25,6 +25,24 @@ Expand-Archive "$env:USERPROFILE\Downloads\gxdk-advance-<tag>.zip" -DestinationP
 If the game has the kit as a git submodule instead (the alternative), check out the new tag in
 `addons/gxdk_advance` and commit the submodule.
 
+## To `1.0.0-RC7-advance.8` and Godot 4.8
+
+Since this release the kit targets Godot 4.8 and is saved in its format (KIT-43). Move the game to
+4.8 first, then update the kit; if the 4.8 editor still changes files inside
+`addons/gxdk_advance/`, revert them (games never edit the kit). No API was renamed or removed.
+Then, once:
+
+- A scene that instances `gxdk_loading_screen.tscn` with `[editable path]` (often `main.tscn`):
+  remove the saved `transform` of `SpinningLogo`, and the `[editable path]` if nothing inside is
+  changed (4.8 writes copies of its local-to-scene materials into such a scene).
+- Scenes with editable children of `gxdk_inventory_view*.tscn`: remove the
+  `theme_override_styles/panel` and separation overrides (the style applies them at run time).
+- Item definitions: `scene_path` instead of `scene`, so the player does not load every item.
+- Code that takes any initialised `XRInterface` for a headset: with the desktop simulator active
+  there is one more, `GXDKDesktopSimulator`; look for OpenXR or `XRServer.primary_interface`.
+
+Details: `<kit>/DOC/changes/install-and-migration.md#updating-a-game-to-100-rc7-advance8-godot-48-kit-43`.
+
 ## From `addons/godot-xr-development-kit/` (the original GXDK, or GXDK Advance up to advance.6)
 
 Since `1.0.0-dev3-advance.7` the kit installs in `addons/gxdk_advance/` (KIT-29), not in
@@ -36,7 +54,7 @@ replaces the other.
 1. Delete `addons/godot-xr-development-kit/` (or `git submodule deinit` and `git rm` it if it was a
    submodule) and unzip the new release, which creates `addons/gxdk_advance/`.
 2. Preview the path changes with the kit's migration tool (it only needs Godot; `godot` is the
-   Godot 4.7 executable, on Windows the `_console.exe` one), from the game's root:
+   Godot 4.8 executable, on Windows the `_console.exe` one), from the game's root:
 
    ```powershell
    godot --headless --path . -s res://addons/gxdk_advance/tools/gxdk_migrate_paths.gd -- --dry-run

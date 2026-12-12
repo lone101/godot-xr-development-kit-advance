@@ -205,6 +205,17 @@ func _process(delta: float) -> void:
 		).orthonormalized()
 
 
+# GXDK Advance (P37): the logo spins in the editor too; its turn is editor state, so it is not
+# saved in this scene or in the scenes that instance it.
+func _notification(what: int) -> void:
+	if not _spinning_logo:
+		return
+	if what == NOTIFICATION_EDITOR_PRE_SAVE:
+		_spinning_logo.rotation.y = 0.0
+	elif what == NOTIFICATION_EDITOR_POST_SAVE:
+		_spinning_logo.rotation.y = spinning_logo_angle
+
+
 func _on_hold_button_pressed() -> void:
 	# Press only once
 	_hold_button.enabled = false

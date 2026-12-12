@@ -13,7 +13,7 @@
 
 | Piece | Type | What it is |
 |---|---|---|
-| `GXDKItemDefinition` | `Resource` | A kind of item: `id`, `display_name`, `icon`, `scene` (taken out to the hand), `stackable` and `max_stack`, `tags`, `default_section`. |
+| `GXDKItemDefinition` | `Resource` | A kind of item: `id`, `display_name`, `icon`, `scene` or `scene_path` (taken out to the hand; the path loads it only then), `stackable` and `max_stack`, `tags`, `default_section`. |
 | `GXDKInventorySection` | `Resource` | A section: `id`, `display_name`, `icon`, `capacity` (tiles), `accept_tags`, `accept_groups`, `keep_until_placed`. |
 | `GXDKInventory` | `Node` | The contents and the API. Works on its own (a chest, a shop, a test). |
 | `GXDKInventoryItem` | `Node` | Child of a grabbable body: which definition it is (`item`, or `item_id` in the item's own scene). Without it, a body is not stored. |
@@ -44,7 +44,8 @@ back, one section each, with their `GXDKCues`, and the view),
    finds it; with a saved `order`, make sure it has `CUSTOM`).
 5. Each item: a scene whose root is a grabbable `RigidBody3D` (layer `PICKABLE`, a
    `GXDKGrabPoint` if the hand must hold it in a given way) with a `GXDKInventoryItem` whose
-   `item_id` is the definition's id; and a `GXDKItemDefinition` `.tres` with that `scene`. The
+   `item_id` is the definition's id; and a `GXDKItemDefinition` `.tres` with that scene in
+   `scene_path` (loaded when a copy is taken out) or `scene` (loaded with the definition). The
    definition points at the scene and the scene names the definition by id: they cannot point at
    each other (Godot cannot load two resources that load each other). A body placed in a level can
    use `item` directly.
@@ -122,9 +123,20 @@ taken out). Such an item never stacks.
 
 ## Definitions and sections
 
-`GXDKItemDefinition`: `id`, `display_name`, `icon`, `scene`, `stackable` (false), `max_stack` (1;
-only with `stackable`), `tags`, `default_section`. `get_stack_size()`, `get_scene_groups()` (the
-groups of the scene's root, read without instancing it).
+`GXDKItemDefinition`: `id`, `display_name`, `icon`, `scene`, `scene_path` (`""`), `stackable`
+(false), `max_stack` (1; only with `stackable`), `tags`, `default_section`. `get_scene()` (the
+`scene`, or `scene_path` loaded now), `has_scene()` (without loading), `get_stack_size()`,
+`get_scene_groups()` (the groups of the scene's root, read without instancing it).
+
+**Memory: `scene_path` instead of `scene`.** A `scene` loads the item's scene, its models and
+textures together with the definition, so an inventory whose `item_library` lists many items
+loads all of them with the player (a game measured 48 MB of textures it never drew).
+`scene_path` (a `uid://` or `res://` path, picked in the inspector) loads the scene only when a
+copy is taken out. `scene` wins when both are set: to switch a definition, set `scene_path` and
+clear `scene`. Loading happens on the calling thread; to avoid a hitch when taking an item out in
+VR, request it earlier with `ResourceLoader.load_threaded_request(scene_path)`. A section that
+decides by `accept_groups` reads the groups from the scene, so it loads it the first time its
+`tags` do not decide: prefer tags for items that should stay unloaded.
 
 `GXDKInventorySection`: `id`, `display_name`, `icon`, `capacity` (6), `accept_tags`,
 `accept_groups` (groups of the body, or of the item's scene root), `keep_until_placed` (false).

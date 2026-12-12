@@ -1,7 +1,7 @@
 # GXDK Advance
 
 Fork of [Godot XR Development Kit](https://github.com/GodotVR/godot-xr-development-kit) for
-intensive use in production (Meta Quest 3, Godot 4.7, Mobile renderer and Jolt). It is up to date
+intensive use in production (Meta Quest 3, Godot 4.8, Mobile renderer and Jolt). It is up to date
 with GodotVR `605459a`. The fork's documentation starts at [index.md](index.md) →
 [DOC/](DOC/index.md), and GXDK's original text stays intact [below](#godot-xr-development-kit-gxdk).
 
@@ -73,7 +73,7 @@ From the original GXDK, or from GXDK Advance up to `1.0.0-dev3-advance.6` (both 
 4. Delete the game's `.godot/` folder (the import cache, with the old paths), open the editor,
    enable "GXDK Advance" in Project Settings > Plugins if it is off, and restart it.
 
-`godot` is the Godot 4.7 executable (on Windows, the `_console.exe` one shows the report). The same
+`godot` is the Godot 4.8 executable (on Windows, the `_console.exe` one shows the report). The same
 tool is in the editor, in **Project > Tools > "GXDK Advance: Migrate Paths from GXDK..."**: it
 shows what would change, rewrites it when confirmed and restarts the editor (save first). Use it
 when the plugin is already enabled.
@@ -126,6 +126,9 @@ do not, so they have to be rewritten. More in
 | P34 | `plugin.gd` registers the editor's "GXDK Finger Poses" dock. |
 | P35 | `GXDKFingerPoses` gets `thumb_metacarpal_twist`, a turn of the thumb's metacarpal about itself (the twist of opposition), applied by `GXDKFingerPosesModifier3D`. |
 | P36 | `GXDKCollisionHand.set_visuals_hidden_by()`: another node (the player avatar's arms or body) draws the hand, so its mesh and ghost hand hide without writing `show_hand_mesh` or `enable_ghost_hand`, in the editor and in game (KIT-41). |
+| P37 | `GXDKLoadingScreen` puts its spinning logo straight while the editor saves, so neither its scene nor a game's scene keeps the turn (KIT-43). |
+| P38 | `GXDKFrameLimitedSubViewport` does not save `render_target_update_mode`, which it rewrites every frame (KIT-43). |
+| P39 | `GXDKTeleport` keeps its aiming ray a pure rotation: with a scaled hand it logged `Basis must be normalized` every frame and scaled the ray (KIT-43). |
 
 **New components** (English API with the `GXDK` prefix):
 
@@ -156,7 +159,7 @@ do not, so they have to be rewritten. More in
 | `tests/` | Headless test bench (`check.py --tests`) with a sample mannequin generated with Meshy, and performance measurements in `tests/bench/`. Godot does not import it (`.gdignore`). |
 
 **Releases:** `1.0.0-dev3-advance.N` with the addon in a zip; `1.0.0-dev3-advance.7` is the first
-full (non-pre-release) one
+full (non-pre-release) one, and `1.0.0-RC7-advance.8` the first for Godot 4.8 (KIT-43)
 ([releases](https://github.com/lone101/godot-xr-development-kit-advance/releases),
 [notes](DOC/changes/releases.md)). The P1, P2 and P6 fixes are proposed to GodotVR in
 [#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136); nothing else is sent to the
@@ -164,7 +167,7 @@ original (KIT-20): bugs and improvements go to the
 [fork's issues](https://github.com/lone101/godot-xr-development-kit-advance/issues).
 
 **CI:** besides upstream's static checks, every push to `main` and pull request runs the
-headless test bench on Godot 4.7.2 (`.github/workflows/test_bench.yml`, KIT-27).
+headless test bench on Godot 4.8 (`.github/workflows/test_bench.yml`, KIT-27).
 
 **Decisions** of the fork, numbered `KIT-n`, in [decisions.md](DOC/changes/decisions.md). Among them,
 KIT-09: enabling physics by zones does *not* save time with Jolt, so it is not done. Whatever has

@@ -52,6 +52,11 @@ extends Node
 ## the eyes and points at it; the poses are in the head's space, so the hands go along with the
 ## gaze. The controls are in the help ([kbd]F1[/kbd]) and in
 ## [code]DOC/features/desktop-simulator.md[/code].[br]
+## [b]Projections:[/b] while active it also registers a tracking-only [XRInterface]
+## ([constant INTERFACE_NAME], never primary) that gives the [code]head[/code] tracker one
+## perspective projection from the current camera's [member Camera3D.fov]. Since Godot 4.8 an
+## [XRCamera3D] asks the [XRServer] for its projections every frame and renders with them; without
+## an interface that answers it logs [code]p_projections.is_empty()[/code] and ignores its FOV.[br]
 ## [b]Hand tracking:[/b] [member hand_tracking] ([kbd]H[/kbd]) publishes an [XRHandTracker] per
 ## hand ([code]/user/hand_tracker/left[/code] and [code]right[/code]) with the joints of a
 ## [GXDKSimulatedHand] in [member hand_shapes] (open, fist, point, pinch, thumbs up), so the GXDK
@@ -105,6 +110,10 @@ const ARG_DISABLE := "--gxdk-no-desktop"
 ## Metadata (set to [code]true[/code]) or group of a scene's root that turns the simulator off while
 ## that scene is the current one.
 const DISABLE_MARK := &"gxdk_no_desktop_simulator"
+## Script of the tracking-only [XRInterface] it registers while active.
+const ProjectionInterface := preload("gxdk_desktop_simulator_interface.gd")
+## Name of that interface in the [XRServer].
+const INTERFACE_NAME := ProjectionInterface.NAME
 ## Names of the controller trackers, per hand.
 const CONTROLLER_TRACKERS: Array[StringName] = [&"left_hand", &"right_hand"]
 ## Poses published on each controller (all equal).
@@ -227,6 +236,7 @@ var _grip_locked: Array[bool] = [false, false]
 var _input_overrides: Array[Dictionary] = [{}, {}]
 var _sent_inputs: Array[Dictionary] = [{}, {}]
 var _head_tracker: XRPositionalTracker
+var _interface: XRInterfaceExtension
 var _controller_trackers: Array[XRControllerTracker] = []
 var _hand_trackers: Array[XRHandTracker] = []
 var _replaced_trackers: Array[XRTracker] = []
@@ -285,6 +295,7 @@ func activate() -> void:
 	_viewport_was_xr = get_viewport().use_xr
 	get_viewport().use_xr = false
 	_create_trackers()
+	_add_interface()
 	reset_hands()
 	for o in get_tree().root.find_children("*", "XROrigin3D", true, false):
 		_on_node_added(o)
@@ -318,6 +329,7 @@ func deactivate() -> void:
 		XRServer.remove_tracker(t)
 	_controller_trackers.clear()
 	_remove_hand_trackers()
+	_remove_interface()
 	_head_tracker = null
 	for t in _replaced_trackers:
 		XRServer.add_tracker(t)
@@ -569,6 +581,23 @@ func _create_trackers() -> void:
 	for h in 2:
 		_sent_inputs[h].clear()
 	_update_hand_trackers()
+
+
+# Registers the tracking-only interface that gives the XRCamera3D its projection (Godot 4.8+).
+func _add_interface() -> void:
+	if _interface:
+		return
+	_interface = ProjectionInterface.new(self)
+	XRServer.add_interface(_interface)
+	_interface.initialize()
+
+
+func _remove_interface() -> void:
+	if not _interface:
+		return
+	_interface.uninitialize()
+	XRServer.remove_interface(_interface)
+	_interface = null
 
 
 # Registers or removes the hand trackers to match hand_tracking (only while active).

@@ -14,6 +14,7 @@ metadata/_custom_type_script = "uid://xrt2w8u06yy"
 
 [node name="GXDKRaycastBody" type="Node3D" parent="." unique_id=577890577]
 script = ExtResource("2_vkyom")
+pauses_for_others = false
 metadata/_custom_type_script = "uid://xrt2tdnvsb2"
 
 [node name="XROrigin3D" type="XROrigin3D" parent="." unique_id=1272081866]
@@ -32,12 +33,10 @@ layers = 2
 [node name="LeftCollisionHand" type="RigidBody3D" parent="XROrigin3D" unique_id=360497191]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1, -0.5)
 script = ExtResource("4_tec0s")
-grip_action = "grip"
 metadata/_custom_type_script = "uid://xrt2ebmt58c"
 
 [node name="RightCollisionHand" type="RigidBody3D" parent="XROrigin3D" unique_id=709012286]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1, -0.5)
 script = ExtResource("4_tec0s")
 hand = 1
-grip_action = "grip"
 metadata/_custom_type_script = "uid://xrt2ebmt58c"

@@ -8,14 +8,16 @@
 [ext_resource type="Shader" uid="uid://xrt2lfbdmdk" path="res://addons/gxdk_advance/shaders/unshaded_texture_no_alpha.gdshader" id="6_b8xqf"]
 
 [sub_resource type="ViewportTexture" id="ViewportTexture_c4krw"]
-resource_local_to_scene = true
 viewport_path = NodePath("UIViewport")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_qj873"]
 resource_local_to_scene = true
 render_priority = 0
 shader = ExtResource("6_b8xqf")
+shader_parameter/albedo = null
 shader_parameter/texture_albedo = SubResource("ViewportTexture_c4krw")
+shader_parameter/uv_scale = null
+shader_parameter/uv_offset = null
 
 [node name="GXDKInventoryView" type="Node3D" unique_id=719090915 node_paths=PackedStringArray("ui", "panel", "viewport")]
 script = ExtResource("1_81mv4")

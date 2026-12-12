@@ -78,6 +78,7 @@ var body: CollisionObject3D
 # [face planes, bounding sphere (centre, radius), AABB], all in its own space.
 var _shapes: Array = []
 var _probe: PhysicsShapeQueryParameters3D
+var _probe_hits: PhysicsIntersectShapeResult3D
 var _meshes := 0
 #endregion
 
@@ -462,8 +463,15 @@ func _probe_touches(point: Vector3, radius: float) -> bool:
 		_probe.collide_with_areas = body is Area3D
 	(_probe.shape as SphereShape3D).radius = radius
 	_probe.transform = Transform3D(Basis(), point)
-	for r: Dictionary in space.intersect_shape(_probe, 8):
-		if r.get("rid") == body.get_rid():
+	if not _probe_hits:
+		_probe_hits = PhysicsIntersectShapeResult3D.new()
+		_probe_hits.max_intersections = 8
+	# Looks for the body among the results; since Godot 4.8 Jolt gives one result per concave
+	# shape (not per triangle), so a nearby mesh no longer fills the 8 slots.
+	space.intersect_shape_into(_probe, _probe_hits)
+	var rid := body.get_rid()
+	for i in _probe_hits.get_intersection_count():
+		if _probe_hits.get_collider_rid(i) == rid:
 			return true
 	return false
 

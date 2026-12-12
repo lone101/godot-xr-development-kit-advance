@@ -100,7 +100,7 @@ it for at least 1.5 s: `always_show_loading_screen = true` and `minimum_loading_
 
 ## project.godot
 
-- **Physics engine:** set `physics/3d/physics_engine = "Jolt Physics"`. If you do not, Godot 4.7
+- **Physics engine:** set `physics/3d/physics_engine = "Jolt Physics"`. If you do not, Godot 4.8
   uses Godot Physics. The whole kit has been measured with Jolt
   (`<kit>/DOC/architecture/physics-and-utilities.md#jolt`), and the plugin warns in the editor if
   you do not use it.

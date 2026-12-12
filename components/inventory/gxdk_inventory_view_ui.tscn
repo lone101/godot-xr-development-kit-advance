@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://b12nnqy1uk8bo" path="res://addons/gxdk_advance/components/inventory/gxdk_inventory_tile.tscn" id="4_3d3ch"]
 
 [node name="GXDKInventoryViewUI" type="PanelContainer" unique_id=1479957951]
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1_blv0l")

@@ -17,17 +17,22 @@ height = 0.2
 
 [node name="GXDKAvatarCharacterBody3D" unique_id=795871005 instance=ExtResource("1_s082h")]
 
+[node name="GXDKRaycastBody" parent="." index="1" unique_id=577890577]
+pauses_for_others = false
+
 [node name="LeftCollisionHand" parent="XROrigin3D" parent_id_path=PackedInt32Array(1272081866) index="2" unique_id=360497191]
 script = ExtResource("2_ri8ql")
 external_representation = false
 palm_clearance = 0.015
 controller_fingers = true
+finger_profile = null
 
 [node name="RightCollisionHand" parent="XROrigin3D" parent_id_path=PackedInt32Array(1272081866) index="3" unique_id=709012286]
 script = ExtResource("2_ri8ql")
 external_representation = false
 palm_clearance = 0.015
 controller_fingers = true
+finger_profile = null
 
 [node name="GXDKPlayerAvatar" type="Node3D" parent="XROrigin3D" parent_id_path=PackedInt32Array(1272081866) index="4" unique_id=1085730263]
 script = ExtResource("3_fs1vv")

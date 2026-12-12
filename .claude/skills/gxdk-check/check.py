@@ -291,6 +291,11 @@ def run_editor_tests(host, work_dir, godot, pattern):
     for cfg in cfgs:
         name = os.path.basename(os.path.dirname(cfg))
         target = os.path.join(host, "addons", name)
+        # Without the previous test's session the editor reopens no scenes: Godot 4.8 reopens them
+        # after the plugin has already opened its own, which then leaves the tree.
+        layout = os.path.join(host, ".godot", "editor", "editor_layout.cfg")
+        if os.path.exists(layout):
+            os.remove(layout)
         shutil.copytree(os.path.dirname(cfg), target, dirs_exist_ok=True)
         with open(project, "w", encoding="utf-8", newline="\n") as f:
             f.write(original.replace('plugin.cfg")',

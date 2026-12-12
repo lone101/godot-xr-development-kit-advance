@@ -89,7 +89,7 @@ curves):
 
 An action that is not in the action map is 0, so all of them are optional.
 
-| Property | Default | Type | OpenXR paths (Godot 4.7) |
+| Property | Default | Type | OpenXR paths (Godot 4.8) |
 |---|---|---|---|
 | `trigger_action` | `trigger` | float | `/input/trigger/value` |
 | `grip_action` | `grip` | float | `/input/squeeze/value` |
@@ -105,9 +105,9 @@ An action that is not in the action map is 0, so all of them are optional.
   `thumb_touch` action, only in the Touch profile; that works too.
 - `trigger_proximity`, `thumb_proximity`, `thumbrest_touch` and `trigger_curl` have to be added to
   the action map if wanted: with proximity, the thumb and the index close a quarter when getting
-  near, before touching. Godot 4.7 has those paths in the `meta/touch_plus_controller` profile
+  near, before touching. Godot 4.8 has those paths in the `meta/touch_plus_controller` profile
   (the Quest 3's) and, with the `XR_FB_touch_controller_proximity` extension, in
-  `oculus/touch_controller` (checked in the strings of the 4.7.2 executable, not in the editor).
+  `oculus/touch_controller` (checked in the strings of the 4.7.2 and 4.8 executables, not in the editor).
 - The thumb angles were found with forward kinematics. In GXDK, `thumb_spread` (X) brings the thumb towards the
   palm and `thumb_metacarpal_curl` (Z) crosses it. `thumb_metacarpal_twist` (patch P35, default 0)
   turns the metacarpal about its own axis; positive turns the pad towards the fingers (the twist

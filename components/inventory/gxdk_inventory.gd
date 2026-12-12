@@ -306,10 +306,10 @@ func clear() -> void:
 	changed.emit()
 
 
-## Takes one copy out of tile [param index] of [param section]: instances
-## [member GXDKItemDefinition.scene] at [param where] (in the world), gives it its state and, with
-## [param pickup], puts it in that hand ([method GXDKInventoryHand.hand_to_pickup]). Returns the
-## body, or null.
+## Takes one copy out of tile [param index] of [param section]: instances the item's scene
+## ([method GXDKItemDefinition.get_scene]) at [param where] (in the world), gives it its state
+## and, with [param pickup], puts it in that hand ([method GXDKInventoryHand.hand_to_pickup]).
+## Returns the body, or null.
 func take_out(section: StringName, index: int, pickup: GXDKPickup = null,
 		where: Transform3D = Transform3D()) -> PhysicsBody3D:
 	var list: Array = _entries.get(section, [])
@@ -317,10 +317,11 @@ func take_out(section: StringName, index: int, pickup: GXDKPickup = null,
 		return null
 	var entry: Dictionary = list[index]
 	var item: GXDKItemDefinition = entry.item
-	if not item.scene:
+	var packed := item.get_scene()
+	if not packed:
 		push_warning("GXDKInventory: %s has no scene to take out" % item.id)
 		return null
-	var body := item.scene.instantiate() as PhysicsBody3D
+	var body := packed.instantiate() as PhysicsBody3D
 	if not body:
 		push_warning("GXDKInventory: the scene of %s must have a PhysicsBody3D root" % item.id)
 		return null

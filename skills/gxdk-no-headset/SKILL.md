@@ -65,7 +65,7 @@ a model (`<kit>/DOC/testing/test-bench.md`) and make the game's in its own folde
    `FAIL <name>: <reason>` and end with `get_tree().quit(0)` or `quit(1)`.
 4. Run it headless:
    ```powershell
-   & "<path>\Godot_v4.7.2-stable_win64_console.exe" --headless --xr-mode off --path . res://tests/test_<thing>.tscn
+   & "<path>\Godot_v4.8-stable_win64_console.exe" --headless --xr-mode off --path . res://tests/test_<thing>.tscn
    ```
    For screenshots, without `--headless`. A test fails if it exits with a code other than 0, does
    not print `OK` or its log has a `SCRIPT ERROR`.

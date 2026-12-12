@@ -71,6 +71,40 @@ Two ways to run it:
 
 Then delete the game's `.godot/` (the import and class caches) and reopen the editor.
 
+## Updating a game to `1.0.0-RC7-advance.8` (Godot 4.8, KIT-43)
+
+This release targets Godot 4.8 and its files are already in 4.8's format, so opening the kit's
+scenes in a 4.8 editor no longer changes `addons/gxdk_advance/`. For a game that moves to it:
+
+1. Move the game to Godot 4.8 first, then unzip the release over `addons/gxdk_advance/` (delete
+   the old folder before, so removed files go) and commit it alone. Reimport (delete `.godot/`).
+2. **Renamed or removed API:** none. New, optional: `GXDKItemDefinition.scene_path`,
+   `get_scene()` and `has_scene()`; `GXDKDesktopSimulator.INTERFACE_NAME`.
+3. **Changed behaviour:**
+   - While the desktop simulator is active, `XRServer` has one more initialised interface,
+     `GXDKDesktopSimulator` (never primary). Game code that treats "any initialised interface" as
+     "XR is running" must look for OpenXR or `XRServer.primary_interface` instead. The simulator's
+     view now uses the camera's `fov` again (with 4.8 and the previous kit it did not).
+   - `GXDKTeleport`'s ray no longer takes the hand's scale: with a scaled player or hand, it
+     reaches `raycast_max_distance` exactly (it was scaled before).
+   - `GXDKForearmCollision`, `GXDKFingertipTouch` and the grab surface probe use
+     `intersect_shape_into`; with Jolt in 4.8 a concave mesh gives one result per shape (it was
+     one per triangle), which only lets other bodies show among the results.
+4. **Scenes to check once:** a game scene that instances `gxdk_loading_screen.tscn` with
+   `[editable path]` (often the main scene): remove the logo's saved `transform` override, and
+   drop the `[editable path]` if the game does not change anything inside it, because Godot 4.8
+   writes copies of the loading screen's local-to-scene materials and meshes into a scene that has
+   it (same values, harmless). Scenes that instance `gxdk_inventory_view.tscn` or
+   `gxdk_inventory_view_ui.tscn` with editable children: remove saved `theme_override_styles/panel`
+   and separation overrides that came from the style (the style applies them at run time).
+   Scenes that need an `[editable path]` to the player (`[editable path="Player"]` for the
+   avatar's arms) keep it.
+5. **Memory:** switch item definitions to `scene_path` (clear `scene`) so the inventory does not
+   load every item's models and textures with the player. Prefer `tags` over
+   `accept_groups` for those items.
+6. Copy or relink the game skills (`addons/gxdk_advance/skills/`): `gxdk-no-headset` names the 4.8
+   executable and `gxdk-inventory` recommends `scene_path`.
+
 ## Tests
 
 - `tests/test_path_migration`: a fake game in `user://` with the old paths in `project.godot`

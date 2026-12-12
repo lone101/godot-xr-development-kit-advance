@@ -67,7 +67,7 @@ material_override = SubResource("ShaderMaterial_juqya")
 mesh = SubResource("QuadMesh_d472w")
 
 [node name="SpinningLogo" type="MeshInstance3D" parent="." unique_id=965629097]
-transform = Transform3D(-0.09170189, 0, 0.9957866, 0, 1, 0, -0.9957866, 0, -0.09170189, 6, -3, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, -3, -10)
 material_override = SubResource("ShaderMaterial_ycls2")
 mesh = SubResource("QuadMesh_rkvh4")
 

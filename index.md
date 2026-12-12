@@ -28,7 +28,8 @@ merges.
 - Fork base: `GodotVR/godot-xr-development-kit@605459a` (the canonical repository), up to date
   with its `main` since 2026-11-28. It started from `BastiaanOlij/godot-xr-development-kit@751d0d4`
   (see [origin](DOC/changes/origin-and-remotes.md)).
-- Target Godot: 4.6+ (upstream); tested with 4.7.x and the Mobile renderer.
+- Target Godot: **4.8** since `1.0.0-RC7-advance.8` (KIT-43; upstream says 4.6+); tested with
+  4.8 and the Mobile renderer.
 - Releases: `1.0.0-dev3-advance.N` pre-releases on GitHub ([releases](DOC/changes/releases.md)).
 - Install folder in a game: `addons/gxdk_advance/` since `advance.7` (KIT-29, patch P28; up to
   `advance.6`, upstream's `addons/godot-xr-development-kit/`), from the release zip unzipped into
