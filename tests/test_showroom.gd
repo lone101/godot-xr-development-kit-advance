@@ -36,7 +36,7 @@ const SCENE := "res://addons/gxdk_advance/samples/showroom/gxdk_showroom.tscn"
 const STATIONS: Array[String] = ["Grab", "Snap", "ButtonsAndUI", "HandFocus", "HandZone",
 	"Throw", "Handles", "LongReach", "LookToSelect", "Teleport", "Mantle", "Walking",
 	"WorldPull", "GravityWall", "ComfortVignette", "HandInspector", "MixedReality", "PhysicsMonitor",
-	"TrackedHands", "Inventory"]
+	"TrackedHands", "Inventory", "AlwaysOnTop"]
 const F := GXDKHandFocus.Function
 ## A grabbable that moves more than this while the showroom settles was placed badly.
 const MAX_SETTLE := 0.1
@@ -71,6 +71,7 @@ func _ready() -> void:
 	_check_grab()
 	await _check_snap()
 	_check_buttons_and_ui()
+	_check_always_on_top()
 	await _check_hand_zone()
 	_check_throw()
 	await _check_handles()
@@ -272,6 +273,31 @@ func _check_buttons_and_ui() -> void:
 		_failures.append("the hand focus button gives '%s'" % focus_text)
 	if not field.get_viewport().get_parent() is GXDKUI2Din3D:
 		_failures.append("the name field is not in a GXDKUI2Din3D's viewport")
+
+
+# The menu behind the wall: the button draws it and every pointer of the player on top (#79).
+func _check_always_on_top() -> void:
+	var panel := _showroom.get_node("%OnTopPanel") as GXDKUI2Din3D
+	var button := _showroom.get_node("%OnTopButton") as GXDKPressButton
+	var pointers: Array[GXDKPointer] = []
+	for node in _showroom.get_node("Player").find_children("*", "Node3D", true, false):
+		if node is GXDKPointer:
+			pointers.append(node)
+	var states: Array[bool] = [panel.always_on_top]
+	button.press()
+	states.append(panel.always_on_top and pointers.all(func(p: GXDKPointer) -> bool:
+		return p.laser_on_top))
+	button.press()
+	states.append(panel.always_on_top or pointers.any(func(p: GXDKPointer) -> bool:
+		return p.laser_on_top))
+	(_showroom.get_node("%OnTopClick") as Button).pressed.emit()
+	var count := (_showroom.get_node("%OnTopCount") as Label).text
+	print("always on top [off, on, off]: %s with %d pointers; %s" % [states, pointers.size(), count])
+	if states != [false, true, false] or pointers.size() < 4:
+		_failures.append("the always on top button gives %s with %d pointers"
+			% [states, pointers.size()])
+	if count != "Clicked 1 times":
+		_failures.append("the menu behind the wall gives '%s'" % count)
 
 
 func _check_hand_zone() -> void:

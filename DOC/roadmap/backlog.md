@@ -88,6 +88,11 @@
   [full body](../body/full-body.md#every-frame)). Tests `test_arm_ik` and
   `test_full_body_motion`. Pending on the Quest. Not done: the chest following the hands when
   reaching far.
+- [x] 2026-12-12 · **Menus and lasers always on top** ([#79](https://github.com/lone101/godot-xr-development-kit-advance/issues/79), P40, KIT-44):
+  `GXDKUI2Din3D.always_on_top` / `render_priority` and `GXDKPointer.laser_on_top` /
+  `laser_render_priority`, off by default, so a menu opened next to a wall and its laser show
+  ([UI](../features/ui-and-pointer.md#always-on-top-fork-issue-79)); the showroom's
+  `AlwaysOnTop` station. Test `test_ui_on_top`. Pending on the Quest.
 - [ ] **Hand size in `FULL_BODY`** ([#70](https://github.com/lone101/godot-xr-development-kit-advance/issues/70)): an option to scale only the hands of a
   full-body model, without shear and keeping grab and fingertip consistent.
 

@@ -46,6 +46,7 @@ const LOCKED_COLOR := Color(0.8, 0.25, 0.2)
 @export var add_desktop_simulator: bool = true
 
 var _focus_presses := 0
+var _on_top_clicks := 0
 var _passthrough := false
 var _original_environment: Environment
 var _active_poses: Dictionary[String, Array] = {"Left": [], "Right": []}
@@ -81,6 +82,12 @@ func _ready() -> void:
 	# Buttons and UI: a lamp on a press button, a name typed with the virtual keyboard.
 	(%LampButton as GXDKPressButton).toggled.connect(func(on: bool) -> void:
 		(%Lamp as Light3D).visible = on)
+
+	# Always on top: the menu behind the wall, and the lasers that point at it (fork issue #79).
+	(%OnTopButton as GXDKPressButton).toggled.connect(set_menu_on_top)
+	(%OnTopClick as Button).pressed.connect(func() -> void:
+		_on_top_clicks += 1
+		(%OnTopCount as Label).text = "Clicked %d times" % _on_top_clicks)
 	(%NameField as LineEdit).text_submitted.connect(_on_name_submitted)
 
 	# Hand focus: a press button right next to a grabbable box.
@@ -162,6 +169,15 @@ func toggle_passthrough() -> bool:
 	(%Building as Node3D).visible = not _passthrough
 	_update_passthrough_label()
 	return _passthrough
+
+
+## Draws the menu behind the wall and every pointer of the player (lasers and dots) on top, or
+## not ([member GXDKUI2Din3D.always_on_top], [member GXDKPointer.laser_on_top]).
+func set_menu_on_top(on: bool) -> void:
+	(%OnTopPanel as GXDKUI2Din3D).always_on_top = on
+	for node in (%Player as Node).find_children("*", "Node3D", true, false):
+		if node is GXDKPointer:
+			(node as GXDKPointer).laser_on_top = on
 
 
 ## Whether passthrough is on (see [method toggle_passthrough]).

@@ -98,7 +98,7 @@ the same as upstream's.
 
 ## What changes in behaviour against the original GXDK
 
-`<kit>/DOC/changes/core-patches.md` (P1-P35). What is most noticeable:
+`<kit>/DOC/changes/core-patches.md` (P1-P40). What is most noticeable:
 
 - **P8:** the held object's finger poses are no longer written to
   `GXDKCollisionHand.finger_poses`. If the game read them from there, use
@@ -139,6 +139,9 @@ the same as upstream's.
   Without a profile the fingers behave as before. Since `RC4-advance.8` the avatar's arms are
   lengthened through the skin (#69): the hand no longer shears, and the arm skins are duplicated
   the first time they are stretched.
+- **P40:** new `GXDKUI2Din3D.always_on_top` / `render_priority` and `GXDKPointer.laser_on_top` /
+  `laser_render_priority` (a menu and its laser over the geometry), off by default. A game that
+  drew its menu on top with its own `custom_material` can keep it, or drop it for these.
 - Upstream's defaults do not change (`collision_mask = 1` included). The recommended layers are in
   `GXDKPhysicsLayers` (skill `gxdk-player`).
 

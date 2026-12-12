@@ -51,6 +51,13 @@ class MovedEvent extends PointerEvent:
 #endregion
 
 
+# GXDK Advance (P40): the laser's and the target's variants without a depth test.
+const LASER_ON_TOP_SHADER: Shader = \
+		preload("res://addons/gxdk_advance/shaders/laser_on_top.gdshader")
+const TARGET_ON_TOP_SHADER: Shader = \
+		preload("res://addons/gxdk_advance/shaders/unshaded_with_alpha_nodepth.gdshader")
+
+
 #region Export variables
 ## Is our pointer enabled?
 @export var enabled: bool = true:
@@ -117,6 +124,23 @@ class MovedEvent extends PointerEvent:
 
 ## Show our target? We only show this when we are colliding
 @export var show_target: bool = false
+
+## Draw the laser and the target over everything, without a depth test, so they show over an
+## [member GXDKUI2Din3D.always_on_top] panel even behind a wall. GXDK Advance (P40).
+@export var laser_on_top: bool = false:
+	set(value):
+		laser_on_top = value
+		if _laser:
+			_update_on_top()
+
+## Render priority of the laser and the target with [member laser_on_top]; keep it above the
+## panel's [member GXDKUI2Din3D.render_priority] (0 by default, hence 1) so they are drawn after
+## it. Without [member laser_on_top] they keep priority 0. GXDK Advance (P40).
+@export_range(-128, 127) var laser_render_priority: int = 1:
+	set(value):
+		laser_render_priority = value
+		if _laser:
+			_update_on_top()
 #endregion
 
 
@@ -126,6 +150,9 @@ var _laser: MeshInstance3D
 var _target: MeshInstance3D
 var _override_laser_distance: float = 0.0
 var _xr_controller: XRController3D
+# GXDK Advance (P40): the meshes' own shaders, to go back to when laser_on_top is turned off.
+var _laser_shader: Shader
+var _target_shader: Shader
 
 # Controlling our focus and interactions
 var _focus_on: CollisionObject3D
@@ -167,6 +194,22 @@ func _update_color() -> void:
 		var material: ShaderMaterial = _target.mesh.surface_get_material(0)
 		if material:
 			material.set_shader_parameter("albedo", color)
+
+
+# GXDK Advance (P40): swap the laser's and the target's shaders for their variants without a
+# depth test, and set their render priority.
+func _update_on_top() -> void:
+	var meshes: Array[MeshInstance3D] = [ _laser, _target ]
+	var shaders: Array[Shader] = [ _laser_shader, _target_shader ]
+	var on_top_shaders: Array[Shader] = [ LASER_ON_TOP_SHADER, TARGET_ON_TOP_SHADER ]
+	for i in meshes.size():
+		if not meshes[i]:
+			continue
+		var material: ShaderMaterial = meshes[i].mesh.surface_get_material(0)
+		if not material:
+			continue
+		material.shader = on_top_shaders[i] if laser_on_top else shaders[i]
+		material.render_priority = laser_render_priority if laser_on_top else 0
 
 
 # Is our action pressed?
@@ -232,6 +275,12 @@ func _ready() -> void:
 	_target.visible = false
 
 	_update_color()
+
+	# GXDK Advance (P40)
+	_laser_shader = (_laser.mesh.surface_get_material(0) as ShaderMaterial).shader
+	_target_shader = (_target.mesh.surface_get_material(0) as ShaderMaterial).shader
+	if laser_on_top:
+		_update_on_top()
 
 	# In editor we don't need the rest.
 	if Engine.is_editor_hint():

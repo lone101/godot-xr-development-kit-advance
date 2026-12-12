@@ -25,7 +25,8 @@ planets). P28 gives the plugin its own identity and install folder, `addons/gxdk
 global, mechanical patch that `rewrite_paths.py` reapplies to every upstream merge. P29 adds the
 path migration tool to the editor's Project > Tools menu. P34 registers the finger pose dock and
 P35 adds a twist of the thumb's metacarpal to `GXDKFingerPoses`. P37 and P38 keep editor state
-out of saved scenes and P39 keeps the teleport's ray a rotation (Godot 4.8, KIT-43).
+out of saved scenes and P39 keeps the teleport's ray a rotation (Godot 4.8, KIT-43). P40 draws a
+`GXDKUI2Din3D` panel and the pointer's laser over the geometry (always on top).
 
 ## P1 · `GXDKRaycastBody`: CSG floor
 
@@ -905,3 +906,26 @@ defaults, and keep their ETC2/ASTC lines. What changed on each save (the logo's 
 sub-viewport's update mode, the inventory view's style) no longer reaches the file (P37, P38 and
 `GXDKInventoryViewUI`'s own `_notification()`). The binary resources (`.shape`, `.material`) stay
 as upstream saved them.
+
+## P40 · `GXDKUI2Din3D` and `GXDKPointer`: always on top
+
+- **Files:** `components/ui/gxdk_ui_2d_in_3d.gd` (two exports, `_update_material()` and
+  `_validate_property()`) and `player/interaction_functions/gxdk_pointer.gd` (two exports,
+  `_update_on_top()`, `_ready()`); new `shaders/laser_on_top.gdshader`.
+- **Change:** `GXDKUI2Din3D.always_on_top` (false) adds `depth_test_disabled` to the generated
+  shader and writes `ALPHA` (1.0 without `transparent_bg`) so it is drawn in the transparent pass;
+  `render_priority` (0) goes to the material. `GXDKPointer.laser_on_top` (false) swaps the laser's
+  and the target's shaders for their variants without a depth test (`laser_on_top.gdshader`,
+  upstream's `unshaded_with_alpha_nodepth.gdshader`) with `laser_render_priority` (1), and gives
+  them back when turned off. `custom_material` is untouched.
+- **Reason:** a world-space menu opened next to a wall or a large object was hidden by it, and so
+  were the laser and its dot, although the pointer still hit the panel. The panel's shader and the
+  pointer's meshes are built in code, so a game could not change them cleanly.
+- **Origin:** fork issue [#79](https://github.com/lone101/godot-xr-development-kit-advance/issues/79),
+  2026-12-12.
+- **Checked (without a headset):** `tests/test_ui_on_top` (defaults unchanged, every combination of
+  `transparent_bg`, `unshaded` and `linear_filtering`, the custom material, the pointer's shaders
+  and priorities; with a window, a panel behind a wall in the Mobile and Forward+ renderers) and
+  `test_ui_custom_material`, `test_gaze_pointer`, `test_fingertip_touch`, `test_showroom`.
+- **State in this repository:** applied (2026-12-12).
+- **Upstream:** not sent (KIT-20).

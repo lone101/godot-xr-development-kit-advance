@@ -72,11 +72,12 @@ nodes the script uses are scene-unique (`%LampButton`, `%LockZone`…).
 | `MixedReality` | South-east wall | A wall button that toggles passthrough (the staging's, or `GXDKPassthrough` with F6) and hides the room's own floor and walls meanwhile; "not supported here" without a headset. | [mixed reality](mixed-reality.md) |
 | `PhysicsMonitor` | South-east wall | A `GXDKPhysicsMonitor` and a readout of awake and sleeping bodies. | [debugging](debug-and-spectator.md#awake-bodies-gxdkphysicsmonitor) |
 | `Inventory` | South-west | Two wrenches, four bolts and two keys (scenes and definitions in `samples/showroom/inventory/`) to keep at the right hip (tools) and on the back (parts, keys); a lock (`GXDKSnapZone`) that turns green with a key; keys cannot be dropped (`keep_until_placed`); a sign with each section's "n / max". | [inventory](inventory.md) |
+| `AlwaysOnTop` | South, behind `Handles` | A `GXDKUI2Din3D` menu (`%OnTopPanel`) behind a wall: the pointer still clicks it (it does not collide with bodies) but nothing shows; a toggle press button calls `set_menu_on_top()`, which sets the panel's `always_on_top` and every pointer's `laser_on_top` (patch P40). | [always on top](ui-and-pointer.md#always-on-top-fork-issue-79) |
 | `TrackedHands` | South-east wall | A readout of the poses each hand holds (`GXDKHandPoseSignals`); with controllers down, pinch grabs and presses. | [tracked hands](tracked-hands.md) |
 
 `gxdk_showroom.gd` (no `class_name`) only connects the stations' signals, the way a game would:
-read it as an example. Its API: `add_desktop_simulator` (export), `toggle_passthrough() -> bool`
-and `is_passthrough_on()`.
+read it as an example. Its API: `add_desktop_simulator` (export), `toggle_passthrough() -> bool`,
+`is_passthrough_on()` and `set_menu_on_top(on)`.
 
 ## Changing it
 
@@ -104,7 +105,7 @@ station or its wiring is missing.
 
 `tests/test_showroom` (2026-12-02, Godot 4.7.2, headless): the scene loads with a uid, adds an
 active simulator with the head tracker in place before the player's `_ready()`, the stations have
-their title, sign and spot (21 spots in all; 20 stations since the inventory, 2026-12-05), both hands have every function and their
+their title, sign and spot (22 spots in all; 21 stations since the always-on-top menu, 2026-12-12), both hands have every function and their
 `GXDKHandFocus` finds them, nothing placed on the tables moves more than 10 cm while settling, and
 each station's wiring works: the torch, the charger's initial battery, the lock refusing the blue
 key and taking the red one, the lamp, the name field, the hand focus button, the hand zone with a
@@ -112,7 +113,9 @@ hand resting on it, the door opening and closing, the long reach modes, the gaze
 area, the climbable ledge, the button facing out of the wall, the wall, wrist and station switches (world pull included), the
 player standing on the gravity wall (P27; added 2026-12-02 with fork issue #35),
 passthrough without XR, the physics and pose readouts and the inventory (two slots, three
-sections, a wrench stored, the label and the lock with a key) ([test bench](../testing/test-bench.md)).
+sections, a wrench stored, the label and the lock with a key), and the always-on-top button
+setting the panel and every pointer on and off, with a click on the menu behind the wall
+([test bench](../testing/test-bench.md)).
 Screenshots of the layout were looked at by hand on the PC.
 
 **Pending validation in VR:** everything by hand on the Quest — the stations' heights and
