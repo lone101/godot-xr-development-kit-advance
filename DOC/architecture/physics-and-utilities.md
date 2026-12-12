@@ -38,6 +38,11 @@ them instead of fixed paths.
   2026-11-29): if a body of a pair is freed, GXDK removes its exception from the other one (when it
   leaves the tree with `queue_free()`, or by RID with a deferred call after `free()`). Without it,
   the physics server left a null in the player's `get_collision_exceptions()`.
+- **The hand and its parent body:** `GXDKCollisionHand` makes itself an exception of its parent
+  body in `_ready()` directly, outside this manager. Since patch
+  [P41](../changes/core-patches.md#p41--gxdkcollisionhand-a-freed-hand-removes-its-exception-from-the-parent-body)
+  (2026-12-12) it removes that exception when it is freed; before, a hand freed in game made
+  `GXDKRaycastBody` and `GXDKPhysicalMovementHandler` log an engine error every frame.
 - The check timer loops over a copy of the pairs (patch
   [P12](../changes/core-patches.md#p12--gxdk-the-exception-timer-loops-over-a-copy)), so erasing a
   pair no longer skips the next one until the next tick.

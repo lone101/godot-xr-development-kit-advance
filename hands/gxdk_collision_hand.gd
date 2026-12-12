@@ -720,6 +720,15 @@ func _exit_tree():
 	GXDKTeleport.unregister_on_teleport(_on_player_teleported)
 
 
+# GXDK Advance (P41): the hand is freed. The parent body would keep the exception with its RID
+# and every get_collision_exceptions() on it (GXDKRaycastBody, GXDKPhysicalMovementHandler) would
+# log an engine error each frame.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_parent_body) \
+			and _parent_body is PhysicsBody3D:
+		(_parent_body as PhysicsBody3D).remove_collision_exception_with(self)
+
+
 # Handle physics processing
 func _physics_process(delta):
 	if Engine.is_editor_hint():

@@ -93,6 +93,16 @@
   `laser_render_priority`, off by default, so a menu opened next to a wall and its laser show
   ([UI](../features/ui-and-pointer.md#always-on-top-fork-issue-79)); the showroom's
   `AlwaysOnTop` station. Test `test_ui_on_top`. Pending on the Quest.
+- [x] 2026-12-12 · **A hand freed in game leaves no RID behind** ([#77](https://github.com/lone101/godot-xr-development-kit-advance/issues/77), patch P41):
+  `GXDKCollisionHand` removes its exception from the player's body when it is freed, so
+  `GXDKRaycastBody` and `GXDKPhysicalMovementHandler` no longer log an engine error every frame,
+  and `GXDKPlayerAvatar` forgets the freed hand before its rebuild. Test `test_hand_freed`.
+  Pending on the Quest.
+- [x] 2026-12-12 · **No orphaned avatar model after a script reload** ([#78](https://github.com/lone101/godot-xr-development-kit-advance/issues/78)):
+  `GXDKPlayerAvatar` marks the model it builds (`MODEL_META`) and each rebuild frees every marked
+  child, so reloading its script in the editor no longer leaves the old model behind
+  ([player body](../body/player-body.md#one-representation-kit-41)). Editor test
+  `gxdk_test_avatar_reload`.
 - [ ] **Hand size in `FULL_BODY`** ([#70](https://github.com/lone101/godot-xr-development-kit-advance/issues/70)): an option to scale only the hands of a
   full-body model, without shear and keeping grab and fingertip consistent.
 

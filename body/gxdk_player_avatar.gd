@@ -77,6 +77,10 @@ const GXDK_HAND_SCENES := [
 	"res://addons/gxdk_advance/hands/gltf/RightHandHumanoid.gltf"]
 ## Group of the avatars in the tree: two on the same hands, the first in tree order draws them.
 const AVATAR_GROUP := &"gxdk_player_avatars"
+## Metadata that marks the model an avatar built under itself. A script reload in the editor
+## makes a new script instance that has forgotten [member _model]: the rebuild finds the old model
+## by this mark and frees it instead of leaving it orphaned next to the new one.
+const MODEL_META := &"_gxdk_avatar_model"
 #endregion
 
 
@@ -440,6 +444,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_forget_freed_hands()
 	if Engine.is_editor_hint():
 		# A hand whose script reloads forgets who draws it and builds its mesh again.
 		_draw_hands(_active_mode != Mode.GXDK_HANDS)
@@ -501,9 +506,13 @@ func _rebuild() -> void:
 	_rebuild_pending = false
 	if not is_inside_tree():
 		return
-	if _model:
-		_model.queue_free()
-		_model = null
+	# Every model built before, not only _model: after a script reload it is null but the model
+	# is still a child.
+	for child in get_children():
+		if child.has_meta(MODEL_META):
+			remove_child(child)
+			child.queue_free()
+	_model = null
 	_skeleton = null
 	_hand_skin = null
 	_body_mod = null
@@ -545,6 +554,7 @@ func _rebuild() -> void:
 		return
 
 	_model = scene.instantiate()
+	_model.set_meta(MODEL_META, true)
 	add_child(_model)
 	_skeleton = GXDKAvatarMeasure.find_skeleton(_model)
 	if not _skeleton:
@@ -848,7 +858,7 @@ func _excluded_rids() -> Array[RID]:
 			break
 		n = n.get_parent()
 	for h in _hands:
-		if h is CollisionObject3D:
+		if is_instance_valid(h) and h is CollisionObject3D:
 			rids.append((h as CollisionObject3D).get_rid())
 	return rids
 
@@ -860,7 +870,7 @@ func _apply_hand_profile() -> void:
 		return
 	var profile := get_hand_profile()
 	for h in _hands:
-		if h is GXDKAvatarCollisionHand:
+		if is_instance_valid(h) and h is GXDKAvatarCollisionHand:
 			(h as GXDKAvatarCollisionHand).model_profile = profile
 	if _arms_mod != null and is_instance_valid(_arms_mod):
 		_arms_mod.hand_profile = profile
@@ -871,7 +881,8 @@ func _apply_hand_profile() -> void:
 # only its mesh is hidden, so the scene saves nothing. Safe to call every frame.
 func _draw_hands(by_avatar: bool) -> void:
 	for h in _hands:
-		_draw_hand(h, by_avatar)
+		if is_instance_valid(h):
+			_draw_hand(h, by_avatar)
 
 
 func _draw_hand(h: Node3D, by_avatar: bool) -> void:
@@ -890,7 +901,7 @@ func _resolve_hands() -> void:
 	var hands: Array[Node3D] = [get_node_or_null(left_hand_path) as Node3D,
 		get_node_or_null(right_hand_path) as Node3D]
 	for h in _hands:
-		if not hands.has(h):
+		if is_instance_valid(h) and not hands.has(h):
 			_draw_hand(h, false)
 	_hands = hands
 	_hand_missing = false
@@ -901,6 +912,23 @@ func _resolve_hands() -> void:
 				or not (left_hand_path if s == 0 else right_hand_path).is_empty()
 		elif not h.tree_exited.is_connected(_request_rebuild):
 			h.tree_exited.connect(_request_rebuild)
+
+
+# A hand freed in game: its tree_exited asked for a rebuild, but with free() the avatar and its
+# arms would still use it (and its RID) until then. Forget it now; a hand that comes back at the
+# path has the avatar built again (_hand_arrived()).
+func _forget_freed_hands() -> void:
+	var forgot := false
+	for s in 2:
+		var h: Variant = _hands[s]
+		if typeof(h) == TYPE_OBJECT and not is_instance_valid(h):
+			_hands[s] = null
+			forgot = true
+	if not forgot:
+		return
+	_hand_missing = true
+	if _arms_mod != null and is_instance_valid(_arms_mod):
+		_arms_mod.hands = _hands
 
 
 # true when a hand path that found nothing finds a node now.

@@ -26,7 +26,8 @@ global, mechanical patch that `rewrite_paths.py` reapplies to every upstream mer
 path migration tool to the editor's Project > Tools menu. P34 registers the finger pose dock and
 P35 adds a twist of the thumb's metacarpal to `GXDKFingerPoses`. P37 and P38 keep editor state
 out of saved scenes and P39 keeps the teleport's ray a rotation (Godot 4.8, KIT-43). P40 draws a
-`GXDKUI2Din3D` panel and the pointer's laser over the geometry (always on top).
+`GXDKUI2Din3D` panel and the pointer's laser over the geometry (always on top). P41 removes the exception
+a freed `GXDKCollisionHand` left in its parent body.
 
 ## P1 · `GXDKRaycastBody`: CSG floor
 
@@ -891,22 +892,6 @@ out of saved scenes and P39 keeps the teleport's ray a rotation (Godot 4.8, KIT-
 - **State in this repository:** applied (2026-12-12).
 - **Upstream:** not sent (KIT-20).
 
-## Re-saved by Godot 4.8 (KIT-43)
-
-Since `1.0.0-RC7-advance.8` the kit's scenes and resources are in the format the Godot 4.8 editor
-writes, so a game on 4.8 that opens them does not change them: `unique_id` in every node,
-`load_steps` gone, properties equal to their default dropped, default values that 4.8 writes
-(`finger_profile = null`, `pauses_for_others = false` where `_init()` sets it, `null` shader
-parameters, `anchors_preset`), sub-resources reordered, and the values that `@tool` hand
-attachments derive in the editor (`bone_name`, `position_offset` and the transform at the hand's
-rest pose: the same on every save) in the showroom. The `.import` files carry the keys 4.8 adds
-(`compress/high_quality_mode`, `mipmaps/preserve_alpha_test_coverage`,
-`mipmaps/alpha_test_threshold`, `mesh_library/create_categories_from_hierarchy`) with their
-defaults, and keep their ETC2/ASTC lines. What changed on each save (the logo's turn, the
-sub-viewport's update mode, the inventory view's style) no longer reaches the file (P37, P38 and
-`GXDKInventoryViewUI`'s own `_notification()`). The binary resources (`.shape`, `.material`) stay
-as upstream saved them.
-
 ## P40 · `GXDKUI2Din3D` and `GXDKPointer`: always on top
 
 - **Files:** `components/ui/gxdk_ui_2d_in_3d.gd` (two exports, `_update_material()` and
@@ -929,3 +914,43 @@ as upstream saved them.
   `test_ui_custom_material`, `test_gaze_pointer`, `test_fingertip_touch`, `test_showroom`.
 - **State in this repository:** applied (2026-12-12).
 - **Upstream:** not sent (KIT-20).
+
+## P41 · `GXDKCollisionHand`: a freed hand removes its exception from the parent body
+
+- **File:** `hands/gxdk_collision_hand.gd`, a new `_notification()` after `_exit_tree()`.
+- **Change:** on `NOTIFICATION_PREDELETE` the hand calls
+  `_parent_body.remove_collision_exception_with(self)` if the parent body is still valid and a
+  `PhysicsBody3D`. Before, the exception added in `_ready()` was never removed. A hand that only
+  leaves the tree and comes back (a reparent) keeps it, as before.
+- **Reason:** the hand makes itself a collision exception of its parent body directly, not through
+  `GXDK.add_collision_exception()`, so P6 does not cover it. Freed in game (`queue_free()` or
+  `free()`), the physics server kept its RID in the player's `CharacterBody3D` list and every
+  `get_collision_exceptions()` on it logged `ERROR: Parameter "body" is null`
+  (`body_get_object_instance_id`): `GXDKRaycastBody` (`_process_locomotion()`) and
+  `GXDKPhysicalMovementHandler` (`_physics_process()`) call it every frame, about two errors per
+  frame for good. Both already skip the null (P6), but only removing the RID from the list stops
+  the engine error.
+- **Origin:** fork issue [#77](https://github.com/lone101/godot-xr-development-kit-advance/issues/77),
+  2026-12-12.
+- **Checked (without a headset):** `tests/test_hand_freed` frees one hand with `queue_free()` and
+  the other with `free()`, with the avatar in each mode, then the whole player. Without the patch,
+  58 and 120 null body errors in 30 frames and a null exception left in the player; with it, none,
+  and the player stays on the floor. Not tested on the headset.
+- **State in this repository:** applied (2026-12-12).
+- **Upstream:** not sent (KIT-20).
+
+## Re-saved by Godot 4.8 (KIT-43)
+
+Since `1.0.0-RC7-advance.8` the kit's scenes and resources are in the format the Godot 4.8 editor
+writes, so a game on 4.8 that opens them does not change them: `unique_id` in every node,
+`load_steps` gone, properties equal to their default dropped, default values that 4.8 writes
+(`finger_profile = null`, `pauses_for_others = false` where `_init()` sets it, `null` shader
+parameters, `anchors_preset`), sub-resources reordered, and the values that `@tool` hand
+attachments derive in the editor (`bone_name`, `position_offset` and the transform at the hand's
+rest pose: the same on every save) in the showroom. The `.import` files carry the keys 4.8 adds
+(`compress/high_quality_mode`, `mipmaps/preserve_alpha_test_coverage`,
+`mipmaps/alpha_test_threshold`, `mesh_library/create_categories_from_hierarchy`) with their
+defaults, and keep their ETC2/ASTC lines. What changed on each save (the logo's turn, the
+sub-viewport's update mode, the inventory view's style) no longer reaches the file (P37, P38 and
+`GXDKInventoryViewUI`'s own `_notification()`). The binary resources (`.shape`, `.material`) stay
+as upstream saved them.

@@ -5,7 +5,7 @@ What we have changed or added against the original GXDK, where each piece comes 
 | File | Contents | Read it if… |
 |---|---|---|
 | [origin-and-remotes.md](origin-and-remotes.md) | GodotVR, BastiaanOlij and this fork; git remotes and how to sync. | You are going to sync with upstream. |
-| [core-patches.md](core-patches.md) | Every change made **inside** GXDK (P1-P39), with its reason and its state. | You are going to touch the core or merge upstream. |
+| [core-patches.md](core-patches.md) | Every change made **inside** GXDK (P1-P41), with its reason and its state. | You are going to touch the core or merge upstream. |
 | [upstream-pr-drafts.md](upstream-pr-drafts.md) | The PR drafts for GodotVR: title, description and diff. Only P1, P2 and P6 were sent (GodotVR#136); nothing else is sent (KIT-20), the rest stays as reference. | You need the English description or the minimal diff of a patch. |
 | [releases.md](releases.md) | The fork's releases: naming (KIT-19), install folder `addons/gxdk_advance/` (KIT-29), what each one brings and how to publish one. | You are going to publish a version. |
 | [install-and-migration.md](install-and-migration.md) | Installing the kit in a game, replacing the original GXDK and the path migration tool of `tools/` (KIT-29 to KIT-31): what breaks when the folder changes and what the UIDs save. | You install the kit or move a game to `addons/gxdk_advance/`. |
@@ -27,7 +27,7 @@ What we have changed or added against the original GXDK, where each piece comes 
   its `addons/gxdk_advance/` folder (P28, reapplied to upstream by `rewrite_paths.py`); the path
   migration entry in Project > Tools (P29); the shared highlight (P30); the teleport ignores a
   press during its fade (P31) and turns off providers added by code during an aim (P32); `get_pickup()` with non-3D nodes under
-  the hand (P33); the finger pose dock (P34); the thumb's twist in `GXDKFingerPoses` (P35); a hand drawn by another node, `set_visuals_hidden_by()` (P36); the loading screen's logo and a sub-viewport's update mode not saved (P37, P38) and the teleport's ray a rotation (P39). Plus the scenes, resources and `.import` files re-saved by Godot 4.8 (KIT-43).
+  the hand (P33); the finger pose dock (P34); the thumb's twist in `GXDKFingerPoses` (P35); a hand drawn by another node, `set_visuals_hidden_by()` (P36); the loading screen's logo and a sub-viewport's update mode not saved (P37, P38) the teleport's ray a rotation (P39); menus and lasers always on top (P40); a freed hand removes its exception from the player (P41). Plus the scenes, resources and `.import` files re-saved by Godot 4.8 (KIT-43).
 - **1 large extension**: `body/` (IK arms, full body, fingers, shape grab, forearm, calibration).
 - **New classes** that inherit from or compose GXDK: walking, handles, desktop simulator, comfort
   vignette, physics monitor, held action, cues, fingertip touch and press buttons.
