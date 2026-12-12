@@ -1,7 +1,7 @@
 # `GXDKPlayerAvatar`: modes, set-up and scale
 
 > **When to read:** you put the avatar in a scene, change its mode or adjust its size.
-> **Sources:** `body/gxdk_player_avatar.gd` (966 lines), `body/gxdk_avatar_measure.gd` (155: arm and
+> **Sources:** `body/gxdk_player_avatar.gd` (975 lines), `body/gxdk_avatar_measure.gd` (155: arm and
 > hand lengths, the forearm's radius and the model's skeleton, measured at rest); KIT-41 and patch
 > P36 for the one representation.
 
@@ -52,6 +52,12 @@ switches with one property, and saved scenes keep loading.
   tree order draws them and the other draws nothing and warns.
 - In the editor the avatar checks its hands every frame: a hand whose script reloads forgets who
   draws it and builds its mesh again.
+- The model the avatar builds carries the metadata `GXDKPlayerAvatar.MODEL_META`
+  (`&"_gxdk_avatar_model"`), and each rebuild frees every child with it, not only the model it
+  remembers. When the editor reloads the avatar's script (saving `gxdk_player_avatar.gd` or a
+  script that extends it), the new script instance has forgotten its model, and the setters the
+  editor restores build a new one: before, the old one stayed next to it, orphaned (fork issue
+  #78).
 
 Configuration warnings of `GXDKPlayerAvatar` (the yellow triangle in the scene dock):
 

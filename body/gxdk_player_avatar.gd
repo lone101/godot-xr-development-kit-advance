@@ -77,6 +77,10 @@ const GXDK_HAND_SCENES := [
 	"res://addons/gxdk_advance/hands/gltf/RightHandHumanoid.gltf"]
 ## Group of the avatars in the tree: two on the same hands, the first in tree order draws them.
 const AVATAR_GROUP := &"gxdk_player_avatars"
+## Metadata that marks the model an avatar built under itself. A script reload in the editor
+## makes a new script instance that has forgotten [member _model]: the rebuild finds the old model
+## by this mark and frees it instead of leaving it orphaned next to the new one.
+const MODEL_META := &"_gxdk_avatar_model"
 #endregion
 
 
@@ -502,9 +506,13 @@ func _rebuild() -> void:
 	_rebuild_pending = false
 	if not is_inside_tree():
 		return
-	if _model:
-		_model.queue_free()
-		_model = null
+	# Every model built before, not only _model: after a script reload it is null but the model
+	# is still a child.
+	for child in get_children():
+		if child.has_meta(MODEL_META):
+			remove_child(child)
+			child.queue_free()
+	_model = null
 	_skeleton = null
 	_hand_skin = null
 	_body_mod = null
@@ -546,6 +554,7 @@ func _rebuild() -> void:
 		return
 
 	_model = scene.instantiate()
+	_model.set_meta(MODEL_META, true)
 	add_child(_model)
 	_skeleton = GXDKAvatarMeasure.find_skeleton(_model)
 	if not _skeleton:
