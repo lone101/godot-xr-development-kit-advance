@@ -306,7 +306,7 @@ Diff (on top of P4):
 -	if prompt_for_continue or _must_prompt_for_continue or \
 +	# The new scene instance, if created while the loading screen is visible
 +	var new_scene_instance : Node = null
-+	var loading_screen_shown_msec : int = Time.get_ticks_msec()
++	var minimum_time_timer : SceneTreeTimer = get_tree().create_timer(minimum_loading_screen_time)
 +
 +	# If a continue-prompt is desired, the loading screen must always be shown
 +	# or the new scene has not finished loading, then switch to the loading screen.
@@ -326,10 +326,8 @@ Diff (on top of P4):
 +			new_scene_instance = loaded_scene.instantiate()
 +
 +		# Keep the loading screen visible for the minimum time
-+		var remaining_time : float = minimum_loading_screen_time - \
-+			(Time.get_ticks_msec() - loading_screen_shown_msec) / 1000.0
-+		if remaining_time > 0.0:
-+			await get_tree().create_timer(remaining_time).timeout
++		if minimum_time_timer.time_left > 0.0:
++			await minimum_time_timer.timeout
 +
  		# Wait for user to be ready
  		if prompt_for_continue or _must_prompt_for_continue:

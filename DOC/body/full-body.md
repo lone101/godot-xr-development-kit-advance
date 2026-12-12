@@ -31,6 +31,10 @@ and scaled to the eye height. Reach it with
 3. **Seated** (`seated`, set by `GXDKPlayerAvatar` from `posture`): hips on the seat and legs bent
    in front ([seated](#seated-kit-14)).
 
+Steps, the hip drop and the body's velocity advance with the engine's delta
+(`_process_modification_with_delta()`, capped at 0.1 s; fork issue #81), not the wall clock: they
+follow `Engine.time_scale` and give the same result on the test bench's simulated time.
+
 The modifier does not touch the head's scale: `GXDKPlayerAvatar` hides it when mounting the model.
 
 Measured in `tests/test_full_body_motion` with the mannequin (walking, sidestepping, turning,

@@ -433,7 +433,9 @@ func _apply() -> void:
 
 
 func _frames(frames: int) -> void:
-	for i in frames:
-		if _tracker and _tracker.has_tracking_data:
-			_apply()
-		await get_tree().physics_frame
+	await Bench.physics_frames(get_tree(), frames, _apply_if_tracking)
+
+
+func _apply_if_tracking() -> void:
+	if _tracker and _tracker.has_tracking_data:
+		_apply()

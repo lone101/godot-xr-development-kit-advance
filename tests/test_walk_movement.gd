@@ -107,7 +107,7 @@ func _ready() -> void:
 	_walk.keep_jump_impulse = true
 	await _check_wall()
 	if folder != "" and Bench.can_capture():
-		await _frames(10)
+		await Bench.process_frames(get_tree(), 10)
 		var path := await _sim.capture_screenshot(folder.path_join("walk_movement.png"))
 		print("screenshot: ", path)
 	await _check_smooth_turn()
@@ -269,11 +269,6 @@ func _hold_key(key: Key, pressed: bool) -> void:
 	e.physical_keycode = key
 	e.pressed = pressed
 	Input.parse_input_event(e)
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await get_tree().process_frame
 
 
 func _physics(n: int) -> void:

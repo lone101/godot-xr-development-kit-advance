@@ -80,7 +80,7 @@ func _test_mode(mode: int) -> void:
 	add_child(player)
 	_player = player as CharacterBody3D
 	_raycast_body = player.get_node("GXDKRaycastBody") as GXDKRaycastBody
-	await _frames(30)
+	await Bench.physics_frames(get_tree(), 30)
 	var left := player.get_node("XROrigin3D/LeftCollisionHand") as GXDKCollisionHand
 	var right := player.get_node("XROrigin3D/RightCollisionHand") as GXDKCollisionHand
 	if not _player.get_collision_exceptions().has(left) \
@@ -90,9 +90,9 @@ func _test_mode(mode: int) -> void:
 	# Out of the tree and back, as a reparent does: the hand stays an exception.
 	var origin := left.get_parent()
 	origin.remove_child(left)
-	await _frames(2)
+	await Bench.physics_frames(get_tree(), 2)
 	origin.add_child(left)
-	await _frames(5)
+	await Bench.physics_frames(get_tree(), 5)
 	if not _player.get_collision_exceptions().has(left):
 		_failures.append("mode %d: the hand is no longer an exception of the player after a "
 			% mode + "reparent")
@@ -101,7 +101,7 @@ func _test_mode(mode: int) -> void:
 	await _free_hand(mode, left, true)
 	var errors := _logger.count
 	player.queue_free()
-	await _frames(5)
+	await Bench.physics_frames(get_tree(), 5)
 	if _logger.count > errors:
 		_failures.append("mode %d: %d null body errors freeing the player" % [mode,
 			_logger.count - errors])
@@ -115,7 +115,7 @@ func _free_hand(mode: int, hand: GXDKCollisionHand, direct: bool) -> void:
 		hand.free()
 	else:
 		hand.queue_free()
-	await _frames(30)
+	await Bench.physics_frames(get_tree(), 30)
 	errors = _logger.count - errors
 	var nulls := 0
 	for e in _player.get_collision_exceptions():
@@ -130,8 +130,3 @@ func _free_hand(mode: int, hand: GXDKCollisionHand, direct: bool) -> void:
 		_failures.append("%s: %d null body errors in 30 frames" % [label, errors])
 	if not _raycast_body.is_on_floor():
 		_failures.append("%s: the player is not on the floor" % label)
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await get_tree().physics_frame

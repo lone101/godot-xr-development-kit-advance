@@ -72,21 +72,16 @@ func _make_ui(custom: Material) -> CountingUI:
 	return ui
 
 
-func _frames(n: int) -> void:
-	for i in n:
-		await get_tree().process_frame
-
-
 # 1 and 2. Custom material: no errors and no work every frame.
 func _test_custom_material() -> void:
 	var material := StandardMaterial3D.new()
 	var ui := await _make_ui(material)
-	await _frames(3)
+	await Bench.process_frames(get_tree(), 3)
 	ui.display_subrect = Rect2i(0, 0, 128, 64)
 	ui.display_viewport.size = Vector2i(512, 256)
 	ui.parameter_calls = 0
 	ui.material_calls = 0
-	await _frames(30)
+	await Bench.process_frames(get_tree(), 30)
 	if ui.parameter_calls != 0 or ui.material_calls != 0:
 		_failures.append("with a custom material it recomputes every frame (%d parameters, %d material)"
 			% [ui.parameter_calls, ui.material_calls])
@@ -95,16 +90,16 @@ func _test_custom_material() -> void:
 		_failures.append("with a custom material, the screen does not use that material")
 	ui.display_viewport.queue_free()
 	ui.queue_free()
-	await _frames(2)
+	await Bench.process_frames(get_tree(), 2)
 
 
 # 3. Without a custom material: the size change is applied once, not every frame.
 func _test_default_material() -> void:
 	var ui := await _make_ui(null)
-	await _frames(3)
+	await Bench.process_frames(get_tree(), 3)
 	ui.parameter_calls = 0
 	ui.display_viewport.size = Vector2i(300, 150)
-	await _frames(30)
+	await Bench.process_frames(get_tree(), 30)
 	if ui.parameter_calls != 1:
 		_failures.append("without a custom material, the new size is applied %d times (expected 1)"
 			% ui.parameter_calls)
@@ -112,4 +107,4 @@ func _test_default_material() -> void:
 		_failures.append("without a custom material, the size does not arrive (%s)" % ui._viewport_size)
 	ui.display_viewport.queue_free()
 	ui.queue_free()
-	await _frames(2)
+	await Bench.process_frames(get_tree(), 2)

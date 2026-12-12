@@ -313,6 +313,11 @@ Then, found with the fingertip and walking on 2026-12-01:
   the fade (P31), no per-frame rig scans in the long reach, the head mesh split cache, the virtual
   keyboard on a wall, `add_target_override(..., p_keep_finger_poses)` and the `find_children()`
   wording. The locomotion and tools findings went to a separate change.
+- [x] 2026-12-12 · **Test bench on simulated time**
+  ([#81](https://github.com/lone101/godot-xr-development-kit-advance/issues/81), KIT-45):
+  `check.py` runs the scene tests with `--fixed-fps 60`; the full body and controller fingers
+  modifiers take the engine's delta, `GXDKStaging`'s minimum loading screen time counts engine time
+  (P42), and the tests wait frames with the shared `Bench` helpers.
 - [ ] Periodic review of GodotVR adapted to the fork (weekly).
 - [ ] Validate on the Quest what has only been tested without a headset
   ([decisions](../changes/decisions.md#pending-validation-on-the-headset)).

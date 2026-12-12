@@ -130,7 +130,7 @@ var _spine: Array[int] = []      # from the hips (excluded) to the head (exclude
 var _legs := [false, false]
 var _leg_length: Array[Vector2] = [Vector2(), Vector2()]
 var _feet := [{}, {}]
-var _last_us := 0
+var _posed := false             # false until the first pose: dt 0, no easing
 var _drop := 0.0                 # hips lowered for the feet (skeleton units), eased
 var _velocity := Vector3()       # hips' velocity over the floor (world m/s), eased
 var _last_hips := Vector3.INF    # hips in the world last frame
@@ -190,13 +190,13 @@ func rest_eye_height(skel: Skeleton3D) -> float:
 
 
 #region Private functions
-func _process_modification() -> void:
+# Smooths with the engine's delta (it follows Engine.time_scale), not the wall clock.
+func _process_modification_with_delta(delta: float) -> void:
 	var skel := get_skeleton()
 	if not _ready_to_pose or not skel or not camera or not camera.is_inside_tree():
 		return
-	var now := Time.get_ticks_usec()
-	var dt := clampf((now - _last_us) / 1e6, 0.0, 0.1) if _last_us > 0 else 0.0
-	_last_us = now
+	var dt := clampf(delta, 0.0, 0.1) if _posed else 0.0
+	_posed = true
 
 	var inv := skel.global_transform.affine_inverse()
 	var cam := inv * camera.global_transform

@@ -309,7 +309,7 @@ func _test_room() -> void:
 	# Colliders and debug meshes.
 	room.create_colliders = true
 	room.show_planes = true
-	await _physics_frames()
+	await Bench.physics_frames(get_tree(), 3)
 	var wall_hit := _ray(Vector3(0.0, 1.0, 0.0), Vector3(0.0, 1.0, -3.0))
 	var floor_hit := _ray(Vector3(-1.0, 1.0, 0.5), Vector3(-1.0, -1.0, 0.5))
 	if wall_hit.is_empty() or absf(wall_hit.position.z - (ORIGIN_POSITION.z - 1.5)) > TOLERANCE:
@@ -333,7 +333,7 @@ func _test_room() -> void:
 	if _room_events != ["-/test/plane/wall"] or room.get_planes().size() != 2 \
 			or room.get_anchors().size() != 0:
 		_failures.append("room: removing the wall and adding a marker gives %s" % [_room_events])
-	await _physics_frames()
+	await Bench.physics_frames(get_tree(), 3)
 	if not _ray(Vector3(0.0, 1.0, 0.0), Vector3(0.0, 1.0, -3.0)).is_empty():
 		_failures.append("room colliders: the lost wall still collides")
 
@@ -347,12 +347,12 @@ func _test_room() -> void:
 	room.set_room_mesh(box, Transform3D(Basis(), Vector3(1.0, 0.2, 0.0)))
 	if _room_events != ["+game_wall", "~game_wall", "mesh"] or room.get_room_mesh() != box:
 		_failures.append("room: game planes and mesh give %s" % [_room_events])
-	await _physics_frames()
+	await Bench.physics_frames(get_tree(), 3)
 	var mesh_hit := _ray(Vector3(1.0, 1.0, 0.0), Vector3(1.0, -1.0, 0.0))
 	if mesh_hit.is_empty() or absf(mesh_hit.position.y - 0.4) > TOLERANCE:
 		_failures.append("room colliders: the room mesh hit is %s" % [mesh_hit.get("position")])
 	room.create_colliders = false
-	await _physics_frames()
+	await Bench.physics_frames(get_tree(), 3)
 	if not _ray(Vector3(-1.0, 1.0, 0.5), Vector3(-1.0, -1.0, 0.5)).is_empty():
 		_failures.append("room colliders: still colliding with create_colliders off")
 
@@ -423,9 +423,7 @@ func _set_tracker_pose(tracker: XRPositionalTracker, pose: Transform3D) -> void:
 
 
 func _cleanup_room(origin: XROrigin3D) -> void:
-	for tracker in _trackers:
-		XRServer.remove_tracker(tracker)
-	_trackers.clear()
+	Bench.remove_trackers(_trackers)
 	origin.queue_free()
 
 
@@ -434,11 +432,6 @@ func _ray(from: Vector3, to: Vector3) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(
 		ORIGIN_POSITION + from, ORIGIN_POSITION + to, GXDKPhysicsLayers.WORLD)
 	return get_world_3d().direct_space_state.intersect_ray(query)
-
-
-func _physics_frames() -> void:
-	for i in 3:
-		await get_tree().physics_frame
 
 
 func _is_transparent(environment: Environment) -> bool:

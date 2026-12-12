@@ -30,9 +30,9 @@ extends GXDKStageBase
 ## [XRCamera3D] and nothing else. It records when it was instanced, to know whether it was with
 ## the loading screen in view or with a black view.
 
-## [method Time.get_ticks_msec] of the last instance created.
-static var created_msec: int = 0
+## [method Engine.get_process_frames] of the last instance created.
+static var created_frame: int = 0
 
 
 func _init() -> void:
-	created_msec = Time.get_ticks_msec()
+	created_frame = Engine.get_process_frames()

@@ -93,7 +93,7 @@ func _ready() -> void:
 		_events.append("cancelled %d" % reason)
 		_reason = reason
 		_done = true)
-	await _frames(10)
+	await Bench.process_frames(get_tree(), 10)
 
 	_check_evaluate()
 	await _check_full_run()
@@ -182,7 +182,7 @@ func _check_full_run() -> void:
 	if _events != order:
 		_failures.append("signals in another order: %s" % ", ".join(_events))
 	# Link with body/: the avatar scales its arms to the measured length.
-	await _frames(3)
+	await Bench.process_frames(get_tree(), 3)
 	var scale_after := _avatar.get_arms_scale()
 	print("avatar: player_arm_length %.3f, arm scale %.3f -> %.3f" % [
 		_avatar.player_arm_length, scale_before, scale_after])
@@ -236,7 +236,7 @@ func _check_failures() -> void:
 	_done = false
 	_reason = FAILURE.NONE
 	_cal.start()
-	await _frames(2)
+	await Bench.process_frames(get_tree(), 2)
 	_cal.cancel()
 	_expect_failure(FAILURE.CANCELLED, "cancel()")
 	if _cal.is_running():
@@ -280,8 +280,3 @@ func _same(a: Dictionary, b: Dictionary) -> bool:
 		if absf(float(a[k]) - float(b[k])) > 1e-5:
 			return false
 	return true
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await get_tree().process_frame

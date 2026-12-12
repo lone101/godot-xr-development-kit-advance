@@ -283,9 +283,12 @@ func _move_tip(target: Vector3, dir: Vector3, frames: int) -> void:
 
 
 func _frames(frames: int) -> void:
-	for i in frames:
-		Bench.set_grip_pose(_tracker, _origin, _pose)
-		_tracker.set_input(&"grip", 1.0)
-		_tracker.set_input(&"grip_click", true)
-		_tracker.set_input(&"trigger", 0.0)
-		await get_tree().physics_frame
+	await Bench.physics_frames(get_tree(), frames, _apply_input)
+
+
+# Keeps the simulated controllers' poses and inputs.
+func _apply_input() -> void:
+	Bench.set_grip_pose(_tracker, _origin, _pose)
+	_tracker.set_input(&"grip", 1.0)
+	_tracker.set_input(&"grip_click", true)
+	_tracker.set_input(&"trigger", 0.0)

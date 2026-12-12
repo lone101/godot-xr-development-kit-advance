@@ -103,11 +103,9 @@ func _ready() -> void:
 	_teleport.teleport_started.connect(func() -> void: _teleports.append("started"))
 	_teleport.teleport_cancelled.connect(func() -> void: _teleports.append("cancelled"))
 	_teleport.teleport_done.connect(func() -> void: _teleports.append("done"))
-	# Like Bench.add_controller_tracker(), but the first value of a button emits its release: give
-	# them before the hand listens, or that release of the teleport button toggles a teleport on.
-	_tracker = XRControllerTracker.new()
-	_tracker.name = &"right_hand"
-	_tracker.hand = XRPositionalTracker.TRACKER_HAND_RIGHT
+	# The first value of a button emits its release: give them before the hand listens, or that
+	# release of the teleport button toggles a teleport on.
+	_tracker = Bench.new_controller_tracker(1)
 	_apply_input()
 	XRServer.add_tracker(_tracker)
 	_make_panel()
@@ -533,9 +531,7 @@ func _name(function: int) -> String:
 
 
 func _frames(frames: int) -> void:
-	for i in frames:
-		_apply_input()
-		await get_tree().physics_frame
+	await Bench.physics_frames(get_tree(), frames, _apply_input)
 
 
 func _apply_input() -> void:

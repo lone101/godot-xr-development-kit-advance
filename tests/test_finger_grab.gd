@@ -149,10 +149,10 @@ func _try_object(o: Array, from: String) -> void:
 	var toward := Vector3.FORWARD if from == "front" else Vector3.DOWN
 	var pose: Transform3D
 	if from == "front":
-		pose = Transform3D(_palm_toward(Vector3.FORWARD, Vector3.UP),
+		pose = Transform3D(Bench.palm_toward(Vector3.FORWARD, Vector3.UP),
 			center + Vector3(0, 0, box.z * 0.5 + 0.045))
 	else:
-		pose = Transform3D(_palm_toward(Vector3.DOWN, Vector3.FORWARD),
+		pose = Transform3D(Bench.palm_toward(Vector3.DOWN, Vector3.FORWARD),
 			center + Vector3(0, box.y * 0.5 + 0.045, 0))
 	# It approaches slowly from 15 cm (all at once, the physical hand pushes the object).
 	var far := Transform3D(pose.basis, pose.origin - toward * 0.15)
@@ -242,14 +242,6 @@ func _measure_fingers(shape: CollisionShape3D) -> Array:
 	var names := ["thumb", "index", "middle", "ring", "little"]
 	var phalanx := "%s%d" % [names[which / 3], which % 3 + 1] if which >= 0 else "-"
 	return [touching, n, maxf(-worst, 0.0), phalanx]
-
-
-## Turn of the right controller with the palm (its -X) facing [param dir] and the fingers towards
-## [param up].
-func _palm_toward(dir: Vector3, up: Vector3) -> Basis:
-	var x := -dir.normalized()
-	var y := (up - x * x.dot(up)).normalized()
-	return Basis(x, y, x.cross(y))
 
 
 ## [param pose] in the world; it is converted to the [XROrigin3D]'s space every frame.

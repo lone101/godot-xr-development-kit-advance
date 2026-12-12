@@ -293,7 +293,7 @@ func _make_box() -> RigidBody3D:
 	var point := GXDKGrabPoint.new()
 	point.name = "GrabPoint"
 	point.left_hand = false
-	point.transform = Transform3D(_palm_toward(Vector3.FORWARD, Vector3.UP),
+	point.transform = Transform3D(Bench.palm_toward(Vector3.FORWARD, Vector3.UP),
 		Vector3(0, BOX.y * 0.5, BOX.z * 0.5 + 0.045))
 	body.add_child(point)
 	add_child(body)
@@ -305,7 +305,7 @@ func _make_box() -> RigidBody3D:
 # it 5 cm.
 func _grab(side: int, box: Node3D) -> void:
 	var center := box.global_position + Vector3(0, BOX.y * 0.5, 0)
-	var pose := Transform3D(_palm_toward(Vector3.FORWARD, Vector3.UP),
+	var pose := Transform3D(Bench.palm_toward(Vector3.FORWARD, Vector3.UP),
 		center + Vector3(0, 0, BOX.z * 0.5 + 0.045))
 	var far := Transform3D(pose.basis, pose.origin + Vector3(0, 0, 0.15))
 	_input[side][0] = far
@@ -328,19 +328,15 @@ func _drop(side: int) -> void:
 	await _frames(40)
 
 
-# Right hand palm (its -X) towards [param dir].
-func _palm_toward(dir: Vector3, up: Vector3) -> Basis:
-	var x := -dir.normalized()
-	var y := (up - x * x.dot(up)).normalized()
-	return Basis(x, y, x.cross(y))
-
-
 func _frames(frames: int) -> void:
-	for i in frames:
-		for side in 2:
-			Bench.set_grip_pose(_trackers[side], _origin, _input[side][0])
-			_trackers[side].set_input(&"grip", _input[side][1])
-			_trackers[side].set_input(&"grip_click", _input[side][1] > 0.5)
-			_trackers[side].set_input(&"trigger", _input[side][2])
-			_trackers[side].set_input(&"trigger_click", _input[side][2] > 0.5)
-		await get_tree().physics_frame
+	await Bench.physics_frames(get_tree(), frames, _apply_input)
+
+
+# Keeps the simulated controllers' poses and inputs.
+func _apply_input() -> void:
+	for side in 2:
+		Bench.set_grip_pose(_trackers[side], _origin, _input[side][0])
+		_trackers[side].set_input(&"grip", _input[side][1])
+		_trackers[side].set_input(&"grip_click", _input[side][1] > 0.5)
+		_trackers[side].set_input(&"trigger", _input[side][2])
+		_trackers[side].set_input(&"trigger_click", _input[side][2] > 0.5)

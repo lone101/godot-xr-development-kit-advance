@@ -36,7 +36,10 @@ extends RefCounted
 ## [XRControllerTracker]s and the player's camera is placed by hand. For screenshots,
 ## [method desktop_camera] gives a [GXDKFreeCamera] without keyboard and [method capture] uses
 ## [method GXDKDesktopSimulator.capture_viewport] (the whole desktop simulator is tested in
-## [code]test_desktop_simulator[/code]).
+## [code]test_desktop_simulator[/code]).[br]
+## The bench runs on simulated time ([code]check.py[/code] passes [code]--fixed-fps 60[/code]):
+## every frame advances 1/60 s whatever the machine's load. A test waits frames
+## ([method physics_frames], [method seconds_to_frames]), never the wall clock.
 
 
 const AVATAR_SCENE := \
@@ -81,18 +84,61 @@ static func make_player(mode: int) -> Node3D:
 
 ## Fake tracker of controller [param side] (0 left, 1 right), registered in the [XRServer].
 static func add_controller_tracker(side: int) -> XRControllerTracker:
+	var t := new_controller_tracker(side)
+	XRServer.add_tracker(t)
+	return t
+
+
+## Fake tracker of controller [param side] (0 left, 1 right), not yet registered. The first value
+## of a button emits its release: give the inputs first, then [method XRServer.add_tracker].
+static func new_controller_tracker(side: int) -> XRControllerTracker:
 	var t := XRControllerTracker.new()
 	t.name = &"left_hand" if side == 0 else &"right_hand"
 	t.hand = XRPositionalTracker.TRACKER_HAND_LEFT if side == 0 \
 		else XRPositionalTracker.TRACKER_HAND_RIGHT
-	XRServer.add_tracker(t)
 	return t
+
+
+## Removes [param trackers] from the [XRServer] and empties the array.
+static func remove_trackers(trackers: Array) -> void:
+	for t: XRTracker in trackers:
+		if t:
+			XRServer.remove_tracker(t)
+	trackers.clear()
 
 
 ## Puts the controller at [param pose] (in the world; converted to [param origin]'s space).
 static func set_grip_pose(tracker: XRControllerTracker, origin: Node3D, pose: Transform3D) -> void:
 	tracker.set_pose(&"grip", origin.global_transform.affine_inverse() * pose, Vector3(),
 		Vector3(), XRPose.XR_TRACKING_CONFIDENCE_HIGH)
+
+
+## Basis of controller [param side] (0 left, 1 right) with its palm facing [param dir] (-X on the
+## right hand, +X on the left) and its Y axis as close to [param up] as possible.
+static func palm_toward(dir: Vector3, up: Vector3, side := 1) -> Basis:
+	var x := -dir.normalized() if side == 1 else dir.normalized()
+	var y := (up - x * x.dot(up)).normalized()
+	return Basis(x, y, x.cross(y))
+
+
+## Waits [param n] physics frames. [param before_each], if given, is called before each one
+## (to keep the simulated controllers' poses and inputs).
+static func physics_frames(tree: SceneTree, n: int, before_each := Callable()) -> void:
+	for i in n:
+		if before_each.is_valid():
+			before_each.call()
+		await tree.physics_frame
+
+
+## Waits [param n] process (rendered) frames.
+static func process_frames(tree: SceneTree, n: int) -> void:
+	for i in n:
+		await tree.process_frame
+
+
+## Physics frames that make [param seconds] of simulated time (at least 1).
+static func seconds_to_frames(seconds: float) -> int:
+	return maxi(1, ceili(seconds * Engine.physics_ticks_per_second))
 
 
 ## Static box (with a mesh if [param color] is not transparent).

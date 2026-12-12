@@ -526,7 +526,7 @@ func _capture(capture_name: String, target: Vector3) -> void:
 	var hand_pose := _sim.get_hand_global_transform(RIGHT)
 	_sim.look_at_point(target)
 	_sim.set_hand_global_transform(RIGHT, hand_pose)
-	await _frames(5)
+	await Bench.process_frames(get_tree(), 5)
 	var path := await _sim.capture_screenshot(
 		_folder.path_join("handles_%s_%s.png" % [_label, capture_name]))
 	print("screenshot: ", path)
@@ -598,11 +598,6 @@ func _move_hand(from: Transform3D, to: Transform3D, frames: int) -> void:
 
 func _fail(reason: String) -> void:
 	_failures.append("%s: %s" % [_label, reason])
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await get_tree().process_frame
 
 
 func _physics(n: int) -> void:

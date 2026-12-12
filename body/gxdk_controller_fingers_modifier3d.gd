@@ -162,7 +162,7 @@ var _held := 0.0                   # grab_pose weight, smoothed
 var _trigger_touch_seen := false
 var _thumb_proximity_seen := false
 var _twist := 0.0                  # thumb twist of the last pose applied
-var _last_us := 0
+var _smoothing := false            # false: the next pose jumps to the target
 #endregion
 
 
@@ -238,10 +238,11 @@ func compute_closures(trigger: float, grip: float, trigger_on: float,
 
 
 #region Private functions
-func _process_modification() -> void:
+# Smooths with the engine's delta (it follows Engine.time_scale), not the wall clock.
+func _process_modification_with_delta(delta: float) -> void:
 	var skel := get_skeleton()
 	if skel == null or hand == null or hand.get_is_hand_tracking():
-		_last_us = 0
+		_smoothing = false
 		return
 	if _bones_of != skel:
 		_bones_of = skel
@@ -252,9 +253,8 @@ func _process_modification() -> void:
 	if hand.get_current_finger_poses():
 		return
 	_target = _read_targets()
-	var now := Time.get_ticks_usec()
-	var dt := clampf((now - _last_us) / 1e6, 0.0, 0.1) if _last_us != 0 else -1.0
-	_last_us = now
+	var dt := clampf(delta, 0.0, 0.1) if _smoothing else -1.0
+	_smoothing = true
 	var held := 1.0 if pickup and pickup.has_picked_up() else 0.0
 	_held = _smooth(_held, held, blend_speed, dt)
 	for d: String in _target:

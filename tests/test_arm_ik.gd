@@ -129,7 +129,7 @@ func _measure_arm() -> void:
 	for side in 2:
 		_hands[side].global_transform = Transform3D(Basis(),
 			Vector3(-0.2 if side == 0 else 0.2, 1.1, -0.25))
-	await _frames()
+	await Bench.process_frames(get_tree(), 5)
 	_length = _shoulder[1].distance_to(_elbow[1]) + _elbow[1].distance_to(_wrist[1])
 	_half_width = absf(_anchor(1).x - _anchor(0).x) * 0.5
 	print("arm length %.3f m, shoulders %.3f m apart, at %s" % [_length, _half_width * 2.0,
@@ -209,7 +209,7 @@ func _test_paths() -> void:
 			last = p
 		var steps := int(ceil(length / STEP))
 		await _put(1, f.call(0.0))
-		await _frames(10)
+		await Bench.process_frames(get_tree(), 11)
 		var before := _swivel(1)
 		var elbow := _elbow[1]
 		var most_turn := 0.0
@@ -246,7 +246,7 @@ func _test_paths() -> void:
 # follow the shoulder's rotation): the forearm follows part of it, without jumps.
 func _test_twist() -> void:
 	await _put(1, Vector3(0.0, -0.25, 0.60))
-	await _frames(10)
+	await Bench.process_frames(get_tree(), 11)
 	var base := _hands[1].global_basis
 	var axis := (_wrist[1] - _elbow[1]).normalized()
 	var most_step := 0.0
@@ -263,7 +263,7 @@ func _test_twist() -> void:
 		angles.append(210.0 - 2.0 * (i + 1))
 	for angle in angles:
 		_hands[1].global_basis = Basis(axis, deg_to_rad(angle)) * base
-		await _frames(1)
+		await Bench.process_frames(get_tree(), 2)
 		var roll := _forearm_roll(axis)
 		var step := absf(rad_to_deg(angle_difference(last_roll, roll)))
 		if step > most_step:
@@ -273,7 +273,7 @@ func _test_twist() -> void:
 		var turned := rad_to_deg(angle_difference(start_roll, roll))
 		reached = Vector2(minf(reached.x, turned), maxf(reached.y, turned))
 	_hands[1].global_basis = base
-	await _frames(4)
+	await Bench.process_frames(get_tree(), 5)
 	print("twist: forearm roll changes up to %.1f deg per 2 deg of hand roll (at %.0f deg), "
 		% [most_step, at] + "the forearm turns from %.0f to %.0f deg" % [reached.x, reached.y])
 	if most_step > MAX_ROLL_STEP:
@@ -297,7 +297,7 @@ func _forearm_roll(axis: Vector3) -> float:
 func _test_reach() -> void:
 	var dir := Vector3(0.0, -0.2, 1.0).normalized()
 	await _put(1, dir * 0.6)
-	await _frames(10)
+	await Bench.process_frames(get_tree(), 11)
 	var elbow := _elbow[1]
 	var bend := _bend(1)
 	var most_move := 0.0
@@ -349,7 +349,7 @@ func _test_reach() -> void:
 			+ "straight (it starts at %.2f L)" % first_slide)
 	# Overhead: the shoulder goes up with the hand.
 	await _put(1, Vector3(0.1, 0.9, 0.2))
-	await _frames(10)
+	await Bench.process_frames(get_tree(), 11)
 	var lift := _shoulder[1].y - _anchor(1).y
 	print("overhead: the shoulder goes up %.3f m" % lift)
 	if lift < 0.01:
@@ -407,17 +407,12 @@ func _put(side: int, offset: Vector3, frames := 4) -> void:
 	var hand := _hands[side]
 	hand.global_transform = Transform3D(basis, target - basis * _wrist_local[side])
 	_target_wrist = target
-	await _frames(frames)
+	await Bench.process_frames(get_tree(), frames + 1)
 	if not _wrist_known[side]:
 		# Where the avatar's wrist is in the hand node, which is fixed: measured once.
 		_wrist_local[side] = hand.global_transform.affine_inverse() * _wrist[side]
 		_wrist_known[side] = true
 		await _put(side, offset, frames)
-
-
-func _frames(n := 4) -> void:
-	for i in n + 1:
-		await get_tree().process_frame
 
 
 func _read() -> void:

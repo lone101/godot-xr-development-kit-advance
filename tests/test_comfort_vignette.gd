@@ -62,7 +62,7 @@ func _ready() -> void:
 	_origin.add_child(_camera)
 	_vignette = GXDKComfortVignette.new()
 	_camera.add_child(_vignette)
-	await _frames(10)
+	await Bench.physics_frames(get_tree(), 10)
 	var quad := _vignette.get_child(0, true) as MeshInstance3D
 
 	_check(is_zero_approx(_vignette.intensity) and not quad.visible, "1. quieto: apagada")
@@ -82,7 +82,7 @@ func _ready() -> void:
 		await Bench.capture(get_tree(), Bench.arg_str(0, ""), "comfort_vignette")
 		_vignette.release = 2.0
 
-	await _frames(90)
+	await Bench.physics_frames(get_tree(), 90)
 	_check(is_zero_approx(_vignette.intensity) and not quad.visible,
 		"3. it turns off when stopping (%.2f)" % _vignette.intensity)
 
@@ -97,7 +97,7 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	_check(absf(_vignette.intensity - _vignette.snap_flash) < 0.05,
 		"5. giro a pasos: destello (%.2f)" % _vignette.intensity)
-	await _frames(60)
+	await Bench.physics_frames(get_tree(), 60)
 	_check(is_zero_approx(_vignette.intensity), "5. the flash fades")
 
 	var turn := deg_to_rad(120.0) / Engine.physics_ticks_per_second
@@ -106,7 +106,7 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	_check(absf(_vignette.intensity - _vignette.max_intensity) < 0.01,
 		"6. turning at 120°/s: at the maximum (%.2f)" % _vignette.intensity)
-	await _frames(90)
+	await Bench.physics_frames(get_tree(), 90)
 
 	_origin.position.x += 5.0
 	await get_tree().physics_frame
@@ -116,11 +116,6 @@ func _ready() -> void:
 	_check(is_zero_approx(peak), "7. teleport: it does not turn on (%.2f)" % peak)
 
 	Bench.finish(get_tree(), "comfort_vignette", _failures)
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await get_tree().physics_frame
 
 
 func _check(ok: bool, what: String) -> void:

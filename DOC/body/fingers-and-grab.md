@@ -67,7 +67,10 @@ curves):
   is trusted and the index may stay pointing while grabbing.
 - **Smoothing:** each closure approaches the requested one with `1 − e^(−speed·dt)`. `blend_speed`
   (18/s) for index, middle, ring, little and `grab_pose`; `thumb_blend_speed` (10/s) for the thumb,
-  whose signals are yes-or-no. 0 = no smoothing.
+  whose signals are yes-or-no. 0 = no smoothing. `dt` is the engine's delta
+  (`_process_modification_with_delta()`, capped at 0.1 s; the wall clock before fork issue #81),
+  so it follows `Engine.time_scale`; the first pose, and the first after hand tracking, jumps to
+  the target.
 - **Curves:** `trigger_curve` and `grip_curve` (`Curve`, X input and Y output, 0..1) change the
   response; without a curve, linear.
 - `get_finger_closure(finger)`, `get_target_closure(finger)` and `get_held_weight()` return the

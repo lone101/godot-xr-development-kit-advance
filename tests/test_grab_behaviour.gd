@@ -366,7 +366,7 @@ func _make_box(box_name: String, size: Vector3, center: Vector3,
 		point.name = "Point%d" % side
 		point.left_hand = side == 0
 		point.right_hand = side == 1
-		point.transform = Transform3D(_palm_toward(side, Vector3.FORWARD, Vector3.UP),
+		point.transform = Transform3D(Bench.palm_toward(Vector3.FORWARD, Vector3.UP, side),
 			Vector3(offset * (1 if side == 1 else -1), 0, size.z * 0.5 + 0.045))
 		body.add_child(point)
 	body.add_child(behaviour)
@@ -379,7 +379,7 @@ func _make_box(box_name: String, size: Vector3, center: Vector3,
 # it) and presses the grip.
 func _grab(side: int, box: Node3D, local: Vector3) -> void:
 	var front := box.global_position + local + Vector3(0, 0, 0.1 * 0.5 + 0.045)
-	var pose := Transform3D(_palm_toward(side, Vector3.FORWARD, Vector3.UP), front)
+	var pose := Transform3D(Bench.palm_toward(Vector3.FORWARD, Vector3.UP, side), front)
 	var far := Transform3D(pose.basis, pose.origin + Vector3(0, 0, 0.15))
 	_input[side][0] = far
 	await _frames(20)
@@ -420,17 +420,13 @@ func _drop(side: int) -> void:
 	await _frames(10)
 
 
-# Palm (-X on the right hand, +X on the left) towards [param dir].
-func _palm_toward(side: int, dir: Vector3, up: Vector3) -> Basis:
-	var x := -dir.normalized() if side == 1 else dir.normalized()
-	var y := (up - x * x.dot(up)).normalized()
-	return Basis(x, y, x.cross(y))
-
-
 func _frames(frames: int) -> void:
-	for i in frames:
-		for side in 2:
-			Bench.set_grip_pose(_trackers[side], _origin, _input[side][0])
-			_trackers[side].set_input(&"grip", _input[side][1])
-			_trackers[side].set_input(&"grip_click", _input[side][1] > 0.5)
-		await get_tree().physics_frame
+	await Bench.physics_frames(get_tree(), frames, _apply_input)
+
+
+# Keeps the simulated controllers' poses and inputs.
+func _apply_input() -> void:
+	for side in 2:
+		Bench.set_grip_pose(_trackers[side], _origin, _input[side][0])
+		_trackers[side].set_input(&"grip", _input[side][1])
+		_trackers[side].set_input(&"grip_click", _input[side][1] > 0.5)

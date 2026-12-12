@@ -361,9 +361,7 @@ func _add_hand_trackers() -> void:
 
 
 func _remove_hand_trackers() -> void:
-	for t in _hand_trackers:
-		XRServer.remove_tracker(t)
-	_hand_trackers.clear()
+	Bench.remove_trackers(_hand_trackers)
 
 
 # What the representation [param mode] must draw: the GXDK hands or the model, never both.

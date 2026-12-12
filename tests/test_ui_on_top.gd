@@ -66,11 +66,6 @@ func _ready() -> void:
 	Bench.finish(get_tree(), "ui_on_top", _failures)
 
 
-func _frames(n: int) -> void:
-	for i in n:
-		await get_tree().process_frame
-
-
 func _make_viewport(transparent: bool) -> SubViewport:
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(128, 64)
@@ -96,7 +91,7 @@ func _make_panel(transparent: bool) -> GXDKUI2Din3D:
 func _free_panel(ui: GXDKUI2Din3D) -> void:
 	ui.display_viewport.queue_free()
 	ui.queue_free()
-	await _frames(2)
+	await Bench.process_frames(get_tree(), 2)
 
 
 func _display_material(ui: GXDKUI2Din3D) -> Material:
@@ -107,7 +102,7 @@ func _display_material(ui: GXDKUI2Din3D) -> Material:
 # 1. Off by default: the generated shader is as before.
 func _test_panel_defaults() -> void:
 	var ui := _make_panel(false)
-	await _frames(2)
+	await Bench.process_frames(get_tree(), 2)
 	var material := _display_material(ui) as ShaderMaterial
 	if not material:
 		_failures.append("default panel: no ShaderMaterial on the display")
@@ -135,7 +130,7 @@ func _test_panel_variants() -> void:
 				ui.linear_filtering = linear
 				ui.always_on_top = true
 				ui.render_priority = 5
-				await _frames(2)
+				await Bench.process_frames(get_tree(), 2)
 				var material := _display_material(ui) as ShaderMaterial
 				var code := material.shader.code if material else ""
 				if not code.contains("depth_test_disabled"):
@@ -165,13 +160,13 @@ func _test_custom_material() -> void:
 	ui.always_on_top = true
 	ui.render_priority = 7
 	add_child(ui)
-	await _frames(2)
+	await Bench.process_frames(get_tree(), 2)
 	if _display_material(ui) != custom:
 		_failures.append("custom material: the display does not use it")
 	if custom.no_depth_test or custom.render_priority != 0:
 		_failures.append("custom material: it was changed")
 	ui.queue_free()
-	await _frames(2)
+	await Bench.process_frames(get_tree(), 2)
 
 
 func _pointer_materials(pointer: GXDKPointer) -> Array[ShaderMaterial]:
@@ -189,7 +184,7 @@ func _test_pointer() -> void:
 	origin.add_child(hand)
 	var pointer := GXDKPointer.new()
 	hand.add_child(pointer)
-	await _frames(2)
+	await Bench.process_frames(get_tree(), 2)
 	var materials := _pointer_materials(pointer)
 	if materials.size() != 2:
 		_failures.append("pointer: %d meshes (expected laser and target)" % materials.size())
@@ -220,7 +215,7 @@ func _test_pointer() -> void:
 		_failures.append("GXDKFingertipTouch does not inherit laser_on_top")
 	touch.free()
 	origin.queue_free()
-	await _frames(2)
+	await Bench.process_frames(get_tree(), 2)
 
 
 func _centre_color() -> Color:
@@ -244,12 +239,12 @@ func _test_render() -> void:
 	add_child(wall)
 	wall.global_position = WALL
 	var ui := _make_panel(false)
-	await _frames(5)
+	await Bench.process_frames(get_tree(), 5)
 	var off := await _centre_color()
 	if folder:
 		await Bench.capture(get_tree(), folder, "ui_on_top_off")
 	ui.always_on_top = true
-	await _frames(5)
+	await Bench.process_frames(get_tree(), 5)
 	var on := await _centre_color()
 	if folder:
 		await Bench.capture(get_tree(), folder, "ui_on_top_on")

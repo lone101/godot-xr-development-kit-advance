@@ -106,7 +106,7 @@ func _ready() -> void:
 	var side := up.cross(Vector3.RIGHT).normalized()
 	button.global_transform = Transform3D(Basis(up.cross(side), up, side), PRESS)
 	button.pressed.connect(func(_by: Node3D) -> void: _presses += 1)
-	await _frames(10)
+	await Bench.process_frames(get_tree(), 10)
 	await _test_panel()
 	await _test_wander_and_cancel()
 	await _test_targets(method, button)
@@ -247,7 +247,7 @@ func _make_panel() -> void:
 	panel.display_size = Vector2(0.6, 0.6)
 	add_child(panel)
 	panel.global_position = PANEL
-	await _frames(1)
+	await Bench.process_frames(get_tree(), 1)
 	for child in panel.get_children(true):
 		if child is Area3D:
 			child.name = "Area"
@@ -255,8 +255,3 @@ func _make_panel() -> void:
 
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds, true, false, true).timeout
-
-
-func _frames(frames: int) -> void:
-	for i in frames:
-		await get_tree().process_frame

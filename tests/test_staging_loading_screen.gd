@@ -36,6 +36,8 @@ extends Node3D
 ## with it in view.
 ## [br]4. The same options set before entering the tree (as in [code]main.tscn[/code]) reach the
 ## loading screen.
+## Times are engine time (the sum of the process deltas), like [GXDKStaging]'s timers and fades
+## (P42), so the test holds on simulated time ([code]--fixed-fps 60[/code]).
 ## Usage: [code]res://tests/test_staging_loading_screen.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
@@ -51,15 +53,23 @@ const MIN_TIME := 1.5
 const FADE_TIME := 1.0
 ## Margin of the times, in seconds.
 const TOLERANCE := 0.1
-## Maximum time of a scene change before treating it as hung.
+## Maximum time of a scene change before treating it as hung. Wall clock on purpose: the scene
+## loads in a thread, which does not follow simulated time.
 const TIMEOUT_MSEC := 20000
 
 var _failures: Array[String] = []
+# Keeps the stage in the resource cache, so "cached" reloads finish loading at once. Without it the
+# reload loads again in a thread, which in real time ends during the 1 s fade to black but on
+# simulated time does not: the fade takes a few milliseconds of wall clock.
+var _stage_scene: PackedScene = load(STAGE_SCENE)
 var _staging: GXDKStaging
 var _screen: GXDKLoadingScreen
 var _shown_count: int = 0
-var _shown_msec: int = 0
-var _hidden_msec: int = 0
+var _clock := 0.0  # engine time, in seconds
+var _shown_time := 0.0
+var _hidden_time := 0.0
+var _shown_frame: int = 0
+var _hidden_frame: int = 0
 
 
 func _ready() -> void:
@@ -67,6 +77,10 @@ func _ready() -> void:
 	await _test_runtime_options()
 	await _test_options_before_ready()
 	Bench.finish(get_tree(), "staging_loading_screen", _failures)
+
+
+func _process(delta: float) -> void:
+	_clock += delta
 
 
 # 1. Default values: GXDK's usual behaviour.
@@ -78,7 +92,7 @@ func _test_defaults() -> void:
 		_failures.append("default: the text is \"%s\"" % _screen.press_to_continue_text)
 
 	# First load: the screen shows (it has to be pressed to continue).
-	await _wait_scene_change("primera carga")
+	await _wait_scene_change("first load")
 	if _shown_count != 1:
 		_failures.append("first load: the loading screen showed %d times" % _shown_count)
 
@@ -101,19 +115,18 @@ func _test_runtime_options() -> void:
 	_staging.always_show_loading_screen = true
 	_staging.minimum_loading_screen_time = MIN_TIME
 	_shown_count = 0
-	_hidden_msec = 0
+	_hidden_frame = 0
 	_staging._current_scene.reset_scene()
-	await _wait_scene_change("recarga siempre visible")
-	var visible_time := (_hidden_msec - _shown_msec) / 1000.0
-	var created_after := (Stage.created_msec - _shown_msec) / 1000.0
-	print("Always shown: screen %d times, %.2f s in view; stage instantiated at %.2f s" % [
-		_shown_count, visible_time, created_after])
+	await _wait_scene_change("always shown reload")
+	var visible_time := _hidden_time - _shown_time
+	print("Always shown: screen %d times, %.2f s in view; stage instantiated %d frames after" % [
+		_shown_count, visible_time, Stage.created_frame - _shown_frame])
 	if _shown_count != 1:
 		_failures.append("always shown: the loading screen showed %d times" % _shown_count)
 	elif visible_time < MIN_TIME + FADE_TIME - TOLERANCE:
 		_failures.append("always shown: the screen lasted %.2f s (minimum %.1f + fade)" % [
 			visible_time, MIN_TIME])
-	if Stage.created_msec < _shown_msec or Stage.created_msec > _hidden_msec:
+	if Stage.created_frame < _shown_frame or Stage.created_frame > _hidden_frame:
 		_failures.append("always shown: the stage was not instantiated with the screen in view")
 	await _free_staging()
 
@@ -185,9 +198,11 @@ func _make_logo() -> Texture2D:
 
 func _on_showing_loading_screen() -> void:
 	_shown_count += 1
-	_shown_msec = Time.get_ticks_msec()
+	_shown_time = _clock
+	_shown_frame = Engine.get_process_frames()
 
 
 func _on_loading_screen_visibility_changed() -> void:
 	if _screen and not _screen.visible:
-		_hidden_msec = Time.get_ticks_msec()
+		_hidden_time = _clock
+		_hidden_frame = Engine.get_process_frames()

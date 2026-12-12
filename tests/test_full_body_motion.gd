@@ -322,7 +322,5 @@ func _reach_forwards() -> void:
 
 
 func _hold(pos: Vector3, yaw: float, seconds: float) -> void:
-	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < end:
-		_set_camera(pos, yaw)
-		await get_tree().physics_frame
+	await Bench.physics_frames(get_tree(), Bench.seconds_to_frames(seconds),
+		_set_camera.bind(pos, yaw))

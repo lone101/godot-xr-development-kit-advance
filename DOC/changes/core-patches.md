@@ -119,7 +119,8 @@ a freed `GXDKCollisionHand` left in its parent body.
   cached stage does not show the screen; with the option and a 1.5 s minimum it shows it, it lasts
   the minimum plus the fade and the stage is instanced with it in view. Not tested on the headset
   (hitches when instancing with the screen in view and how the minimum time feels).
-- **State in this repository:** applied (2026-11-28).
+- **State in this repository:** applied (2026-11-28). The minimum time counts engine time since
+  P42 (2026-12-12).
 - **Upstream:** not sent (KIT-20). Draft, as reference (it went after P4):
   [upstream-pr-drafts.md](upstream-pr-drafts.md#p5--always-shown-loading-screen).
 
@@ -941,6 +942,26 @@ a freed `GXDKCollisionHand` left in its parent body.
   and the player stays on the floor. Not tested on the headset.
 - **State in this repository:** applied (2026-12-12).
 - **Upstream:** not sent (KIT-20).
+
+## P42 · `GXDKStaging`: the minimum loading screen time counts engine time
+
+- **File:** `staging/gxdk_staging.gd`, in `load_scene()` (the code of P5).
+- **Change:** `Time.get_ticks_msec()` when the screen starts showing and a `create_timer()` for
+  what is left → one `SceneTreeTimer` of `minimum_loading_screen_time` created at that same point,
+  whose `timeout` is awaited if `time_left > 0` once the scene is instanced.
+- **Reason:** P5 measured the elapsed part with the wall clock and waited the rest with a timer,
+  which runs on engine time like the fades. On simulated time (the test bench with
+  `--fixed-fps 60`, KIT-45) the two clocks drift apart and the screen could last less than the
+  minimum. With `Engine.time_scale = 1` and no fixed FPS, engine time is the wall clock, so a game
+  sees the same.
+- **Origin:** fork issue [#81](https://github.com/lone101/godot-xr-development-kit-advance/issues/81),
+  2026-12-12.
+- **Checked (without a headset):** `tests/test_staging_loading_screen` measures the screen in
+  engine time (the sum of the process deltas) and passes on simulated time: 1.5 s minimum plus the
+  1 s fade.
+- **State in this repository:** applied (2026-12-12).
+- **Upstream:** not sent (KIT-20). It is folded into the P5 draft
+  ([upstream-pr-drafts.md](upstream-pr-drafts.md#p5--always-shown-loading-screen)).
 
 ## Re-saved by Godot 4.8 (KIT-43)
 

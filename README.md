@@ -131,6 +131,7 @@ do not, so they have to be rewritten. More in
 | P39 | `GXDKTeleport` keeps its aiming ray a pure rotation: with a scaled hand it logged `Basis must be normalized` every frame and scaled the ray (KIT-43). |
 | P40 | `GXDKUI2Din3D.always_on_top` / `render_priority` and `GXDKPointer.laser_on_top` / `laser_render_priority`: a menu, its laser and its dot drawn over the geometry, without a depth test (off by default, fork issue #79). |
 | P41 | A `GXDKCollisionHand` freed in game removes its collision exception from the player's body, which kept its RID and logged an engine error every frame. |
+| P42 | `GXDKStaging.minimum_loading_screen_time` counts engine time, like the fades, instead of the wall clock (fork issue #81). |
 
 **New components** (English API with the `GXDK` prefix):
 

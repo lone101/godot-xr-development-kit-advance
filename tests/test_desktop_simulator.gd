@@ -97,7 +97,7 @@ func _ready() -> void:
 	await _check_free_camera()
 	if folder != "" and Bench.can_capture():
 		_sim.look_at_point(TABLE)
-		await _frames(10)
+		await Bench.process_frames(get_tree(), 10)
 		var path := await _sim.capture_screenshot(folder.path_join("desktop_simulator.png"))
 		print("screenshot: ", path)
 		if path == "":
@@ -126,7 +126,7 @@ func _make_box() -> RigidBody3D:
 
 
 func _check_activation() -> void:
-	await _frames(5)
+	await Bench.process_frames(get_tree(), 5)
 	var head := XRServer.get_tracker(&"head") as XRPositionalTracker
 	if head == null or head.get_pose(&"default") == null:
 		_failures.append("there is no head tracker with a pose")
@@ -147,7 +147,7 @@ func _check_mouse() -> void:
 	var motion := InputEventMouseMotion.new()
 	motion.position = size * 0.5
 	Input.parse_input_event(motion)
-	await _frames(3)
+	await Bench.process_frames(get_tree(), 3)
 	var local := _sim.get_hand_transform(GXDKDesktopSimulator.RIGHT).origin
 	var expected := Vector3(0, 0, -_sim.hand_distance_default)
 	print("right hand with the cursor in the centre: %s" % local)
@@ -159,13 +159,13 @@ func _check_mouse() -> void:
 	click.position = motion.position
 	click.pressed = true
 	Input.parse_input_event(click)
-	await _frames(3)
+	await Bench.process_frames(get_tree(), 3)
 	if float(tracker.get_input(&"trigger")) < 1.0:
 		_failures.append("the left click does not press the trigger")
 	click = click.duplicate()
 	click.pressed = false
 	Input.parse_input_event(click)
-	await _frames(3)
+	await Bench.process_frames(get_tree(), 3)
 	if float(tracker.get_input(&"trigger")) > 0.0:
 		_failures.append("the trigger is not released")
 
@@ -224,7 +224,7 @@ func _check_aliases() -> void:
 	var right := XRServer.get_tracker(&"right_hand") as XRControllerTracker
 	_hold_key(KEY_W, true)
 	_sim.set_grip_locked(GXDKDesktopSimulator.RIGHT, true)
-	await _frames(3)
+	await Bench.process_frames(get_tree(), 3)
 	var move: Variant = left.get_input(&"move")
 	var grab: Variant = right.get_input(&"grab")
 	print("aliases: move %s, grab %s" % [move, grab])
@@ -234,7 +234,7 @@ func _check_aliases() -> void:
 		_failures.append("the alias grab does not carry the grip (%s)" % [grab])
 	_hold_key(KEY_W, false)
 	_sim.set_grip_locked(GXDKDesktopSimulator.RIGHT, false)
-	await _frames(3)
+	await Bench.process_frames(get_tree(), 3)
 	if (left.get_input(&"move") as Vector2) != Vector2.ZERO or float(right.get_input(&"grab")) > 0.0:
 		_failures.append("the aliases do not go back to rest")
 	_sim.action_aliases = {}
@@ -298,12 +298,12 @@ func _cube_scene(item: GXDKItemDefinition) -> PackedScene:
 
 func _check_free_camera() -> void:
 	_press_key(KEY_F2)
-	await _frames(3)
+	await Bench.process_frames(get_tree(), 3)
 	var free_cam := _sim.get_free_camera()
 	if _sim.view != GXDKDesktopSimulator.View.FREE or not free_cam.current:
 		_failures.append("F2 does not switch to the free camera")
 	_press_key(KEY_F2)
-	await _frames(3)
+	await Bench.process_frames(get_tree(), 3)
 	if _sim.view != GXDKDesktopSimulator.View.PLAYER or not _sim.get_xr_camera().current:
 		_failures.append("F2 does not go back to the player's view")
 
@@ -319,11 +319,6 @@ func _hold_key(key: Key, pressed: bool) -> void:
 	e.physical_keycode = key
 	e.pressed = pressed
 	Input.parse_input_event(e)
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await get_tree().process_frame
 
 
 func _physics(n: int) -> void:

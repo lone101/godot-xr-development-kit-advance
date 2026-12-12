@@ -164,7 +164,7 @@ func _test_finger_poses() -> void:
 	var point := GXDKGrabPoint.new()
 	point.name = "GrabPoint"
 	point.finger_poses = grab
-	point.transform = Transform3D(_palm_toward(Vector3.FORWARD, Vector3.UP),
+	point.transform = Transform3D(Bench.palm_toward(Vector3.FORWARD, Vector3.UP),
 		Vector3(0, BOX.y * 0.5, BOX.z * 0.5 + 0.045))
 	box.add_child(point)
 	add_child(box)
@@ -325,7 +325,7 @@ func _make_box() -> RigidBody3D:
 ## Takes the hand in front of the box centred at [param center] (palm towards it) and presses the
 ## grip. Returns the controller pose when it grabs it.
 func _grab(center: Vector3) -> Transform3D:
-	var pose := Transform3D(_palm_toward(Vector3.FORWARD, Vector3.UP),
+	var pose := Transform3D(Bench.palm_toward(Vector3.FORWARD, Vector3.UP),
 		center + Vector3(0, 0, BOX.z * 0.5 + 0.045))
 	# It approaches slowly from 15 cm (all at once, the physical hand pushes the object).
 	var far := Transform3D(pose.basis, pose.origin + Vector3(0, 0, 0.15))
@@ -335,14 +335,6 @@ func _grab(center: Vector3) -> Transform3D:
 	await _hold(10, pose, 0.0)
 	await _hold(25, pose, 1.0)
 	return pose
-
-
-## Turn of the right controller with the palm (its -X) facing [param dir] and the fingers towards
-## [param up].
-func _palm_toward(dir: Vector3, up: Vector3) -> Basis:
-	var x := -dir.normalized()
-	var y := (up - x * x.dot(up)).normalized()
-	return Basis(x, y, x.cross(y))
 
 
 ## [param pose] of the controller in the world and [param grip] for [param frames] physics frames.

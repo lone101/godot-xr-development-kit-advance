@@ -98,7 +98,7 @@ func _ready() -> void:
 	await _check_mantle(GXDKMantleMovement.Mode.FADE, "fade")
 	if _folder != "" and Bench.can_capture():
 		_sim.set_head_rotation(0.0, -20.0)
-		await _frames(10)
+		await Bench.process_frames(get_tree(), 10)
 		print("screenshot: ", await _sim.capture_screenshot(_folder.path_join("mantle.png")))
 		_sim.set_head_rotation(0.0, 0.0)
 	await _check_mantle(GXDKMantleMovement.Mode.SMOOTH, "smooth")
@@ -234,11 +234,6 @@ func _reset_player() -> void:
 	if is_nan(_rest_y):
 		_rest_y = _player.global_position.y
 		print("the body rests at %.3f m from the floor" % _rest_y)
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await get_tree().process_frame
 
 
 func _physics(n: int) -> void:

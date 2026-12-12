@@ -3,7 +3,7 @@
 > **When to read:** you are going to check without a headset a change in `body/`, the GXDK hands,
 > `GXDKStaging`'s loading screen, locomotion, handles or the core, or add a new test.
 > **Sources:** `tests/` (KIT-05), `.claude/skills/gxdk-check/check.py`,
-> `.github/workflows/test_bench.yml` (KIT-27).
+> `.github/workflows/test_bench.yml` (KIT-27), simulated time (KIT-45).
 
 ## Where it is and how to run it
 
@@ -22,13 +22,36 @@ python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check" --tests
 python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check" --tests finger
 ```
 
-The first runs them all (about 10 minutes in total with the import); the second, only those
-containing `finger`. Each test's log stays in `<output>/<scene>.tscn.log`. To launch one by hand,
-with arguments or with screenshots (without `--headless`), on the host `check.py` leaves:
+The first runs them all (about 6 minutes in total with the import, 3 of them for the scene tests, on the desktop on 2026-12-12; 16 minutes in real time); the second, only those
+containing `finger`. Each test's log stays in `<output>/<scene>.tscn.log`, and its line in the
+output ends with how long it took. To launch one by hand, with arguments or with screenshots
+(without `--headless`), on the host `check.py` leaves:
 
 ```powershell
-& "C:/GODOT/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe" --xr-mode off --resolution 960x720 --path "<output>/host" res://tests/test_avatar_modes.tscn -- -1 "<screenshots folder>"
+& "C:/GODOT/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe" --xr-mode off --fixed-fps 60 --resolution 960x720 --path "<output>/host" res://tests/test_avatar_modes.tscn -- -1 "<screenshots folder>"
 ```
+
+### Simulated time
+
+`check.py` launches every scene test with **`--fixed-fps 60`** (KIT-45, fork issue #81): each
+frame advances exactly 1/60 s of engine time and runs one physics step (the host's
+`physics_ticks_per_second` is Godot's 60), however long the machine takes to compute it. The
+results no longer depend on the load, and headless frames run faster than real time. So:
+
+- A test waits **frames**, never the wall clock: `Bench.physics_frames(get_tree(), n)` (with a
+  `Callable` to keep the fake controllers' poses and inputs before each step),
+  `Bench.process_frames()` for rendered frames and `Bench.seconds_to_frames(seconds)` to turn a
+  duration into physics frames. `create_timer()`, tweens and `delta` already follow engine time.
+- The kit's runtime code does not use `Time.get_ticks_*()` to advance anything:
+  `GXDKFullBodyModifier3D` and `GXDKControllerFingersModifier3D` smooth with the engine's delta
+  (`_process_modification_with_delta()`), and `GXDKStaging.minimum_loading_screen_time` counts
+  engine time (patch [P42](../changes/core-patches.md#p42--gxdkstaging-the-minimum-loading-screen-time-counts-engine-time)).
+- The wall clock stays only where it is meant: hang guards (`TIMEOUT_MSEC` while a scene loads in a
+  thread, which runs in real time) and the performance figures `test_arm_ik` and
+  `test_finger_pose_solver` print.
+- Launched by hand without `--fixed-fps`, the tests run in real time as before and should still
+  pass, but only the simulated run is the reference.
+- The editor tests (`tests/editor/`) open the editor, which keeps real time.
 
 ### In GitHub Actions
 
@@ -78,7 +101,7 @@ Without a headset there are two `ERROR: GXDK: Couldn't locate head tracker!` per
 | `test_virtual_keyboard` | `GXDKVirtualKeyboard` and `GXDKVirtualKeyboard3D` with the pointer on the GXDK right hand: opening on focus, a click on a key, shift, accents, backspace, Enter and Cancel in a `LineEdit` and a `TextEdit`, the number pad and following the player. |
 | `test_snap_zone` | `GXDKSnapZone`'s improvements (patch P21) with the GXDK right hand: initial body, recapture delay by hand and by code, the ghost preview, and key and lock with the snap point groups. |
 | `test_teleport_targets` | `GXDKTeleport`'s targets (patch P22) with the GXDK right hand: a plain teleport, a `GXDKTeleportSpot` with its facing, forbid and allow groups, areas and layers, spots only, the straight line, and a click during the fade (P31). |
-| `test_staging_loading_screen` | `GXDKStaging`'s loading screen options (patches P4 and P5), with the GXDK staging. |
+| `test_staging_loading_screen` | `GXDKStaging`'s loading screen options (patches P4, P5 and P42), with the GXDK staging. |
 | `test_mixed_reality` | Mixed reality (#37): `GXDKPassthrough` with a fake `XRInterface`, the staging's `start_in_passthrough` and transparent environments (P26), and `GXDKRoom` with fake OpenXR plane, anchor and marker trackers. |
 | `test_collision_exception_timer` | `GXDK`'s collision exception timer removes every released pair in one tick (P12). |
 | `test_ui_custom_material` | `GXDKUI2Din3D` with its own material: no errors (P2) and no work every frame (P11). |
@@ -151,7 +174,7 @@ Without a headset there are two `ERROR: GXDK: Couldn't locate head tracker!` per
 | `test_virtual_keyboard` | none | With `open_on_start` off it is open or visible; focusing a `LineEdit` does not open it on that field; a trigger click with the pointer on the "h" key does not type `h`, the field loses the focus, a key can take it, or the field does not emit `text_changed`; Shift does not show `Ñ` on the key, does not type `Ñ` once and turn off, `á` is not typed, backspace does not erase one letter, Enter does not emit the `LineEdit`'s and the keyboard's `text_submitted` once with the text, or does not close it (hidden, panel `PROCESS_MODE_DISABLED`); in a `TextEdit` Enter does not insert a new line or closes it, or Cancel does not put back the text, emit `cancelled` and close it; the number pad has other keys than the digits, backspace, cancel and enter, does not type `12` or is not under half the width; following, it is not 0.45 m in front and 0.3 m below the followed node (1 cm) facing it, or after the node turns 90° it is not in front again (3 cm); under an XR origin turned onto a wall (up = world +X) it is not in front and below along that up, or its up is not the player's. |
 | `test_snap_zone` | none | The `initial_body` is not captured at the start or is more than 1 cm from its place by its snap point; grabbing it does not release it or start the `recapture_delay`, or holding it 2 cm off its place during the delay pulls it or shows the preview; after the delay, with the box 30 cm away, the preview shows; 2 cm off its place, the ghost does not show or is not pulled, has other than one mesh or is more than 1 cm from the snap place; 40 cm away it still shows; released in range it is not snapped or the ghost stays; released by code and kept in range, it is snapped again within 10 frames or not after the delay; a lock with `require_snap_point_group` snaps a box whose snap point is not in the group, or does not snap the key within 1 cm of its place by its snap point. |
 | `test_teleport_targets` | none | A plain teleport is not valid, has a spot, does not give `started` and `done` or lands more than 10 cm from the target; with a spot 20 cm from the aimed point the teleport does not aim at it, the spot is not highlighted, the target is more than 2 cm from it or does not face its −Z, `teleport_done` does not give it in `get_last_spot()`, `teleported_here` is not emitted once, `aimed_changed` does not give on and off, or the body lands more than 10 cm from it or not facing its −Z; the floor in `forbid_group`, an `Area3D` in it, `allow_group` with nothing in it or `forbid_mask` on the floor's layer leave the target valid, or the area or the floor in `allow_group` do not make it valid; a click on a forbidden place does not cancel or moves the player; with `spots_only` a plain floor is valid or a spot is not; in `LINE` a level hand finds a target, or pointing down the target is invalid, more than 10 cm from the hand's straight line, or the ribbon's `arc_height` is not 0; a click during the fade starts another aim (events other than `["started", "done -"]`), leaves the arc showing or leaves a movement provider off. |
-| `test_staging_loading_screen` | none | By default the logo is not `icon.png` or the text is not "Hold trigger to continue", or reloading a cached stage shows the screen; the logo and text set (in game or before entering the tree) do not reach the screen or its `Label3D`; with `always_show_loading_screen` and 1.5 s minimum the reload does not show it, it lasts less than 1.5 s plus the fade (1 s), or the stage is not instanced with it in view. It presses "continue" by itself when the staging asks for it. |
+| `test_staging_loading_screen` | none | By default the logo is not `icon.png` or the text is not "Hold trigger to continue", or reloading a cached stage shows the screen; the logo and text set (in game or before entering the tree) do not reach the screen or its `Label3D`; with `always_show_loading_screen` and 1.5 s minimum the reload does not show it, it lasts less than 1.5 s plus the fade (1 s) of engine time, or the stage is not instanced with it in view (by frame number). It presses "continue" by itself when the staging asks for it. |
 | `test_mixed_reality` | none | `GXDKPassthrough` is supported without an interface, with it not initialized or with only `OPAQUE`, does not prefer `ALPHA_BLEND` (nor fall back to `ADDITIVE`), or turning it on and off does not set the blend mode and `transparent_bg`; the transparent environment changes the original, is not `BG_COLOR` with alpha 0 or loses the sky's light. With OpenXR off the staging's `start_in_passthrough` turns something on; with a fake interface `passthrough_changed` is not `[true]` then `[true, false]`, or the loading screen camera's and the stage's environments are not transparent copies while on and the originals after, a stage loaded in passthrough keeps an opaque sky, or `transparent_environments_in_passthrough = false` does not restore them. `GXDKRoom` under an `XROrigin3D` at (2, 0, 1): it does not find the floor and wall registered before it and the table after, with labels `floor`, `wall`, `table`, the wall `VERTICAL` and 4 × 2.5 m, floor height 0 and global positions within 1 mm; moving the table does not give one `plane_updated`; the nearest plane, `distance_to` and `contains_point` are wrong; with `create_colliders` rays do not hit the wall and the floor within 1 mm, or there are not 3 debug meshes; removing the wall tracker does not give `plane_removed` or its collider stays; a marker becomes a plane or an anchor; the game's plane and room mesh do not give `+`, `~` and `mesh` or the mesh does not collide; colliders stay with `create_colliders` off; the tracked anchor has no UUID or is local; a spatial anchor is supported, or the local anchor is not `gxdk_anchor_1` at the asked global transform; leaving and entering the tree do not drop and find the trackers' planes and anchors; no warning outside an `XROrigin3D`. |
 | `test_collision_exception_timer` | none | After releasing the exceptions of three pairs of separate bodies, without delay, one tick of `GXDK._on_collision_check_timer()` leaves a pair or an exception. |
 | `test_ui_custom_material` | none | With `custom_material`, 30 frames after changing `display_subrect` and the viewport size (with a transparent background), `_set_shader_parameters()` or `_update_material()` are called at all, or the screen does not use that material; without it, the new size is not applied exactly once. |
@@ -210,15 +233,21 @@ pictures of its [user manual](../features/finger-pose-manual.md#tests).
 - **Camera:** `desktop_camera()` is a `GXDKFreeCamera` from the
   [desktop simulator](../features/desktop-simulator.md) without keyboard, current and placed with
   `look_from()`, because without an XR session nobody makes the `XRCamera3D` current. The tests
-  that move controllers use fake trackers (`add_controller_tracker`) to set each pose by hand; the
+  that move controllers use fake trackers (`add_controller_tracker()`, or
+  `new_controller_tracker()` to give its inputs before registering it) to set each pose by hand,
+  `palm_toward()` to turn a controller's palm, and `remove_trackers()` to take them away; the
   whole simulator is tested in `test_desktop_simulator`.
 - **Reading bones:** outside the modifiers' pass the skeleton gives the pose without IK; the tests
   read the bones in `skeleton_updated` (`read_bones()`).
 
 ## Results (without a headset)
 
-On 2026-12-12 the whole bench passes with **Godot 4.8** (KIT-43): every test scene and the six
-editor tests. The measurements below were taken with Godot 4.7.2 and were not taken again.
+On 2026-12-12 the whole bench passes with **Godot 4.8** (KIT-43): every test scene and the
+editor tests. On simulated time (KIT-45, fork issue #81) it passed three runs in a row, in 386, 338
+and 329 s with the import (the 55 scene tests in 245, 180 and 181 s), against 969 s (824 s of
+scene tests) in real time the same day; the slowest scenes went from 72 to 8 s
+(`test_controller_fingers`), 68 to 8 s (`test_avatar_representation`), 54 to 6 s
+(`test_grab_behaviour`) and 51 to 7 s (`test_handles`). The measurements below were taken with Godot 4.7.2 and were not taken again.
 
 All `OK` as of 2026-12-12 (54 scenes, `test_arm_ik`, `test_full_body_motion` and `test_hand_freed` included, plus the six editor tests). Measurements with the mannequin:
 
@@ -245,9 +274,10 @@ All `OK` as of 2026-12-12 (54 scenes, `test_arm_ik`, `test_full_body_motion` and
   within the threshold) and from the front (on the face). 15 of 15 phalanges touch, except with the
   book.
 - **Loading screen** (`test_staging_loading_screen`): by default the cached reload does not show
-  the screen; with `always_show_loading_screen` and 1.5 s it shows once, stays in view 2.49 s
-  (1.5 + 1 s of fade-out) and the stage is instanced at 1.01 s, when the fade-in ends. Logo and
-  text reach the screen in both cases. About 12 s.
+  the screen; with `always_show_loading_screen` and 1.5 s it shows once, stays in view 2.50 s of
+  engine time (1.5 + 1 s of fade-out) and the stage is instanced 61 frames (1.0 s) after, when the
+  fade-in ends. Logo and text reach the screen in both cases. About 2 s on simulated time
+  (2026-12-12; 19 s in real time).
 - **Mixed reality** (`test_mixed_reality`): passthrough signals `[true, false, true]` with the
   fake interface; room colliders hit the wall at z = −0.5 and the floor at y = 0.000 (origin at
   (2, 0, 1)); 3 planes, 1 anchor and floor at 0.000 m at the end. A few seconds.
@@ -316,6 +346,12 @@ All `OK` as of 2026-12-12 (54 scenes, `test_arm_ik`, `test_full_body_motion` and
   `GXDKCollisionHand._update_trackers()` finds it again and keeps it. The simulator first takes
   the data away from its hand trackers (`has_tracking_data = false`, `invalidate_pose()`), as a
   real hand that stops being tracked.
+- **A "cached" stage that was not** (seen on 2026-12-12 when moving the bench to simulated time,
+  fork issue #81): nothing kept the test stage's `PackedScene`, so it left the resource cache and
+  `reset_scene()` loaded it again in a thread. In real time that load ended during the 1 s fade to
+  black and the screen stayed hidden; on simulated time the fade takes a few milliseconds of wall
+  clock and the screen showed. The test now holds the `PackedScene`, as a game that preloads its
+  stages does.
 - **Big hands:** the mannequin has a hand 0.416 times the arm (`measure_hand.gd`), against
   `hand_ratio = 0.30`; in `IK_ARMS` the hands come out at scale 0.79.
 
@@ -334,5 +370,7 @@ shoulder stump from above. See [decisions](../changes/decisions.md#pending-valid
    `const Bench := preload("res://tests/gxdk_test_bench.gd")`, and `tests/test_<thing>.tscn` with a
    single node and the script (by path, without `uid`).
 2. Always end with `Bench.finish(get_tree(), "<thing>", _failures)`.
-3. MIT header (`python misc/workflow_scripts/copyright_headers.py tests/test_<thing>.gd`), clean
+3. Wait with `Bench.physics_frames()` / `Bench.seconds_to_frames()`, not with the wall clock
+   ([simulated time](#simulated-time)), and use the other `Bench` helpers instead of copying them.
+4. MIT header (`python misc/workflow_scripts/copyright_headers.py tests/test_<thing>.gd`), clean
    gdlint and a row in the tables above.

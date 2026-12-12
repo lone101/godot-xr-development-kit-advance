@@ -34,6 +34,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 ADDON_PATH = "addons/gxdk_advance"
@@ -44,6 +45,8 @@ ERROR_PATTERN = re.compile(r"(SCRIPT ERROR|Parse Error|ERROR:|Failed to load|Can
                            r"Invalid UID|Unrecognized UID)", re.IGNORECASE)
 # Result line of a test: "OK <name>" or "FAIL <name>: <reasons>".
 RESULT_PREFIXES = ("OK ", "FAIL ")
+# Frames per second of the simulated time the scene tests run on (--fixed-fps).
+TEST_FPS = 60
 
 failures = []
 
@@ -254,25 +257,32 @@ def run_tests(host, work_dir, godot, pattern):
     if not scenes:
         print("  No tests to run")
         return
+    total = time.monotonic()
     for s in scenes:
         name = os.path.basename(s)
+        start = time.monotonic()
         try:
-            r = subprocess.run([godot, "--headless", "--xr-mode", "off", "--path", host,
-                                f"res://tests/{name}"], capture_output=True, text=True,
-                               encoding="utf-8", errors="replace", timeout=600)
+            # Simulated time: every frame advances 1/60 s however long it takes, so the results do
+            # not depend on the machine's load and the tests run faster than real time.
+            r = subprocess.run([godot, "--headless", "--xr-mode", "off", "--fixed-fps",
+                                str(TEST_FPS), "--path", host, f"res://tests/{name}"],
+                               capture_output=True, text=True, encoding="utf-8",
+                               errors="replace", timeout=600)
             output, code = r.stdout + r.stderr, r.returncode
         except subprocess.TimeoutExpired as t:
             output, code = str(t.stdout or "") + " TIMEOUT", -1
+        seconds = time.monotonic() - start
         with open(os.path.join(work_dir, name + ".log"), "w", encoding="utf-8") as g:
             g.write(output)
         errors = [line.strip() for line in output.splitlines() if "SCRIPT ERROR" in line]
         result = _result(output)
         good = code == 0 and not errors and result.startswith("OK ")
-        print(f"  {'OK  ' if good else 'FAIL'} {name}: {result}")
+        print(f"  {'OK  ' if good else 'FAIL'} {name}: {result} ({seconds:.1f} s)")
         for line in errors[:5]:
             print(f"    {line}")
         if not good:
             failures.append(f"test {name}")
+    print(f"  {len(scenes)} scene tests in {time.monotonic() - total:.0f} s")
     print(f"  Logs: {os.path.join(work_dir, '<scene>.tscn.log')}")
 
 

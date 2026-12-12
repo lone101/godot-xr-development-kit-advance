@@ -137,7 +137,7 @@ func _test_hand_nearby() -> void:
 	box.global_position = TABLE
 	await _hold(10, Transform3D(Basis(), IDLE), 0.0)
 	var center := box.global_position + Vector3(0, BOX.y * 0.5, 0)
-	var pose := Transform3D(_palm_toward(Vector3.FORWARD, Vector3.UP),
+	var pose := Transform3D(Bench.palm_toward(Vector3.FORWARD, Vector3.UP),
 		center + Vector3(0, 0, BOX.z * 0.5 + 0.065))
 	var far := Transform3D(pose.basis, pose.origin + Vector3(0, 0, 0.15))
 	await _hold(20, far, 0.0)
@@ -286,7 +286,7 @@ func _make_box(parent: Node = self) -> RigidBody3D:
 	var point := GXDKGrabPoint.new()
 	point.name = "GrabPoint"
 	point.left_hand = false
-	point.transform = Transform3D(_palm_toward(Vector3.FORWARD, Vector3.UP),
+	point.transform = Transform3D(Bench.palm_toward(Vector3.FORWARD, Vector3.UP),
 		Vector3(0, BOX.y * 0.5, BOX.z * 0.5 + 0.045))
 	body.add_child(point)
 	parent.add_child(body)
@@ -296,7 +296,7 @@ func _make_box(parent: Node = self) -> RigidBody3D:
 ## Takes the hand in front of the box centred at [param center] (palm towards it) and presses the
 ## grip. Returns the controller pose when it grabs it.
 func _grab(center: Vector3) -> Transform3D:
-	var pose := Transform3D(_palm_toward(Vector3.FORWARD, Vector3.UP),
+	var pose := Transform3D(Bench.palm_toward(Vector3.FORWARD, Vector3.UP),
 		center + Vector3(0, 0, BOX.z * 0.5 + 0.045))
 	var far := Transform3D(pose.basis, pose.origin + Vector3(0, 0, 0.15))
 	await _hold(20, far, 0.0)
@@ -305,12 +305,6 @@ func _grab(center: Vector3) -> Transform3D:
 	await _hold(10, pose, 0.0)
 	await _hold(25, pose, 1.0)
 	return pose
-
-
-func _palm_toward(dir: Vector3, up: Vector3) -> Basis:
-	var x := -dir.normalized()
-	var y := (up - x * x.dot(up)).normalized()
-	return Basis(x, y, x.cross(y))
 
 
 func _hold(frames: int, pose: Transform3D, grip: float) -> void:

@@ -65,9 +65,7 @@ func _ready() -> void:
 	hand.add_child(_pickup)
 	add_child(player)
 	_origin = player.get_node("XROrigin3D")
-	_tracker = XRControllerTracker.new()
-	_tracker.name = &"right_hand"
-	_tracker.hand = XRPositionalTracker.TRACKER_HAND_RIGHT
+	_tracker = Bench.new_controller_tracker(1)
 	_apply_input()
 	XRServer.add_tracker(_tracker)
 	_box = _make_box(Vector3(-0.8, 0.5, -0.8))
@@ -252,9 +250,7 @@ func _forward_pose(at: Vector3) -> Transform3D:
 
 
 func _frames(frames: int) -> void:
-	for i in frames:
-		_apply_input()
-		await get_tree().physics_frame
+	await Bench.physics_frames(get_tree(), frames, _apply_input)
 
 
 func _apply_input() -> void:

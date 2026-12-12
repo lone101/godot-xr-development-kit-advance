@@ -263,12 +263,9 @@ func _check_head_gap(skel: Skeleton3D, bones: Dictionary, label: String) -> void
 		_failures.append("%s: head %.3f m from the camera" % [label, gap])
 
 
-## Keeps the head and the controllers where they are for [param seconds] seconds.
+## Keeps the head and the controllers where they are for [param seconds] of simulated time.
 func _hold(seconds: float) -> void:
-	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < end:
-		_place_controllers()
-		await get_tree().physics_frame
+	await Bench.physics_frames(get_tree(), Bench.seconds_to_frames(seconds), _place_controllers)
 
 
 ## Triangles of [param mi] with an average weight >= [member GXDKPlayerAvatar.head_cut_weight] in

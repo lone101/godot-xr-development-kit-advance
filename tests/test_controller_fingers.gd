@@ -210,8 +210,9 @@ func _set_inputs(inputs: Dictionary, analog: Vector2, rest: int) -> void:
 		_sim.set_hand_input(RIGHT, StringName(k), inputs[k])
 
 
+# Waits [param seconds] of simulated time.
 func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
+	await Bench.physics_frames(get_tree(), Bench.seconds_to_frames(seconds))
 
 
 ## Closures of the modifier and finger tips of the GXDK hand and of the avatar.
@@ -298,8 +299,7 @@ func _check_smooth(run: String, finger: String, inputs: Dictionary, analog: Vect
 	var start := _mod.get_finger_closure(finger)
 	_set_inputs(inputs, analog, REST.OFF)
 	var samples: Array[float] = []
-	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < SETTLE * 1000.0:
+	for i in Bench.seconds_to_frames(SETTLE):
 		await get_tree().process_frame
 		samples.append(_mod.get_finger_closure(finger))
 	var target := _mod.get_target_closure(finger)

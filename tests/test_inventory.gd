@@ -506,9 +506,7 @@ func _grab_point_to(side: int, point: Vector3) -> void:
 
 
 func _frames(n: int) -> void:
-	for i in n:
-		_apply_input()
-		await get_tree().physics_frame
+	await Bench.physics_frames(get_tree(), n, _apply_input)
 
 
 func _apply_input() -> void:
@@ -520,10 +518,7 @@ func _apply_input() -> void:
 
 
 func _make_tracker(side: int) -> XRControllerTracker:
-	var t := XRControllerTracker.new()
-	t.name = &"left_hand" if side == 0 else &"right_hand"
-	t.hand = XRPositionalTracker.TRACKER_HAND_LEFT if side == 0 \
-		else XRPositionalTracker.TRACKER_HAND_RIGHT
+	var t := Bench.new_controller_tracker(side)
 	Bench.set_grip_pose(t, _origin, _input[side][0])
 	t.set_input(&"grip", 0.0)
 	XRServer.add_tracker(t)
