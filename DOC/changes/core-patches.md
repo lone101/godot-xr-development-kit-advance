@@ -856,7 +856,8 @@ a freed `GXDKCollisionHand` left in its parent body.
 - **Reason:** the script is `@tool` and spins the logo in the editor, so every save wrote the turn
   of that moment, in the kit's scene and in a game's scene that instances it with editable
   children (Godot 4.8 re-saved both in a game).
-- **Origin:** the migration of a game to Godot 4.8, 2026-12-12 (KIT-43).
+- **Origin:** the migration of a game to Godot 4.8, 2026-12-12 (KIT-43, fork issue
+  [#80](https://github.com/lone101/godot-xr-development-kit-advance/issues/80)).
 - **Checked (without a headset):** `tests/editor/gxdk_test_loading_screen_save` saves the kit's
   scene and a scene that instances it with editable children while the logo spins; without the
   patch both keep the turn.
@@ -871,7 +872,8 @@ a freed `GXDKCollisionHand` left in its parent body.
 - **Reason:** the script writes it on `_ready()` and every frame (`UPDATE_ONCE`, which the
   renderer turns into `DISABLED`), so Godot 4.8 saved whichever value it found
   (`gxdk_inventory_view.tscn`). A value already saved in a scene still loads.
-- **Origin:** the 4.8 re-save of the kit, 2026-12-12 (KIT-43).
+- **Origin:** the 4.8 re-save of the kit, 2026-12-12 (KIT-43, fork issue
+  [#80](https://github.com/lone101/godot-xr-development-kit-advance/issues/80)).
 - **Checked (without a headset):** re-saving the kit's scenes with the 4.8 editor writes no
   `render_target_update_mode`; `test_ui_custom_material` and `test_inventory` pass.
 - **State in this repository:** applied (2026-12-12).
@@ -886,7 +888,8 @@ a freed `GXDKCollisionHand` left in its parent body.
   `Basis ... must be normalized in order to be casted to a Quaternion` every physics frame until
   the scale faded, and the ray's length was scaled too. Seen in a game with the desktop simulator
   in Godot 4.8; the same code does it in 4.7.
-- **Origin:** the migration of a game to Godot 4.8, 2026-12-12 (KIT-43).
+- **Origin:** the migration of a game to Godot 4.8, 2026-12-12 (KIT-43, fork issue
+  [#80](https://github.com/lone101/godot-xr-development-kit-advance/issues/80)).
 - **Checked (without a headset):** a teleport under a node scaled ×1.25 and ×0.5 with the
   simulator, 120 physics frames: 5+ errors before, none after; `test_teleport_targets` passes.
 - **State in this repository:** applied (2026-12-12).

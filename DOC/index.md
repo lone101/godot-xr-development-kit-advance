@@ -83,4 +83,6 @@ we are taking it. It is organised so that an AI loads only the context of its ta
 - 2026-12-12: release candidate `1.0.0-RC7-advance.8` (KIT-33): **Godot 4.8** (KIT-43): the kit
   re-saved by 4.8 without editor state (P37, P38), the desktop simulator answers the camera's
   projections, the teleport's ray stays a rotation (P39), allocation-free physics queries and
-  `GXDKItemDefinition.scene_path` ([releases](changes/releases.md)).
+  `GXDKItemDefinition.scene_path`; menus and lasers always on top (P40, #79), a freed hand leaves
+  no exception behind (P41, #77) and no orphaned avatar model after a script reload (#78)
+  ([releases](changes/releases.md)).

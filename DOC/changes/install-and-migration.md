@@ -79,7 +79,9 @@ scenes in a 4.8 editor no longer changes `addons/gxdk_advance/`. For a game that
 1. Move the game to Godot 4.8 first, then unzip the release over `addons/gxdk_advance/` (delete
    the old folder before, so removed files go) and commit it alone. Reimport (delete `.godot/`).
 2. **Renamed or removed API:** none. New, optional: `GXDKItemDefinition.scene_path`,
-   `get_scene()` and `has_scene()`; `GXDKDesktopSimulator.INTERFACE_NAME`.
+   `get_scene()` and `has_scene()`; `GXDKDesktopSimulator.INTERFACE_NAME`;
+   `GXDKUI2Din3D.always_on_top` / `render_priority` and `GXDKPointer.laser_on_top` /
+   `laser_render_priority` (P40, off by default).
 3. **Changed behaviour:**
    - While the desktop simulator is active, `XRServer` has one more initialised interface,
      `GXDKDesktopSimulator` (never primary). Game code that treats "any initialised interface" as
@@ -90,6 +92,8 @@ scenes in a 4.8 editor no longer changes `addons/gxdk_advance/`. For a game that
    - `GXDKForearmCollision`, `GXDKFingertipTouch` and the grab surface probe use
      `intersect_shape_into`; with Jolt in 4.8 a concave mesh gives one result per shape (it was
      one per triangle), which only lets other bodies show among the results.
+   - A `GXDKCollisionHand` freed in game removes its collision exception from its parent body
+     (P41); a hand that is only reparented keeps it, as before.
 4. **Scenes to check once:** a game scene that instances `gxdk_loading_screen.tscn` with
    `[editable path]` (often the main scene): remove the logo's saved `transform` override, and
    drop the `[editable path]` if the game does not change anything inside it, because Godot 4.8

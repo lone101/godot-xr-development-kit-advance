@@ -38,6 +38,8 @@ Then, once:
 - Scenes with editable children of `gxdk_inventory_view*.tscn`: remove the
   `theme_override_styles/panel` and separation overrides (the style applies them at run time).
 - Item definitions: `scene_path` instead of `scene`, so the player does not load every item.
+- Menus hidden by walls: `always_on_top` on the `GXDKUI2Din3D` and `laser_on_top` on the
+  pointer (P40) instead of a game-side `custom_material`.
 - Code that takes any initialised `XRInterface` for a headset: with the desktop simulator active
   there is one more, `GXDKDesktopSimulator`; look for OpenXR or `XRServer.primary_interface`.
 
