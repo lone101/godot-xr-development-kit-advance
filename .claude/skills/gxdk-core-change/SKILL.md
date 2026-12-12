@@ -40,12 +40,12 @@ If in doubt between patch and extension, ask the user and record the answer in
   - paths go `res://addons/gxdk_advance/...`, the fork's install folder since
     `1.0.0-dev3-advance.7` (KIT-29, patch P28); upstream's `addons/godot-xr-development-kit/`
     is rewritten on every merge ([gxdk-sync-upstream](../gxdk-sync-upstream/SKILL.md)).
-- Do not edit UIDs or `.import` files by hand. The `.import` files are kept as Godot 4.7.2
-  writes them (KIT-22): if Godot adds keys to one on import, copy it from the `check.py` host
+- Do not edit UIDs or `.import` files by hand. The `.import` files are kept as Godot 4.8
+  writes them (KIT-43, which supersedes KIT-22): if Godot adds keys to one on import, copy it from the `check.py` host
   project (`--output DIR`, then `DIR/host/addons/...`), without the `.png.import` ETC2/ASTC lines
   the host drops (those depend on the project).
 - Binary resources (`.material`, `.shape`, `.res`) only change if essential, saved from Godot 4.6
-  (upstream's version). If Godot 4.7 re-saves them without a functional change, **discard** that
+  (upstream's version). If Godot 4.8 re-saves them without a functional change, **discard** that
   change.
 - If you add public `@export`, `signal` or `func`, keep the defaults as they were: games' saved
   scenes depend on them.

@@ -117,7 +117,7 @@ resource's `integral_saturation` is 0.1 (it was 10).
 The kit is meant for Jolt Physics. With Jolt, pushing fingers with collision shapes separates
 them late and jitters: that is why the extension rests the fingers with rays, not bodies.
 
-If `project.godot` does not set `physics/3d/physics_engine` (`DEFAULT`), Godot 4.7.2 uses
+If `project.godot` does not set `physics/3d/physics_engine` (`DEFAULT`), Godot 4.8 (like 4.7) uses
 **Godot Physics**, not Jolt. With Jolt, a sleeping `RigidBody3D` costs almost nothing and an awake
 one costs 1.1-1.5 µs per frame on the PC. That is why enabling physics by zones is not worth it:
 what matters is that grabbables fall asleep (KIT-09,

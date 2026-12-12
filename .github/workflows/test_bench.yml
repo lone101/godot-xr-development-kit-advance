@@ -24,12 +24,12 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  GODOT_VERSION: 4.7.2
-  GODOT_RELEASE: 4.7.2-stable
+  GODOT_VERSION: 4.8
+  GODOT_RELEASE: 4.8-stable
 
 jobs:
   test-bench:
-    name: Headless test bench (Godot 4.7.2)
+    name: Headless test bench (Godot 4.8)
     runs-on: ubuntu-latest
     timeout-minutes: 40
 

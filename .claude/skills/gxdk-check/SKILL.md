@@ -21,7 +21,7 @@ python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check"
 | `--copy-uid` | Copies to the repository the `.uid` files Godot generates for **new** scripts and resources. |
 | `--no-godot` | Only headers, LF and gdlint (seconds instead of ~1 min). |
 | `--tests [PATTERN]` | Also runs the headless [test bench](../../../DOC/testing/test-bench.md) (`tests/test_*.tscn`, or those containing `PATTERN`). About 10 min with all of them. |
-| `--godot PATH` | Godot's console executable. By default it looks at `GODOT` and `C:/GODOT/Godot_v4*/*_console.exe` (4.7.2 today). |
+| `--godot PATH` | Godot's console executable. By default it looks at `GODOT` and `C:/GODOT/Godot_v4*/*_console.exe` (4.8 today: the newest folder sorts first). |
 
 What it does, in order:
 1. **Headers:** runs `misc/workflow_scripts/copyright_headers.py` on a copy and reports the `.gd`
@@ -49,7 +49,7 @@ What it does, in order:
 Output `== Result: all OK` → code 0. Any `FAIL` → code 1.
 
 In GitHub Actions, the **Test bench** workflow (`.github/workflows/test_bench.yml`, KIT-27)
-runs `check.py --tests` with Godot 4.7.2 on Linux on every push to `main` and pull request that
+runs `check.py --tests` with Godot 4.8 on Linux on every push to `main` and pull request that
 touches code. When it fails, its "Logs of the failing tests" step and the `test-bench-logs`
 artifact have each failing test's log (`gh run view <id> --log-failed`).
 

@@ -29,8 +29,9 @@ Read `<kit>/DOC/features/inventory.md`; for the pieces it reuses, `hand-zone.md`
 5. **Each item:** a scene whose root is a grabbable `RigidBody3D` on `GXDKPhysicsLayers.PICKABLE`
    (with a `GXDKGrabPoint` for how the hand holds it) and a `GXDKInventoryItem` child whose
    **`item_id`** is the definition's id; and a `GXDKItemDefinition` `.tres` (`id`,
-   `display_name`, `icon`, `scene`, `stackable`/`max_stack`, `tags`, `default_section`). Put every
-   definition in the inventory's **`item_library`**. Never make the scene's `GXDKInventoryItem.item`
+   `display_name`, `icon`, **`scene_path`**, `stackable`/`max_stack`, `tags`, `default_section`).
+   Use `scene_path`, not `scene`: `scene` loads every item's models and textures with the player.
+   Put every definition in the inventory's **`item_library`**. Never make the scene's `GXDKInventoryItem.item`
    point at the definition that points at that scene: Godot cannot load them.
 6. Game state that a body must keep (ammo, charge): `_xr_inventory_save() -> Dictionary` and
    `_xr_inventory_load(state)` on the body. Such an item never stacks.

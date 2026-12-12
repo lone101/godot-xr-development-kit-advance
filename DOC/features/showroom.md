@@ -88,11 +88,15 @@ leaves set up, then copy the scene back:
 
 ```powershell
 python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check" --tests showroom
-& "C:/GODOT/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe" --headless --path "<scratchpad>/check/host" --script res://tests/showroom/build_showroom.gd
+& "C:/GODOT/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe" --headless --path "<scratchpad>/check/host" --script res://tests/showroom/build_showroom.gd
 Copy-Item "<scratchpad>/check/host/addons/gxdk_advance/samples/showroom/gxdk_showroom.tscn" samples/showroom/
 ```
 
-Editing the scene in the editor also works, but the next run of the tool overwrites it. When a
+Editing the scene in the editor also works, but the next run of the tool overwrites it. The
+committed scene was then opened and saved once in the Godot 4.8 editor (KIT-43), which adds the
+values the hand attachments derive in the editor (`bone_name`, `position_offset`, their transform
+at the hand's rest pose); do the same after regenerating it, so a game that opens it does not see
+changes. When a
 component's API changes, update the tool and the station together; `tests/test_showroom` fails if a
 station or its wiring is missing.
 

@@ -80,3 +80,7 @@ we are taking it. It is organised so that an AI loads only the context of its ta
 - 2026-12-12: release candidate `1.0.0-RC6-advance.8` (KIT-33): one player representation at a
   time, GXDK hands, IK arms or full body (#75, P36, KIT-41), and arm and full-body IK without
   elbow flips or sliding feet (#76, KIT-42) ([releases](changes/releases.md)).
+- 2026-12-12: release candidate `1.0.0-RC7-advance.8` (KIT-33): **Godot 4.8** (KIT-43): the kit
+  re-saved by 4.8 without editor state (P37, P38), the desktop simulator answers the camera's
+  projections, the teleport's ray stays a rotation (P39), allocation-free physics queries and
+  `GXDKItemDefinition.scene_path` ([releases](changes/releases.md)).

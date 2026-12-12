@@ -53,6 +53,16 @@ use the arguments or a `.tscn` with the node configured.
 scene, and the next scene without the mark turns it on again. For tests that move the
 `XRCamera3D` or the controllers by hand. `activate()` called inside a marked scene stays on.
 
+**Projections (Godot 4.8):** while active it registers a tracking-only `XRInterface` named
+`GXDKDesktopSimulator` (`debug/gxdk_desktop_simulator_interface.gd`, never the primary interface)
+that answers `XRServer.get_camera_projections()` for the `head` tracker with one perspective built
+from the current camera's `fov` and `keep_aspect`. Since 4.8 a current `XRCamera3D` asks for its
+projections every frame; without that answer it logged `p_projections.is_empty()` every frame and
+rendered without its `fov`. The server asks the primary interface first, so with `ALWAYS` and
+OpenXR running the camera keeps OpenXR's projections. `XRServer.get_interfaces()` lists it while
+the simulator is active: code that looks for "any initialised interface" should look for OpenXR
+or the primary one instead (as the simulator's own `AUTO` does).
+
 **Camera:** it makes its camera current (the player's `XRCamera3D`, or the free camera) when it
 activates and when the player changes. Afterwards it only takes it back if there is no current
 camera, or the current one is another `XRCamera3D` or its free camera: a scene can switch to its
@@ -230,6 +240,9 @@ host, not in the bench).
 stage's `XRCamera3D` current, leaves a scene's own `Camera3D` current (with the status line hidden)
 and takes the camera back when that one goes; it turns off in a scene with `DISABLE_MARK`, stays
 off when that scene reloads and turns on again in the next unmarked one (fork issues #43-#45).
+
+With Godot 4.8 (2026-12-12): the 17 bench tests that run with the simulator active log no
+`p_projections.is_empty()` (the previous simulator logged 107 in 120 frames of a teleport scene).
 `tests/test_desktop_simulator` also checks `action_aliases` (#48): `move` carries the left stick
 and `grab` the grip, and both go back to rest.
 
