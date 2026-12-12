@@ -48,7 +48,9 @@ var _time_passed: float = 0.0
 # Update our properties
 func _validate_property(property) -> void:
 	if property.name == "render_target_update_mode":
-		property.usage = PROPERTY_USAGE_NO_EDITOR
+		# GXDK Advance (P38): set by this script every frame (UPDATE_ONCE, then the renderer
+		# puts DISABLED), so it is not saved: Godot 4.8 saved whichever it found.
+		property.usage = PROPERTY_USAGE_NONE
 
 
 func _ready() -> void:

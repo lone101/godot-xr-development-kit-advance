@@ -164,35 +164,35 @@ script = ExtResource("27_q0vly")
 amplitude = 0.15
 duration = 0.03
 
-[sub_resource type="Resource" id="Resource_ka7ji"]
-script = ExtResource("27_q0vly")
-amplitude = 0.0
-
 [sub_resource type="Resource" id="Resource_bc3tp"]
 script = ExtResource("27_q0vly")
 amplitude = 0.0
 
-[sub_resource type="Resource" id="Resource_wg0g7"]
+[sub_resource type="Resource" id="Resource_ka7ji"]
 script = ExtResource("27_q0vly")
-amplitude = 0.5
-
-[sub_resource type="Resource" id="Resource_rab8y"]
-script = ExtResource("27_q0vly")
-amplitude = 0.6
-duration = 0.06
+amplitude = 0.0
 
 [sub_resource type="Resource" id="Resource_ljote"]
 script = ExtResource("27_q0vly")
 amplitude = 0.9
 duration = 0.12
 
-[sub_resource type="Resource" id="Resource_toi73"]
+[sub_resource type="Resource" id="Resource_rab8y"]
 script = ExtResource("27_q0vly")
-amplitude = 0.3
+amplitude = 0.6
+duration = 0.06
+
+[sub_resource type="Resource" id="Resource_wg0g7"]
+script = ExtResource("27_q0vly")
+amplitude = 0.5
 
 [sub_resource type="Resource" id="Resource_iqa5c"]
 script = ExtResource("27_q0vly")
 amplitude = 0.15
+
+[sub_resource type="Resource" id="Resource_toi73"]
+script = ExtResource("27_q0vly")
+amplitude = 0.3
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_f8ppf"]
 size = Vector3(1.4, 0.8, 0.6)
@@ -1089,9 +1089,6 @@ mesh = SubResource("BoxMesh_qk6ki")
 [node name="Player" parent="." unique_id=795871005 instance=ExtResource("3_g6eoi")]
 unique_name_in_owner = true
 
-[node name="GXDKRaycastBody" parent="Player" index="1" unique_id=577890577]
-pauses_for_others = false
-
 [node name="Vignette" type="Node3D" parent="Player/XROrigin3D/XRCamera3D" parent_id_path=PackedInt32Array(795871005, 1350035131) index="1" unique_id=94488202]
 unique_name_in_owner = true
 script = ExtResource("4_7nxh5")
@@ -1106,22 +1103,32 @@ collide_with_bodies = true
 show_laser = false
 
 [node name="GXDKPickup" type="Node3D" parent="Player/XROrigin3D/LeftCollisionHand" parent_id_path=PackedInt32Array(795871005, 360497191) index="0" unique_id=1922034664]
+transform = Transform3D(0.99500257, -0.0035018958, 0.09978712, -0.003500683, 0.99754673, 0.069914035, -0.09978719, -0.069914, 0.99254906, -0.02500046, 0.003554154, 0.040035933)
 script = ExtResource("6_o4fkx")
 collision_mask = 262146
 
 [node name="GXDKPointer" type="Node3D" parent="Player/XROrigin3D/LeftCollisionHand" parent_id_path=PackedInt32Array(795871005, 360497191) index="1" unique_id=965120083]
+transform = Transform3D(0.99500257, -0.0035018958, 0.09978712, -0.003500683, 0.99754673, 0.069914035, -0.09978719, -0.069914, 0.99254906, -0.0011376105, -0.0007457088, -0.022510625)
 script = ExtResource("7_7we18")
+bone_name = "LeftMiddleMetacarpal"
+position_offset = Vector3(0.03, 0, -0.06)
 follow_hand_aim = true
 
 [node name="GXDKFingertipTouch" type="Node3D" parent="Player/XROrigin3D/LeftCollisionHand" parent_id_path=PackedInt32Array(795871005, 360497191) index="2" unique_id=1505604604]
+transform = Transform3D(0.91954595, -0.014892519, -0.39270008, -0.03211107, 0.99309224, -0.11285275, 0.39166808, 0.11638334, 0.9127157, -0.026100121, 0.042943064, -0.13161416)
 script = ExtResource("8_3cise")
 collision_mask = 524289
 show_laser = false
+bone_name = "LeftIndexTip"
 
 [node name="GXDKLongReach" type="Node3D" parent="Player/XROrigin3D/LeftCollisionHand" parent_id_path=PackedInt32Array(795871005, 360497191) index="3" unique_id=455187697]
+transform = Transform3D(0.99500257, -0.0035018958, 0.09978712, -0.003500683, 0.99754673, 0.069914035, -0.09978719, -0.069914, 0.99254906, -0.0011376105, -0.0007457088, -0.022510625)
 script = ExtResource("9_4id65")
+bone_name = "LeftMiddleMetacarpal"
+position_offset = Vector3(0.03, 0, -0.06)
 
 [node name="GXDKTrackedHandInput" type="Node3D" parent="Player/XROrigin3D/LeftCollisionHand" parent_id_path=PackedInt32Array(795871005, 360497191) index="4" unique_id=354817980]
+process_priority = -10
 script = ExtResource("10_6wjly")
 
 [node name="LeftPoseSignals" type="Node3D" parent="Player/XROrigin3D/LeftCollisionHand" parent_id_path=PackedInt32Array(795871005, 360497191) index="5" unique_id=1542213113]
@@ -1130,6 +1137,7 @@ script = ExtResource("11_7ohoh")
 
 [node name="WristPanel" type="Node3D" parent="Player/XROrigin3D/LeftCollisionHand" parent_id_path=PackedInt32Array(795871005, 360497191) index="6" unique_id=1974485819]
 unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0.05)
 script = ExtResource("12_up1gu")
 position_offset = Vector3(0, 0.05, 0.05)
 
@@ -1193,22 +1201,32 @@ script = ExtResource("14_p823r")
 script = ExtResource("15_ddxnr")
 
 [node name="GXDKPickup" type="Node3D" parent="Player/XROrigin3D/RightCollisionHand" parent_id_path=PackedInt32Array(795871005, 709012286) index="0" unique_id=431568346]
+transform = Transform3D(0.99500257, 0.0035019002, -0.09978717, 0.003500686, 0.99754673, 0.06991408, 0.099787235, -0.06991404, 0.99254906, 0.02500046, 0.003554154, 0.040035933)
 script = ExtResource("6_o4fkx")
 collision_mask = 262146
 
 [node name="GXDKPointer" type="Node3D" parent="Player/XROrigin3D/RightCollisionHand" parent_id_path=PackedInt32Array(795871005, 709012286) index="1" unique_id=1195056937]
+transform = Transform3D(0.99500257, 0.0035019002, -0.09978717, 0.003500686, 0.99754673, 0.06991408, 0.099787235, -0.06991404, 0.99254906, 0.0011376143, -0.00074571115, -0.022510625)
 script = ExtResource("7_7we18")
+bone_name = "RightMiddleMetacarpal"
+position_offset = Vector3(-0.03, 0, -0.06)
 follow_hand_aim = true
 
 [node name="GXDKFingertipTouch" type="Node3D" parent="Player/XROrigin3D/RightCollisionHand" parent_id_path=PackedInt32Array(795871005, 709012286) index="2" unique_id=9604064]
+transform = Transform3D(0.91947436, 0.01903852, 0.39268866, 0.027631585, 0.9932268, -0.112853125, -0.39217743, 0.11461619, 0.9127207, 0.026100025, 0.04294297, -0.13161337)
 script = ExtResource("8_3cise")
 collision_mask = 524289
 show_laser = false
+bone_name = "RightIndexTip"
 
 [node name="GXDKLongReach" type="Node3D" parent="Player/XROrigin3D/RightCollisionHand" parent_id_path=PackedInt32Array(795871005, 709012286) index="3" unique_id=930261203]
+transform = Transform3D(0.99500257, 0.0035019002, -0.09978717, 0.003500686, 0.99754673, 0.06991408, 0.099787235, -0.06991404, 0.99254906, 0.0011376143, -0.00074571115, -0.022510625)
 script = ExtResource("9_4id65")
+bone_name = "RightMiddleMetacarpal"
+position_offset = Vector3(-0.03, 0, -0.06)
 
 [node name="GXDKTrackedHandInput" type="Node3D" parent="Player/XROrigin3D/RightCollisionHand" parent_id_path=PackedInt32Array(795871005, 709012286) index="4" unique_id=614441916]
+process_priority = -10
 script = ExtResource("10_6wjly")
 
 [node name="RightPoseSignals" type="Node3D" parent="Player/XROrigin3D/RightCollisionHand" parent_id_path=PackedInt32Array(795871005, 709012286) index="5" unique_id=1238239357]
@@ -1216,7 +1234,10 @@ unique_name_in_owner = true
 script = ExtResource("11_7ohoh")
 
 [node name="GXDKTeleport" type="Node3D" parent="Player/XROrigin3D/RightCollisionHand" parent_id_path=PackedInt32Array(795871005, 709012286) index="6" unique_id=249239075]
+transform = Transform3D(0.99500257, 0.0035019002, -0.09978717, 0.003500686, 0.99754673, 0.06991408, 0.099787235, -0.06991404, 0.99254906, 0.0011376143, -0.00074571115, -0.022510625)
 script = ExtResource("16_6yamb")
+bone_name = "RightMiddleMetacarpal"
+position_offset = Vector3(-0.03, 0, -0.06)
 follow_hand_aim = true
 
 [node name="GXDKInventoryHand" type="Node3D" parent="Player/XROrigin3D/RightCollisionHand" parent_id_path=PackedInt32Array(795871005, 709012286) index="7" unique_id=192882696]

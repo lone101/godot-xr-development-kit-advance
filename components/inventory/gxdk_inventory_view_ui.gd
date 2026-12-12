@@ -61,6 +61,8 @@ var _selected: StringName = &""
 var _tabs: Array[GXDKInventoryTab] = []
 var _tiles: Array[GXDKInventoryTile] = []
 var _hover_tile: GXDKInventoryTile
+# The grid's own column count, put back while the editor saves.
+var _scene_columns: int = -1
 
 @onready var _header: PanelContainer = $VBox/Header
 @onready var _tab_row: HBoxContainer = $VBox/Header/Tabs
@@ -69,7 +71,23 @@ var _hover_tile: GXDKInventoryTile
 
 
 func _ready() -> void:
+	_scene_columns = _grid.columns
 	apply_style()
+
+
+# The style is applied in the editor too, but it belongs to the style resource: the scene (and the
+# scenes that instance this one) must not save copies of its boxes, gaps or columns.
+func _notification(what: int) -> void:
+	if not is_node_ready():
+		return
+	if what == NOTIFICATION_EDITOR_PRE_SAVE:
+		for control: Control in [self, _header, _body]:
+			control.remove_theme_stylebox_override(&"panel")
+		_grid.remove_theme_constant_override(&"h_separation")
+		_grid.remove_theme_constant_override(&"v_separation")
+		_grid.columns = _scene_columns
+	elif what == NOTIFICATION_EDITOR_POST_SAVE:
+		apply_style()
 
 
 ## Applies [member style] to the panel, the header, the grid area and every tab and tile.
