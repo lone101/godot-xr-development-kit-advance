@@ -126,6 +126,7 @@ do not, so they have to be rewritten. More in
 | P34 | `plugin.gd` registers the editor's "GXDK Finger Poses" dock. |
 | P35 | `GXDKFingerPoses` gets `thumb_metacarpal_twist`, a turn of the thumb's metacarpal about itself (the twist of opposition), applied by `GXDKFingerPosesModifier3D`. |
 | P36 | `GXDKCollisionHand.set_visuals_hidden_by()`: another node (the player avatar's arms or body) draws the hand, so its mesh and ghost hand hide without writing `show_hand_mesh` or `enable_ghost_hand`, in the editor and in game (KIT-41). |
+| P37 | A `GXDKCollisionHand` freed in game removes its collision exception from the player's body, which kept its RID and logged an engine error every frame. |
 
 **New components** (English API with the `GXDK` prefix):
 

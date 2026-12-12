@@ -24,7 +24,8 @@ registers its debugger tab. P24 lets a `GXDKGrabBehaviour` lock the axes of what
 planets). P28 gives the plugin its own identity and install folder, `addons/gxdk_advance/`: a
 global, mechanical patch that `rewrite_paths.py` reapplies to every upstream merge. P29 adds the
 path migration tool to the editor's Project > Tools menu. P34 registers the finger pose dock and
-P35 adds a twist of the thumb's metacarpal to `GXDKFingerPoses`.
+P35 adds a twist of the thumb's metacarpal to `GXDKFingerPoses`. P37 (2026-12-12) removes the
+exception a freed `GXDKCollisionHand` left in its parent body.
 
 ## P1 · `GXDKRaycastBody`: CSG floor
 
@@ -848,4 +849,28 @@ Godot 4.7 re-saved `hands/gxdk_hand_palm.shape`, `hands/gxdk_hand_digit.shape`,
 - **Checked (without a headset):** `tests/test_avatar_representation` (both kinds of hand, in
   game) and `tests/editor/gxdk_test_avatar_representation` (in the editor).
 - **State in this repository:** applied (2026-12-11).
+- **Upstream:** not sent (KIT-20).
+
+## P37 · `GXDKCollisionHand`: a freed hand removes its exception from the parent body
+
+- **File:** `hands/gxdk_collision_hand.gd`, a new `_notification()` after `_exit_tree()`.
+- **Change:** on `NOTIFICATION_PREDELETE` the hand calls
+  `_parent_body.remove_collision_exception_with(self)` if the parent body is still valid and a
+  `PhysicsBody3D`. Before, the exception added in `_ready()` was never removed. A hand that only
+  leaves the tree and comes back (a reparent) keeps it, as before.
+- **Reason:** the hand makes itself a collision exception of its parent body directly, not through
+  `GXDK.add_collision_exception()`, so P6 does not cover it. Freed in game (`queue_free()` or
+  `free()`), the physics server kept its RID in the player's `CharacterBody3D` list and every
+  `get_collision_exceptions()` on it logged `ERROR: Parameter "body" is null`
+  (`body_get_object_instance_id`): `GXDKRaycastBody` (`_process_locomotion()`) and
+  `GXDKPhysicalMovementHandler` (`_physics_process()`) call it every frame, about two errors per
+  frame for good. Both already skip the null (P6), but only removing the RID from the list stops
+  the engine error.
+- **Origin:** fork issue [#77](https://github.com/lone101/godot-xr-development-kit-advance/issues/77),
+  2026-12-12.
+- **Checked (without a headset):** `tests/test_hand_freed` frees one hand with `queue_free()` and
+  the other with `free()`, with the avatar in each mode, then the whole player. Without the patch,
+  58 and 120 null body errors in 30 frames and a null exception left in the player; with it, none,
+  and the player stays on the floor. Not tested on the headset.
+- **State in this repository:** applied (2026-12-12).
 - **Upstream:** not sent (KIT-20).

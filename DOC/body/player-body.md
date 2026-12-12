@@ -1,7 +1,7 @@
 # `GXDKPlayerAvatar`: modes, set-up and scale
 
 > **When to read:** you put the avatar in a scene, change its mode or adjust its size.
-> **Sources:** `body/gxdk_player_avatar.gd` (946 lines), `body/gxdk_avatar_measure.gd` (155: arm and
+> **Sources:** `body/gxdk_player_avatar.gd` (966 lines), `body/gxdk_avatar_measure.gd` (155: arm and
 > hand lengths, the forearm's radius and the model's skeleton, measured at rest); KIT-41 and patch
 > P36 for the one representation.
 
@@ -45,7 +45,9 @@ switches with one property, and saved scenes keep loading.
   `GXDK_HANDS`, with a warning in the editor and in the log), and when the avatar leaves the tree
   or is freed. An avatar that comes back into the tree is built again.
 - A hand that reaches its path after the avatar was built is taken (the avatar looks for it while
-  a path finds nothing), and a hand that leaves the tree has the avatar built again.
+  a path finds nothing), and a hand that leaves the tree has the avatar built again. A hand freed
+  in game is forgotten at once, before that rebuild (fork issue #77): the avatar, its arms and
+  its floor rays no longer use it or its RID.
 - **One avatar per pair of hands.** With two `GXDKPlayerAvatar` on the same hands, the first in
   tree order draws them and the other draws nothing and warns.
 - In the editor the avatar checks its hands every frame: a hand whose script reloads forgets who

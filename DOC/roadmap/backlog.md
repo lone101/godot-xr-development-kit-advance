@@ -88,6 +88,11 @@
   [full body](../body/full-body.md#every-frame)). Tests `test_arm_ik` and
   `test_full_body_motion`. Pending on the Quest. Not done: the chest following the hands when
   reaching far.
+- [x] 2026-12-12 · **A hand freed in game leaves no RID behind** ([#77](https://github.com/lone101/godot-xr-development-kit-advance/issues/77), patch P37):
+  `GXDKCollisionHand` removes its exception from the player's body when it is freed, so
+  `GXDKRaycastBody` and `GXDKPhysicalMovementHandler` no longer log an engine error every frame,
+  and `GXDKPlayerAvatar` forgets the freed hand before its rebuild. Test `test_hand_freed`.
+  Pending on the Quest.
 - [ ] **Hand size in `FULL_BODY`** ([#70](https://github.com/lone101/godot-xr-development-kit-advance/issues/70)): an option to scale only the hands of a
   full-body model, without shear and keeping grab and fingertip consistent.
 
