@@ -71,6 +71,43 @@ Two ways to run it:
 
 Then delete the game's `.godot/` (the import and class caches) and reopen the editor.
 
+## Updating a game to `1.0.0-RC8-advance.8` (optimizations, #81-#90)
+
+Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder
+first) and commit it alone.
+
+1. **Moved API:** `GXDKArmsModifier3D.shapes_from_points()` is now
+   `GXDKAvatarCollisionHand.shapes_from_points()` (same arguments). Nothing else was renamed or
+   removed.
+2. **New, optional:** `GXDK.update_body_exclude()`; `GXDKGrabBehaviour.wake()`;
+   `GXDKFrameLimitedSubViewport.update_on_change` and `request_update()` (P46, off by default);
+   `GXDKBoneStretch.use_skin_scale`; `GXDKPhysicsMonitor.get_running_engine()`.
+3. **Changed behaviour:**
+   - `GXDKFullBodyModifier3D` and `GXDKControllerFingersModifier3D` smooth with the engine's
+     delta, and `GXDKStaging.minimum_loading_screen_time` counts engine time (P42): with
+     `Engine.time_scale` other than 1 they follow it. At normal speed nothing changes.
+   - `GXDKControllerFingersModifier3D` reads its poses once: a `GXDKFingerPoses` whose values a
+     game changes at run time is seen after `emit_changed()` on it or after assigning it again.
+   - `GXDKAvatarCollisionHand` does not move a shape that moved less than 0.5 mm or turned less
+     than 0.5° (`SHAPE_MOVE_THRESHOLD`, `SHAPE_TURN_THRESHOLD`).
+   - The arm stretch goes into the bones' skin scale (`Skeleton3D.set_bone_skin_scale()`, KIT-50)
+     when the bone points along one of its axes; the skins are duplicated only for bones that do
+     not. A game that writes the skin scale of the avatar's arm bones, or uses a
+     `RetargetModifier3D` with `copy_bone_skin_scale` onto that skeleton, must leave those bones to
+     the arms modifier.
+   - `GXDKGrabBehaviour` processes physics frames only while a `GXDKPickup` or `GXDKLongReach` has
+     the body; a game that takes a body another way calls `wake()`.
+   - `GXDKSnapZone` writes its captured body only when the zone or the body moved, so a snapped
+     body can fall asleep.
+   - `GXDKVirtualKeyboard3D`'s viewport is a `GXDKFrameLimitedSubViewport` that renders on change;
+     the inventory view renders on change too.
+   - `GXDKStaging` loads stages with sub-threads; `GXDKLoadingScreen` does not process while
+     hidden.
+4. **Content that renders on change:** a game that turns `update_on_change` on for its own panel
+   calls `request_update()` after changes the viewport cannot see (`modulate`, a moving `Node2D`,
+   shader `TIME` or parameters, animated or video textures), or leaves it off (KIT-52).
+5. Copy or relink the game skills (`addons/gxdk_advance/skills/`).
+
 ## Updating a game to `1.0.0-RC7-advance.8` (Godot 4.8, KIT-43)
 
 This release targets Godot 4.8 and its files are already in 4.8's format, so opening the kit's

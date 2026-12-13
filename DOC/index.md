@@ -86,3 +86,8 @@ we are taking it. It is organised so that an AI loads only the context of its ta
   `GXDKItemDefinition.scene_path`; menus and lasers always on top (P40, #79), a freed hand leaves
   no exception behind (P41, #77) and no orphaned avatar model after a script reload (#78)
   ([releases](changes/releases.md)).
+- 2026-12-13: release candidate `1.0.0-RC8-advance.8` (KIT-33): the optimizations after the move to 4.8
+  (#81-#90, P42-P48, KIT-45 to KIT-53): allocation-free physics queries, hand bone tables, body
+  caches, the arm stretch in the bones' skin scale, idle components, panels rendered on change,
+  sub-threaded stage loading, editor and debug tool fixes, and a faster test bench
+  ([releases](changes/releases.md)).

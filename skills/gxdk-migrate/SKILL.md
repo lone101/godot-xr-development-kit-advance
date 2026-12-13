@@ -25,6 +25,21 @@ Expand-Archive "$env:USERPROFILE\Downloads\gxdk-advance-<tag>.zip" -DestinationP
 If the game has the kit as a git submodule instead (the alternative), check out the new tag in
 `addons/gxdk_advance` and commit the submodule.
 
+## To `1.0.0-RC8-advance.8` (optimizations)
+
+Same Godot 4.8; replace `addons/gxdk_advance/` as usual. Only one API moved:
+`GXDKArmsModifier3D.shapes_from_points()` is now `GXDKAvatarCollisionHand.shapes_from_points()`.
+Check once:
+
+- Game code that changes a `GXDKFingerPoses` used by `GXDKControllerFingersModifier3D` at run
+  time calls `emit_changed()` on it (the modifier reads poses once).
+- Game code that takes a body with a `GXDKGrabBehaviour` without `GXDKPickup` or
+  `GXDKLongReach` calls `behaviour.wake()`.
+- A game panel with `GXDKFrameLimitedSubViewport.update_on_change` (off by default) calls
+  `request_update()` after `modulate`, shader or animated texture changes.
+- With `Engine.time_scale` other than 1, finger and full-body smoothing and the minimum loading
+  screen time now follow it.
+
 ## To `1.0.0-RC7-advance.8` and Godot 4.8
 
 Since this release the kit targets Godot 4.8 and is saved in its format (KIT-43). Move the game to
