@@ -25,6 +25,16 @@ Expand-Archive "$env:USERPROFILE\Downloads\gxdk-advance-<tag>.zip" -DestinationP
 If the game has the kit as a git submodule instead (the alternative), check out the new tag in
 `addons/gxdk_advance` and commit the submodule.
 
+## To `1.0.0-RC9-advance.8` (stage loading fix)
+
+Same Godot 4.8; replace `addons/gxdk_advance/` as usual. **A game on RC8 should update:** RC8's
+`GXDKStaging` loaded stages with sub-threads, which with a GPU (D3D12 on the desktop, Vulkan on
+the headset) can freeze the game or never finish the load, while headless tests pass. RC9 loads
+on one thread again. No API changed; the only addition is `GXDKStaging.load_with_sub_threads`, off:
+leave it off unless every stage has been loaded with it on the target device. A game whose
+tests waited for the first stage forever with RC8, in a window, needs nothing else. From before
+RC8, also follow the RC8 section.
+
 ## To `1.0.0-RC8-advance.8` (optimizations)
 
 Same Godot 4.8; replace `addons/gxdk_advance/` as usual. Only one API moved:

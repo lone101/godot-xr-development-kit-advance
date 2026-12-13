@@ -136,7 +136,7 @@ do not, so they have to be rewritten. More in
 | P44 | The hand scripts (`GXDKFingerPosesModifier3D`, `GXDKHandModifier3D`, `GXDKCollisionHand`) look bones up in tables built when the skeleton changes instead of matching bone names every frame; same poses and collision shapes, bit for bit, at about half the cost (fork issue #84). |
 | P45 | Idle components cost (almost) nothing: `GXDKPickup` wakes the `GXDKGrabBehaviour` of what it takes, which no longer runs every frame on every grabbable, and `GXDKSnapZone` writes its captured body only when it moves, so what touches it can sleep (fork issue #87, KIT-51). |
 | P46 | 2D-in-3D panels: `GXDKFrameLimitedSubViewport.update_on_change` renders only when the content changes (and `request_update()`), off by default; `GXDKUI2Din3D` shares one generated shader per variant and follows the viewport's size by its signal. The virtual keyboard and the inventory view render on change (fork issue #88, KIT-52). |
-| P47 | `GXDKStaging` loads stages with sub-threads (their dependencies on several cores) and `GXDKLoadingScreen` processes only while visible, so it does no work during play (fork issue #89). |
+| P47 | `GXDKStaging.load_with_sub_threads` (off by default: with Godot 4.8 and a GPU it can hang, fork issue #91) loads a stage's dependencies on several cores, and `GXDKLoadingScreen` processes only while visible, so it does no work during play (fork issue #89). |
 | P48 | `GXDKBoneVisualiser` frees the visuals of removed bones (and no longer adds a node every other frame), and redraws only when the skeleton updates, also in the editor; `GXDKMovementProvider._process_locomotion()` stays virtual, not `@abstract` (fork issue #90, KIT-53). |
 
 **New components** (English API with the `GXDK` prefix):
@@ -169,7 +169,8 @@ do not, so they have to be rewritten. More in
 
 **Releases:** `1.0.0-dev3-advance.N` with the addon in a zip; `1.0.0-dev3-advance.7` is the first
 full (non-pre-release) one, `1.0.0-RC7-advance.8` the first for Godot 4.8 (KIT-43) and
-`1.0.0-RC8-advance.8` the latest, with the 4.8 optimizations (#81-#90)
+`1.0.0-RC8-advance.8` brought the 4.8 optimizations (#81-#90); `1.0.0-RC9-advance.8`, the latest,
+fixes its stage load that hung with a GPU (#91)
 ([releases](https://github.com/lone101/godot-xr-development-kit-advance/releases),
 [notes](DOC/changes/releases.md)). The P1, P2 and P6 fixes are proposed to GodotVR in
 [#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136); nothing else is sent to the
@@ -178,7 +179,8 @@ original (KIT-20): bugs and improvements go to the
 
 **CI:** besides upstream's static checks, every push to `main` and pull request runs the
 headless test bench on Godot 4.8 (`.github/workflows/test_bench.yml`, KIT-27), with the scene
-tests four at a time and the host's import cached (KIT-46).
+tests four at a time and the host's import cached (KIT-46). The tests that need a window and a GPU
+(`check.py --gpu`, KIT-54) run on the desktop before each release.
 
 **Decisions** of the fork, numbered `KIT-n`, in [decisions.md](DOC/changes/decisions.md). Among them,
 KIT-09: enabling physics by zones does *not* save time with Jolt, so it is not done. Whatever has

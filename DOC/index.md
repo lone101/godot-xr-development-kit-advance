@@ -91,3 +91,7 @@ we are taking it. It is organised so that an AI loads only the context of its ta
   caches, the arm stretch in the bones' skin scale, idle components, panels rendered on change,
   sub-threaded stage loading, editor and debug tool fixes, and a faster test bench
   ([releases](changes/releases.md)).
+- 2026-12-13: release candidate `1.0.0-RC9-advance.8` (KIT-33): stages load on one thread again,
+  because RC8's sub-threaded load hung with a GPU on Godot 4.8 (#91, P47, KIT-54); it is now
+  `GXDKStaging.load_with_sub_threads`, off, and `check.py --gpu` checks a stage load in a window
+  ([releases](changes/releases.md)).

@@ -71,6 +71,19 @@ Two ways to run it:
 
 Then delete the game's `.godot/` (the import and class caches) and reopen the editor.
 
+## Updating a game to `1.0.0-RC9-advance.8` (stage loading fix, #91)
+
+Same Godot (4.8). **Every game on RC8 should take it:** RC8's `GXDKStaging` loaded stages with
+sub-threads, which with a GPU can freeze the game or never finish loading (P47, KIT-54). Unzip the
+release over `addons/gxdk_advance/` as usual (delete the old folder first) and commit it alone.
+
+1. **Renamed or removed API:** none.
+2. **New, optional:** `GXDKStaging.load_with_sub_threads` (**Loading Screen** group), off. Leave
+   it off; turn it on only after loading every stage with it on the target device.
+3. **Changed behaviour:** stages load on one thread, as before RC8 (in RC8 about 12 % faster
+   headless). The loading screen still does no work while hidden.
+4. Coming from an earlier release, also follow the RC8 steps below.
+
 ## Updating a game to `1.0.0-RC8-advance.8` (optimizations, #81-#90)
 
 Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder
