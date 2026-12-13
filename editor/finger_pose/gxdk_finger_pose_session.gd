@@ -191,6 +191,7 @@ var _closure := 0.0
 var _held := 0.0
 var _syncing := false
 var _dirty := true
+var _revision := 0                    # edit count: the preview modifiers evaluate again on change
 var _check_timer := 0.0
 var _problems: Array[Dictionary] = []
 var _report_text := ""
@@ -506,6 +507,7 @@ func _on_checked() -> void:
 # Something changed: the gizmo now, the check in a moment.
 func _changed() -> void:
 	_dirty = true
+	_revision += 1
 	_check_timer = 0.0
 	if _editing and is_instance_valid(_target):
 		_target.update_gizmos()

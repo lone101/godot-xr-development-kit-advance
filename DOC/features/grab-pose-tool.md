@@ -66,6 +66,10 @@ change or extend it:
 - **Shared poses.** If a point's poses are a shared `.tres` (for example
   `body/poses/gxdk_fingers_grab.tres`), the first adjustment (slider or handle) copies them into
   the scene, so the shared file is not modified.
+- **Refresh.** While editing, four times a second the dock compares the point's transform, hand,
+  poses resource and pose values with the last ones (as values; it formatted all of them into a
+  string before fork issue #90: 40-51 µs → 12-16 µs per check) and only when they change updates
+  the sliders, the distances, the preview and the handles.
 - **Mirror** creates the other hand's point mirrored in the object's X = 0 plane, with the same
   poses. Switching **Hand** keeps the palm where it was, facing the same way, and solves the
   fingers again. Everything has undo and redo.

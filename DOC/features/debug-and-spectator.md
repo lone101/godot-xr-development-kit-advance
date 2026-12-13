@@ -10,7 +10,7 @@
 |---|---|---|
 | `GXDKLogger` | `Logger` | Collects the engine messages; `get_entries(clear)`, signal `message_changed`. |
 | `debug/gxdk_log.tscn` | `Node3D`, no `class_name` | 3D panel that shows the logger's messages in the headset. |
-| `GXDKBoneVisualiser` | `Node3D` | Draws a skeleton (hands) to debug poses. |
+| `GXDKBoneVisualiser` | `Node3D` | Draws a skeleton (hands) to debug poses: under a `Skeleton3D` or a `GXDKCollisionHand`, one visual per bone sized to its first child, and one from the origin to the first bone (`show_origin_bone`). It redraws on `skeleton_updated`, only the bones that moved, so it costs nothing while the skeleton is still (in the editor too), and frees the visuals of bones that go away (P48). |
 | `GXDKPhysicsMonitor` | `Node` | Counts awake, sleeping, frozen and unable-to-sleep `RigidBody3D`s, and simulated `PhysicalBone3D`s (ragdolls), awake and sleeping (see below). |
 | `GXDKHandInspector` | `Node` | What each hand points at, would grab, holds and snaps, and its target overrides (see below). |
 | `debug/gxdk_axis.tscn` | no `class_name` | Axes of a transform. |
@@ -42,7 +42,8 @@ it.
 | `print_to_console` | Prints the numbers when they change. |
 | `counts_changed(counts)` | Signal with the count dictionary. |
 | `update_counts()`, `count_bodies(root)` (static) | Count now, or count by hand from other code. |
-| `is_jolt()`, `get_engine_warning()` (static) | Whether the project uses Jolt; the plugin warns in the editor if not (P13). |
+| `is_jolt()`, `get_engine_warning()` (static) | Whether the project uses Jolt; the plugin warns in the editor if not (P13). With `DEFAULT` it is the engine running: Godot Physics on Godot 4.8 (fork issue #90). |
+| `get_running_engine()` (static) | The 3D engine running now, `"Jolt Physics"` or `"GodotPhysics3D"` (empty for another one): Godot only registers the class of the server it starts. It is the setting's engine when the game or the editor started. |
 
 If `awake` does not go down when the scene is left still, look for grabbables with
 `can_sleep = false` (`GXDKGrabPoint` and `GXDKRigidBodyBehaviour` warn about it in the editor,
