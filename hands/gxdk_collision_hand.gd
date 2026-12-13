@@ -292,6 +292,29 @@ var _virtual_inputs: Dictionary = {}
 
 # GXDK Advance (P36): instance ids of the nodes that draw this hand in its place
 var _visual_hiders: PackedInt64Array = []
+
+# GXDK Advance (P44): bone tables built when a skeleton changes, not every frame (fork issue #84).
+# Orientation of a bone of the left and of the right hand in Godot's axes (get_bone_transform).
+var _orient_to_godot_left : Basis = Basis.from_euler(Vector3(0.5 * PI, 0.5 * -PI, 0.0))
+var _orient_to_godot_right : Basis = Basis.from_euler(Vector3(0.5 * PI, PI, 0.5 * PI))
+
+# Bone index of each bone name of _hand_skeleton, and the skeleton (and version) it was built for.
+var _hand_bone_indices : Dictionary[String, int] = {}
+var _hand_bones_skeleton : int = 0
+var _hand_bones_version : int = -1
+
+# Collision shape of each bone of _ghost_skeleton: _palm_collision_shape where _ghost_bone_palm
+# is true, else a digit shape or null; and the skeleton (version and hand) it was built for.
+var _ghost_bone_palm : Array[bool] = []
+var _ghost_bone_digits : Array[CollisionShape3D] = []
+var _ghost_bones_skeleton : int = 0
+var _ghost_bones_version : int = -1
+var _ghost_bones_hand : int = -1
+
+# Basis of fallback_offset_rotation, and the rotation it was built from.
+var _fallback_offset_basis : Basis
+var _fallback_offset_euler : Vector3
+var _fallback_offset_valid : bool = false
 #endregion
 
 
@@ -386,7 +409,13 @@ func get_tracked_transform(as_global : bool = true) -> Transform3D:
 				# TODO: if fallback_pose_action == "grip_pose" must adjust angle!!
 
 				var target : Transform3D
-				target.basis = Basis.from_euler(fallback_offset_rotation)
+				# GXDK Advance (P44): built again only when the rotation changes (inline: a call
+				# would cost more than Basis.from_euler).
+				if not _fallback_offset_valid or fallback_offset_rotation != _fallback_offset_euler:
+					_fallback_offset_euler = fallback_offset_rotation
+					_fallback_offset_basis = Basis.from_euler(fallback_offset_rotation)
+					_fallback_offset_valid = true
+				target.basis = _fallback_offset_basis
 				target.origin = fallback_offset_position
 				return parent_transform * pose.get_adjusted_transform() * target
 
@@ -570,11 +599,12 @@ func get_bone_transform(bone_name : String) -> Transform3D:
 	if not _hand_mesh:
 		return Transform3D()
 
-	var skeleton : Skeleton3D = _get_skeleton_node(_hand_mesh)
-	if not skeleton:
+	# GXDK Advance (P44): the skeleton found when the hand mesh was loaded and a table of its
+	# bones, not a search of the mesh's tree and find_bone() on every call (fork issue #84).
+	if not is_instance_valid(_hand_skeleton):
 		return Transform3D()
 
-	var bone_idx = skeleton.find_bone(bone_name)
+	var bone_idx = _find_hand_bone(bone_name)
 	if bone_idx == -1:
 		if not _missing_bones.has(bone_name):
 			_missing_bones.push_back(bone_name)
@@ -583,8 +613,7 @@ func get_bone_transform(bone_name : String) -> Transform3D:
 
 	var bone_transform : Transform3D = _hand_skeleton.get_bone_global_pose(bone_idx)
 
-	var orient_to_godot : Basis = Basis.from_euler(Vector3(0.5 * PI, 0.5 * -PI, 0.0)) if hand==0 \
-		else Basis.from_euler(Vector3(0.5 * PI, PI, 0.5 * PI))
+	var orient_to_godot : Basis = _orient_to_godot_left if hand==0 else _orient_to_godot_right
 	var bone_offset : Transform3D = Transform3D(orient_to_godot, Vector3())
 
 	return bone_transform * bone_offset
@@ -1073,6 +1102,8 @@ func _clear_digit_collisions() -> void:
 		remove_child(collision_node)
 		collision_node.queue_free()
 	_digit_collision_shapes.clear()
+	# GXDK Advance (P44): the bone table points at the shapes just freed.
+	_ghost_bones_version = -1
 #endregion
 
 
@@ -1083,29 +1114,20 @@ func _on_tracker_signal(_tracker_name: StringName, _type: int):
 
 # Update our skeleton including creating missing digit collisions
 func _on_skeleton_updated() -> void:
+	# GXDK Advance (P44): each bone's collision shape comes from a table built when the ghost
+	# skeleton changes (_update_ghost_bones), not from matching its name every frame.
+	_update_ghost_bones()
 	var bone_count = _ghost_skeleton.get_bone_count()
 	for i in bone_count:
-		var bone_transform : Transform3D = _ghost_skeleton.get_bone_global_pose(i)
 		var collision_node : CollisionShape3D
 		var offset : Transform3D
 		offset.origin = Vector3(0.0, 0.015, 0.0) # move to side of object
 
-		var bone_name = _ghost_skeleton.get_bone_name(i)
-		if bone_name == ("LeftHand" if hand == 0 else "RightHand"):
+		if _ghost_bone_palm[i]:
 			offset.origin = Vector3(0.0, 0.025, 0.0) # move to side of object
 			collision_node = _palm_collision_shape
-		elif bone_name.contains("Proximal") or bone_name.contains("Intermediate") or \
-			bone_name.contains("Distal"):
-			if _digit_collision_shapes.has(bone_name):
-				collision_node = _digit_collision_shapes[bone_name]
-			else:
-				collision_node = CollisionShape3D.new()
-				collision_node.name = bone_name + "Col"
-				collision_node.shape = \
-					preload("res://addons/gxdk_advance/hands/gxdk_hand_digit.shape")
-				collision_node.debug_color = debug_color
-				add_child(collision_node, false, Node.INTERNAL_MODE_BACK)
-				_digit_collision_shapes[bone_name] = collision_node
+		else:
+			collision_node = _ghost_bone_digits[i]
 
 		if collision_node:
 			# TODO it would require a far more complex approach,
@@ -1113,6 +1135,7 @@ func _on_skeleton_updated() -> void:
 			# can move to their new locations would be interesting.
 
 			# For now just copy our transform to our collision shape
+			var bone_transform : Transform3D = _ghost_skeleton.get_bone_global_pose(i)
 			collision_node.transform = bone_transform * offset
 
 		# And copy our bone transform to our hand skeleton.
@@ -1267,4 +1290,57 @@ func _update_visuals_hidden() -> void:
 		_hand_mesh.visible = show_hand_mesh and not hidden
 	if _ghost_mesh and hidden:
 		_ghost_mesh.visible = false
+#endregion
+
+
+#region GXDK Advance (P44): bone tables
+# Index of bone_name in _hand_skeleton (-1 if it has none), from a table built again when the
+# skeleton or its bones change (Skeleton3D.get_version() counts every added or renamed bone).
+func _find_hand_bone(bone_name : String) -> int:
+	if _hand_skeleton.get_instance_id() != _hand_bones_skeleton \
+			or _hand_skeleton.get_version() != _hand_bones_version:
+		_hand_bones_skeleton = _hand_skeleton.get_instance_id()
+		_hand_bones_version = _hand_skeleton.get_version()
+		_hand_bone_indices.clear()
+		for i in _hand_skeleton.get_bone_count():
+			var name_i : String = _hand_skeleton.get_bone_name(i)
+			# A name used twice keeps its first bone.
+			if not _hand_bone_indices.has(name_i):
+				_hand_bone_indices[name_i] = i
+
+	return _hand_bone_indices.get(bone_name, -1)
+
+
+# Builds the collision shape of each bone of _ghost_skeleton when the skeleton, its bones or our
+# hand change: the palm shape on the hand's wrist bone, a digit shape (made here the first time)
+# on every Proximal, Intermediate and Distal bone, none on the others.
+func _update_ghost_bones() -> void:
+	if _ghost_skeleton.get_instance_id() == _ghost_bones_skeleton \
+			and _ghost_skeleton.get_version() == _ghost_bones_version and hand == _ghost_bones_hand:
+		return
+
+	_ghost_bones_skeleton = _ghost_skeleton.get_instance_id()
+	_ghost_bones_version = _ghost_skeleton.get_version()
+	_ghost_bones_hand = hand
+
+	var bone_count : int = _ghost_skeleton.get_bone_count()
+	_ghost_bone_palm.resize(bone_count)
+	_ghost_bone_digits.resize(bone_count)
+	for i in bone_count:
+		var collision_node : CollisionShape3D = null
+		var bone_name = _ghost_skeleton.get_bone_name(i)
+		_ghost_bone_palm[i] = bone_name == ("LeftHand" if hand == 0 else "RightHand")
+		if not _ghost_bone_palm[i] and (bone_name.contains("Proximal") \
+				or bone_name.contains("Intermediate") or bone_name.contains("Distal")):
+			if _digit_collision_shapes.has(bone_name):
+				collision_node = _digit_collision_shapes[bone_name]
+			else:
+				collision_node = CollisionShape3D.new()
+				collision_node.name = bone_name + "Col"
+				collision_node.shape = \
+					preload("res://addons/gxdk_advance/hands/gxdk_hand_digit.shape")
+				collision_node.debug_color = debug_color
+				add_child(collision_node, false, Node.INTERNAL_MODE_BACK)
+				_digit_collision_shapes[bone_name] = collision_node
+		_ghost_bone_digits[i] = collision_node
 #endregion

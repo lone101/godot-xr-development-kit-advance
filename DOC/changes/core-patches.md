@@ -1003,6 +1003,59 @@ a freed `GXDKCollisionHand` left in its parent body.
 - **State in this repository:** applied (2026-12-13).
 - **Upstream:** not sent (KIT-20).
 
+## P44 · Hand bone tables (`GXDKFingerPosesModifier3D`, `GXDKHandModifier3D`, `GXDKCollisionHand`)
+
+- **Files:** `hands/poses/gxdk_finger_poses_modifier3d.gd` (`_process_modification()`, new
+  `_notification()`, `_get_parent_controller()` and `_update_bone_roles()`),
+  `hands/gxdk_hand_modifier3d.gd` (`_update_on_hand_tracker()`, `_update_on_fallback()`,
+  `_process_modification()`, new `_notification()`, `_get_parent_controller()` and
+  `_update_tables()`) and `hands/gxdk_collision_hand.gd` (`get_tracked_transform()`,
+  `get_bone_transform()`, `_clear_digit_collisions()`, `_on_skeleton_updated()` and the new region
+  "GXDK Advance (P44): bone tables" with `_find_hand_bone()` and `_update_ghost_bones()`).
+- **Change:** every frame, per bone, `get_bone_name()` and up to 30 string comparisons (the
+  finger poses and the controller fallback), `find_bone(prefix + suffix)` and two linear searches
+  of `_fixed_position_bones` (hand tracking), and a name comparison plus three `contains()` (the
+  collision shapes) → integer lookups in tables built when the skeleton changes: the role of each
+  bone, the skeleton bone of each tracked joint for both prefixes, the fixed-position flag, and the
+  palm flag or digit `CollisionShape3D` of each ghost bone (digit shapes are still created on the
+  first skeleton update, with the same names). A table is rebuilt when the skeleton instance or
+  `Skeleton3D.get_version()` changes (a bone added or renamed), when the hand changes and when
+  `_clear_digit_collisions()` frees the shapes (a hand mesh swap). The modifiers find their parent
+  controller again only on `NOTIFICATION_ENTER_TREE`, `EXIT_TREE`, `PARENTED` and `UNPARENTED`
+  instead of walking up the tree every frame. `get_bone_transform()` uses the cached
+  `_hand_skeleton` and a name → index table instead of searching the mesh's tree and calling
+  `find_bone()` on every call, and its two orientation bases are built once per hand.
+  `get_tracked_transform()` builds `Basis.from_euler(fallback_offset_rotation)` again only when the
+  rotation changes (the check is inline: a helper call costs more than `from_euler()`, 0.17 µs). The
+  ghost bones without a collision shape no longer read their global pose. Same expressions in the
+  same order, quirks included (the index distal and the middle, ring and little fingers lerp
+  towards `open_finger_poses` without checking its `*_enabled`; a joint without tracking data stops
+  the joint counter).
+- **Reason:** the hand scripts ran once per hand and per frame with ~25 bones, and
+  `get_bone_transform()` ran on every `skeleton_updated` for every `GXDKHandAttachment` (pointer,
+  teleport, long reach, wrist panel) and `GXDKPickup`: 5-6 tree searches per hand per frame. In
+  the headless engine, per call on the left hand (best of 5 × 2000 calls, current against the
+  code before): controller fallback modifier 10.8 against 24.4 µs, finger poses 18.7-19.8 against
+  37-42 µs, skeleton update 14.4-16.0 against 26.4-27.8 µs, `get_bone_transform()` 0.85-1.05
+  against 1.95-2.08 µs; with hand tracking the modifier is 20.6-24.2 against 28.1-34.2 µs (the
+  transform maths dominate). The five calls together: 46-48 µs against 92-96 µs with controllers,
+  57-60 against 99-103 µs with hand tracking. `get_tracked_transform()` is not cached for the
+  physics frame: the parent's transform can move inside the frame (the player's body moves after
+  the hand, priority -90), so a later call may differ (KIT-48).
+- **Origin:** fork issue [#84](https://github.com/lone101/godot-xr-development-kit-advance/issues/84),
+  2026-12-13. Decision KIT-48.
+- **Checked (without a headset):** `tests/test_hand_bone_tables` runs each hand (both sides) and a
+  hand model on an `XRController3D` next to a copy of the code before the patch
+  (`tests/hand_bone_tables/`) and requires exactly equal ghost and hand skeletons, palm and digit
+  shapes, `get_bone_transform()` of every bone and `get_tracked_transform()`: controller inputs,
+  finger poses, a fallback offset changed at runtime, hand tracking with and without
+  `keep_bone_length` and with a joint without data, a hand mesh swap and back, and bones renamed at
+  runtime. Its 72 snapshots of the current hands were also written on `main` before the change and
+  after it: byte-identical. A stale table after a rename, a palm offset of 0.0000001 and a changed
+  joint counter each make it fail. The whole bench (`check.py --tests`) passes.
+- **State in this repository:** applied (2026-12-13).
+- **Upstream:** not sent (KIT-20).
+
 ## Re-saved by Godot 4.8 (KIT-43)
 
 Since `1.0.0-RC7-advance.8` the kit's scenes and resources are in the format the Godot 4.8 editor

@@ -98,23 +98,50 @@ var _fixed_position_bones: PackedStringArray = [
 	"LittleMetacarpal",
 ]
 
+# GXDK Advance (P44): bone indices and roles are found when the skeleton (or the tree) changes,
+# not by building and matching bone names every frame (fork issue #84).
+enum _FallbackBone { NONE, LEFT_HAND, RIGHT_HAND, INDEX_CURL, INDEX_PROXIMAL, GRIP }
+
+# For each of _bone_names: true if it is one of _fixed_position_bones.
+var _fixed_position: Array[bool] = []
+
+# Skeleton bone of each of _bone_names with the "Left" and the "Right" prefix (-1 if missing),
+# and of the MiddleMetacarpal bone.
+var _left_bones: PackedInt32Array
+var _right_bones: PackedInt32Array
+var _left_middle_metacarpal: int = -1
+var _right_middle_metacarpal: int = -1
+
+# _FallbackBone of each bone of the skeleton.
+var _fallback_bones: PackedInt32Array
+
+# Skeleton (and its version) the tables above were built for.
+var _tables_skeleton: int = 0
+var _tables_version: int = -1
+
+# Our parent controller, found again when we enter or leave the tree.
+var _parent_controller: Node
+var _parent_found: bool = false
+
 func _update_on_hand_tracker(skeleton: Skeleton3D, hand_tracker: XRHandTracker) -> void:
-	var bone_prefix = "Left" if hand_tracker.hand == XRHandTracker.TRACKER_HAND_LEFT else "Right"
+	# GXDK Advance (P44): bones from the tables, see _update_tables.
+	_update_tables(skeleton)
+	var is_left : bool = hand_tracker.hand == XRHandTracker.TRACKER_HAND_LEFT
+	var bones : PackedInt32Array = _left_bones if is_left else _right_bones
 
 	var joint: int = 0
-	var middle_metacarpal_id: int = skeleton.find_bone(bone_prefix + "MiddleMetacarpal")
+	var middle_metacarpal_id: int = _left_middle_metacarpal if is_left else _right_middle_metacarpal
 	var inv_root_transform: Transform3D = hand_tracker.get_hand_joint_transform(XRHandTracker.HAND_JOINT_PALM).inverse()
-	for bone_suffix in _bone_names:
+	for bone in _bone_names.size():
 		var flags = hand_tracker.get_hand_joint_flags(joint)
 		if flags == 0:
 			# No tracking data for this joint.
 			continue
 
-		var bone_name = bone_prefix + bone_suffix
-		var bone_idx = skeleton.find_bone(bone_name)
+		var bone_idx = bones[bone]
 		if bone_idx >= 0:
 			var joint_transform: Transform3D
-			if keep_bone_length and bone_suffix in _fixed_position_bones and middle_metacarpal_id >= 0:
+			if keep_bone_length and _fixed_position[bone] and middle_metacarpal_id >= 0:
 				# We offset our palm and wrist bones from our MiddleMetacarpal bone
 				joint_transform = inv_root_transform * hand_tracker.get_hand_joint_transform(XRHandTracker.HAND_JOINT_MIDDLE_FINGER_METACARPAL).orthonormalized()
 
@@ -134,7 +161,7 @@ func _update_on_hand_tracker(skeleton: Skeleton3D, hand_tracker: XRHandTracker) 
 				var parent_transform: Transform3D = skeleton.get_bone_global_pose(parent_idx)
 				joint_transform = parent_transform.inverse() * joint_transform
 
-			if keep_bone_length and not bone_suffix in _fixed_position_bones:
+			if keep_bone_length and not _fixed_position[bone]:
 				# Keep positioning so we retain bone length
 				skeleton.set_bone_pose_rotation(bone_idx, joint_transform.basis.get_rotation_quaternion())
 			else:
@@ -158,33 +185,28 @@ func _update_on_fallback(skeleton: Skeleton3D, tracker : XRControllerTracker) ->
 			grip = grip_value
 
 	# Now position bones
+	_update_tables(skeleton)
 	var bone_count = skeleton.get_bone_count()
 	for i in bone_count:
 		var t : Transform3D = skeleton.get_bone_rest(i)
 
-		# We animate based on bone_name.
+		# We animate based on the bone's role (GXDK Advance, P44: from its name, see _update_tables).
 		# For now just hardcoded values but we should
 		# replace this with an open/closed pose system.
-		var bone_name = skeleton.get_bone_name(i)
-		if bone_name == "LeftHand":
+		var role : int = _fallback_bones[i]
+		if role == _FallbackBone.LEFT_HAND:
 			# Offset to center our palm
 			t.origin += Vector3(-0.015, 0.0, 0.04)
-		elif bone_name == "RightHand":
+		elif role == _FallbackBone.RIGHT_HAND:
 			# Offset to center our palm
 			t.origin += Vector3(0.015, 0.0, 0.04)
-		elif bone_name == "LeftIndexDistal" or bone_name == "LeftIndexIntermediate" \
-			or bone_name == "RightIndexDistal" or bone_name == "RightIndexIntermediate":
+		elif role == _FallbackBone.INDEX_CURL:
 			var r : Transform3D
 			t = t * r.rotated(Vector3(1.0, 0.0, 0.0), trigger_curl * trigger)
-		elif bone_name == "LeftIndexProximal" or bone_name == "RightIndexProximal":
+		elif role == _FallbackBone.INDEX_PROXIMAL:
 			var r : Transform3D
 			t = t * r.rotated(Vector3(1.0, 0.0, 0.0), deg_to_rad(20.0) * trigger)
-		elif bone_name == "LeftMiddleDistal" or bone_name == "LeftMiddleIntermediate" or bone_name == "LeftMiddleProximal" \
-			or bone_name == "RightMiddleDistal" or bone_name == "RightMiddleIntermediate" or bone_name == "RightMiddleProximal" \
-			or bone_name == "LeftRingDistal" or bone_name == "LeftRingIntermediate" or bone_name == "LeftRingProximal" \
-			or bone_name == "RightRingDistal" or bone_name == "RightRingIntermediate" or bone_name == "RightRingProximal" \
-			or bone_name == "LeftLittleDistal" or bone_name == "LeftLittleIntermediate" or bone_name == "LeftLittleProximal" \
-			or bone_name == "RightLittleDistal" or bone_name == "RightLittleIntermediate" or bone_name == "RightLittleProximal":
+		elif role == _FallbackBone.GRIP:
 			var r : Transform3D
 			t = t * r.rotated(Vector3(1.0, 0.0, 0.0), grip_curl * grip)
 
@@ -197,9 +219,7 @@ func _process_modification() -> void:
 		return
 
 	# Find our parent controller
-	var parent = get_parent()
-	while parent and not parent is XRNode3D and not parent is GXDKCollisionHand:
-		parent = parent.get_parent()
+	var parent = _get_parent_controller()
 	if !parent:
 		return
 
@@ -224,3 +244,64 @@ func _process_modification() -> void:
 		tracker = XRServer.get_tracker("left_hand" if collision_hand.hand == 0 else "right_hand")
 
 	_update_on_fallback(skeleton, tracker)
+
+
+# GXDK Advance (P44): our parent controller changes only when we are moved in the tree.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE or what == NOTIFICATION_EXIT_TREE \
+			or what == NOTIFICATION_PARENTED or what == NOTIFICATION_UNPARENTED:
+		_parent_found = false
+
+
+# GXDK Advance (P44): the nearest XRNode3D or GXDKCollisionHand above us (or null).
+func _get_parent_controller() -> Node:
+	if not _parent_found:
+		var parent = get_parent()
+		while parent and not parent is XRNode3D and not parent is GXDKCollisionHand:
+			parent = parent.get_parent()
+		_parent_controller = parent
+		_parent_found = true
+
+	return _parent_controller
+
+
+# GXDK Advance (P44): rebuilds the bone tables when the skeleton or its bones change
+# (Skeleton3D.get_version() counts every added or renamed bone).
+func _update_tables(skeleton: Skeleton3D) -> void:
+	if skeleton.get_instance_id() == _tables_skeleton and skeleton.get_version() == _tables_version:
+		return
+
+	_tables_skeleton = skeleton.get_instance_id()
+	_tables_version = skeleton.get_version()
+
+	_fixed_position.resize(_bone_names.size())
+	_left_bones.resize(_bone_names.size())
+	_right_bones.resize(_bone_names.size())
+	for bone in _bone_names.size():
+		_fixed_position[bone] = _bone_names[bone] in _fixed_position_bones
+		_left_bones[bone] = skeleton.find_bone("Left" + _bone_names[bone])
+		_right_bones[bone] = skeleton.find_bone("Right" + _bone_names[bone])
+	_left_middle_metacarpal = skeleton.find_bone("LeftMiddleMetacarpal")
+	_right_middle_metacarpal = skeleton.find_bone("RightMiddleMetacarpal")
+
+	_fallback_bones.resize(skeleton.get_bone_count())
+	for i in skeleton.get_bone_count():
+		var bone_name : String = skeleton.get_bone_name(i)
+		var suffix : String = ""
+		if bone_name.begins_with("Left"):
+			suffix = bone_name.substr(4)
+		elif bone_name.begins_with("Right"):
+			suffix = bone_name.substr(5)
+
+		var role : int = _FallbackBone.NONE
+		if suffix == "Hand":
+			role = _FallbackBone.LEFT_HAND if bone_name.begins_with("Left") else _FallbackBone.RIGHT_HAND
+		elif suffix in [ "IndexDistal", "IndexIntermediate" ]:
+			role = _FallbackBone.INDEX_CURL
+		elif suffix == "IndexProximal":
+			role = _FallbackBone.INDEX_PROXIMAL
+		elif suffix in [ "MiddleDistal", "MiddleIntermediate", "MiddleProximal",
+				"RingDistal", "RingIntermediate", "RingProximal",
+				"LittleDistal", "LittleIntermediate", "LittleProximal" ]:
+			role = _FallbackBone.GRIP
+		_fallback_bones[i] = role

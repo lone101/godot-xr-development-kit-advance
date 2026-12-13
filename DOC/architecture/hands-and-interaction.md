@@ -33,6 +33,13 @@ instead of going through it.
   override with poses replaces while it is active.
 - **Collision:** palm (`gxdk_hand_palm.shape`) and phalanges (`gxdk_hand_digit.shape`) placed on
   the skeleton.
+- **Bone tables:** since patch
+  [P44](../changes/core-patches.md#p44--hand-bone-tables-gxdkfingerposesmodifier3d-gxdkhandmodifier3d-gxdkcollisionhand),
+  `GXDKHandModifier3D`, `GXDKFingerPosesModifier3D` and the hand's skeleton update find each
+  bone's role, joint and collision shape in tables built when the skeleton changes (a new
+  skeleton, or `Skeleton3D.get_version()` after a bone is added or renamed, or a hand mesh swap),
+  not by name every frame; `get_bone_transform()` uses the cached skeleton and a name table
+  (KIT-48). A script that renames a hand's bones at runtime keeps working.
 - **Input:** signals `button_pressed`, `button_released`, `input_float_changed`,
   `input_vector2_changed`; `get_input(action)`, `trigger_haptic_pulse()`. Since patch
   [P25](../changes/core-patches.md#p25--gxdkcollisionhand-virtual-inputs-and-an-aim-ray),

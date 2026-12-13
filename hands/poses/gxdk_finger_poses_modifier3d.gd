@@ -60,6 +60,56 @@ extends SkeletonModifier3D
 ## Editor only, test grip value
 @export_range(0.0, 1.0, 0.01) var test_grip: float = 1.0
 
+# GXDK Advance (P44): what each bone is (and our parent controller) is found when the skeleton
+# (or the tree) changes, not by matching every bone's name every frame (fork issue #84).
+enum _Bone {
+	NONE,
+	THUMB_METACARPAL,
+	THUMB_PROXIMAL,
+	THUMB_DISTAL,
+	INDEX_PROXIMAL,
+	INDEX_INTERMEDIATE,
+	INDEX_DISTAL,
+	MIDDLE_PROXIMAL,
+	MIDDLE_INTERMEDIATE,
+	MIDDLE_DISTAL,
+	RING_PROXIMAL,
+	RING_INTERMEDIATE,
+	RING_DISTAL,
+	LITTLE_PROXIMAL,
+	LITTLE_INTERMEDIATE,
+	LITTLE_DISTAL,
+}
+
+# Bone name without its "Left" or "Right" prefix -> _Bone.
+const _BONE_ROLES := {
+	"ThumbMetacarpal": _Bone.THUMB_METACARPAL,
+	"ThumbProximal": _Bone.THUMB_PROXIMAL,
+	"ThumbDistal": _Bone.THUMB_DISTAL,
+	"IndexProximal": _Bone.INDEX_PROXIMAL,
+	"IndexIntermediate": _Bone.INDEX_INTERMEDIATE,
+	"IndexDistal": _Bone.INDEX_DISTAL,
+	"MiddleProximal": _Bone.MIDDLE_PROXIMAL,
+	"MiddleIntermediate": _Bone.MIDDLE_INTERMEDIATE,
+	"MiddleDistal": _Bone.MIDDLE_DISTAL,
+	"RingProximal": _Bone.RING_PROXIMAL,
+	"RingIntermediate": _Bone.RING_INTERMEDIATE,
+	"RingDistal": _Bone.RING_DISTAL,
+	"LittleProximal": _Bone.LITTLE_PROXIMAL,
+	"LittleIntermediate": _Bone.LITTLE_INTERMEDIATE,
+	"LittleDistal": _Bone.LITTLE_DISTAL,
+}
+
+# _Bone of each bone of the skeleton, and the skeleton (and version) it was built for.
+var _bone_roles: PackedInt32Array
+var _bone_roles_skeleton: int = 0
+var _bone_roles_version: int = -1
+
+# Our parent controller, found again when we enter or leave the tree.
+var _parent_controller: Node
+var _parent_found: bool = false
+
+
 
 # Adjust properties as needed
 func _validate_property(property):
@@ -80,9 +130,7 @@ func _process_modification() -> void:
 		return
 
 	# Find our parent controller
-	var parent = get_parent()
-	while parent and not parent is XRNode3D and not parent is GXDKCollisionHand and not parent is GXDKGrabPoint:
-		parent = parent.get_parent()
+	var parent = _get_parent_controller()
 
 	# Check if we have an active hand tracker,
 	# if so, we don't need our fallback!
@@ -127,24 +175,28 @@ func _process_modification() -> void:
 		grip = test_grip
 
 	# Now position bones
+	_update_bone_roles(skeleton)
 	var bone_count = skeleton.get_bone_count()
 	for i in bone_count:
-		var t : Transform3D = skeleton.get_bone_rest(i)
+		# We animate based on the bone's role (GXDK Advance, P44: from its name, see _update_bone_roles).
+		var role : int = _bone_roles[i]
+		if role == _Bone.NONE:
+			# Don't update our pose
+			continue
 
-		# We animate based on bone_name.
-		var bone_name = skeleton.get_bone_name(i)
-		if finger_poses.thumb_enabled and (bone_name == "LeftThumbMetacarpal" or bone_name == "RightThumbMetacarpal"):
+		var t : Transform3D = skeleton.get_bone_rest(i)
+		if finger_poses.thumb_enabled and role == _Bone.THUMB_METACARPAL:
 			t.basis = t.basis.rotated(Vector3(1.0, 0.0, 0.0), finger_poses.thumb_spread)
 			t.basis = t.basis.rotated(Vector3(0.0, 0.0, 1.0), finger_poses.thumb_metacarpal_curl * (1.0 if hand == 1 else -1.0))
 			# GXDK Advance (P35): twist about the metacarpal's own axis (positive: pad to fingers).
 			var twist: float = finger_poses.thumb_metacarpal_twist * (1.0 if hand == 1 else -1.0)
 			t.basis = t.basis * Basis(Vector3(0.0, -1.0, 0.0), twist)
-		elif finger_poses.thumb_enabled and (bone_name == "LeftThumbProximal" or bone_name == "RightThumbProximal"):
+		elif finger_poses.thumb_enabled and role == _Bone.THUMB_PROXIMAL:
 			t.basis = t.basis.rotated(Vector3(1.0, 0.0, 0.0), finger_poses.thumb_proximal_curl)
-		elif finger_poses.thumb_enabled and (bone_name == "LeftThumbDistal" or bone_name == "RightThumbDistal"):
+		elif finger_poses.thumb_enabled and role == _Bone.THUMB_DISTAL:
 			t.basis = t.basis.rotated(Vector3(1.0, 0.0, 0.0), finger_poses.thumb_distal_curl)
 
-		elif finger_poses.index_enabled and (bone_name == "LeftIndexProximal" or bone_name == "RightIndexProximal"):
+		elif finger_poses.index_enabled and role == _Bone.INDEX_PROXIMAL:
 			var spread: float = finger_poses.index_spread
 			var curl: float = finger_poses.index_proximal_curl
 			if open_finger_poses and open_finger_poses.index_enabled:
@@ -153,20 +205,20 @@ func _process_modification() -> void:
 
 			t.basis = t.basis.rotated(Vector3(0.0, 0.0, 1.0), spread * (1.0 if hand == 1 else -1.0))
 			t.basis = t.basis.rotated(Vector3(1.0, 0.0, 0.0), curl)
-		elif finger_poses.index_enabled and (bone_name == "LeftIndexIntermediate" or bone_name == "RightIndexIntermediate"):
+		elif finger_poses.index_enabled and role == _Bone.INDEX_INTERMEDIATE:
 			var curl: float = finger_poses.index_intermediate_curl
 			if open_finger_poses and open_finger_poses.index_enabled:
 				curl = lerp(open_finger_poses.index_intermediate_curl, curl, trigger)
 
 			t.basis = t.basis.rotated(Vector3(1.0, 0.0, 0.0), curl)
-		elif finger_poses.index_enabled and (bone_name == "LeftIndexDistal" or bone_name == "RightIndexDistal"):
+		elif finger_poses.index_enabled and role == _Bone.INDEX_DISTAL:
 			var curl: float = finger_poses.index_distal_curl
 			if open_finger_poses and finger_poses.index_enabled:
 				curl = lerp(open_finger_poses.index_distal_curl, curl, trigger)
 
 			t.basis = t.basis.rotated(Vector3(1.0, 0.0, 0.0), curl)
 
-		elif finger_poses.middle_enabled and (bone_name == "LeftMiddleProximal" or bone_name == "RightMiddleProximal"):
+		elif finger_poses.middle_enabled and role == _Bone.MIDDLE_PROXIMAL:
 			var spread: float = finger_poses.middle_spread
 			var curl: float = finger_poses.middle_proximal_curl
 			if open_finger_poses and finger_poses.middle_enabled:
@@ -175,20 +227,20 @@ func _process_modification() -> void:
 
 			t.basis = t.basis.rotated(Vector3(0.0, 0.0, 1.0), spread * (1.0 if hand == 1 else -1.0))
 			t.basis = t.basis.rotated(Vector3(1.0, 0.0, 0.0), curl)
-		elif finger_poses.middle_enabled and (bone_name == "LeftMiddleIntermediate" or bone_name == "RightMiddleIntermediate"):
+		elif finger_poses.middle_enabled and role == _Bone.MIDDLE_INTERMEDIATE:
 			var curl: float = finger_poses.middle_intermediate_curl
 			if open_finger_poses and finger_poses.middle_enabled:
 				curl = lerp(open_finger_poses.middle_intermediate_curl, curl, grip)
 
 			t.basis = t.basis.rotated(Vector3(1.0, 0.0, 0.0), curl)
-		elif finger_poses.middle_enabled and (bone_name == "LeftMiddleDistal" or bone_name == "RightMiddleDistal"):
+		elif finger_poses.middle_enabled and role == _Bone.MIDDLE_DISTAL:
 			var curl: float = finger_poses.middle_distal_curl
 			if open_finger_poses and finger_poses.middle_enabled:
 				curl = lerp(open_finger_poses.middle_distal_curl, curl, grip)
 
 			t.basis = t.basis.rotated(Vector3(1.0, 0.0, 0.0), curl)
 
-		elif finger_poses.ring_enabled and (bone_name == "LeftRingProximal" or bone_name == "RightRingProximal"):
+		elif finger_poses.ring_enabled and role == _Bone.RING_PROXIMAL:
 			var spread: float = finger_poses.ring_spread
 			var curl: float = finger_poses.ring_proximal_curl
 			if open_finger_poses and finger_poses.ring_enabled:
@@ -197,20 +249,20 @@ func _process_modification() -> void:
 
 			t.basis = t.basis.rotated(Vector3(0.0, 0.0, 1.0), spread * (1.0 if hand == 1 else -1.0))
 			t.basis = t.basis.rotated(Vector3(1.0, 0.0, 0.0), curl)
-		elif finger_poses.ring_enabled and (bone_name == "LeftRingIntermediate" or bone_name == "RightRingIntermediate"):
+		elif finger_poses.ring_enabled and role == _Bone.RING_INTERMEDIATE:
 			var curl: float = finger_poses.ring_intermediate_curl
 			if open_finger_poses and finger_poses.ring_enabled:
 				curl = lerp(open_finger_poses.ring_intermediate_curl, curl, grip)
 
 			t.basis = t.basis.rotated(Vector3(1.0, 0.0, 0.0), curl)
-		elif finger_poses.ring_enabled and (bone_name == "LeftRingDistal" or bone_name == "RightRingDistal"):
+		elif finger_poses.ring_enabled and role == _Bone.RING_DISTAL:
 			var curl: float = finger_poses.ring_distal_curl
 			if open_finger_poses and finger_poses.ring_enabled:
 				curl = lerp(open_finger_poses.ring_distal_curl, curl, grip)
 
 			t.basis = t.basis.rotated(Vector3(1.0, 0.0, 0.0), curl)
 
-		elif finger_poses.little_enabled and (bone_name == "LeftLittleProximal" or bone_name == "RightLittleProximal"):
+		elif finger_poses.little_enabled and role == _Bone.LITTLE_PROXIMAL:
 			var spread: float = finger_poses.little_spread
 			var curl: float = finger_poses.little_proximal_curl
 			if open_finger_poses and finger_poses.little_enabled:
@@ -219,13 +271,13 @@ func _process_modification() -> void:
 
 			t.basis = t.basis.rotated(Vector3(0.0, 0.0, 1.0), spread * (1.0 if hand == 1 else -1.0))
 			t.basis = t.basis.rotated(Vector3(1.0, 0.0, 0.0), curl)
-		elif finger_poses.little_enabled and (bone_name == "LeftLittleIntermediate" or bone_name == "RightLittleIntermediate"):
+		elif finger_poses.little_enabled and role == _Bone.LITTLE_INTERMEDIATE:
 			var curl: float = finger_poses.little_intermediate_curl
 			if open_finger_poses and finger_poses.little_enabled:
 				curl = lerp(open_finger_poses.little_intermediate_curl, curl, grip)
 
 			t.basis = t.basis.rotated(Vector3(1.0, 0.0, 0.0), curl)
-		elif finger_poses.little_enabled and (bone_name == "LeftLittleDistal" or bone_name == "RightLittleDistal"):
+		elif finger_poses.little_enabled and role == _Bone.LITTLE_DISTAL:
 			var curl: float = finger_poses.little_distal_curl
 			if open_finger_poses and finger_poses.little_enabled:
 				curl = lerp(open_finger_poses.little_distal_curl, curl, grip)
@@ -237,3 +289,42 @@ func _process_modification() -> void:
 			continue
 
 		skeleton.set_bone_pose(i, t)
+
+
+# GXDK Advance (P44): our parent controller changes only when we are moved in the tree.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE or what == NOTIFICATION_EXIT_TREE \
+			or what == NOTIFICATION_PARENTED or what == NOTIFICATION_UNPARENTED:
+		_parent_found = false
+
+
+# GXDK Advance (P44): the nearest XRNode3D, GXDKCollisionHand or GXDKGrabPoint above us (or null).
+func _get_parent_controller() -> Node:
+	if not _parent_found:
+		var parent = get_parent()
+		while parent and not parent is XRNode3D and not parent is GXDKCollisionHand and not parent is GXDKGrabPoint:
+			parent = parent.get_parent()
+		_parent_controller = parent
+		_parent_found = true
+
+	return _parent_controller
+
+
+# GXDK Advance (P44): rebuilds the _Bone of every bone when the skeleton or its bones change
+# (Skeleton3D.get_version() counts every added or renamed bone).
+func _update_bone_roles(skeleton: Skeleton3D) -> void:
+	if skeleton.get_instance_id() == _bone_roles_skeleton \
+			and skeleton.get_version() == _bone_roles_version:
+		return
+
+	_bone_roles_skeleton = skeleton.get_instance_id()
+	_bone_roles_version = skeleton.get_version()
+	_bone_roles.resize(skeleton.get_bone_count())
+	for i in skeleton.get_bone_count():
+		var bone_name : String = skeleton.get_bone_name(i)
+		var role : int = _Bone.NONE
+		for prefix in [ "Left", "Right" ]:
+			if bone_name.begins_with(prefix):
+				role = _BONE_ROLES.get(bone_name.substr(prefix.length()), _Bone.NONE)
+				break
+		_bone_roles[i] = role
