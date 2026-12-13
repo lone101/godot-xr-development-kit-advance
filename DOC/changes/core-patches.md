@@ -1213,6 +1213,33 @@ a freed `GXDKCollisionHand` left in its parent body.
 - **State in this repository:** applied (2026-12-13).
 - **Upstream:** not sent (KIT-20).
 
+## P49 · Head in a wall: push back, or a fade with an arrow, to black or to the real world
+
+- **Files:** `player/components/gxdk_physical_movement_handler.gd` (enum `HeadCollisionMode`,
+  exports `player_head_collision_mode` and `fade_show_arrow`, `_ready()`, the end of
+  `_physics_process()` and `_set_fade_arrow()`) and `effects/fade/gxdk_fade.gd` (export
+  `passthrough`, member `arrow_direction`, `_update_fade()`, `_update_message()`,
+  `_update_layers()`, `_ready()`, `_process()`, `_exit_tree()` and five private functions); new
+  shader `effects/fade/gxdk_fade_passthrough.gdshader`.
+- **Change:** the head in a collider (or the body left `fade_distance` behind) always faded to
+  black with a message → `player_head_collision_mode` chooses `FADE` (as before, the default),
+  `FADE_TO_PASSTHROUGH` (the fade shows the real world, turning passthrough on while faded if it
+  was off) or `PUSH_BACK` (the `XROrigin3D` moves back so the head stays out of the collider and
+  above the body; it fades only if the head starts inside one). While faded an arrow under the
+  message points back to above the body (`fade_show_arrow`, on). The fade's distance check uses
+  how far the body stopped short of the neck, which is zero once pushed back (the same value
+  otherwise).
+- **Reason:** fork issue #92: on a headset with passthrough the player who leans into a wall saw a
+  black screen with no hint of where to go, and lost sight of the real room right then.
+- **Origin:** fork issue [#92](https://github.com/lone101/godot-xr-development-kit-advance/issues/92),
+  2026-12-13. Decision KIT-55.
+- **Checked (without a headset):** `tests/test_head_in_wall` (the three modes, the arrow, a fake
+  passthrough interface) and `tests/gpu/test_gpu_passthrough_fade` (the frame's alpha at fade 0, 0.5
+  and 1, and the black fade, with Forward+ and Mobile on Vulkan and D3D12). The whole bench
+  (`check.py --tests --gpu`) passes.
+- **State in this repository:** applied (2026-12-13).
+- **Upstream:** not sent (KIT-20).
+
 ## Re-saved by Godot 4.8 (KIT-43)
 
 Since `1.0.0-RC7-advance.8` the kit's scenes and resources are in the format the Godot 4.8 editor

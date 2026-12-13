@@ -5,7 +5,9 @@
 > `player/teleport_function/gxdk_teleport.gd`, `player/teleport_function/gxdk_teleport_spot.gd`
 > (patch P22), `effects/vignette/`, `tests/test_teleport_targets.gd`, `tests/test_walk_movement.gd`,
 > `tests/test_comfort_vignette.gd`, `tests/test_locomotion_control.gd`, `tests/test_mantle.gd`,
-> `tests/test_world_pull.gd`, `tests/test_gravity_direction.gd`, `tests/test_body_slope_and_turn.gd`; patches
+> `tests/test_world_pull.gd`, `tests/test_gravity_direction.gd`, `tests/test_body_slope_and_turn.gd`,
+> `player/components/gxdk_physical_movement_handler.gd`, `effects/fade/` and `tests/test_head_in_wall.gd`
+> (patch [P49](../changes/core-patches.md#p49--head-in-a-wall-push-back-or-a-fade-with-an-arrow-to-black-or-to-the-real-world)); patches
 > [P20](../changes/core-patches.md#p20--gxdklocomotionhandler-one-movement-at-a-time) and
 > [P27](../changes/core-patches.md#p27--gravity-in-any-direction-the-up-direction-turning-over-and-the-raycast-body); decision
 > [KIT-08](../changes/decisions.md#the-forks-own-decisions-kit-n). Architecture:
@@ -399,6 +401,62 @@ player slides downhill whether it looks up the ramp or across it (0.0° off; bef
 off across it), and with the body 25° off gravity a 40° head turn turns the origin 0.00° in the
 world (before, 16.98°). **Pending on the headset:** how walking on a wall and
 turning over feel, and the comfort of the turn when gravity changes.
+
+## Head in a wall (fork issue #92, patch P49)
+
+With physical movement the real head can go where the player's body cannot: into a wall, or far
+from a body stopped by an obstacle. `GXDKPhysicalMovementHandler` (child of the `XROrigin3D`)
+checks it every physics frame: a sphere of `player_head_collision_radius` cast from above the body
+to the camera, and how far the body stopped short of the neck. What happens then is
+`player_head_collision_mode` (Player group):
+
+| `HeadCollisionMode` | What the player sees |
+|---|---|
+| `FADE` (default) | Upstream's behaviour: black, with `fade_message` ("Move back to allowed position."), at once when the head is inside, and over `fade_in` once the body is `fade_distance` behind. **P49** adds an arrow under the message that points where to move: back to above the body. |
+| `FADE_TO_PASSTHROUGH` | The same message and arrow over the **real world**: while faded, the fade cuts the frame to transparent and passthrough is turned on if it was off (and off again after). Where passthrough is not supported (the desktop, PCVR, a headset without the extension), black as `FADE`. |
+| `PUSH_BACK` | The player cannot go through: the view (the `XROrigin3D`) is pushed back by what the body could not follow and by what the head went into the wall, so the head stays out of it and the body under it. No fade, unless the head starts inside a collider (a low ceiling), where there is nowhere to push it to: then it fades as `FADE`. |
+
+| Export | Default | What it does |
+|---|---|---|
+| `player_head_collision_mode` | `FADE` | The mode above. Can change at runtime. |
+| `fade_show_arrow` | `true` | The arrow under the message (`FADE`, `FADE_TO_PASSTHROUGH`, and `PUSH_BACK`'s fallback). |
+| `fade_distance`, `fade_in`, `fade_message`, `fade_layers` | 0.5 m, 0.1 m, the text above, layer 2 | Upstream's, unchanged. |
+
+Things to know:
+
+- **`PUSH_BACK` moves the virtual world against the real one**, as any artificial locomotion
+  does: after leaning 30 cm into a wall, the real room's centre is 30 cm away from where it was in
+  the stage. What is under the `XROrigin3D` (the hands, a `GXDKRoom` with the real room's planes)
+  moves with it and stays aligned with reality; the stage does not. With the guardian or
+  `GXDKRoom` colliders that matters less than walking into a real wall, which the headset's
+  boundary still shows.
+- **The passthrough cut** is a second shader, `effects/fade/gxdk_fade_passthrough.gdshader`
+  (`blend_mul`): it multiplies what is drawn, colour and alpha, by `1 - fade`. At fade 1 the frame
+  is transparent and the compositor's alpha blend shows the real world; the message and the arrow
+  are drawn after it, opaque. It needs a transparent viewport, which `GXDKPassthrough.set_enabled()`
+  gives. A game already in passthrough (`GXDKStaging.start_in_passthrough`) keeps it after the
+  fade; turning passthrough on mid-fade by the game is not watched (the fade turns off only what it
+  turned on). Measured on the desktop's GPU (`tests/gpu/test_gpu_passthrough_fade`): at fade 1
+  alpha 0 with Forward+ and Mobile, Vulkan and D3D12; half way, Mobile's 10-10-10-2 buffer keeps
+  only 2 bits of alpha (0.33 at fade 0.5), so a partial fade has 4 steps there. Head collisions fade
+  at once, so this only shows in the `fade_in` ramp of a stopped body.
+- **The arrow** (`GXDKEffectFade.arrow_direction`, world space) lies flat on the message and turns
+  with the direction as the message sees it: away from the player is up, behind is down, right is
+  right. White with a black outline, over everything, on `fade_layers` (the spectator does not see
+  it). It sits under the message's last line.
+- `GXDKEffectFade` on its own (used by any game for transitions) gains `passthrough` (export, off)
+  and `arrow_direction` (`Vector3.ZERO`, no arrow): nothing changes for a game that does not set
+  them.
+
+**Checked without a headset** (`tests/test_head_in_wall`, 2026-12-13): with the head's centre 10 cm and
+70 cm past a wall's face, `FADE` is black with the arrow pointing back (turned 180° on the message) and
+clears when the head comes out; `PUSH_BACK` keeps the head 0.2 m from the wall's face (its sphere
+outside it) and the body under the neck, never faded; `FADE_TO_PASSTHROUGH` is black without a
+passthrough interface, and with a fake one turns alpha blend and the transparent viewport on while
+faded and off after, keeps the game's own passthrough, and gives it back when the player leaves
+the tree; the arrow turns 0, −90° and 90° towards forward, right and left. **Pending on the Quest:**
+the passthrough cut through the OpenXR compositor, the arrow's size and readability, and how
+`PUSH_BACK` feels.
 
 ## `GXDKLocomotionHandler`
 

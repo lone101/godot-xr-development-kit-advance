@@ -64,12 +64,40 @@ extends Node3D
 		layers = value
 		if is_inside_tree():
 			_update_layers()
+
+## GXDK Advance (P49): fade to the real world (passthrough) instead of black. While faded it
+## turns passthrough on if it was off (and off again after); where passthrough is not supported
+## (the desktop, a headset without it) it fades to black.
+@export var passthrough : bool = false:
+	set(value):
+		passthrough = value
+		if is_inside_tree():
+			_update_fade()
+
+## GXDK Advance (P49): direction (world space) an arrow under the message points at while faded,
+## turned as the message sees it: away from the player is up, behind is down.
+## [constant Vector3.ZERO] hides the arrow.
+var arrow_direction : Vector3 = Vector3.ZERO:
+	set(value):
+		var had_arrow : bool = arrow_direction != Vector3.ZERO
+		arrow_direction = value
+		if is_inside_tree() and had_arrow != (value != Vector3.ZERO):
+			_update_fade()
 #endregion
 
 #region Private variables
 var _screen_quad : MeshInstance3D
 var _screen_material : ShaderMaterial
 var _message : Label3D
+
+# GXDK Advance (P49): passthrough fade and arrow.
+var _passthrough_material : ShaderMaterial
+var _passthrough_interface : XRInterface
+var _passthrough_tried : bool = false
+var _arrow : MeshInstance3D
+var _arrow_outline : MeshInstance3D
+var _arrow_material : StandardMaterial3D
+var _arrow_outline_material : StandardMaterial3D
 #endregion
 
 #region Private functions
@@ -78,12 +106,20 @@ func _update_fade():
 	if not _screen_quad or not _message:
 		return
 
+	# GXDK Advance (P49): the real world behind the fade, and the arrow.
+	_update_passthrough()
+	var show_arrow : bool = fade > 0.0 and arrow_direction != Vector3.ZERO
+	_arrow.visible = show_arrow
+	if show_arrow:
+		_arrow_material.albedo_color.a = fade
+		_arrow_outline_material.albedo_color.a = fade
+
 	if fade == 0.0:
 		_screen_quad.visible = false
 		_message.visible = false
 	else:
 		_screen_quad.visible = true
-		_message.visible = not message.is_empty()
+		_message.visible = not message.is_empty() or show_arrow
 		if _message.visible:
 			_message.modulate = Color(1.0, 1.0, 1.0, fade)
 			_message.outline_modulate = Color(0.0, 0.0, 0.0, fade)
@@ -92,12 +128,81 @@ func _update_fade():
 
 		if _screen_material:
 			_screen_material.set_shader_parameter("alpha", fade)
+		# GXDK Advance (P49)
+		if _passthrough_material:
+			_passthrough_material.set_shader_parameter("alpha", fade)
+
+
+# GXDK Advance (P49): with passthrough asked for and the screen faded, draw the fade as a cut to
+# the real world. Passthrough is turned on (once per fade) if the viewport is not already
+# transparent; without it the cut would be black, so the black fade stays.
+func _update_passthrough() -> void:
+	var wanted : bool = passthrough and fade > 0.0 and not Engine.is_editor_hint()
+	var viewport : Viewport = get_viewport()
+	if wanted and not _passthrough_tried and viewport and not viewport.transparent_bg:
+		_passthrough_tried = true
+		var xr_interface : XRInterface = XRServer.primary_interface
+		if GXDKPassthrough.set_enabled(xr_interface, viewport, true):
+			_passthrough_interface = xr_interface
+	elif not wanted:
+		_passthrough_tried = false
+		_restore_passthrough()
+
+	var cut : bool = wanted and viewport and viewport.transparent_bg
+	var material : ShaderMaterial = _passthrough_material if cut else _screen_material
+	if _screen_quad.material_override != material:
+		_screen_quad.material_override = material
+
+
+# GXDK Advance (P49): turns off the passthrough this effect turned on.
+func _restore_passthrough() -> void:
+	if _passthrough_interface:
+		GXDKPassthrough.set_enabled(_passthrough_interface, get_viewport(), false)
+		_passthrough_interface = null
+
+
+# GXDK Advance (P49): arrow pointing up (+Y), centred on its origin, flat on XY. [param grow]
+# widens it, for its outline.
+static func _make_arrow_mesh(grow : float) -> ArrayMesh:
+	var shaft : float = 0.012 + grow
+	var head : float = 0.035 + grow * 2.0
+	var bottom : float = -0.04 - grow
+	var base : float = 0.005 - grow
+	var tip : float = 0.045 + grow * 2.0
+	var vertices := PackedVector3Array([
+		Vector3(-shaft, bottom, 0.0), Vector3(shaft, bottom, 0.0), Vector3(shaft, base, 0.0),
+		Vector3(-shaft, bottom, 0.0), Vector3(shaft, base, 0.0), Vector3(-shaft, base, 0.0),
+		Vector3(-head, base, 0.0), Vector3(head, base, 0.0), Vector3(0.0, tip, 0.0)])
+	var arrays : Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+# GXDK Advance (P49): unshaded material drawn over everything, like the message.
+static func _make_arrow_material(color : Color, priority : int) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.no_depth_test = true
+	material.disable_fog = true
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.albedo_color = color
+	material.render_priority = priority
+	return material
 
 
 # Set our fade message.
 func _update_message():
 	if _message:
 		_message.text = message
+		# GXDK Advance (P49): the arrow goes under the message's last line.
+		if _arrow:
+			var lines : int = message.count("\n") + 1 if not message.is_empty() else 0
+			var line_height : float = _message.font_size * _message.pixel_size * 1.25
+			_arrow.position = Vector3(0.0, -0.5 * lines * line_height - 0.06, 0.0)
 
 
 # Update the distance at which we display our fade message.
@@ -111,6 +216,10 @@ func _update_layers():
 		_screen_quad.layers = layers
 	if _message:
 		_message.layers = layers
+	# GXDK Advance (P49)
+	if _arrow:
+		_arrow.layers = layers
+		_arrow_outline.layers = layers
 
 
 # Called when the node enters the scene tree for the first time.
@@ -136,6 +245,24 @@ func _ready() -> void:
 	_message.outline_render_priority = 51
 	_message.visible = false
 	add_child(_message, false, Node.INTERNAL_MODE_BACK)
+
+	# GXDK Advance (P49): the passthrough fade, and the arrow with its outline under the message.
+	_passthrough_material = ShaderMaterial.new()
+	_passthrough_material.shader = load("res://addons/gxdk_advance/effects/fade/gxdk_fade_passthrough.gdshader")
+	_passthrough_material.render_priority = 50
+	_arrow_material = _make_arrow_material(Color.WHITE, 54)
+	_arrow_outline_material = _make_arrow_material(Color.BLACK, 53)
+	_arrow = MeshInstance3D.new()
+	_arrow.mesh = _make_arrow_mesh(0.0)
+	_arrow.material_override = _arrow_material
+	_arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_arrow.visible = false
+	_message.add_child(_arrow, false, Node.INTERNAL_MODE_BACK)
+	_arrow_outline = MeshInstance3D.new()
+	_arrow_outline.mesh = _make_arrow_mesh(0.004)
+	_arrow_outline.material_override = _arrow_outline_material
+	_arrow_outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_arrow.add_child(_arrow_outline, false, Node.INTERNAL_MODE_BACK)
 
 	_update_message()
 	_update_message_distance()
@@ -168,4 +295,15 @@ func _process(delta):
 
 	_message.transform.basis = _message.transform.basis.slerp(t.basis, delta)
 	_message.transform.origin = _message.transform.origin.lerp(t.origin, delta)
+
+	# GXDK Advance (P49): turn the arrow, flat on the message, towards arrow_direction.
+	if _arrow.visible:
+		var local : Vector3 = _message.global_basis.inverse() * arrow_direction
+		_arrow.rotation = Vector3(0.0, 0.0, atan2(-local.x, -local.z))
+
+
+# GXDK Advance (P49): give back the passthrough state this effect changed.
+func _exit_tree() -> void:
+	_passthrough_tried = false
+	_restore_passthrough()
 #endregion

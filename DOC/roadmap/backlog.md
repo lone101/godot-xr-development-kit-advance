@@ -133,6 +133,11 @@
   `XROrigin3D`'s movement, so it works with any provider without wiring
   ([locomotion](../features/locomotion.md#comfort-vignette-gxdkcomfortvignette)). The headset is
   pending.
+- [x] 2026-12-13 · **Head in a wall**
+  ([#92](https://github.com/lone101/godot-xr-development-kit-advance/issues/92), P49, KIT-55):
+  push back, or a fade with an arrow to where to move, to black or to the real world
+  ([locomotion](../features/locomotion.md#head-in-a-wall-fork-issue-92-patch-p49)). Tested
+  without a headset and on the desktop's GPU; the Quest is pending.
 - [x] 2026-11-28 · **Handle, knob or pull component**:
   `GXDKHandle` and `GXDKHandleJoint` in `components/handles/`
   ([KIT-10](../changes/decisions.md#the-forks-own-decisions-kit-n)), with hinge, slider and wrist
