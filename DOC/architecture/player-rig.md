@@ -65,8 +65,10 @@ collision, for cockpits. It is **deprecated** and has recentring problems in roo
   `CollisionObject3D`, so the variable is untyped (see
   [patches](../changes/core-patches.md#p1--gxdkraycastbody-csg-floor)).
 - `GXDKPhysicalMovementHandler` recalibrates the eye height to `player_target_eye_height` (1.6 m)
-  when recentring, has `player_neck_offset` and `player_head_collision_radius`, and fades the
-  view with a message if the head goes into an obstacle. Without a headset, the body sinks about
+  when recentring, has `player_neck_offset` and `player_head_collision_radius`, and, if the head
+  goes into an obstacle, fades the view with a message and an arrow, fades to the real world or
+  pushes the player back (`player_head_collision_mode`, P49,
+  [head in a wall](../features/locomotion.md#head-in-a-wall-fork-issue-92-patch-p49)). Without a headset, the body sinks about
   19 cm: keep it in mind when placing test cameras.
 
 ## Input actions

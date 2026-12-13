@@ -49,6 +49,11 @@ vendors plugin enabled in the project settings (`godot_openxr_vendors`, Meta). A
 draws its own opaque background (a sky dome, a big mesh) covers the real world: hide it in
 passthrough with `passthrough_changed`.
 
+When the head goes into a wall, `GXDKPhysicalMovementHandler` can fade to the real world instead
+of black (`player_head_collision_mode = FADE_TO_PASSTHROUGH`, patch P49): it turns passthrough on
+only while faded, if it was off
+([head in a wall](locomotion.md#head-in-a-wall-fork-issue-92-patch-p49)).
+
 ## The real room: `GXDKRoom` (`Node3D`)
 
 Collects what the XR runtime knows about the player's room. Put it as a **child of the

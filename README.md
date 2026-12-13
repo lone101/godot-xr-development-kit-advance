@@ -138,6 +138,7 @@ do not, so they have to be rewritten. More in
 | P46 | 2D-in-3D panels: `GXDKFrameLimitedSubViewport.update_on_change` renders only when the content changes (and `request_update()`), off by default; `GXDKUI2Din3D` shares one generated shader per variant and follows the viewport's size by its signal. The virtual keyboard and the inventory view render on change (fork issue #88, KIT-52). |
 | P47 | `GXDKStaging.load_with_sub_threads` (off by default: with Godot 4.8 and a GPU it can hang, fork issue #91) loads a stage's dependencies on several cores, and `GXDKLoadingScreen` processes only while visible, so it does no work during play (fork issue #89). |
 | P48 | `GXDKBoneVisualiser` frees the visuals of removed bones (and no longer adds a node every other frame), and redraws only when the skeleton updates, also in the editor; `GXDKMovementProvider._process_locomotion()` stays virtual, not `@abstract` (fork issue #90, KIT-53). |
+| P49 | When the head goes into a wall, `GXDKPhysicalMovementHandler.player_head_collision_mode` chooses the black fade (default), a fade to the real world through passthrough, or pushing the player back; the fade shows an arrow to where to move (fork issue #92, KIT-55). |
 
 **New components** (English API with the `GXDK` prefix):
 

@@ -108,6 +108,11 @@ sub-threads froze the game on D3D12 and never finished on Vulkan, while headless
   passthrough setting or the blend mode is not offered. Without support (desktop, OpenXR off) it
   prints `XR: Passthrough is not supported by the XR interface` and changes nothing. Something
   opaque of your own (a sky dome) has to be hidden with `GXDKStartXR.passthrough_changed`.
+- **Head in a wall:** `player_head_collision_mode` on the player's
+  `XROrigin3D/GXDKPhysicalMovementHandler`: `FADE` (default, black with the message and an arrow
+  back), `FADE_TO_PASSTHROUGH` (the same over the real world while faded; black where passthrough
+  is not supported) or `PUSH_BACK` (the player cannot go through; it shifts the stage against the
+  real room). `fade_show_arrow = false` hides the arrow; `fade_message` sets the text.
 - **The real room:** a `GXDKRoom` child of the `XROrigin3D`, at its origin. Enable
   `xr/openxr/extensions/spatial_entity/enabled` and the plane tracking / spatial anchor settings
   with their built-in detection; then `plane_added(plane)` gives `GXDKRoomPlane`s (`label`

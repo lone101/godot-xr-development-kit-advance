@@ -38,6 +38,18 @@ extends Node3D
 ##
 ## Add this as a child to your [XROrigin3D] node to enable the logic.
 
+# GXDK Advance (P49)
+## What happens when the player's head goes into a collider or the body cannot follow it.
+enum HeadCollisionMode {
+	## Fade to black with [member fade_message] and an arrow to where the player must move.
+	FADE,
+	## Like [constant FADE], over the real world (passthrough) on headsets that support it.
+	FADE_TO_PASSTHROUGH,
+	## The player cannot go through: the view is pushed back so the head stays out of the
+	## collider and above the body. Fades as [constant FADE] only if the head cannot be pushed out.
+	PUSH_BACK,
+}
+
 #region Export variables
 @export_group("Player", "player_")
 
@@ -56,6 +68,14 @@ extends Node3D
 ## Head collision radius
 @export_range(0.05, 0.5, 0.01, "suffix:m") var player_head_collision_radius : float = 0.15
 
+## GXDK Advance (P49): what happens when the head goes into a collider or the body cannot follow
+## it: fade to black, fade to the real world, or push the player back.
+@export var player_head_collision_mode : HeadCollisionMode = HeadCollisionMode.FADE:
+	set(value):
+		player_head_collision_mode = value
+		if _xr_fade_effect:
+			_xr_fade_effect.passthrough = value == HeadCollisionMode.FADE_TO_PASSTHROUGH
+
 @export_group("Fade", "fade_")
 
 ## Distance from target destination we start fading
@@ -73,6 +93,9 @@ extends Node3D
 		fade_layers = value
 		if _xr_fade_effect and is_inside_tree():
 			_xr_fade_effect.layers = fade_layers
+
+## GXDK Advance (P49): while faded, show an arrow under the message that points where to move.
+@export var fade_show_arrow : bool = true
 
 @export_group("Debug", "debug_")
 
@@ -193,6 +216,9 @@ func _ready() -> void:
 			_xr_fade_effect = GXDKEffectFade.new()
 			_xr_fade_effect.message = fade_message
 			_xr_fade_effect.layers = fade_layers
+			# GXDK Advance (P49)
+			_xr_fade_effect.passthrough = \
+				player_head_collision_mode == HeadCollisionMode.FADE_TO_PASSTHROUGH
 			_xr_camera.add_child(_xr_fade_effect, false, Node.INTERNAL_MODE_BACK)
 
 	# Recalibrate our height
@@ -311,6 +337,14 @@ func _physics_process(delta) -> void:
 	# Negate any height change in local space due to player hitting ramps etc.
 	_xr_origin.transform.origin.y = _height_adjust
 
+	# GXDK Advance (P49): how far the body stopped short of the head. Pushing back, the view goes
+	# back by it, so the neck is above the body again.
+	var blocked : Vector3 = player_body_location - _character_body.global_position
+	var push_back : bool = player_head_collision_mode == HeadCollisionMode.PUSH_BACK
+	if push_back:
+		_xr_origin.global_position -= blocked
+		blocked = Vector3.ZERO
+
 	# Check fade if we can't move where we're going,
 	# Note that fade if head is moved into a collider
 	if _xr_fade_effect:
@@ -331,14 +365,31 @@ func _physics_process(delta) -> void:
 		var is_colliding : bool = state.cast_motion_into(_shape_query, _shape_cast) \
 			and _shape_cast.safe_fraction < 1.0
 
+		# GXDK Advance (P49): pushing back, the head stops where the cast stopped, unless it
+		# started inside a collider (a low ceiling): with nowhere to push it to, it fades.
+		if is_colliding and push_back \
+				and (_shape_cast.safe_fraction > 0.0 or _shape_cast.unsafe_fraction > 0.0):
+			_xr_origin.global_position += _shape_query.motion * (_shape_cast.safe_fraction - 1.0)
+			is_colliding = false
+
 		if is_colliding:
 			_xr_fade_effect.fade = 1.0
+			# GXDK Advance (P49): the arrow points back to above the body, where the head fits.
+			_set_fade_arrow(-_shape_query.motion)
 		else:
-			var distance = (player_body_location - _character_body.global_position).length()
+			# GXDK Advance (P49): blocked is zero once pushed back.
+			var distance = blocked.length()
 			if distance < fade_distance:
 				_xr_fade_effect.fade = 0.0
 			else:
 				_xr_fade_effect.fade = clamp((distance - fade_distance) / fade_in, 0.0, 1.0)
+				# GXDK Advance (P49): the arrow points back to the body.
+				_set_fade_arrow(-blocked)
+
+
+# GXDK Advance (P49): the fade's arrow points along [param direction] (world space), if shown.
+func _set_fade_arrow(direction : Vector3) -> void:
+	_xr_fade_effect.arrow_direction = direction if fade_show_arrow else Vector3.ZERO
 #endregion
 
 #region Signal handling
