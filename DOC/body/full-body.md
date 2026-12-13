@@ -35,6 +35,12 @@ Steps, the hip drop and the body's velocity advance with the engine's delta
 (`_process_modification_with_delta()`, capped at 0.1 s; fork issue #81), not the wall clock: they
 follow `Engine.time_scale` and give the same result on the test bench's simulated time.
 
+The bones (hips, head, spine and each leg's) are indices resolved in `configure()`, together with
+the rests the frame reads (hips, head, hip joints and feet, global, and the spine's local
+rotations), and each foot's state is a small `Foot` object instead of a dictionary (fork issue
+#85, KIT-49; the same output bit for bit, `tests/test_body_caches`). A model's rest changed at
+runtime is seen when the avatar is built again.
+
 The modifier does not touch the head's scale: `GXDKPlayerAvatar` hides it when mounting the model.
 
 Measured in `tests/test_full_body_motion` with the mannequin (walking, sidestepping, turning,

@@ -30,7 +30,8 @@ extends RefCounted
 ## GXDK Avatar Measure
 ##
 ## Measurements of an avatar model at rest, for [GXDKPlayerAvatar]: arm and hand lengths, the
-## forearm's vertices around its axis and where its [Skeleton3D] is. Everything is static and
+## forearm's vertices around its axis and where its [Skeleton3D] is; and the player's nodes
+## around the avatar ([method player_nodes], [method movement_handler]). Everything is static and
 ## reads the model as imported (the arms modifier may have stretched its skins).
 
 
@@ -151,5 +152,30 @@ static func find_skeleton(n: Node) -> Skeleton3D:
 		var s := find_skeleton(c)
 		if s:
 			return s
+	return null
+
+
+## The nodes above [param node] a player avatar reads: [code][frame, collision][/code], the
+## player's body (the first [CharacterBody3D] or [RigidBody3D] ancestor; if there is none, the
+## parent) and the first [CollisionObject3D] ancestor (null if there is none).
+static func player_nodes(node: Node) -> Array:
+	var frame: Node3D = null
+	var collision: CollisionObject3D = null
+	var n := node.get_parent()
+	while n:
+		if not frame and (n is CharacterBody3D or n is RigidBody3D):
+			frame = n as Node3D
+		if not collision and n is CollisionObject3D:
+			collision = n as CollisionObject3D
+		n = n.get_parent()
+	return [frame if frame else node.get_parent() as Node3D, collision]
+
+
+## The first [GXDKPhysicalMovementHandler] among the children of [param origin] (null if none):
+## it may force the player's eye height.
+static func movement_handler(origin: Node) -> GXDKPhysicalMovementHandler:
+	for n in origin.get_children():
+		if n is GXDKPhysicalMovementHandler:
+			return n as GXDKPhysicalMovementHandler
 	return null
 #endregion

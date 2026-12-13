@@ -113,8 +113,8 @@ var seated := false:
 	set(value):
 		if value != seated:
 			_seat_level = -INF
-			for f: Dictionary in _feet:
-				f["planted"] = false
+			for f: Foot in _feet:
+				f.planted = false
 		seated = value
 #endregion
 
@@ -129,7 +129,19 @@ var _meter := 1.0                # metres -> skeleton units
 var _spine: Array[int] = []      # from the hips (excluded) to the head (excluded)
 var _legs := [false, false]
 var _leg_length: Array[Vector2] = [Vector2(), Vector2()]
-var _feet := [{}, {}]
+var _feet: Array[Foot] = [Foot.new(), Foot.new()]
+# Bones resolved in configure() (per side for the legs) and the rests read every frame: hips and
+# head (global), hip joints and feet (global, per side) and the spine's rotations (local).
+var _hips := -1
+var _head := -1
+var _upper_leg := PackedInt32Array([-1, -1])
+var _lower_leg := PackedInt32Array([-1, -1])
+var _foot := PackedInt32Array([-1, -1])
+var _hips_rest := Transform3D()
+var _head_rest := Transform3D()
+var _upper_leg_rest: Array[Vector3] = [Vector3(), Vector3()]
+var _foot_rest: Array[Transform3D] = [Transform3D(), Transform3D()]
+var _spine_rest: Array[Quaternion] = []
 var _posed := false             # false until the first pose: dt 0, no easing
 var _drop := 0.0                 # hips lowered for the feet (skeleton units), eased
 var _velocity := Vector3()       # hips' velocity over the floor (world m/s), eased
@@ -141,6 +153,18 @@ var _last_hips := Vector3.INF    # hips in the world last frame
 var _knee_height := 0.0          # knees at rest above the floor (skeleton units)
 var _seat_level := -INF          # seated hips above the floor (skeleton units)
 #endregion
+
+
+# Where a foot is and its step in progress (world space).
+class Foot:
+	var planted := false
+	var pos := Vector3()
+	var yaw := 0.0
+	var t := 1.0                 # step progress (1 = not stepping)
+	var wait := 0.0              # time with the foot somewhat out of place
+	var from := Vector3()
+	var to := Vector3()
+	var from_yaw := 0.0
 
 
 #region Public functions
@@ -157,18 +181,27 @@ func configure(skel: Skeleton3D, bones: Dictionary, forward: Vector3, up: Vector
 		push_warning("GXDKFullBodyModifier3D: the skeleton has no hips or head")
 		return
 	_spine.clear()
+	_spine_rest.clear()
 	for p in ["spine", "chest", "upper_chest", "neck"]:
 		if _bones.has(p):
 			_spine.append(_bones[p])
+			_spine_rest.append(skel.get_bone_rest(_bones[p]).basis.get_rotation_quaternion())
+	_hips = _bones["hips"]
+	_head = _bones["head"]
+	_hips_rest = skel.get_bone_global_rest(_hips)
+	_head_rest = skel.get_bone_global_rest(_head)
 	for s in 2:
 		var suffix := "_l" if s == 0 else "_r"
 		_legs[s] = _bones.has("upper_leg" + suffix) and _bones.has("lower_leg" + suffix) \
 			and _bones.has("foot" + suffix)
 		if _legs[s]:
-			_leg_length[s] = GXDKTwoBoneIK.lengths(skel, _bones["upper_leg" + suffix],
-				_bones["lower_leg" + suffix], _bones["foot" + suffix])
-		_feet[s] = {"planted": false, "pos": Vector3(), "yaw": 0.0, "t": 1.0, "wait": 0.0,
-			"from": Vector3(), "to": Vector3(), "from_yaw": 0.0}
+			_upper_leg[s] = _bones["upper_leg" + suffix]
+			_lower_leg[s] = _bones["lower_leg" + suffix]
+			_foot[s] = _bones["foot" + suffix]
+			_leg_length[s] = GXDKTwoBoneIK.lengths(skel, _upper_leg[s], _lower_leg[s], _foot[s])
+			_upper_leg_rest[s] = skel.get_bone_global_rest(_upper_leg[s]).origin
+			_foot_rest[s] = skel.get_bone_global_rest(_foot[s])
+		_feet[s] = Foot.new()
 	var knees: Array[float] = []
 	for suffix in ["_l", "_r"]:
 		if _bones.has("lower_leg" + suffix):
@@ -213,9 +246,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	var head_target := cam.origin - turn * (eye_frame * _meter)
 
 	# 1. Torso: two passes so the head ends where the camera is.
-	var hips_rest := skel.get_bone_global_rest(_bones["hips"])
-	var head_rest := skel.get_bone_global_rest(_bones["head"]).origin
-	var d_rest := head_rest - hips_rest.origin
+	var hips_rest := _hips_rest
+	var d_rest := _head_rest.origin - hips_rest.origin
 	var hips := head_target - d_rest
 	var vertical := _up * _up.dot(hips - hips_rest.origin)
 	var horizontal := (hips - hips_rest.origin) - vertical
@@ -235,8 +267,8 @@ func _process_modification_with_delta(delta: float) -> void:
 			var ev := _up * minf(_up.dot(error), 0.0)
 			hips += error - _up * _up.dot(error) + ev
 	var head_pos := _pose_torso(skel, hips, hips_rest.basis, head_target, relative_yaw)
-	var head_b := turn * skel.get_bone_global_rest(_bones["head"]).basis.orthonormalized()
-	skel.set_bone_global_pose(_bones["head"], Transform3D(head_b, head_pos))
+	var head_b := turn * _head_rest.basis.orthonormalized()
+	skel.set_bone_global_pose(_head, Transform3D(head_b, head_pos))
 
 	# 2. Legs.
 	for s in 2:
@@ -274,13 +306,12 @@ func _seated_hips(skel: Skeleton3D, hips_rest: Transform3D, d_rest: Vector3,
 
 ## Seated leg: thigh forwards from the hip and foot on the floor in front of the knee.
 func _pose_seated_leg(skel: Skeleton3D, s: int) -> void:
-	var suffix := "_l" if s == 0 else "_r"
-	var upper_leg: int = _bones["upper_leg" + suffix]
-	var foot: int = _bones["foot" + suffix]
-	var foot_rest := skel.get_bone_global_rest(foot)
+	var upper_leg := _upper_leg[s]
+	var foot := _foot[s]
+	var foot_rest := _foot_rest[s]
 	var outward := _left * (1.0 if s == 0 else -1.0)
 	var root := skel.get_bone_global_pose(upper_leg).origin
-	var hips := skel.get_bone_global_pose(_bones["hips"]).origin
+	var hips := skel.get_bone_global_pose(_hips).origin
 	# Knee in front of the hip, at hip height and with the knees apart.
 	var knee := root + _forward * _leg_length[s].x
 	knee += outward * (0.5 * seated_knee_width * _meter - _left.dot(knee - hips) \
@@ -295,20 +326,19 @@ func _pose_seated_leg(skel: Skeleton3D, s: int) -> void:
 	var from_g := g_skel * (target + _up * (_up.dot(knee) - _up.dot(target)))
 	if _ray(skel, from_g, g_skel * target - up_g * 0.5):
 		target = g_skel.affine_inverse() * (_ray_hit.position + up_g * ankle_height * sc)
-	(_feet[s] as Dictionary)["planted"] = false
+	_feet[s].planted = false
 	var pole := _forward + _up * 0.2 + outward * knee_direction.x
-	GXDKTwoBoneIK.solve(skel, upper_leg, _bones["lower_leg" + suffix], foot, _leg_length[s],
-		target, pole, false)
+	GXDKTwoBoneIK.solve(skel, upper_leg, _lower_leg[s], foot, _leg_length[s], target, pole, false)
 	_orient_foot(skel, foot, foot_rest, 0.0)
 
 
 ## Places hips and spine; returns where the head bone ends up.
 func _pose_torso(skel: Skeleton3D, hips: Vector3, hips_b: Basis, head_target: Vector3,
 		relative_yaw: float) -> Vector3:
-	skel.set_bone_global_pose(_bones["hips"], Transform3D(hips_b, hips))
-	for i in _spine:
-		skel.set_bone_pose_rotation(i, skel.get_bone_rest(i).basis.get_rotation_quaternion())
-	var head_now := skel.get_bone_global_pose(_bones["head"]).origin
+	skel.set_bone_global_pose(_hips, Transform3D(hips_b, hips))
+	for k in _spine.size():
+		skel.set_bone_pose_rotation(_spine[k], _spine_rest[k])
+	var head_now := skel.get_bone_global_pose(_head).origin
 	var from := (head_now - hips).normalized()
 	var to := (head_target - hips).normalized()
 	var total := Quaternion(from, to) * Quaternion(_up, relative_yaw * spine_twist) \
@@ -318,15 +348,14 @@ func _pose_torso(skel: Skeleton3D, hips: Vector3, hips_b: Basis, head_target: Ve
 		for i in _spine:
 			var g := skel.get_bone_global_pose(i)
 			skel.set_bone_global_pose(i, Transform3D(Basis(part) * g.basis, g.origin))
-	return skel.get_bone_global_pose(_bones["head"]).origin
+	return skel.get_bone_global_pose(_head).origin
 
 
 func _pose_leg(skel: Skeleton3D, s: int, hips: Vector3, dt: float) -> void:
-	var suffix := "_l" if s == 0 else "_r"
-	var upper_leg: int = _bones["upper_leg" + suffix]
-	var foot: int = _bones["foot" + suffix]
-	var foot_rest := skel.get_bone_global_rest(foot)
-	var hips_rest := skel.get_bone_global_rest(_bones["hips"]).origin
+	var upper_leg := _upper_leg[s]
+	var foot := _foot[s]
+	var foot_rest := _foot_rest[s]
+	var hips_rest := _hips_rest.origin
 	var length := _leg_length[s].x + _leg_length[s].y
 	# Ideal place of the foot: under the hip, `stance_width` from the other one and as far
 	# forward as at rest.
@@ -341,7 +370,7 @@ func _pose_leg(skel: Skeleton3D, s: int, hips: Vector3, dt: float) -> void:
 	var from_g := g_skel * (ideal + _up * (_up.dot(hips) - _up.dot(ideal)))
 	var to_g := from_g - up_g * (length * sc + ankle_height + 0.35)
 	var hit := _ray(skel, from_g, to_g)
-	var state: Dictionary = _feet[s]
+	var state := _feet[s]
 	var yaw_g := _global_yaw(g_skel)
 	var pole := _left * (1.0 if s == 0 else -1.0) * knee_direction.x \
 		+ _up * knee_direction.y + _forward * knee_direction.z
@@ -349,8 +378,8 @@ func _pose_leg(skel: Skeleton3D, s: int, hips: Vector3, dt: float) -> void:
 		# Without a floor: the leg hangs at rest relative to the hip.
 		state.planted = false
 		var hanging := hips + side + _up * _up.dot(rel) + _forward * 0.05 * _meter
-		GXDKTwoBoneIK.solve(skel, upper_leg, _bones["lower_leg" + suffix], foot, _leg_length[s],
-			hanging, pole, false)
+		GXDKTwoBoneIK.solve(skel, upper_leg, _lower_leg[s], foot, _leg_length[s], hanging, pole,
+			false)
 		_orient_foot(skel, foot, foot_rest, 0.0)
 		return
 	var target_g: Vector3 = _ray_hit.position + up_g * ankle_height
@@ -359,13 +388,13 @@ func _pose_leg(skel: Skeleton3D, s: int, hips: Vector3, dt: float) -> void:
 		state.pos = target_g
 		state.yaw = yaw_g
 		state.t = 1.0
-	var other: Dictionary = _feet[1 - s]
+	var other := _feet[1 - s]
 	if state.t >= 1.0 and (other.t >= 1.0 or not other.planted):
 		# Still with the foot somewhat out of place: after a moment, a step to put it back.
 		var lead := _velocity.slide(up_g) * step_lead
-		var mismatch: float = (target_g + lead * 0.5 - state.pos).slide(up_g).length()
+		var mismatch := (target_g + lead * 0.5 - state.pos).slide(up_g).length()
 		state.wait = state.wait + dt if mismatch > step_threshold * 0.25 else 0.0
-		var far: bool = mismatch > step_threshold or state.wait > 0.6
+		var far := mismatch > step_threshold or state.wait > 0.6
 		var turned := absf(angle_difference(state.yaw, yaw_g)) > foot_turn_threshold
 		if far or turned:
 			state.from = state.pos
@@ -377,15 +406,15 @@ func _pose_leg(skel: Skeleton3D, s: int, hips: Vector3, dt: float) -> void:
 			state.wait = 0.0
 	if state.t < 1.0:
 		state.t = minf(state.t + dt / maxf(step_duration, 0.01), 1.0)
-		var t: float = state.t
-		state.pos = (state.from as Vector3).lerp(state.to, t) + up_g * sin(PI * t) * step_height
+		var t := state.t
+		state.pos = state.from.lerp(state.to, t) + up_g * sin(PI * t) * step_height
 		# Turned along the step, at the pace the foot travels.
 		state.yaw = lerp_angle(state.from_yaw, yaw_g, smoothstep(0.0, 1.0, t))
-	var target: Vector3 = g_skel.affine_inverse() * state.pos
+	var target := g_skel.affine_inverse() * state.pos
 	var foot_yaw := angle_difference(yaw_g, state.yaw)
 	# The knee points over its foot, which turns later than the body.
-	GXDKTwoBoneIK.solve(skel, upper_leg, _bones["lower_leg" + suffix], foot, _leg_length[s],
-		target, Basis(_up, foot_yaw) * pole, false, INF, 1.0, 1.0, leg_softness)
+	GXDKTwoBoneIK.solve(skel, upper_leg, _lower_leg[s], foot, _leg_length[s], target,
+		Basis(_up, foot_yaw) * pole, false, INF, 1.0, 1.0, leg_softness)
 	_orient_foot(skel, foot, foot_rest, foot_yaw)
 
 
@@ -395,12 +424,11 @@ func _hip_drop(skel: Skeleton3D, hips: Vector3, hips_rest: Transform3D) -> float
 	var drop := 0.0
 	var to_skel := skel.global_transform.affine_inverse()
 	for s in 2:
-		var state: Dictionary = _feet[s]
+		var state := _feet[s]
 		if not _legs[s] or not state.planted:
 			continue
-		var upper_leg: int = _bones["upper_leg_l" if s == 0 else "upper_leg_r"]
-		var joint := hips + skel.get_bone_global_rest(upper_leg).origin - hips_rest.origin
-		var v: Vector3 = to_skel * (state.pos as Vector3) - joint
+		var joint := hips + _upper_leg_rest[s] - hips_rest.origin
+		var v := to_skel * state.pos - joint
 		var reach := (_leg_length[s].x + _leg_length[s].y) * leg_reach
 		# A foot further than the reach across still asks for the most drop (no jump when it gets
 		# there).

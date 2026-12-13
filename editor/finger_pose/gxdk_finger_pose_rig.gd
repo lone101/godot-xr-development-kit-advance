@@ -237,7 +237,7 @@ static func uniform(closure: float) -> Dictionary:
 
 
 ## The hand of side [param side] of [param skel] as the game's collision shapes, in skeleton
-## space ([method GXDKArmsModifier3D.shapes_from_points]): [code]palm[/code],
+## space ([method GXDKAvatarCollisionHand.shapes_from_points]): [code]palm[/code],
 ## [code]palm_size[/code] and [code]phalanges[/code] ([code][a, b, radius, finger, phalanx][/code],
 ## finger being the index in [constant FINGERS]).
 func shapes(side: int, skel: Skeleton3D) -> Dictionary:
@@ -259,9 +259,9 @@ func shapes(side: int, skel: Skeleton3D) -> Dictionary:
 		if p.size() == (GXDK_CHAINS[f] as Array).size():
 			fingers.append(p)
 			present.append(f)
-	var out := GXDKArmsModifier3D.shapes_from_points(at.call("Hand"), at.call("MiddleProximal"),
-		at.call("IndexProximal"), at.call("LittleProximal"), fingers, arms.finger_thickness,
-		arms.min_finger_radius, arms.min_palm_thickness)
+	var out := GXDKAvatarCollisionHand.shapes_from_points(at.call("Hand"),
+		at.call("MiddleProximal"), at.call("IndexProximal"), at.call("LittleProximal"), fingers,
+		arms.finger_thickness, arms.min_finger_radius, arms.min_palm_thickness)
 	for ph: Array in out["phalanges"]:
 		ph[3] = present[ph[3]]
 	return out

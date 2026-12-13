@@ -81,6 +81,12 @@ Configuration warnings of `GXDKPlayerAvatar` (the yellow triangle in the scene d
 4. Code that looks for hands must accept `GXDKCollisionHand`; `is GXDKCollisionHand` already
    covers `GXDKAvatarCollisionHand`.
 
+The avatar finds the nodes it reads every frame when it enters the tree: the player's body (the
+first `CharacterBody3D` or `RigidBody3D` above it, else its parent), whose frame the full body
+stands in, and the first `CollisionObject3D` above it, which its floor ray excludes. The
+`GXDKPhysicalMovementHandler` beside it (its eye height) is looked for again when its parent's
+children change (fork issue #85, `GXDKAvatarMeasure.player_nodes()` and `movement_handler()`).
+
 ## Properties
 
 | Group | Property | Default | What it does |

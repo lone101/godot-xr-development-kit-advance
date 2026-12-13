@@ -29,6 +29,7 @@ python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check" --tests
 | `tests/test_forearm_wall` | Forearm collision. |
 | `tests/test_finger_wall` | Avatar fingers against a wall. |
 | `tests/test_controller_fingers` | Fingers driven by the controllers. |
+| `tests/test_body_caches` | The per-frame caches of the arms, full body and fingers give the same bits as the code before them, and the avatar's shapes stay within their write threshold (fork issue #85, KIT-49). |
 | `tests/test_finger_grab` | Grabbing generic objects with finger contact. |
 
 Some things can only be validated in VR (palm alignment, how the shoulder feels, steps): they stay

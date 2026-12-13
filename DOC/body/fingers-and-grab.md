@@ -52,6 +52,13 @@ the grabbed point's, any target override's or the hand's own, patch
 and the modifier does not touch the bones. That way whatever sets poses in an override (a handle,
 the grab pose tool) does not need to know anything about this modifier.
 
+The values of the five poses are read once into a table (fork issue #85,
+[KIT-49](../changes/decisions.md)) and again when a pose is assigned (`use_profile()` included) or
+emits `changed`. **A pose whose properties are edited while playing** (from code or the remote
+inspector) is seen after `emit_changed()` on it or after assigning it again; `pose_fingers()`
+always reads the poses afresh. The closures live in fixed arrays, and `compute_closures()` still
+returns a dictionary.
+
 Closure of each finger with the defaults (`trigger` and `grip` already passed through their
 curves):
 
@@ -250,8 +257,8 @@ It is made with the editor's **"GXDK Finger Poses"** dock, which shows the contr
 model with this same code ([user manual](../features/finger-pose-manual.md)). For tools and tests,
 `GXDKControllerFingersModifier3D.pose_fingers()` / `use_profile()` / `get_thumb_twist()` and
 `GXDKArmsModifier3D.copy_fingers()`, `get_finger_chain()`, `get_palmar_direction()`,
-`get_rest_offset()`, `get_hand_shapes()` and `shapes_from_points()` pose and measure a hand outside
-the frame's pass.
+`get_rest_offset()` and `get_hand_shapes()`, and `GXDKAvatarCollisionHand.shapes_from_points()`
+(in `GXDKArmsModifier3D` until fork issue #85), pose and measure a hand outside the frame's pass.
 
 ### The hand's skin: `GXDKHandSkin`
 

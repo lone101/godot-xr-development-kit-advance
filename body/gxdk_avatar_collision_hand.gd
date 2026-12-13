@@ -47,10 +47,11 @@ extends GXDKCollisionHand
 ##   the forearm was held back when colliding, so the avatar's arm goes through nothing.[br]
 ## - [method set_avatar_shapes]: while the avatar rules, the GXDK phalanges (those of its generic
 ##   hand) are turned off and the hand collides with the avatar's palm and fingers, which
-##   [GXDKArmsModifier3D] sets every frame; so the visible fingers do not go into walls. The
-##   GXDK palm stays: it falls where the avatar's does and, as it barely changes, keeps
-##   continuous collision (without it, a hand at more than ~10 m/s goes through single-sided
-##   meshes).[br]
+##   [GXDKArmsModifier3D] sets every frame; so the visible fingers do not go into walls. A shape
+##   is only written when it moves more than [constant SHAPE_MOVE_THRESHOLD] or turns more than
+##   [constant SHAPE_TURN_THRESHOLD] (KIT-49). The GXDK palm stays: it falls where the avatar's
+##   does and, as it barely changes, keeps continuous collision (without it, a hand at more than
+##   ~10 m/s goes through single-sided meshes).[br]
 ## - [method get_hand_skeleton]: the GXDK hand's skeleton (hidden but alive), from which the
 ##   avatar copies the fingers: hand tracking, trigger and grip, and the finger poses of
 ##   [GXDKGrabPoint]s.[br]
@@ -71,6 +72,26 @@ extends GXDKCollisionHand
 #region Signals
 ## Emitted when switching from the GXDK hand to the avatar's or back.
 signal representation_changed(external: bool)
+#endregion
+
+
+#region Constants
+## An avatar shape ([method set_avatar_shapes]) is only moved if it moves more than this
+## (metres) or turns more than [constant SHAPE_TURN_THRESHOLD]: every write rebuilds the body's
+## compound shape in the physics server, even with the same value (KIT-49).
+const SHAPE_MOVE_THRESHOLD := 0.0005
+## Turn (radians, 0.5 degrees) below which an avatar shape is not written (see
+## [constant SHAPE_MOVE_THRESHOLD]).
+const SHAPE_TURN_THRESHOLD := 0.008726646259971648
+# Between two orthonormal bases turned by an angle a, the sum of the squared differences of their
+# columns is 8 sin²(a / 2): this is that of SHAPE_TURN_THRESHOLD (precise near 0, no acos).
+const _SHAPE_TURN_CHORD := 0.00015230774331484508
+const _SHAPE_MOVE_SQUARED := SHAPE_MOVE_THRESHOLD * SHAPE_MOVE_THRESHOLD
+# The joints of the palm frame (get_live_palm_frame()): wrist, middle, index and little.
+const _PALM_JOINTS: Array[int] = [XRHandTracker.HAND_JOINT_WRIST,
+	XRHandTracker.HAND_JOINT_MIDDLE_FINGER_PHALANX_PROXIMAL,
+	XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_PROXIMAL,
+	XRHandTracker.HAND_JOINT_PINKY_FINGER_PHALANX_PROXIMAL]
 #endregion
 
 
@@ -142,8 +163,10 @@ var forearm: GXDKForearmCollision
 var _preview_hidden := false
 var _frame_cache := Transform3D()
 var _frame_of: Skeleton3D
-# Avatar shapes: [0] the palm (box), the rest the phalanges (capsules).
+# Avatar shapes: [0] the palm (box), the rest the phalanges (capsules), and the transform each
+# was last given.
 var _avatar_shapes: Array[CollisionShape3D] = []
+var _avatar_shape_transforms: Array[Transform3D] = []
 #endregion
 
 
@@ -237,17 +260,15 @@ func get_live_palm_frame() -> Variant:
 	var origin := get_parent() as Node3D
 	if tracker == null or origin == null:
 		return null
-	var joints := [XRHandTracker.HAND_JOINT_WRIST,
-		XRHandTracker.HAND_JOINT_MIDDLE_FINGER_PHALANX_PROXIMAL,
-		XRHandTracker.HAND_JOINT_INDEX_FINGER_PHALANX_PROXIMAL,
-		XRHandTracker.HAND_JOINT_PINKY_FINGER_PHALANX_PROXIMAL]
-	var to_local := global_transform.affine_inverse() * origin.global_transform
-	var p: Array[Vector3] = []
-	for j in joints:
+	for j in _PALM_JOINTS:
 		if not (tracker.get_hand_joint_flags(j) & XRHandTracker.HAND_JOINT_FLAG_POSITION_VALID):
 			return null
-		p.append(to_local * tracker.get_hand_joint_transform(j).origin)
-	return GXDKAvatarCollisionHand.palm_frame(p[0], p[1], p[2], p[3])
+	var to_local := global_transform.affine_inverse() * origin.global_transform
+	return GXDKAvatarCollisionHand.palm_frame(
+		to_local * tracker.get_hand_joint_transform(_PALM_JOINTS[0]).origin,
+		to_local * tracker.get_hand_joint_transform(_PALM_JOINTS[1]).origin,
+		to_local * tracker.get_hand_joint_transform(_PALM_JOINTS[2]).origin,
+		to_local * tracker.get_hand_joint_transform(_PALM_JOINTS[3]).origin)
 
 
 ## Skeleton of the GXDK hand: it carries the finger pose GXDK computes (hand tracking or trigger
@@ -400,6 +421,76 @@ static func palm_frame(wrist: Vector3, middle: Vector3, index: Vector3,
 	return Transform3D(Basis(x, y, z), (wrist + middle) * 0.5)
 
 
+## A hand's collision shapes from the wrist, the bases of the middle, index and little fingers
+## and [param fingers] (per finger, its joints and tip): [code]palm[/code] (as
+## [method palm_frame]), [code]palm_size[/code] and [code]phalanges[/code]
+## ([code][a, b, radius, finger, phalanx][/code], indices in [param fingers]): what
+## [GXDKArmsModifier3D] gives [method set_avatar_shapes].
+static func shapes_from_points(wrist: Vector3, middle: Vector3, index: Vector3, little: Vector3,
+		fingers: Array, thickness: float, min_radius: float, min_palm: float) -> Dictionary:
+	var width := index.distance_to(little)
+	var r := maxf(thickness * width / 3.0, min_radius)
+	var phalanges := []
+	for f in fingers.size():
+		var p: Array = fingers[f]
+		for k in p.size() - 1:
+			phalanges.append([p[k], p[k + 1], r, f, k])
+	return {
+		"palm": GXDKAvatarCollisionHand.palm_frame(wrist, middle, index, little),
+		"palm_size": Vector3(width + 2.0 * r, wrist.distance_to(middle), maxf(3.0 * r, min_palm)),
+		"phalanges": phalanges,
+	}
+
+
+## Per finger chain of [param skel] ([param chains]: its bones, from the base), its joints and its
+## tip ([param tip_local]: from the last phalanx, in its space), through [param xform]: the
+## [code]fingers[/code] of [method shapes_from_points].
+static func finger_points(skel: Skeleton3D, chains: Array, tip_local: Array,
+		xform: Transform3D) -> Array:
+	var out := []
+	for c in chains.size():
+		var chain: PackedInt32Array = chains[c]
+		var p: Array[Vector3] = []
+		for i in chain:
+			p.append(xform * skel.get_bone_global_pose(i).origin)
+		# The tip turns with the last phalanx (it does not follow the previous one's direction).
+		var last := skel.get_bone_global_pose(chain[chain.size() - 1])
+		p.append(xform * (last.origin + last.basis * (tip_local[c] as Vector3)))
+		out.append(p)
+	return out
+
+
+## The [code]phalanges[/code] of [method shapes_from_points] with radius [param r], from the same
+## points as [method finger_points], written into [param out] without building them: its
+## entries are reused (and added or removed to fit), so it can be the same array every frame.
+static func phalanges_into(skel: Skeleton3D, chains: Array, tip_local: Array,
+		xform: Transform3D, r: float, out: Array) -> void:
+	var i := 0
+	for c in chains.size():
+		var chain: PackedInt32Array = chains[c]
+		var n := chain.size()
+		var a := xform * skel.get_bone_global_pose(chain[0]).origin
+		for k in n:
+			var b: Vector3
+			if k + 1 < n:
+				b = xform * skel.get_bone_global_pose(chain[k + 1]).origin
+			else:
+				var last := skel.get_bone_global_pose(chain[k])
+				b = xform * (last.origin + last.basis * (tip_local[c] as Vector3))
+			if i < out.size():
+				var ph: Array = out[i]
+				ph[0] = a
+				ph[1] = b
+				ph[2] = r
+				ph[3] = c
+				ph[4] = k
+			else:
+				out.append([a, b, r, c, k])
+			a = b
+			i += 1
+	out.resize(i)
+
+
 ## Hides the GXDK hand mesh and ghost hand when another model draws the hand, without touching
 ## [code]show_hand_mesh[/code] or [member external_representation], so a scene saves nothing
 ## different (for editor tools). The hand remembers it until it is called with false.
@@ -431,6 +522,7 @@ func set_avatar_shapes(palm: Transform3D, palm_size: Vector3, phalanges: Array) 
 		cs.debug_color = debug_color
 		add_child(cs, false, Node.INTERNAL_MODE_BACK)
 		_avatar_shapes.append(cs)
+		_avatar_shape_transforms.append(cs.transform)
 	# `disabled` and the size are only touched if they change: each change rebuilds the body's
 	# shape in the physics server and, if it happens every frame, a fast hand goes through meshes.
 	for i in _avatar_shapes.size():
@@ -441,7 +533,8 @@ func set_avatar_shapes(palm: Transform3D, palm_size: Vector3, phalanges: Array) 
 	var dif := (box.size - palm_size).abs()
 	if maxf(dif.x, maxf(dif.y, dif.z)) > 1e-3:
 		box.size = palm_size
-	_avatar_shapes[0].transform = palm
+	# Like the sizes, the transforms only when they change (SHAPE_MOVE_THRESHOLD).
+	_place_shape(0, palm)
 	for i in phalanges.size():
 		var a: Vector3 = phalanges[i][0]
 		var b: Vector3 = phalanges[i][1]
@@ -460,7 +553,14 @@ func set_avatar_shapes(palm: Transform3D, palm_size: Vector3, phalanges: Array) 
 			capsule.height = length + 2.0 * r
 		var y := axis / length
 		var x := y.cross(Vector3.UP if absf(y.y) < 0.9 else Vector3.RIGHT).normalized()
-		_avatar_shapes[i + 1].transform = Transform3D(Basis(x, y, x.cross(y)), (a + b) * 0.5)
+		# _place_shape() inline: per phalanx a call costs more than the check.
+		var t := Transform3D(Basis(x, y, x.cross(y)), (a + b) * 0.5)
+		var was := _avatar_shape_transforms[i + 1]
+		if was.origin.distance_squared_to(t.origin) > _SHAPE_MOVE_SQUARED \
+				or (was.basis.x - t.basis.x).length_squared() + (was.basis.y - t.basis.y) \
+				.length_squared() + (was.basis.z - t.basis.z).length_squared() > _SHAPE_TURN_CHORD:
+			_avatar_shape_transforms[i + 1] = t
+			_avatar_shapes[i + 1].transform = t
 
 
 ## Removes the avatar shapes and the GXDK phalanges come back.
@@ -468,6 +568,7 @@ func clear_avatar_shapes() -> void:
 	for cs in _avatar_shapes:
 		cs.queue_free()
 	_avatar_shapes.clear()
+	_avatar_shape_transforms.clear()
 	_set_gxdk_shapes_enabled(true)
 #endregion
 
@@ -556,11 +657,22 @@ func _followed_transform(as_global: bool) -> Transform3D:
 # GXDK phalanges (the palm is not turned off). GXDK creates them when updating its skeleton:
 # they are all checked every time.
 func _set_gxdk_shapes_enabled(enabled: bool) -> void:
-	var shapes: Array[CollisionShape3D] = []
-	shapes.append_array(_digit_collision_shapes.values())
-	for cs in shapes:
+	for key: Variant in _digit_collision_shapes:
+		var cs := _digit_collision_shapes[key] as CollisionShape3D
 		if cs and cs.disabled == enabled:
 			cs.disabled = not enabled
+
+
+# Puts avatar shape [param i] at [param t] if that moves it more than SHAPE_MOVE_THRESHOLD or
+# turns it more than SHAPE_TURN_THRESHOLD from where it was last put (both bases orthonormal).
+func _place_shape(i: int, t: Transform3D) -> void:
+	var was := _avatar_shape_transforms[i]
+	if was.origin.distance_squared_to(t.origin) <= _SHAPE_MOVE_SQUARED \
+			and (was.basis.x - t.basis.x).length_squared() + (was.basis.y - t.basis.y) \
+			.length_squared() + (was.basis.z - t.basis.z).length_squared() <= _SHAPE_TURN_CHORD:
+		return
+	_avatar_shape_transforms[i] = t
+	_avatar_shapes[i].transform = t
 
 
 func _apply_representation() -> void:

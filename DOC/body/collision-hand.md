@@ -60,6 +60,15 @@ the avatar's fingers and a box on its palm (`GXDKArmsModifier3D` calls it every 
 GXDK palm is kept as a core**: without it, a hand at more than about 10 m/s went through
 single-sided meshes. `clear_avatar_shapes()` undoes it.
 
+A shape is only moved when it moves more than `SHAPE_MOVE_THRESHOLD` (0.5 mm) or turns more than
+`SHAPE_TURN_THRESHOLD` (0.5°) from where it is (fork issue #85,
+[KIT-49](../changes/decisions.md)): each transform written rebuilds the body's compound shape in
+the physics server, even with the same value, and most frames the fingers barely move. A shape is
+therefore never further than that from the avatar's finger; its size already had its own
+thresholds (1 mm, and 0.5 mm of radius). The shapes come from points with the static
+`shapes_from_points()` (moved here from `GXDKArmsModifier3D` in #85) and `finger_points()`, or
+with `phalanges_into()`, which writes the same phalanges into an array the arms reuse every frame.
+
 ## Surface grab and attachments
 
 - `palm_clearance` (1.5 cm): when grabbing without a grab point, separates the palm from the

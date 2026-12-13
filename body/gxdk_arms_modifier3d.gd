@@ -81,6 +81,7 @@ const REST_CASCADE := {"thumb": 0.6, "index": 0.8, "middle": 1.0, "ring": 1.25, 
 ## Weight of the rest curl per phalanx (1 base, 2 middle, 3 tip).
 const REST_PHALANX := [0.0, 0.8, 1.0, 0.7]
 const TRACKERS := ["left_hand", "right_hand"]
+const _NO_POSE: Array[Quaternion] = []   # for _close_finger(): the finger's current pose
 ## Bones of each finger of the GXDK hand (without "Left"/"Right"), in the order of
 ## [constant GXDKBoneProfile.FINGERS], from the base to the tip.
 const GXDK_FINGERS := [
@@ -198,6 +199,10 @@ var hand_profile: GXDKHandProfile
 #region Private variables
 var _configured := false
 var _bones := {}                               # role -> bone index
+# Per side: upper arm, forearm and hand bones (-1 without that arm), resolved in configure().
+var _upper_arm := PackedInt32Array([-1, -1])
+var _lower_arm := PackedInt32Array([-1, -1])
+var _hand_bone := PackedInt32Array([-1, -1])
 var _length: Array[Vector2] = [Vector2(), Vector2()]
 var _hand_offset: Array[Transform3D] = [Transform3D(), Transform3D()]
 # Hand bone in its palm frame.
@@ -214,9 +219,19 @@ var _palmar_local := [[], []]    # per side and chain: towards the palm, in each
 # Per side: finger (index in GXDKBoneProfile.FINGERS) -> tip in skeleton space, after the last
 # pass (the last phalanx's basis, origin at the tip).
 var _tip_pose := [{}, {}]
-# GXDK hand the fingers are copied from: skeleton and indices of its bones per side.
+# Per side, GXDK hand the fingers are copied from: skeleton, version, bones and rest_table().
 var _gxdk_skel: Array[Skeleton3D] = [null, null]
+var _gxdk_version: Array[int] = [-1, -1]
 var _gxdk_idx := [[], []]        # [hand, middle, index, little, GXDK_FINGERS chains...]
+var _gxdk_rest := [[], []]
+# Avatar palm per side: at rest, and now (wrist, middle, index and little; and its frame).
+var _rest_palm: Array[Transform3D] = [Transform3D(), Transform3D()]
+var _palm_now: Array[Vector3] = []
+var _palm_frame_now: Array[Transform3D] = [Transform3D(), Transform3D()]
+# Reused every frame, per side: open and closed chain poses, phalanges given to the hand.
+var _open_poses := [[], []]
+var _closed_poses := [[], []]
+var _shape_phalanges := [[], []]
 # One contact ray per side, so each keeps its exclusions between refreshes (setting them rebuilds
 # the server's set), and a reused result (Godot 4.8, no Dictionary per ray).
 var _rays: Array[PhysicsRayQueryParameters3D] = [_new_ray(), _new_ray()]
@@ -270,6 +285,7 @@ func configure(skel: Skeleton3D, bones: Dictionary, references: Array[Transform3
 	_up = up.normalized()
 	_forward = forward.normalized()
 	_left = _up.cross(_forward).normalized()
+	_palm_now.resize(8)
 	for s in 2:
 		var suffix := "_l" if s == 0 else "_r"
 		# Upper arm, forearm and hand are enough: a mitten (a single index) lacks middle and
@@ -286,6 +302,9 @@ func configure(skel: Skeleton3D, bones: Dictionary, references: Array[Transform3
 			else -1
 		var lower_arm: int = _bones["lower_arm" + suffix]
 		var hand_bone: int = _bones["hand" + suffix]
+		_upper_arm[s] = upper_arm
+		_lower_arm[s] = lower_arm
+		_hand_bone[s] = hand_bone
 		_length[s] = GXDKTwoBoneIK.lengths(skel, upper_arm, lower_arm, hand_bone) * lengthen
 		_palm_refs[s] = _palm_references(skel, s)
 		var wrist := skel.get_bone_global_rest(hand_bone)
@@ -302,6 +321,8 @@ func configure(skel: Skeleton3D, bones: Dictionary, references: Array[Transform3
 		var axis := frame.basis.y.cross(palm).normalized()
 		_curl_axis[s] = wrist.basis.orthonormalized().inverse() * axis
 		_configure_fingers(skel, s, palm)
+		_rest_palm[s] = _avatar_rest_palm(skel, s)
+		_gxdk_skel[s] = null
 	_configured = true
 
 
@@ -356,14 +377,13 @@ func has_side(side: int) -> bool:
 func copy_fingers(skel: Skeleton3D, side: int, gxdk: Skeleton3D, twist := 0.0) -> bool:
 	if not has_side(side) or gxdk == null:
 		return false
-	if gxdk != _gxdk_skel[side]:
-		_gxdk_skel[side] = gxdk
-		_gxdk_idx[side] = GXDKFingerCopy.gxdk_indices(gxdk, side)
+	_use_gxdk(gxdk, side)
 	if (_gxdk_idx[side] as Array).is_empty():
 		return false
+	_update_palm(skel, side)
 	if fingers_touch:
 		_straighten_fingers(skel, side)
-	_aim_like_gxdk(skel, side, gxdk, twist)
+	_aim_like_gxdk(skel, side, gxdk, twist, skel == get_skeleton())
 	return true
 
 
@@ -399,37 +419,19 @@ func get_palmar_direction(skel: Skeleton3D, side: int, finger: int, phalanx: int
 
 
 ## The hand of side [param side] of [param skel] as its collision shapes now, in skeleton space
-## ([method shapes_from_points]; finger = index in [constant GXDKBoneProfile.FINGERS]).
+## ([method GXDKAvatarCollisionHand.shapes_from_points]; finger = index in
+## [constant GXDKBoneProfile.FINGERS]).
 func get_hand_shapes(skel: Skeleton3D, side: int) -> Dictionary:
 	if not has_side(side):
 		return {}
-	var out := shapes_from_points(skel.get_bone_global_pose(_bones["hand_l" if side == 0
-			else "hand_r"]).origin, _palm_point(skel, side, 0), _palm_point(skel, side, 1),
-		_palm_point(skel, side, 2), _finger_points(skel, side, Transform3D()),
+	var out := GXDKAvatarCollisionHand.shapes_from_points(
+		skel.get_bone_global_pose(_hand_bone[side]).origin, _palm_point(skel, side, 0),
+		_palm_point(skel, side, 1), _palm_point(skel, side, 2),
+		GXDKAvatarCollisionHand.finger_points(skel, _chains[side], _tip_local[side], Transform3D()),
 		finger_thickness, min_finger_radius, min_palm_thickness)
 	for ph: Array in out["phalanges"]:
 		ph[3] = _chain_finger[side][ph[3]]
 	return out
-
-
-## A hand's collision shapes from the wrist, the bases of the middle, index and little fingers
-## and [param fingers] (per finger, its joints and tip): [code]palm[/code] (as
-## [method GXDKAvatarCollisionHand.palm_frame]), [code]palm_size[/code] and [code]phalanges[/code]
-## ([code][a, b, radius, finger, phalanx][/code], indices in [param fingers]).
-static func shapes_from_points(wrist: Vector3, middle: Vector3, index: Vector3, little: Vector3,
-		fingers: Array, thickness: float, min_radius: float, min_palm: float) -> Dictionary:
-	var width := index.distance_to(little)
-	var r := maxf(thickness * width / 3.0, min_radius)
-	var phalanges := []
-	for f in fingers.size():
-		var p: Array = fingers[f]
-		for k in p.size() - 1:
-			phalanges.append([p[k], p[k + 1], r, f, k])
-	return {
-		"palm": GXDKAvatarCollisionHand.palm_frame(wrist, middle, index, little),
-		"palm_size": Vector3(width + 2.0 * r, wrist.distance_to(middle), maxf(3.0 * r, min_palm)),
-		"phalanges": phalanges,
-	}
 #endregion
 
 
@@ -490,6 +492,13 @@ func _configure_fingers(skel: Skeleton3D, s: int, palm: Vector3) -> void:
 		_palmar_local[s].append(to_palm)
 	list.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	_fingers[s] = list
+	_open_poses[s] = []
+	_closed_poses[s] = []
+	for chain: PackedInt32Array in _chains[s]:
+		var rotations: Array[Quaternion] = []
+		rotations.resize(chain.size())
+		_open_poses[s].append(rotations)
+		_closed_poses[s].append(rotations.duplicate())
 
 
 ## Middle, index and little of the palm of side [param s]: the index of their first bone or, if
@@ -534,9 +543,18 @@ func _palm_point(skel: Skeleton3D, s: int, k: int, rest := false) -> Vector3:
 	var r: Variant = _palm_refs[s][k]
 	if r is int:
 		return (skel.get_bone_global_rest(r) if rest else skel.get_bone_global_pose(r)).origin
-	var hb: int = _bones["hand_l" if s == 0 else "hand_r"]
+	var hb := _hand_bone[s]
 	return (skel.get_bone_global_rest(hb) if rest else skel.get_bone_global_pose(hb)) \
 		* (r as Vector3)
+
+
+## Side [param s]'s palm as the hand bone is now (the fingers do not move it), read many times.
+func _update_palm(skel: Skeleton3D, s: int) -> void:
+	_palm_now[4 * s] = skel.get_bone_global_pose(_hand_bone[s]).origin
+	for k in 3:
+		_palm_now[4 * s + 1 + k] = _palm_point(skel, s, k)
+	_palm_frame_now[s] = GXDKAvatarCollisionHand.palm_frame(_palm_now[4 * s],
+		_palm_now[4 * s + 1], _palm_now[4 * s + 2], _palm_now[4 * s + 3])
 
 
 func _process_modification() -> void:
@@ -548,11 +566,9 @@ func _process_modification() -> void:
 		var hand := hands[s]
 		if not _sides[s] or not hand or not hand.is_inside_tree():
 			if _sides[s]:
-				var side := "_l" if s == 0 else "_r"
-				GXDKBoneStretch.reset(skel, _bones["upper_arm" + side])
-				GXDKBoneStretch.reset(skel, _bones["lower_arm" + side])
+				GXDKBoneStretch.reset(skel, _upper_arm[s])
+				GXDKBoneStretch.reset(skel, _lower_arm[s])
 			continue
-		var suffix := "_l" if s == 0 else "_r"
 		# With hand tracking, the real palm (from the joints) rules over the GXDK hand's rest
 		# palm.
 		var offset := _hand_offset[s]
@@ -563,7 +579,7 @@ func _process_modification() -> void:
 		var target: Transform3D = inv * hand.global_transform * offset
 		var weight := _gesture_weight(s, get_process_delta_time())
 		if weight > 0.0:
-			var shoulder := skel.get_bone_global_pose(_bones["upper_arm" + suffix]).origin
+			var shoulder := skel.get_bone_global_pose(_upper_arm[s]).origin
 			var to_shoulder := (shoulder - target.origin).normalized()
 			if _gesture_type[s] == &"recoil":
 				target.origin += to_shoulder * lerpf(recoil.x, recoil.y, _gesture_strength[s]) \
@@ -571,14 +587,14 @@ func _process_modification() -> void:
 			else:
 				target.origin -= to_shoulder * press_advance * _meter * weight
 		var outward := _left * (1.0 if s == 0 else -1.0)
-		var hb: int = _bones["hand" + suffix]
-		var lower_arm: int = _bones["lower_arm" + suffix]
+		var hb := _hand_bone[s]
+		var lower_arm := _lower_arm[s]
 		var bas := target.basis.orthonormalized()
 		var guide: Variant = _forearm_guide(hand, inv)
 		if guide != null:
 			target.origin = _guided_arm(skel, s, guide as Transform3D)
 		else:
-			var upper_arm: int = _bones["upper_arm" + suffix]
+			var upper_arm := _upper_arm[s]
 			GXDKArmPose.follow_shoulder(skel, _clavicle[s], upper_arm, target.origin,
 				_length[s].x + _length[s].y, _up, shoulder_raise * _meter, shoulder_reach * _meter)
 			var pole := GXDKArmPose.elbow_pole(elbow_direction, elbow_follow,
@@ -589,6 +605,7 @@ func _process_modification() -> void:
 				forearm_twist_limit)
 		_narrow_forearm(skel, lower_arm, hb, hand)
 		skel.set_bone_global_pose(hb, Transform3D(bas, target.origin))
+		_update_palm(skel, s)
 		_place_fingers(skel, s, hand, bas, weight)
 		_store_forearm_frame(skel, s, lower_arm, hb)
 		_hand_frame[s] = Transform3D(bas, target.origin) * _hand_in_frame[s].affine_inverse()
@@ -601,14 +618,12 @@ func _process_modification() -> void:
 
 # Keeps the fingertips of side [param s] as the fingers were just placed (see get_fingertip()).
 func _store_tips(skel: Skeleton3D, s: int) -> void:
-	var tips := {}
+	var tips: Dictionary = _tip_pose[s]
 	for c in _chains[s].size():
 		var chain: PackedInt32Array = _chains[s][c]
 		var last := skel.get_bone_global_pose(chain[chain.size() - 1])
-		var b := last.basis.orthonormalized()
 		var tip := last.origin + last.basis * (_tip_local[s][c] as Vector3)
-		tips[_chain_finger[s][c]] = Transform3D(b, tip)
-	_tip_pose[s] = tips
+		tips[_chain_finger[s][c]] = Transform3D(last.basis.orthonormalized(), tip)
 
 
 ## Step 8: with [member GXDKAvatarCollisionHand.forearm_thickness] < 1 (a sleeve wraps it),
@@ -636,9 +651,8 @@ func _forearm_guide(hand: Node3D, inv: Transform3D) -> Variant:
 ## [member shoulder_slide]) to the elbow, shrunk or stretched lengthwise. Returns where the wrist
 ## ends up.
 func _guided_arm(skel: Skeleton3D, s: int, guide: Transform3D) -> Vector3:
-	var suffix := "_l" if s == 0 else "_r"
-	var upper_arm: int = _bones["upper_arm" + suffix]
-	var lower_arm: int = _bones["lower_arm" + suffix]
+	var upper_arm := _upper_arm[s]
+	var lower_arm := _lower_arm[s]
 	var wrist := guide.origin
 	var elbow := wrist + guide.basis.z * _length[s].y
 	var shoulder := skel.get_bone_global_pose(upper_arm).origin
@@ -659,39 +673,28 @@ func _guided_arm(skel: Skeleton3D, s: int, guide: Transform3D) -> Vector3:
 	var real_elbow := shoulder + v.normalized() * arm_length * k
 	var real_wrist := real_elbow - guide.basis.z * _length[s].y
 	GXDKTwoBoneIK.aim_bone(skel, upper_arm, lower_arm, shoulder, real_elbow, k * lengthen)
-	GXDKTwoBoneIK.aim_bone(skel, lower_arm, _bones["hand" + suffix], real_elbow, real_wrist,
-		lengthen)
+	GXDKTwoBoneIK.aim_bone(skel, lower_arm, _hand_bone[s], real_elbow, real_wrist, lengthen)
 	return real_wrist
 
 
 ## Palm (box from the wrist to the knuckles) and phalanges (capsules, with the tip lengthened
-## beyond the last bone) of the avatar, in the hand's space, for its collision.
+## beyond the last bone) of the avatar, in the hand's space, for its collision: what
+## [method GXDKAvatarCollisionHand.shapes_from_points] gives, in buffers reused every frame.
 func _pass_shapes(skel: Skeleton3D, s: int, hand: Node3D) -> void:
 	if not avatar_shapes or not hand.has_method("set_avatar_shapes"):
 		return
-	var suffix := "_l" if s == 0 else "_r"
 	var to_hand := hand.global_transform.affine_inverse() * skel.global_transform
-	var pos := func(i: int) -> Vector3: return to_hand * skel.get_bone_global_pose(i).origin
-	var shapes := shapes_from_points(pos.call(_bones["hand" + suffix]),
-		to_hand * _palm_point(skel, s, 0), to_hand * _palm_point(skel, s, 1),
-		to_hand * _palm_point(skel, s, 2), _finger_points(skel, s, to_hand), finger_thickness,
-		min_finger_radius, min_palm_thickness)
-	hand.set_avatar_shapes(shapes["palm"], shapes["palm_size"], shapes["phalanges"])
-
-
-# Per finger chain of side [param s]: its joints and its tip, through [param xform].
-func _finger_points(skel: Skeleton3D, s: int, xform: Transform3D) -> Array:
-	var out := []
-	for c in _chains[s].size():
-		var chain: PackedInt32Array = _chains[s][c]
-		var p: Array[Vector3] = []
-		for i in chain:
-			p.append(xform * skel.get_bone_global_pose(i).origin)
-		# The tip turns with the last phalanx (it does not follow the previous one's direction).
-		var last := skel.get_bone_global_pose(chain[chain.size() - 1])
-		p.append(xform * (last.origin + last.basis * (_tip_local[s][c] as Vector3)))
-		out.append(p)
-	return out
+	var wrist := to_hand * skel.get_bone_global_pose(_hand_bone[s]).origin
+	var middle := to_hand * _palm_now[4 * s + 1]
+	var index := to_hand * _palm_now[4 * s + 2]
+	var little := to_hand * _palm_now[4 * s + 3]
+	var width := index.distance_to(little)
+	var r := maxf(finger_thickness * width / 3.0, min_finger_radius)
+	GXDKAvatarCollisionHand.phalanges_into(skel, _chains[s], _tip_local[s], to_hand, r,
+		_shape_phalanges[s])
+	hand.set_avatar_shapes(GXDKAvatarCollisionHand.palm_frame(wrist, middle, index, little),
+		Vector3(width + 2.0 * r, wrist.distance_to(middle), maxf(3.0 * r, min_palm_thickness)),
+		_shape_phalanges[s])
 
 
 ## Forearm frame in skeleton space: origin at the wrist, -Z from the elbow towards the wrist and
@@ -723,12 +726,12 @@ func _place_fingers(skel: Skeleton3D, s: int, hand: Node3D, bas: Basis,
 	# finger would stay inside the object.
 	if fingers_touch:
 		_straighten_fingers(skel, s)
-	var open_poses := []
-	for chain: PackedInt32Array in _chains[s]:
-		var rot: Array[Quaternion] = []
-		for i in chain:
-			rot.append(skel.get_bone_pose_rotation(i))
-		open_poses.append(rot)
+	var open_poses: Array = _open_poses[s]
+	for c in _chains[s].size():
+		var chain: PackedInt32Array = _chains[s][c]
+		var rot: Array[Quaternion] = open_poses[c]
+		for k in chain.size():
+			rot[k] = skel.get_bone_pose_rotation(chain[k])
 	if not (copy_gxdk_fingers and _copy_gxdk_fingers(skel, s, hand, bas * _curl_axis[s],
 			open_amount, open_poses)):
 		_move_fingers(skel, s, bas * _curl_axis[s], open_amount)
@@ -741,22 +744,18 @@ func _place_fingers(skel: Skeleton3D, s: int, hand: Node3D, bas: Basis,
 			contact_cost_us[s] = Time.get_ticks_usec() - t0
 		else:
 			for c in _chains[s].size():
-				_close_finger(skel, s, c, open_poses[c], _finger_closure[s][c])
+				_close_finger(skel, s, c, open_poses[c], _finger_closure[s][c], _NO_POSE)
 
 
 ## Each finger phalanx turns the minimum to point along the palm, from the wrist to the
 ## knuckles; the thumb, to lie in the palm's plane (at rest its pad falls in front of it, inside
 ## what the palm touches).
 func _straighten_fingers(skel: Skeleton3D, s: int) -> void:
-	var suffix := "_l" if s == 0 else "_r"
-	var wrist := skel.get_bone_global_pose(_bones["hand" + suffix]).origin
-	var middle := _palm_point(skel, s, 0)
-	var along := middle - wrist
+	var along := _palm_now[4 * s + 1] - _palm_now[4 * s]
 	if along.length_squared() < 1e-12:
 		return
 	along = along.normalized()
-	var frame := GXDKAvatarCollisionHand.palm_frame(wrist, middle, _palm_point(skel, s, 1),
-		_palm_point(skel, s, 2))
+	var frame := _palm_frame_now[s]
 	var palm := frame.basis.z * (1.0 if s == 1 else -1.0)
 	for c in _chains[s].size():
 		var chain: PackedInt32Array = _chains[s][c]
@@ -775,7 +774,7 @@ func _straighten_fingers(skel: Skeleton3D, s: int) -> void:
 					continue
 				toward = toward.normalized()
 			var turn := Quaternion(now.normalized(), toward)
-			_rotate_bone_global(skel, chain[k], Basis(turn))
+			GXDKFingerCopy.rotate_bone_global(skel, chain[k], Basis(turn))
 
 
 ## Each phalanx of the avatar turns (the minimum) until it points, relative to the avatar's palm,
@@ -789,13 +788,11 @@ func _copy_gxdk_fingers(skel: Skeleton3D, s: int, hand: Node3D, axis: Vector3,
 	var g := avatar_hand.get_hand_skeleton()
 	if g == null or not g.is_inside_tree():
 		return false
-	if g != _gxdk_skel[s]:
-		_gxdk_skel[s] = g
-		_gxdk_idx[s] = GXDKFingerCopy.gxdk_indices(g, s)
+	_use_gxdk(g, s)
 	var idx: Array = _gxdk_idx[s]
 	if idx.is_empty():
 		return false
-	_aim_like_gxdk(skel, s, g, GXDKFingerCopy.thumb_twist(avatar_hand))
+	_aim_like_gxdk(skel, s, g, GXDKFingerCopy.thumb_twist(avatar_hand), true)
 	# Without hand tracking or a grabbed object's pose, the GXDK model's relaxed hand is almost
 	# straight: the rest curl is added, and it goes away when closing. With
 	# GXDKControllerFingersModifier3D the GXDK hand already brings its controller pose.
@@ -808,7 +805,7 @@ func _copy_gxdk_fingers(skel: Skeleton3D, s: int, hand: Node3D, axis: Vector3,
 			var ang: float = e[2] * (1.0 - curls[e[1]])
 			if absf(ang) < 1e-4:
 				continue
-			_rotate_bone_global(skel, e[0], Basis(axis, ang))
+			GXDKFingerCopy.rotate_bone_global(skel, e[0], Basis(axis, ang))
 	if open_amount > 0.0:
 		for c in _chains[s].size():
 			var chain: PackedInt32Array = _chains[s][c]
@@ -821,21 +818,35 @@ func _copy_gxdk_fingers(skel: Skeleton3D, s: int, hand: Node3D, axis: Vector3,
 
 ## The avatar's palm frame of side [param s] at rest.
 func _avatar_rest_palm(skel: Skeleton3D, s: int) -> Transform3D:
-	return GXDKAvatarCollisionHand.palm_frame(
-		skel.get_bone_global_rest(_bones["hand_l" if s == 0 else "hand_r"]).origin,
+	return GXDKAvatarCollisionHand.palm_frame(skel.get_bone_global_rest(_hand_bone[s]).origin,
 		_palm_point(skel, s, 0, true), _palm_point(skel, s, 1, true),
 		_palm_point(skel, s, 2, true))
 
 
+## Finds the bones of GXDK hand [param g] on side [param s] again if it is another one or changed.
+func _use_gxdk(g: Skeleton3D, s: int) -> void:
+	if g == _gxdk_skel[s] and g.get_version() == _gxdk_version[s]:
+		return
+	_gxdk_skel[s] = g
+	_gxdk_version[s] = g.get_version()
+	_gxdk_idx[s] = GXDKFingerCopy.gxdk_indices(g, s)
+	_gxdk_rest[s] = []
+
+
 ## The copy of [method _copy_gxdk_fingers] from [param g] ([method GXDKFingerCopy.aim]): by
 ## direction or from rest, then the roll of [member hand_profile] and the GXDK thumb's
-## [param twist].
-func _aim_like_gxdk(skel: Skeleton3D, s: int, g: Skeleton3D, twist := 0.0) -> void:
-	var palm := GXDKAvatarCollisionHand.palm_frame(
-		skel.get_bone_global_pose(_bones["hand_l" if s == 0 else "hand_r"]).origin,
-		_palm_point(skel, s, 0), _palm_point(skel, s, 1), _palm_point(skel, s, 2))
+## [param twist], with the palm of _update_palm(). [param cached]: [param skel] is this
+## modifier's skeleton, whose rest table is kept.
+func _aim_like_gxdk(skel: Skeleton3D, s: int, g: Skeleton3D, twist := 0.0,
+		cached := false) -> void:
+	var rest_palm := _rest_palm[s] if cached else _avatar_rest_palm(skel, s)
+	var rest: Array = _gxdk_rest[s] if cached else []
+	if cached and rest.is_empty():
+		rest = GXDKFingerCopy.rest_table(skel, g, _gxdk_idx[s], _chains[s], _chain_finger[s],
+			_tip_local[s], rest_palm)
+		_gxdk_rest[s] = rest
 	GXDKFingerCopy.aim(skel, s, g, _gxdk_idx[s], _chains[s], _chain_finger[s], _tip_local[s],
-		palm, _avatar_rest_palm(skel, s), hand_profile, twist)
+		_palm_frame_now[s], rest_palm, hand_profile, twist, rest)
 
 
 # Contact ray: it also counts if it starts inside something (a finger that is already inside
@@ -871,7 +882,7 @@ func _rest_fingers(skel: Skeleton3D, s: int, hand: CollisionObject3D,
 		if parent_rid.is_valid():
 			rids.append(parent_rid)
 		ray.exclude = rids
-	var width := _palm_point(skel, s, 1).distance_to(_palm_point(skel, s, 2))
+	var width := _palm_now[4 * s + 2].distance_to(_palm_now[4 * s + 3])
 	var sc := skel.global_basis.get_scale().x
 	var r := maxf(finger_thickness * width / 3.0, min_finger_radius / maxf(sc, 1e-4)) \
 		* contact_offset
@@ -887,9 +898,9 @@ func _rest_fingers(skel: Skeleton3D, s: int, hand: CollisionObject3D,
 		if not _finger_hits(skel, s, c, space, r):
 			continue
 		var chain: PackedInt32Array = _chains[s][c]
-		var closed: Array[Quaternion] = []
-		for i in chain:
-			closed.append(skel.get_bone_pose_rotation(i))
+		var closed: Array[Quaternion] = _closed_poses[s][c]
+		for k in chain.size():
+			closed[k] = skel.get_bone_pose_rotation(chain[k])
 		# If it also touches straight: with the fingers pointing at a wall (the finger's axis
 		# crosses it) it is left as it was, because curling delays the tip; with the palm flat on
 		# it (it only grazes it on the palm side) it stays straight, because curled the tip would
@@ -914,10 +925,10 @@ func _rest_fingers(skel: Skeleton3D, s: int, hand: CollisionObject3D,
 		_finger_closure[s][c] = lo
 
 
-## Leaves finger [param c] at fraction [param f] between [param open_pose] and [param closed] (by
-## default, the pose it has now).
+## Leaves finger [param c] at fraction [param f] between [param open_pose] and [param closed]
+## ([constant _NO_POSE]: the pose it has now).
 func _close_finger(skel: Skeleton3D, s: int, c: int, open_pose: Array, f: float,
-		closed: Array[Quaternion] = []) -> void:
+		closed: Array[Quaternion]) -> void:
 	if f >= 1.0 and closed.is_empty():
 		return
 	var chain: PackedInt32Array = _chains[s][c]
@@ -973,20 +984,16 @@ func _move_fingers(skel: Skeleton3D, s: int, axis: Vector3, open_amount := 0.0) 
 			curl = Vector2(g if g is float else 0.0, r if r is float else 0.0)
 	curl = curl.clamp(Vector2.ZERO, Vector2.ONE)
 	open_amount = clampf(open_amount, 0.0, 1.0)
-	var curves := [trigger_curl, grip_curl, thumb_curl]
-	var curls := [curl.x, curl.y, curl.y]
 	axis = axis.normalized()
 	for e in _fingers[s]:
-		# From the rest curl to the closing one; the gesture opens the fingers extra.
-		var ang := lerpf(e[2], maxf(curves[e[1]], e[2]), curls[e[1]])
+		# From the rest curl to the closing one (trigger, grip or thumb); the gesture opens the
+		# fingers extra.
+		var top: float = trigger_curl if e[1] == 0 else (grip_curl if e[1] == 1 else thumb_curl)
+		var ang := lerpf(e[2], maxf(top, e[2]), curl.x if e[1] == 0 else curl.y)
 		ang = lerpf(ang, -deg_to_rad(6.0), open_amount)
 		if absf(ang) < 1e-4:
 			continue
 		var i: int = e[0]
-		_rotate_bone_global(skel, i, Basis(axis, ang))
+		GXDKFingerCopy.rotate_bone_global(skel, i, Basis(axis, ang))
 
-
-## [method GXDKFingerCopy.rotate_bone_global].
-static func _rotate_bone_global(skel: Skeleton3D, bone: int, turn: Basis) -> void:
-	GXDKFingerCopy.rotate_bone_global(skel, bone, turn)
 #endregion

@@ -183,7 +183,7 @@ The check runs by itself a moment after each change, on the selected final pose,
 holding, and shows the result at the bottom; **Check now** runs it at once. The phalanges it flags
 are drawn in red in the view.
 
-It uses the game's collision shapes of the hand (`GXDKArmsModifier3D.shapes_from_points()`, the
+It uses the game's collision shapes of the hand (`GXDKAvatarCollisionHand.shapes_from_points()`, the
 same as `GXDKAvatarCollisionHand` gets), fuller than the skin, so it allows some contact:
 
 - **into the palm:** a phalanx deeper than 1.75 finger radii into the palm's box (in the kit's fist

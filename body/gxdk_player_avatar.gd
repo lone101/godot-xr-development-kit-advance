@@ -274,6 +274,11 @@ var _meter := 1.0                 # one model metre in skeleton space
 # Per side: PackedVector2Array (t from the wrist 0 to the elbow 1, radius in model m); empty =
 # not measured.
 var _forearm_radii: Array = []
+# Read every frame (GXDKAvatarMeasure): set on entering the tree; the handler, on sibling change.
+var _frame_node: Node3D
+var _collision_parent: CollisionObject3D
+var _eye_handler: GXDKPhysicalMovementHandler
+var _eye_handler_found := false
 #endregion
 
 
@@ -429,6 +434,11 @@ func get_hands_scale() -> float:
 #region Private functions
 func _enter_tree() -> void:
 	add_to_group(AVATAR_GROUP)
+	var nodes := GXDKAvatarMeasure.player_nodes(self)
+	_frame_node = nodes[0]
+	_collision_parent = nodes[1]
+	_eye_handler_found = false
+	get_parent().child_order_changed.connect(_on_siblings_changed)
 	_rebuild_other_avatars()
 	# Back in the tree: the hands showed themselves when it left.
 	if is_node_ready():
@@ -436,6 +446,7 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	get_parent().child_order_changed.disconnect(_on_siblings_changed)
 	# Nothing draws the hands in their place any more.
 	_draw_hands(false)
 	for h in _hands:
@@ -822,13 +833,15 @@ func _yaw_of(b: Basis, up: Vector3) -> float:
 
 ## Eye height [GXDKPhysicalMovementHandler] forces (0 if it leaves the physical height).
 func _gxdk_eye_height() -> float:
-	var origin := get_parent()
-	if not origin:
-		return 0.0
-	for n in origin.get_children():
-		if n is GXDKPhysicalMovementHandler:
-			return maxf((n as GXDKPhysicalMovementHandler).player_target_eye_height, 0.0)
-	return 0.0
+	if not _eye_handler_found and get_parent():
+		_eye_handler_found = true
+		_eye_handler = GXDKAvatarMeasure.movement_handler(get_parent())
+	return maxf(_eye_handler.player_target_eye_height, 0.0) if is_instance_valid(_eye_handler) \
+		else 0.0
+
+
+func _on_siblings_changed() -> void:
+	_eye_handler_found = false
 
 
 ## Floor height under [param cam_local] in the player's frame (0 if there is no floor nearby).
@@ -846,10 +859,7 @@ func _floor_below(frame: Transform3D, cam_local: Vector3) -> float:
 
 # Gives the floor ray _excluded_rids() only when one changes (setting exclude rebuilds the set).
 func _update_floor_exclude() -> void:
-	var n := get_parent()
-	while n and not n is CollisionObject3D:
-		n = n.get_parent()
-	var body := (n as CollisionObject3D).get_rid() if n else RID()
+	var body := _hand_rid(_collision_parent)
 	var left := _hand_rid(_hands[0])
 	var right := _hand_rid(_hands[1])
 	if body == _floor_rids[0] and left == _floor_rids[1] and right == _floor_rids[2]:
@@ -864,23 +874,14 @@ static func _hand_rid(h: Variant) -> RID:
 
 
 func _player_frame() -> Transform3D:
-	var n := get_parent()
-	while n:
-		if n is CharacterBody3D or n is RigidBody3D:
-			return (n as Node3D).global_transform.orthonormalized()
-		n = n.get_parent()
-	var p := get_parent() as Node3D
-	return p.global_transform.orthonormalized() if p else Transform3D()
+	return _frame_node.global_transform.orthonormalized() if is_instance_valid(_frame_node) \
+		else Transform3D()
 
 
 func _excluded_rids() -> Array[RID]:
 	var rids: Array[RID] = []
-	var n := get_parent()
-	while n:
-		if n is CollisionObject3D:
-			rids.append((n as CollisionObject3D).get_rid())
-			break
-		n = n.get_parent()
+	if is_instance_valid(_collision_parent):
+		rids.append(_collision_parent.get_rid())
 	for h in _hands:
 		if is_instance_valid(h) and h is CollisionObject3D:
 			rids.append((h as CollisionObject3D).get_rid())

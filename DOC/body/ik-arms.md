@@ -41,6 +41,25 @@ At the end it stores the forearm, palm and elbow frames and the fingertips (`get
 `get_hand_frame`, `get_elbow`, `get_fingertip`, in skeleton space) and emits
 `modification_processed`.
 
+### What it keeps between frames (KIT-49)
+
+Since fork issue #85 the frame does no work whose result is known beforehand, and outputs the same
+bits as before (`tests/test_body_caches` compares it with the code before the issue, frame by
+frame):
+
+- The arm bones are indices resolved in `configure()`, which also computes the palm at rest.
+- The palm now (wrist, middle, index and little, and its frame) is computed once per side, right
+  after the hand bone is placed, and read by the finger copy, the straightening, the contact and
+  the collision shapes (moving the fingers does not move it).
+- The copy from rest keeps its constant part (`GXDKFingerCopy.rest_table()`: per phalanx the GXDK
+  bone it follows and both rest turns, and both palms at rest), built again when the GXDK hand
+  skeleton is another one or its `get_version()` changes. `copy_fingers()` on another skeleton
+  builds its own each call.
+- The fingers' open and closed poses, the fingertips and the phalanges given to the hand
+  (`GXDKAvatarCollisionHand.phalanges_into()`) live in arrays reused every frame.
+
+A model's rest changed at runtime is seen when the avatar is built again (`configure()`).
+
 ## Settings
 
 | Property | Default | Note |
