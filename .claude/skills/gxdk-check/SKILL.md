@@ -20,7 +20,9 @@ python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check"
 | `--output DIR` | Work folder. It is emptied at the start only if `check.py` made it (it leaves a `.gxdk_check_output` marker in it); a folder without the marker must be new or empty, or it stops with an error and deletes nothing. Use the scratchpad, never the repository. |
 | `--copy-uid` | Copies to the repository the `.uid` files Godot generates for **new** scripts and resources. |
 | `--no-godot` | Only headers, LF and gdlint (seconds instead of ~1 min). |
-| `--tests [PATTERN]` | Also runs the headless [test bench](../../../DOC/testing/test-bench.md) (`tests/test_*.tscn`, or those containing `PATTERN`), on simulated time. About 6 min with all of them (16 min in real time before KIT-45). |
+| `--tests [PATTERN]` | Also runs the headless [test bench](../../../DOC/testing/test-bench.md) (`tests/test_*.tscn`, or those containing `PATTERN`), on simulated time. About 3-4 min with all of them and 4 jobs, 6 one by one (16 min in real time before KIT-45). |
+| `--jobs N` | Scene tests that run at once, each in its own Godot process (KIT-46). Default: the CPUs, at most 4. `--jobs 1` runs them one by one, as before fork issue #82. The output is in the same order either way. |
+| `--import-cache DIR` | Keeps the host's `.godot/imported/` in `DIR` after a clean import and reuses it while Godot, the host's settings and the imported files (and their `.import`) do not change; any change imports from scratch. For CI; locally the import takes seconds. `--import-key` prints the key and exits. |
 | `--godot PATH` | Godot's console executable. By default it looks at `GODOT` and `C:/GODOT/Godot_v4*/*_console.exe` (4.8 today: the newest folder sorts first). |
 
 What it does, in order:
@@ -34,10 +36,11 @@ What it does, in order:
    `godotvr/main` (inherited ones do not count, P10). If it is not installed:
    `python -m pip install --user "gdtoolkit==4.*"` (ask before installing).
 4. **Godot:** copies the kit to `<output>/host/addons/gxdk_advance/` with the plugin
-   enabled and OpenXR off. It runs `--import` **twice**, because the first gives false UID errors
-   while the cache fills. Then `load_all.gd` loads every `.gd`, `.tscn`, `.tres`, `.material` and
-   `.gdshader` (skipping folders with `.gdignore`). The full log stays in
-   `<output>/godot_import.log`.
+   enabled and OpenXR off. It runs `--import`, and a second one only if the first left error
+   lines (a cold import can give false UID errors while the cache fills) or an imported file
+   missing; the output says which, and how long the import took. Then `load_all.gd` loads every
+   `.gd`, `.tscn`, `.tres`, `.material` and `.gdshader` (skipping folders with `.gdignore`). The
+   full log stays in `<output>/godot_import.log`.
 5. **Tests** (with `--tests`): copies `tests/` to the host's `res://tests/` (without its
    `.gdignore`, KIT-05) and runs each scene with `--headless --xr-mode off --fixed-fps 60`:
    **simulated time** (KIT-45), every frame advances 1/60 s with one physics step however long it
@@ -45,16 +48,18 @@ What it does, in order:
    (`Bench.physics_frames()`, `Bench.seconds_to_frames()`), never the wall clock
    ([simulated time](../../../DOC/testing/test-bench.md#simulated-time)). A test fails if it does
    not exit with 0, does not print `OK <name>` or there is a `SCRIPT ERROR`; each one's log stays in
-   `<output>/<scene>.tscn.log` and its line shows how long it took, with the total at the end. The `ERROR: GXDK: Couldn't locate head tracker!` lines are normal
+   `<output>/<scene>.tscn.log` and its line shows how long it took, with the total at the end.
+   Up to `--jobs` scenes run at once, each in its own process; the lines come out in name order. The `ERROR: GXDK: Couldn't locate head tracker!` lines are normal
    without a headset. Then each `tests/editor/<name>/` (a test plugin) is enabled in the host and
-   the editor is opened headless; the plugin prints `OK` or `FAIL` and closes it (log in
+   the editor is opened headless, one at a time; the plugin prints `OK` or `FAIL` and closes it (log in
    `<output>/editor_<name>.log`, see [editor tests](../../../DOC/testing/test-bench.md#editor-tests)).
 
 Output `== Result: all OK` → code 0. Any `FAIL` → code 1.
 
 In GitHub Actions, the **Test bench** workflow (`.github/workflows/test_bench.yml`, KIT-27)
 runs `check.py --tests` with Godot 4.8 on Linux on every push to `main` and pull request that
-touches code. When it fails, its "Logs of the failing tests" step and the `test-bench-logs`
+touches code, with `--import-cache` on a folder kept by `actions/cache` (run it by hand with
+`cold_import` to import from scratch). When it fails, its "Logs of the failing tests" step and the `test-bench-logs`
 artifact have each failing test's log (`gh run view <id> --log-failed`).
 
 ## Reading the failures

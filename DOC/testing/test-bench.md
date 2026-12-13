@@ -22,7 +22,7 @@ python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check" --tests
 python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check" --tests finger
 ```
 
-The first runs them all (about 6 minutes in total with the import, 3 of them for the scene tests, on the desktop on 2026-12-12; 16 minutes in real time); the second, only those
+The first runs them all (about 3 to 4 minutes in total with the import on the desktop on 2026-12-13, with 4 jobs; about 6 one by one, `--jobs 1`; 16 minutes in real time before KIT-45); the second, only those
 containing `finger`. Each test's log stays in `<output>/<scene>.tscn.log`, and its line in the
 output ends with how long it took. To launch one by hand, with arguments or with screenshots
 (without `--headless`), on the host `check.py` leaves:
@@ -30,6 +30,41 @@ output ends with how long it took. To launch one by hand, with arguments or with
 ```powershell
 & "C:/GODOT/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe" --xr-mode off --fixed-fps 60 --resolution 960x720 --path "<output>/host" res://tests/test_avatar_modes.tscn -- -1 "<screenshots folder>"
 ```
+
+### Tests at once and the import
+
+The scene tests run **in a pool of Godot processes** (KIT-46, fork issue #82): `--jobs N` of
+them at once, by default the CPUs with at most 4 (`--jobs 1` runs them one by one, as before).
+Each test is still its own process, because the tests share `XRServer`'s trackers and other
+global state. They only read the imported host and each one writes its own log and its own
+`user://` files (every test uses its own file names there), so they do not clash; the host has
+no file log (`debug/file_logging/enable_file_logging.pc=false`), which they would all rotate and
+write at once. On simulated time the load does not change the results. The lines come out in the
+order of the names, whatever order the tests end in, each with its own time (longer than alone,
+since they share the CPU), and the summary says how many jobs ran. The editor tests run one at a
+time, because they change the host's `project.godot` and `addons/`, save scenes in it and share
+the editor's settings and layout. With more than one job they take one of the places from the
+start, in a copy of the imported host (`<output>/host_editor/`), so they run next to the scene
+tests; their lines are printed after them. With `--jobs 1` everything runs one by one in the host,
+as before.
+
+`check.py` runs `--import` once and a second time only if the first left error lines or a file
+of a `.import`'s `dest_files` missing; it prints which (the first log stays in
+`<output>/godot_first_import.log`) and how long the import and `load_all.gd` took. A cold import
+always needs the second one today: it logs a false error for upstream's
+`shaders/highlight_by_vertex.material`, whose shader keeps an old path and is found by UID only
+once the UID cache is full. With `--import-cache DIR` it copies a saved import into the host before
+importing, if the saved key matches: `.godot/imported/`, `.godot/uid_cache.bin` and the `.import`
+files Godot wrote in the host (those of `tests/models/`, which the repository does not keep). With
+the UID cache full the first import is clean and there is no second one. After a clean import it
+saves them (only in a folder that is new, empty or has its `.gxdk_import_cache` marker). The key
+(`--import-key` prints it) hashes
+Godot's `--version`, the host's `project.godot`, whether `tests/` is in the host and every file
+Godot imports, with its `.import` and the files it pulls in (a `.gltf`'s `.bin`): changing any of
+them imports from scratch, so an asset's first-import errors are never hidden behind the cache. A
+change that only touches code reuses the cached UID cache: a reference to a deleted file still
+fails to load, and the scan registers moved and new files again. To import from scratch anyway,
+leave `--import-cache` out (locally it is not worth it: the import takes seconds).
 
 ### Simulated time
 
@@ -61,7 +96,15 @@ and cached with `actions/cache` (downloaded from `godotengine/godot-builds` only
 It runs on pushes to `main` and pull requests against it, except when they only touch `DOC/`,
 `skills/` or `*.md` files (KIT-27), and by hand from the Actions tab (`workflow_dispatch`, or
 `gh workflow run test_bench.yml --repo lone101/godot-xr-development-kit-advance`). It fails when
-`check.py` does (any `FAIL`, a `SCRIPT ERROR`, a Godot load error or a missing `.uid`); then the
+`check.py` does (any `FAIL`, a `SCRIPT ERROR`, a Godot load error or a missing `.uid`). The
+runner's 4 CPUs run 4 scene tests at once, and the host's import is cached (fork issue #82): a
+step computes the key with `check.py --import-key --tests`, `actions/cache` keeps
+`~/gxdk-import-cache` under `gxdk-import-<key>`, and `check.py --import-cache` fills it after a
+clean import. The folder holds only `res://` paths, so it does not depend on where the host is
+(`$RUNNER_TEMP/check/host`). A change to an asset, a `.import`, Godot or the host's settings
+misses the cache and imports from scratch; to force it without a change, run the workflow by
+hand with `cold_import` (`gh workflow run test_bench.yml -f cold_import=true --repo
+lone101/godot-xr-development-kit-advance`). Then the
 "Logs of the failing tests" step prints the last 200 lines of each failing test's log, and every
 log is uploaded as the `test-bench-logs` artifact. gdlint runs in another workflow,
 **Static checks**, and the documentation check (`check_docs.py`, with PyYAML) in **Docs checks**
@@ -248,6 +291,15 @@ and 329 s with the import (the 55 scene tests in 245, 180 and 181 s), against 96
 scene tests) in real time the same day; the slowest scenes went from 72 to 8 s
 (`test_controller_fingers`), 68 to 8 s (`test_avatar_representation`), 54 to 6 s
 (`test_grab_behaviour`) and 51 to 7 s (`test_handles`). The measurements below were taken with Godot 4.7.2 and were not taken again.
+
+With the scene tests in a pool (KIT-46, fork issue #82), on 2026-12-13 on the same desktop (12
+CPUs, busy with other programs at 70-90 % throughout, so single figures vary by up to 2x): the whole
+bench with the default 4 jobs took 186, 231, 201, 202 and 217 s, against 335, 335 and 554 s for the
+previous `check.py` in between, and 495 and 605 s with `--jobs 1`. The 55 scene tests took 99-163 s
+with 4 jobs (217-375 s one by one); the 7 editor tests, now next to them, are the longest chain
+(100-165 s against 74-97 s alone, since they keep real time and share the CPU). A cold import
+always needed the second `--import`; with the import cache restored the first one was clean.
+Every run gave the same 62 results, all `OK`.
 
 All `OK` as of 2026-12-12 (54 scenes, `test_arm_ik`, `test_full_body_motion` and `test_hand_freed` included, plus the six editor tests). Measurements with the mannequin:
 

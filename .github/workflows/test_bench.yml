@@ -18,6 +18,11 @@ on:
       - 'skills/**'
       - '**/*.md'
   workflow_dispatch:
+    inputs:
+      cold_import:
+        description: Import the host from scratch, without the import cache
+        type: boolean
+        default: false
 
 concurrency:
   group: test-bench-${{ github.ref }}
@@ -63,11 +68,32 @@ jobs:
       - name: Godot version
         run: ~/godot/godot --headless --version
 
-      # gdlint runs in "Static checks"; here check.py only warns that it is not installed.
+      # The host's .godot/imported/ (fork issue #82). Its key is a hash of Godot's version, the
+      # host's settings and every file Godot imports with its .import, so changing any asset
+      # misses the cache and imports from scratch (first-import errors are never hidden).
+      # check.py fills the folder after a clean import; it holds res:// paths only, so it does not
+      # depend on where the host is. Run it by hand with cold_import to skip it.
+      - name: Import cache key
+        id: import-key
+        run: |
+          key=$(python .claude/skills/gxdk-check/check.py --godot ~/godot/godot \
+            --import-key --tests)
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the host's import
+        if: ${{ !inputs.cold_import }}
+        uses: actions/cache@v6
+        with:
+          path: ~/gxdk-import-cache
+          key: gxdk-import-${{ steps.import-key.outputs.key }}
+
+      # gdlint runs in "Static checks"; here check.py only warns that it is not installed. The
+      # scene tests run 4 at a time (--jobs defaults to the CPUs, at most 4).
       - name: Run the test bench
         run: |
           python .claude/skills/gxdk-check/check.py --godot ~/godot/godot \
-            --output "$RUNNER_TEMP/check" --tests 2>&1 | tee "$RUNNER_TEMP/check.txt"
+            --output "$RUNNER_TEMP/check" --import-cache ~/gxdk-import-cache \
+            --tests 2>&1 | tee "$RUNNER_TEMP/check.txt"
           exit "${PIPESTATUS[0]}"
 
       # The log of every failing test, so the reason is visible in the job's output.

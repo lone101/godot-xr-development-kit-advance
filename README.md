@@ -170,7 +170,8 @@ original (KIT-20): bugs and improvements go to the
 [fork's issues](https://github.com/lone101/godot-xr-development-kit-advance/issues).
 
 **CI:** besides upstream's static checks, every push to `main` and pull request runs the
-headless test bench on Godot 4.8 (`.github/workflows/test_bench.yml`, KIT-27).
+headless test bench on Godot 4.8 (`.github/workflows/test_bench.yml`, KIT-27), with the scene
+tests four at a time and the host's import cached (KIT-46).
 
 **Decisions** of the fork, numbered `KIT-n`, in [decisions.md](DOC/changes/decisions.md). Among them,
 KIT-09: enabling physics by zones does *not* save time with Jolt, so it is not done. Whatever has

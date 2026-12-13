@@ -318,6 +318,11 @@ Then, found with the fingertip and walking on 2026-12-01:
   `check.py` runs the scene tests with `--fixed-fps 60`; the full body and controller fingers
   modifiers take the engine's delta, `GXDKStaging`'s minimum loading screen time counts engine time
   (P42), and the tests wait frames with the shared `Bench` helpers.
+- [x] 2026-12-13 · **Test bench throughput**
+  ([#82](https://github.com/lone101/godot-xr-development-kit-advance/issues/82), KIT-46):
+  `check.py --jobs N` runs the scene tests in a pool of Godot processes (4 by default) with the
+  editor tests alongside in a copy of the host, a second `--import` only when the first left
+  something pending, and `--import-cache` for the host's import in the Test bench workflow.
 - [ ] Periodic review of GodotVR adapted to the fork (weekly).
 - [ ] Validate on the Quest what has only been tested without a headset
   ([decisions](../changes/decisions.md#pending-validation-on-the-headset)).

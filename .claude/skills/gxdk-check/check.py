@@ -5,7 +5,8 @@
 Usage (from the repository root):
     python .claude/skills/gxdk-check/check.py [--godot PATH] [--no-godot]
                                               [--copy-uid] [--output DIR]
-                                              [--tests [PATTERN]]
+                                              [--tests [PATTERN]] [--jobs N]
+                                              [--import-cache DIR] [--import-key]
 
 Steps:
   1. MIT headers of the .gd files (misc/workflow_scripts/copyright_headers.py, on a copy).
@@ -13,11 +14,14 @@ Steps:
   3. gdlint on the .gd files changed against origin/main (if gdtoolkit is installed); only
      warnings that are new against godotvr/main fail (misc/workflow_scripts/gdlint_changed.py).
   4. A temporary host project with the kit in addons/gxdk_advance/ and
-     `godot --headless --import`: parse errors, broken resources and missing UIDs.
+     `godot --headless --import` (a second one only if the first left something pending; with
+     --import-cache, .godot/imported/ is reused while what is imported does not change), then
+     loading every resource: parse errors, broken resources and missing UIDs.
   5. With --tests: copies tests/ to res://tests/ of the host and runs every tests/test_*.tscn
-     (or those matching PATTERN) without a headset; each prints OK or FAIL and exits with 0 or 1
-     (KIT-05). Then every tests/editor/<name>/ (a test plugin) is enabled and the editor is
-     opened headless; the plugin runs the test, prints OK or FAIL and closes the editor.
+     (or those matching PATTERN) without a headset, up to --jobs at once, each in its own Godot
+     process; each prints OK or FAIL and exits with 0 or 1 (KIT-05). Then every
+     tests/editor/<name>/ (a test plugin) is enabled and the editor is opened headless, one at a
+     time; the plugin runs the test, prints OK or FAIL and closes the editor.
 
 --output DIR is emptied at the start only if check.py created it (it holds the marker file
 .gxdk_check_output); an existing folder without the marker must be empty, or it stops.
@@ -27,7 +31,9 @@ files Godot generates for new scripts or resources). Exit code 0 = all good, 1 =
 """
 
 import argparse
+import concurrent.futures
 import glob
+import hashlib
 import os
 import re
 import shutil
@@ -47,6 +53,21 @@ ERROR_PATTERN = re.compile(r"(SCRIPT ERROR|Parse Error|ERROR:|Failed to load|Can
 RESULT_PREFIXES = ("OK ", "FAIL ")
 # Frames per second of the simulated time the scene tests run on (--fixed-fps).
 TEST_FPS = 60
+# Scene tests that run at once by default (--jobs): one Godot process each.
+DEFAULT_JOBS = max(1, min(os.cpu_count() or 1, 4))
+# The host's project.godot. No file log in user://logs/: the scene tests that run at once would
+# all rotate and write the same godot.log; check.py keeps each process's output in its own log.
+HOST_PROJECT = ('config_version=5\n\n[application]\n\nconfig/name="GXDK host"\n\n'
+                '[debug]\n\nfile_logging/enable_file_logging.pc=false\n\n'
+                '[editor_plugins]\n\n'
+                f'enabled=PackedStringArray("res://{ADDON_PATH}/plugin.cfg")\n\n'
+                '[xr]\n\nopenxr/enabled=false\nshaders/enabled=true\n')
+# Files the host's import depends on (--import-cache key): those Godot imports, their .import
+# and the files they pull in (a .gltf's .bin).
+IMPORTED = (".import", ".glb", ".gltf", ".bin", ".fbx", ".blend", ".obj", ".dae", ".png", ".jpg",
+            ".jpeg", ".webp", ".svg", ".bmp", ".tga", ".exr", ".hdr", ".ktx", ".dds", ".wav",
+            ".ogg", ".mp3", ".ttf", ".otf", ".woff", ".woff2", ".fnt", ".font", ".csv")
+CACHE_MARKER = ".gxdk_import_cache"
 
 failures = []
 
@@ -168,7 +189,115 @@ def find_godot(path):
     return None
 
 
-def check_godot(files, work_dir, godot, copy_uid, tests=None):
+def run_import(host, godot):
+    r = subprocess.run([godot, "--headless", "--path", host, "--import"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       timeout=600)
+    return r.stdout + r.stderr
+
+
+def _host_imports(host):
+    """The host's .import files, relative to it (outside .godot/)."""
+    found = []
+    for base, dirs, names in os.walk(host):
+        dirs[:] = [d for d in dirs if d != ".godot"]
+        found += [os.path.relpath(os.path.join(base, n), host) for n in names
+                  if n.endswith(".import")]
+    return found
+
+
+def import_pending(host, log):
+    """What an --import left to do: the number of error lines in its log and the imported files
+    (dest_files of every .import of the host) that are not there."""
+    errors = sum(1 for line in log.splitlines() if ERROR_PATTERN.search(line))
+    missing = []
+    for rel in _host_imports(host):
+        with open(os.path.join(host, rel), encoding="utf-8", errors="replace") as f:
+            text = f.read()
+        if re.search(r'^importer="(keep|skip)"', text, re.MULTILINE):
+            continue  # Not imported on purpose: nothing in .godot/imported/.
+        dest = re.search(r"^dest_files=\[(.*)\]", text, re.MULTILINE)
+        if "valid=false" in text or dest is None:
+            missing.append(rel.replace("\\", "/"))
+            continue
+        for path in re.findall(r'"res://([^"]+)"', dest.group(1)):
+            if not os.path.isfile(os.path.join(host, *path.split("/"))):
+                missing.append(path)
+    return errors, missing
+
+
+def import_key(files, godot, tests):
+    """Hash of everything the host's import depends on: Godot's version, the host's project
+    settings and every file Godot imports (with its .import and the files they pull in, such as
+    a .gltf's .bin). Any change gives another key, and with it a cold import."""
+    version = subprocess.run([godot, "--headless", "--version"], capture_output=True, text=True,
+                             encoding="utf-8", errors="replace", timeout=120).stdout.strip()
+    digest = hashlib.sha256()
+    for text in (version, HOST_PROJECT, str(tests is not None)):
+        digest.update(text.encode("utf-8") + b"\0")
+    for f in sorted(files):
+        if f.startswith(EXCLUDE) or f.startswith(".") or not f.lower().endswith(IMPORTED):
+            continue
+        if f.startswith("tests/") and tests is None:
+            continue
+        digest.update(f.encode("utf-8") + b"\0")
+        with open(os.path.join(ROOT, f), "rb") as a:
+            digest.update(a.read().replace(b"\r\n", b"\n"))
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
+def restore_import_cache(cache, host, key):
+    """Copies a cached import into the host if it was saved with the same key: .godot/imported/,
+    .godot/uid_cache.bin and the .import files Godot wrote in the host (those of tests/models/,
+    which the repository does not keep), without replacing the ones copied from the repository."""
+    saved = os.path.join(cache, "key.txt")
+    if not os.path.isfile(saved):
+        print(f"  Import cache {cache}: empty, cold import")
+        return False
+    with open(saved, encoding="utf-8") as f:
+        if f.read().strip() != key:
+            print(f"  Import cache {cache}: another key (an imported file, Godot or the host "
+                  "changed), cold import")
+            return False
+    godot_dir = os.path.join(host, ".godot")
+    shutil.copytree(os.path.join(cache, "imported"), os.path.join(godot_dir, "imported"),
+                    dirs_exist_ok=True)
+    shutil.copyfile(os.path.join(cache, "uid_cache.bin"), os.path.join(godot_dir, "uid_cache.bin"))
+    for rel in _host_imports(os.path.join(cache, "imports")):
+        target = os.path.join(host, rel)
+        if os.path.isfile(target[:-len(".import")]) and not os.path.exists(target):
+            shutil.copyfile(os.path.join(cache, "imports", rel), target)
+    print(f"  Import cache {cache}: restored ({key[:12]})")
+    return True
+
+
+def save_import_cache(cache, host, key):
+    """Keeps the host's import in the cache folder (see restore_import_cache()). The folder must
+    be new, empty or one check.py made (with its marker): nothing else is ever deleted."""
+    cache = os.path.abspath(cache)
+    marker = os.path.join(cache, CACHE_MARKER)
+    if os.path.isdir(cache) and os.listdir(cache) and not os.path.isfile(marker):
+        print(f"  WARNING: import cache {cache} is not empty and was not made by check.py (no "
+              f"{CACHE_MARKER} in it): not saved")
+        return
+    for sub in ("imported", "imports"):
+        shutil.rmtree(os.path.join(cache, sub), ignore_errors=True)
+    godot_dir = os.path.join(host, ".godot")
+    shutil.copytree(os.path.join(godot_dir, "imported"), os.path.join(cache, "imported"))
+    shutil.copyfile(os.path.join(godot_dir, "uid_cache.bin"), os.path.join(cache, "uid_cache.bin"))
+    for rel in _host_imports(host):
+        target = os.path.join(cache, "imports", rel)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        shutil.copyfile(os.path.join(host, rel), target)
+    with open(marker, "w", encoding="utf-8") as f:
+        f.write("Import cache of .claude/skills/gxdk-check/check.py (--import-cache).\n")
+    with open(os.path.join(cache, "key.txt"), "w", encoding="utf-8") as f:
+        f.write(key + "\n")
+    print(f"  Import cache {cache}: saved ({key[:12]})")
+
+
+def check_godot(files, work_dir, godot, copy_uid, tests=None, jobs=1, import_cache=None):
     step(f"Import in a host project ({os.path.basename(godot)})")
     host = os.path.join(work_dir, "host")
     addon = os.path.join(host, *ADDON_PATH.split("/"))
@@ -187,24 +316,44 @@ def check_godot(files, work_dir, godot, copy_uid, tests=None):
                 shutil.copyfile(os.path.join(ROOT, f), target)
         roots.append("res://tests")
     with open(os.path.join(host, "project.godot"), "w", encoding="utf-8", newline="\n") as p:
-        p.write('config_version=5\n\n[application]\n\nconfig/name="GXDK host"\n\n'
-                '[editor_plugins]\n\n'
-                f'enabled=PackedStringArray("res://{ADDON_PATH}/plugin.cfg")\n\n'
-                '[xr]\n\nopenxr/enabled=false\nshaders/enabled=true\n')
-    # The first import fills the UID cache and gives false errors (a resource loaded before the
-    # UID of its dependency is registered). Only the second one counts.
-    for _ in range(2):
-        r = subprocess.run([godot, "--headless", "--path", host, "--import"],
-                           capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           timeout=600)
-    log = r.stdout + r.stderr
+        p.write(HOST_PROJECT)
+    start = time.monotonic()
+    cache_key = import_key(files, godot, tests) if import_cache else None
+    restored = import_cache and restore_import_cache(import_cache, host, cache_key)
+    log = run_import(host, godot)
+    # A cold import gives false errors: a resource loaded before the UID of its dependency is
+    # registered (today upstream's shaders/highlight_by_vertex.material, whose shader is found by
+    # UID only). Then a second --import, with the UID cache full, gives the log that counts. When
+    # the first one leaves no error and every imported file in place (with --import-cache, whose
+    # uid_cache.bin is full from the start), the second would do nothing, so it is skipped (fork
+    # issue #82).
+    errors, missing = import_pending(host, log)
+    if errors or missing:
+        print(f"  The first --import left {errors} error lines and {len(missing)} files not "
+              f"imported (log: {os.path.join(work_dir, 'godot_first_import.log')}): importing "
+              "again")
+        with open(os.path.join(work_dir, "godot_first_import.log"), "w", encoding="utf-8") as g:
+            g.write(log)
+        log = run_import(host, godot)
+        errors, missing = import_pending(host, log)
+        for path in missing[:10]:
+            print(f"  FAIL: not imported: {path}")
+        if missing:
+            failures.append(f"{len(missing)} files not imported")
+    else:
+        print("  The first --import left nothing pending: no second one")
+    if import_cache and not errors and not missing and not restored:
+        save_import_cache(import_cache, host, cache_key)
+    print(f"  Import: {time.monotonic() - start:.1f} s")
 
     # --import does not compile scripts nobody uses: load them all, with scenes and resources.
     with open(os.path.join(host, "load_all.gd"), "w", encoding="utf-8", newline="\n") as c:
         c.write(LOAD_ALL.replace("$ROOTS", ", ".join(f'"{r}"' for r in roots)))
+    start = time.monotonic()
     r = subprocess.run([godot, "--headless", "--path", host, "--script", "res://load_all.gd"],
                        capture_output=True, text=True, encoding="utf-8", errors="replace",
                        timeout=600)
+    print(f"  load_all.gd: {time.monotonic() - start:.1f} s")
     log += "\n--- load_all.gd ---\n" + r.stdout + r.stderr
     summary = re.search(r"LOADED (\d+)", r.stdout)
     if not summary:
@@ -240,8 +389,7 @@ def check_godot(files, work_dir, godot, copy_uid, tests=None):
     if new and not copy_uid:
         failures.append(f"{len(new)} untracked .uid files")
     if tests is not None:
-        run_tests(host, work_dir, godot, tests)
-        run_editor_tests(host, work_dir, godot, tests)
+        run_tests(host, work_dir, godot, tests, jobs)
 
 
 def _result(output):
@@ -249,55 +397,91 @@ def _result(output):
     return final[-1] if final else "no result"
 
 
-def run_tests(host, work_dir, godot, pattern):
-    step("Tests without a headset (tests/)")
+def _run_scene(host, work_dir, godot, name):
+    """Runs one scene test in its own Godot process and keeps its log. Returns (output, code,
+    seconds). Safe to call from several threads: each test writes only its own log."""
+    start = time.monotonic()
+    try:
+        # Simulated time: every frame advances 1/60 s however long it takes, so the results do
+        # not depend on the machine's load (or on how many tests run at once) and the tests run
+        # faster than real time.
+        r = subprocess.run([godot, "--headless", "--xr-mode", "off", "--fixed-fps",
+                            str(TEST_FPS), "--path", host, f"res://tests/{name}"],
+                           capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=600)
+        output, code = r.stdout + r.stderr, r.returncode
+    except subprocess.TimeoutExpired as t:
+        output, code = str(t.stdout or "") + " TIMEOUT", -1
+    seconds = time.monotonic() - start
+    with open(os.path.join(work_dir, name + ".log"), "w", encoding="utf-8") as g:
+        g.write(output)
+    return output, code, seconds
+
+
+def _report(label, output, code, seconds):
+    """Prints a test's line (and its first script errors) and records it if it failed."""
+    errors = [line.strip() for line in output.splitlines() if "SCRIPT ERROR" in line]
+    result = _result(output)
+    good = code == 0 and not errors and result.startswith("OK ")
+    print(f"  {'OK  ' if good else 'FAIL'} {label}: {result} ({seconds:.1f} s)", flush=True)
+    for line in errors[:5]:
+        print(f"    {line}")
+    if not good:
+        failures.append(f"test {label}")
+
+
+def run_tests(host, work_dir, godot, pattern, jobs=1):
+    """Scene tests, then editor tests. With jobs > 1 (fork issue #82, KIT-46) the scene tests run
+    up to `jobs` at once and the editor tests, one after another, take one of those places from
+    the start, in a copy of the imported host (they change its project.godot and addons/)."""
     scenes = sorted(glob.glob(os.path.join(host, "tests", "test_*.tscn")))
-    if pattern:
-        scenes = [s for s in scenes if pattern in os.path.basename(s)]
-    if not scenes:
-        print("  No tests to run")
-        return
-    total = time.monotonic()
-    for s in scenes:
-        name = os.path.basename(s)
-        start = time.monotonic()
-        try:
-            # Simulated time: every frame advances 1/60 s however long it takes, so the results do
-            # not depend on the machine's load and the tests run faster than real time.
-            r = subprocess.run([godot, "--headless", "--xr-mode", "off", "--fixed-fps",
-                                str(TEST_FPS), "--path", host, f"res://tests/{name}"],
-                               capture_output=True, text=True, encoding="utf-8",
-                               errors="replace", timeout=600)
-            output, code = r.stdout + r.stderr, r.returncode
-        except subprocess.TimeoutExpired as t:
-            output, code = str(t.stdout or "") + " TIMEOUT", -1
-        seconds = time.monotonic() - start
-        with open(os.path.join(work_dir, name + ".log"), "w", encoding="utf-8") as g:
-            g.write(output)
-        errors = [line.strip() for line in output.splitlines() if "SCRIPT ERROR" in line]
-        result = _result(output)
-        good = code == 0 and not errors and result.startswith("OK ")
-        print(f"  {'OK  ' if good else 'FAIL'} {name}: {result} ({seconds:.1f} s)")
-        for line in errors[:5]:
-            print(f"    {line}")
-        if not good:
-            failures.append(f"test {name}")
-    print(f"  {len(scenes)} scene tests in {time.monotonic() - total:.0f} s")
-    print(f"  Logs: {os.path.join(work_dir, '<scene>.tscn.log')}")
-
-
-def run_editor_tests(host, work_dir, godot, pattern):
-    """Every tests/editor/<name>/ is a test plugin: it is copied to addons/, enabled and the
-    editor is opened headless; the plugin runs the test, prints OK or FAIL and closes it."""
     cfgs = sorted(glob.glob(os.path.join(host, "tests", "editor", "*", "plugin.cfg")))
     if pattern:
+        scenes = [s for s in scenes if pattern in os.path.basename(s)]
         cfgs = [c for c in cfgs if pattern in os.path.basename(os.path.dirname(c))]
-    if not cfgs:
-        return
-    step("Tests in the headless editor (tests/editor/)")
+    names = [os.path.basename(s) for s in scenes]
+    jobs = max(1, min(jobs, len(names) + (1 if cfgs else 0)))
+    total = time.monotonic()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+        editor = None
+        if cfgs and jobs > 1:
+            editor_host = os.path.join(work_dir, "host_editor")
+            shutil.copytree(host, editor_host)
+            editor = pool.submit(_run_editor_tests, editor_host, work_dir, godot, cfgs)
+        # Every test stays in its own Godot process (they share XRServer's trackers and other
+        # global state). They only read the imported host and each writes its own log and its
+        # own user:// files, so they do not clash. The lines come out in the order of the names
+        # as soon as each one and those before it have finished, whatever order they end in.
+        runs = [pool.submit(_run_scene, host, work_dir, godot, name) for name in names]
+        step("Tests without a headset (tests/)")
+        if not names:
+            print("  No tests to run")
+        for name, run in zip(names, runs):
+            _report(name, *run.result())
+        if names:
+            print(f"  {len(names)} scene tests in {time.monotonic() - total:.0f} s ({jobs} "
+                  f"{'job' if jobs == 1 else 'jobs'})")
+            print(f"  Logs: {os.path.join(work_dir, '<scene>.tscn.log')}")
+        if cfgs:
+            results = editor.result() if editor else _run_editor_tests(host, work_dir, godot,
+                                                                         cfgs)
+            step("Tests in the headless editor (tests/editor/)")
+            for name, output, code, seconds in results:
+                _report(f"editor/{name}", output, code, seconds)
+            print(f"  {len(cfgs)} editor tests, {sum(r[3] for r in results):.0f} s one after "
+                  "another" + (", next to the scene tests" if editor else ""))
+            print(f"  Logs: {os.path.join(work_dir, 'editor_<name>.log')}")
+
+
+def _run_editor_tests(host, work_dir, godot, cfgs):
+    """Every tests/editor/<name>/ is a test plugin: it is copied to addons/, enabled and the
+    editor is opened headless; the plugin runs the test, prints OK or FAIL and closes it. One at
+    a time: each changes the host's project.godot and addons/ and the editor's layout. Returns
+    [(name, output, code, seconds)] and keeps each log."""
     project = os.path.join(host, "project.godot")
     with open(project, encoding="utf-8") as f:
         original = f.read()
+    results = []
     for cfg in cfgs:
         name = os.path.basename(os.path.dirname(cfg))
         target = os.path.join(host, "addons", name)
@@ -306,10 +490,11 @@ def run_editor_tests(host, work_dir, godot, pattern):
         layout = os.path.join(host, ".godot", "editor", "editor_layout.cfg")
         if os.path.exists(layout):
             os.remove(layout)
-        shutil.copytree(os.path.dirname(cfg), target, dirs_exist_ok=True)
+        shutil.copytree(os.path.join(host, "tests", "editor", name), target, dirs_exist_ok=True)
         with open(project, "w", encoding="utf-8", newline="\n") as f:
             f.write(original.replace('plugin.cfg")',
                                      f'plugin.cfg", "res://addons/{name}/plugin.cfg")', 1))
+        start = time.monotonic()
         try:
             r = subprocess.run([godot, "--headless", "--editor", "--path", host],
                                capture_output=True, text=True, encoding="utf-8",
@@ -321,17 +506,11 @@ def run_editor_tests(host, work_dir, godot, pattern):
             with open(project, "w", encoding="utf-8", newline="\n") as f:
                 f.write(original)
             shutil.rmtree(target, ignore_errors=True)
+        seconds = time.monotonic() - start
         with open(os.path.join(work_dir, f"editor_{name}.log"), "w", encoding="utf-8") as g:
             g.write(output)
-        errors = [line.strip() for line in output.splitlines() if "SCRIPT ERROR" in line]
-        result = _result(output)
-        good = code == 0 and not errors and result.startswith("OK ")
-        print(f"  {'OK  ' if good else 'FAIL'} editor/{name}: {result}")
-        for line in errors[:5]:
-            print(f"    {line}")
-        if not good:
-            failures.append(f"test editor/{name}")
-    print(f"  Logs: {os.path.join(work_dir, 'editor_<name>.log')}")
+        results.append((name, output, code, seconds))
+    return results
 
 
 OUTPUT_MARKER = ".gxdk_check_output"
@@ -371,7 +550,23 @@ def main():
     parser.add_argument("--output", help="work folder (a temporary one by default)")
     parser.add_argument("--tests", nargs="?", const="", metavar="PATTERN",
                         help="run the headless tests of tests/ (those containing PATTERN)")
+    parser.add_argument("--jobs", type=int, default=DEFAULT_JOBS, metavar="N",
+                        help="scene tests that run at once, each in its own Godot process "
+                             f"(default {DEFAULT_JOBS}: the CPUs, at most 4; 1 = one by one)")
+    parser.add_argument("--import-cache", metavar="DIR",
+                        help="keep the host's .godot/imported/ in DIR and reuse it while the "
+                             "imported files and Godot do not change (CI)")
+    parser.add_argument("--import-key", action="store_true",
+                        help="print the import cache's key (with --tests if the run has it) and "
+                             "exit")
     args = parser.parse_args()
+
+    if args.import_key:
+        godot = find_godot(args.godot)
+        if not godot:
+            sys.exit("ERROR: Godot not found; pass it with --godot or the GODOT variable.")
+        print(import_key(repo_files(), godot, args.tests))
+        return
 
     if args.output:
         work_dir = prepare_output(args.output)
@@ -385,7 +580,8 @@ def main():
     if not args.no_godot:
         godot = find_godot(args.godot)
         if godot:
-            check_godot(files, work_dir, godot, args.copy_uid, args.tests)
+            check_godot(files, work_dir, godot, args.copy_uid, args.tests, args.jobs,
+                        args.import_cache)
         else:
             print("\nWARNING: Godot not found; pass it with --godot or the GODOT variable.")
 
