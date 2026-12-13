@@ -48,6 +48,9 @@ extends GXDKRigidBodyBehaviour
 ## times [member throw_velocity_scale] (and at most [member max_throw_speed]), and its angular
 ## velocity times [member throw_angular_scale]. A body a [GXDKSnapZone] is about to take is left
 ## alone.[br][br]
+## [b]Cost.[/b] It only runs physics frames while a [GXDKPickup] or a [GXDKLongReach] has the body
+## (they call [method wake]) and on the frame it is let go: a body nobody holds costs nothing per
+## frame.[br][br]
 ## [b]Throw help.[/b] With [member throw_help_group], a throw whose direction passes within
 ## [member throw_help_angle] of a [Node3D] in that group (seen from above, along the gravity) is
 ## bent towards it: the velocity that reaches it with the same speed (the arc closer to the
@@ -149,6 +152,8 @@ var _scale: float = 1.0
 var _scale_start: float = 1.0
 var _scale_start_distance: float = 0.0
 var _originals: Dictionary[Node3D, Transform3D] = {}
+# Physics frame of the last tick, so a frame is never counted twice (see wake()).
+var _ticked_frame: int = -1
 
 
 ## Returns [param target] (where the hand wants the body) with the locked axes kept as they were
@@ -186,6 +191,18 @@ func constrain_target(target: Transform3D) -> Transform3D:
 ## True while a hand holds the body (or a [GXDKLongReach] holds it at range).
 func is_held() -> bool:
 	return _held
+
+
+## Starts the per-frame work: [GXDKPickup] and [GXDKLongReach] call it when they take the body, and
+## it stops by itself once nothing has the body. With [param this_frame], called during the
+## physics frame before this node's turn (as [GXDKLongReach] does), the current frame counts too.
+func wake(this_frame: bool = false) -> void:
+	if Engine.is_editor_hint() or is_physics_processing():
+		return
+	set_physics_process(true)
+	if this_frame:
+		# A node turned on during the physics frame only processes from the next one.
+		_physics_process(get_physics_process_delta_time())
 
 
 ## The two-hand scale, relative to the body as it was made.
@@ -229,6 +246,12 @@ func _get_configuration_warnings() -> PackedStringArray:
 	return warnings
 
 
+func _enter_tree() -> void:
+	# One tick decides: it stops at once unless something has the body (or it was held).
+	if not Engine.is_editor_hint():
+		set_physics_process(true)
+
+
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		set_physics_process(false)
@@ -238,8 +261,13 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	var frame := Engine.get_physics_frames()
+	if frame == _ticked_frame:
+		return
+	_ticked_frame = frame
 	var body := get_parent() as PhysicsBody3D
 	if not body or not (body is RigidBody3D or body is PhysicalBone3D):
+		set_physics_process(false)
 		return
 	var held := _is_held_now(body)
 	if held:
@@ -254,6 +282,9 @@ func _physics_process(_delta: float) -> void:
 	elif _held:
 		_on_released(body)
 	_held = held
+	# Nothing has the body: no more ticks until a pickup or a long reach takes it (wake()).
+	if not held and not GXDKPickup.picked_up_by(body) and not GXDKLongReach.reached_by(body):
+		set_physics_process(false)
 
 
 func _is_held_now(body: PhysicsBody3D) -> bool:

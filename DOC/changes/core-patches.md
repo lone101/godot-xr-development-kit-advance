@@ -1056,6 +1056,40 @@ a freed `GXDKCollisionHand` left in its parent body.
 - **State in this repository:** applied (2026-12-13).
 - **Upstream:** not sent (KIT-20).
 
+## P45 · Idle work: `GXDKPickup` wakes the grab behaviour, `GXDKSnapZone` writes its body only when it moves
+
+- **Files:** `player/interaction_functions/gxdk_pickup.gd` (`pickup_object()`, where it takes the
+  body's `GXDKGrabBehaviour`) and `components/snapping/gxdk_snap_zone.gd` (`capture_node()`,
+  `_process()` and three members).
+- **Change:** the pickup calls `GXDKGrabBehaviour.wake()` when it takes a body that has one (the
+  behaviour now processes physics frames only while something has the body, KIT-51). The snap zone
+  wrote the captured body's `global_transform` every frame → it writes it only when the place the
+  zone gives it changes or the body is no longer where it left it (it compares with the target it
+  wrote and the transform it read back; a capture writes it again on the next frame, as before).
+- **Reason:** fork issue #87. Every grabbable with a `GXDKGrabBehaviour` ran `_physics_process()`
+  every tick, asking `GXDKPickup.picked_up_by()` and `GXDKLongReach.reached_by()` while nothing
+  held it, and every snapped body was pushed to the physics server each frame even with the zone
+  still, which also kept the bodies touching it awake (the showroom's blue key next to the lock).
+  Idle scene with 100 grabbables (behaviour and cues each), 20 buttons, 5 hand zones and 5 snap
+  zones holding a body, desktop editor build, headless: the scripts of a physics frame took
+  670-780 µs (medians 606-635) before fork issue #87 and 175-195 µs (medians 154-159) after, with
+  238 → 138 nodes processing physics; the process frame (the snap zones) 9.5-11 → 7.3-8.2 µs
+  ([test bench](../testing/test-bench.md#results-without-a-headset)). The rest of #87 is in the
+  fork's own components (press button, hand zone, cues, hand focus, held action, body inventory,
+  tracked hands).
+- **Origin:** fork issue [#87](https://github.com/lone101/godot-xr-development-kit-advance/issues/87),
+  2026-12-13. Decision KIT-51.
+- **Checked (without a headset):** `tests/test_grab_behaviour` checks that the behaviour's physics
+  processing is off while nothing holds the box (from its first frame), on while a hand holds it
+  and after a second grab, off after each release (which still throws), and the same at range
+  with `GXDKLongReach`. `tests/test_idle_work` counts the captured body's transform changes: none
+  in 30 frames with the zone still, one per frame while the zone moves (the body follows within
+  0.1 mm), none once it stops, and a body moved by someone else is put back. The whole bench
+  (`check.py --tests`) passes and every scene test prints what it printed before (timings, object
+  ids and line numbers aside), except the showroom's awake count: one body more asleep.
+- **State in this repository:** applied (2026-12-13).
+- **Upstream:** not sent (KIT-20).
+
 ## Re-saved by Godot 4.8 (KIT-43)
 
 Since `1.0.0-RC7-advance.8` the kit's scenes and resources are in the format the Godot 4.8 editor

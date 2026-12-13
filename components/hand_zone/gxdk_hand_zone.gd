@@ -81,6 +81,9 @@ static var _watching_tree := false
 # Hand -> seconds inside (or -1 once held).
 var _inside: Dictionary = {}
 var _last_position: Dictionary = {}
+# Hand inside -> the tick it was last seen in, to tell the hands that left.
+var _seen: Dictionary = {}
+var _tick: int = 0
 
 
 ## Hands inside now.
@@ -121,58 +124,69 @@ func _exit_tree() -> void:
 func _physics_process(delta: float) -> void:
 	if not enabled:
 		return
-	var seen := {}
-	var r2 := radius * radius
-	var out2 := (radius + exit_margin) * (radius + exit_margin)
-	for hand in _candidates():
-		var point := hand.global_transform * hand_offset
-		var d2 := global_position.distance_squared_to(point)
-		var inside := _inside.has(hand)
-		if not inside and d2 > r2 or inside and d2 > out2:
-			continue
-		seen[hand] = true
-		if not inside:
-			_inside[hand] = 0.0
-			_last_position[hand] = point
-			hand_entered.emit(hand)
-			if hold_time <= 0.0:
-				_inside[hand] = -1.0
-				hand_held.emit(hand)
-			continue
-		var speed := (point - (_last_position[hand] as Vector3)).length() / maxf(delta, 0.0001)
-		_last_position[hand] = point
-		var t: float = _inside[hand]
-		if t < 0.0:
-			continue
-		t = 0.0 if max_speed > 0.0 and speed > max_speed else t + delta
-		_inside[hand] = t
-		if t >= hold_time:
-			_inside[hand] = -1.0
-			hand_held.emit(hand)
+	# No Array or Dictionary per tick: the hands are visited where they are listed, and a hand
+	# inside carries the tick it was last seen in.
+	_tick += 1
+	for hand in _hands:
+		if is_instance_valid(hand) and hand.is_inside_tree() \
+				and (left_hand if hand.hand == 0 else right_hand):
+			_check_hand(hand, delta)
+	var tree := get_tree()
+	if tree.get_node_count_in_group(HAND_GROUP) > 0:
+		for n in tree.get_nodes_in_group(HAND_GROUP):
+			if n is Node3D and not _was_checked(n):
+				_check_hand(n, delta)
+	if _inside.is_empty():
+		return
 	for hand: Variant in _inside.keys():
-		if not seen.has(hand):
+		if _seen.get(hand, -1) != _tick:
 			_inside.erase(hand)
 			_last_position.erase(hand)
+			_seen.erase(hand)
 			if is_instance_valid(hand):
 				hand_exited.emit(hand)
 
 
-func _candidates() -> Array[Node3D]:
-	var out: Array[Node3D] = []
-	for hand in _hands:
-		if is_instance_valid(hand) and hand.is_inside_tree() \
-				and (left_hand if hand.hand == 0 else right_hand):
-			out.push_back(hand)
-	for n in get_tree().get_nodes_in_group(HAND_GROUP):
-		if n is Node3D and not out.has(n):
-			out.push_back(n)
-	return out
+# True if [param n] (a node of the group) was already checked as one of the GXDKCollisionHands.
+func _was_checked(n: Node) -> bool:
+	var hand := n as GXDKCollisionHand
+	return hand != null and hand.is_inside_tree() \
+		and (left_hand if hand.hand == 0 else right_hand) and _hands.has(hand)
+
+
+func _check_hand(hand: Node3D, delta: float) -> void:
+	var point := hand.global_transform * hand_offset
+	var d2 := global_position.distance_squared_to(point)
+	var inside := _inside.has(hand)
+	var r := radius + exit_margin if inside else radius
+	if d2 > r * r:
+		return
+	_seen[hand] = _tick
+	if not inside:
+		_inside[hand] = 0.0
+		_last_position[hand] = point
+		hand_entered.emit(hand)
+		if hold_time <= 0.0:
+			_inside[hand] = -1.0
+			hand_held.emit(hand)
+		return
+	var speed := (point - (_last_position[hand] as Vector3)).length() / maxf(delta, 0.0001)
+	_last_position[hand] = point
+	var t: float = _inside[hand]
+	if t < 0.0:
+		return
+	t = 0.0 if max_speed > 0.0 and speed > max_speed else t + delta
+	_inside[hand] = t
+	if t >= hold_time:
+		_inside[hand] = -1.0
+		hand_held.emit(hand)
 
 
 func _clear() -> void:
 	var hands := _inside.keys()
 	_inside.clear()
 	_last_position.clear()
+	_seen.clear()
 	for hand: Variant in hands:
 		if is_instance_valid(hand):
 			hand_exited.emit(hand)

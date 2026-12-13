@@ -242,16 +242,23 @@ func _set_active(active: bool) -> void:
 
 func _update_actions() -> void:
 	var holding := _is_holding()
-	for action in pinch_actions + pinch_button_actions:
-		var on := _pinching and not (holding and skip_while_holding.has(action))
-		if on == _pressed.has(action):
-			continue
-		if on:
-			_pressed[action] = true
-			_hand.set_virtual_input(action, true if pinch_button_actions.has(action) else 1.0)
-		else:
-			_pressed.erase(action)
-			_hand.set_virtual_input(action, null)
+	# Both lists in turn, without joining them into a new Array every frame.
+	for action in pinch_actions:
+		_update_action(action, holding)
+	for action in pinch_button_actions:
+		_update_action(action, holding)
+
+
+func _update_action(action: String, holding: bool) -> void:
+	var on := _pinching and not (holding and skip_while_holding.has(action))
+	if on == _pressed.has(action):
+		return
+	if on:
+		_pressed[action] = true
+		_hand.set_virtual_input(action, true if pinch_button_actions.has(action) else 1.0)
+	else:
+		_pressed.erase(action)
+		_hand.set_virtual_input(action, null)
 
 
 func _is_holding() -> bool:

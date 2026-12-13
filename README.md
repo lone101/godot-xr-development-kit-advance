@@ -134,6 +134,7 @@ do not, so they have to be rewritten. More in
 | P42 | `GXDKStaging.minimum_loading_screen_time` counts engine time, like the fades, instead of the wall clock (fork issue #81). |
 | P43 | The per-frame physics queries of `GXDKPickup`, `GXDKSnapZone`, `GXDKRaycastBody`, `GXDKPhysicalMovementHandler`, `GXDKTeleport` and `GXDK.check_body_collision()` use Godot 4.8's allocation-free `*_into()` and set their exclusions and radii only when they change (fork issue #83). |
 | P44 | The hand scripts (`GXDKFingerPosesModifier3D`, `GXDKHandModifier3D`, `GXDKCollisionHand`) look bones up in tables built when the skeleton changes instead of matching bone names every frame; same poses and collision shapes, bit for bit, at about half the cost (fork issue #84). |
+| P45 | Idle components cost (almost) nothing: `GXDKPickup` wakes the `GXDKGrabBehaviour` of what it takes, which no longer runs every frame on every grabbable, and `GXDKSnapZone` writes its captured body only when it moves, so what touches it can sleep (fork issue #87, KIT-51). |
 
 **New components** (English API with the `GXDK` prefix):
 

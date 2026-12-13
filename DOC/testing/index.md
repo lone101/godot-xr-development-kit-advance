@@ -5,7 +5,7 @@ simulate the controllers and print `OK` or `FAIL` (KIT-05). It also tests `GXDKS
 the desktop simulator (`GXDKDesktopSimulator`, KIT-07), two-stick walking (`GXDKWalkMovement`,
 KIT-08), handles, the grab pose tool, the comfort vignette, physics sleep and the core fixes. In
 `tests/bench/` there are performance measurements, which are not tests: enabling physics by zones
-(KIT-09).
+(KIT-09) and the components' idle cost (fork issue #87, KIT-51).
 
 | File | Contents | Read it if… |
 |---|---|---|

@@ -53,6 +53,9 @@ signal toggled(on: bool)
 ## How far below the bottom of the travel a tip still counts (m).
 const BELOW := 0.03
 
+# Group of extra nodes that count as fingertips.
+const _TIP_GROUP := &"gxdk_fingertip"
+
 # Every GXDKPressButton in the tree.
 static var _instances: Array[GXDKPressButton] = []
 
@@ -106,8 +109,13 @@ var _offset := 0.0
 var _down := false
 var _cap_rest: Transform3D
 var _has_cap_rest := false
-# Tips that came from above, inside the footprint.
+# Tips that came from above, inside the footprint, and the tick they were last seen in.
 var _armed: Dictionary = {}
+# Ticks of this button, to tell the armed tips that were not seen in this one.
+var _tick: int = 0
+# Deepest push found in this tick and its tip (_check_tip()).
+var _depth: float = 0.0
+var _by: Node3D
 # The tip that pushes the cap down now.
 var _pusher: Node3D
 var _stop: StaticBody3D
@@ -178,26 +186,27 @@ func _physics_process(delta: float) -> void:
 		_move_cap(maxf(_offset - return_speed * delta, 0.0))
 		_set_down(false, null)
 		return
-	var depth := 0.0
-	var by: Node3D
+	# No Array or Dictionary per tick: the tips are visited where they are listed, and an armed tip
+	# carries the tick it was last seen in.
+	_tick += 1
+	_depth = 0.0
+	_by = null
 	var inv := global_transform.affine_inverse()
-	var seen := {}
-	for tip in _tips():
-		seen[tip] = true
-		var p: Vector3 = inv * tip.global_position
-		var inside := absf(p.x) <= size.x * 0.5 and absf(p.z) <= size.y * 0.5
-		# Above the top inside the footprint it arms; from the side or from below it never presses.
-		if not inside or p.y < -travel - BELOW:
-			_armed.erase(tip)
-			continue
-		if p.y >= 0.0:
-			_armed[tip] = true
-		elif _armed.has(tip) and -p.y > depth:
-			depth = -p.y
-			by = tip
-	for tip: Variant in _armed.keys():
-		if not seen.has(tip):
-			_armed.erase(tip)
+	for tip in GXDKFingertipTouch.get_fingertips():
+		if is_instance_valid(tip) and tip.enabled:
+			_check_tip(tip, inv)
+	var tree := get_tree()
+	if tree.get_node_count_in_group(_TIP_GROUP) > 0:
+		for n in tree.get_nodes_in_group(_TIP_GROUP):
+			if n is Node3D and not _is_listed_tip(n):
+				_check_tip(n, inv)
+	if not _armed.is_empty():
+		for tip: Variant in _armed.keys():
+			if _armed[tip] != _tick:
+				_armed.erase(tip)
+	var depth := _depth
+	var by := _by
+	_by = null
 	_pusher = by
 	var target := minf(depth, travel)
 	if target < _offset:
@@ -209,15 +218,28 @@ func _physics_process(delta: float) -> void:
 		_set_down(false, by)
 
 
-func _tips() -> Array[Node3D]:
-	var out: Array[Node3D] = []
-	for tip in GXDKFingertipTouch.get_fingertips():
-		if is_instance_valid(tip) and tip.enabled:
-			out.push_back(tip)
-	for n in get_tree().get_nodes_in_group(&"gxdk_fingertip"):
-		if n is Node3D and not out.has(n):
-			out.push_back(n)
-	return out
+# One tip of this tick: it arms the button from above inside the footprint, it is forgotten from
+# the side or below, and an armed one below the top is a push (the deepest one wins).
+func _check_tip(tip: Node3D, inv: Transform3D) -> void:
+	if _armed.has(tip):
+		_armed[tip] = _tick
+	var p: Vector3 = inv * tip.global_position
+	var inside := absf(p.x) <= size.x * 0.5 and absf(p.z) <= size.y * 0.5
+	# Above the top inside the footprint it arms; from the side or from below it never presses.
+	if not inside or p.y < -travel - BELOW:
+		_armed.erase(tip)
+		return
+	if p.y >= 0.0:
+		_armed[tip] = _tick
+	elif _armed.has(tip) and -p.y > _depth:
+		_depth = -p.y
+		_by = tip
+
+
+# True if [param n] (a node of the group) was already visited as an enabled GXDKFingertipTouch.
+func _is_listed_tip(n: Node) -> bool:
+	return n is GXDKFingertipTouch and (n as GXDKFingertipTouch).enabled \
+		and GXDKFingertipTouch.get_fingertips().has(n)
 
 
 func _set_down(down: bool, by: Node3D) -> void:
@@ -244,11 +266,18 @@ func _move_cap(offset: float) -> void:
 	if not _has_cap_rest:
 		_cap_rest = cap.transform
 		_has_cap_rest = true
+	# Written only when it changes: a cap at rest costs no transform update.
+	if offset == 0.0:
+		if cap.transform != _cap_rest:
+			cap.transform = _cap_rest
+		return
 	var down := cap.get_parent() as Node3D
 	var axis := Vector3.DOWN
 	if down and down != self:
 		axis = (down.global_transform.affine_inverse().basis * global_transform.basis) * Vector3.DOWN
-	cap.transform = Transform3D(_cap_rest.basis, _cap_rest.origin + axis.normalized() * offset)
+	var moved := Transform3D(_cap_rest.basis, _cap_rest.origin + axis.normalized() * offset)
+	if cap.transform != moved:
+		cap.transform = moved
 
 
 func _update_stop() -> void:

@@ -328,6 +328,12 @@ Then, found with the fingertip and walking on 2026-12-01:
   `GXDKBoneStretch` writes Godot 4.8's `Skeleton3D.set_bone_skin_scale()` instead of the bind
   poses of duplicated skins when the bone points along one of its axes
   ([IK arms](../body/ik-arms.md#lengthening-without-shear-gxdkbonestretch)). Pending on the Quest.
+- [x] 2026-12-13 · **No idle per-tick work in the components**
+  ([#87](https://github.com/lone101/godot-xr-development-kit-advance/issues/87), P45, KIT-51):
+  `GXDKGrabBehaviour` processes only while something has the body, a snap zone writes its body
+  and a button its cap only when they move, and the buttons, hand zones, cues, hand focus, held
+  action, body inventory and tracked hands build no Array or Dictionary per tick. Pending on the
+  Quest.
 - [ ] Periodic review of GodotVR adapted to the fork (weekly).
 - [ ] Validate on the Quest what has only been tested without a headset
   ([decisions](../changes/decisions.md#pending-validation-on-the-headset)).

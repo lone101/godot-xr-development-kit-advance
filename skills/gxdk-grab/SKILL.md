@@ -136,6 +136,12 @@ frame. `GXDKGrabPoint` and `GXDKRigidBodyBehaviour` warn in the editor if the bo
 off. To watch it on the headset, add a `GXDKPhysicsMonitor` and look at the GXDK group of the
 debugger's *Monitors* tab (`rigid_bodies_*`, and `physical_bones_*` for simulated ragdolls). Measurements: `<kit>/DOC/testing/physics-zones-measurements.md`.
 
+The kit's own nodes cost little while idle (KIT-51): a `GXDKGrabBehaviour` only runs while a hand
+or a `GXDKLongReach` holds its body (they wake it; nothing to call from the game), a `GXDKCues`
+on an idle body returns after a quick check, and a `GXDKSnapZone` rewrites the body it holds only
+when the zone moves. A body of the game's own that something holds outside the pickup or the long
+reach does not wake the behaviour (it never counted as held).
+
 ## Seeing what each hand does
 
 Add a `GXDKHandInspector` (to the scene or as an autoload) and run the game from the editor: the

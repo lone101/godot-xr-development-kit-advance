@@ -119,6 +119,11 @@ var _max_head_height: float = 0.0
 var _torso := Transform3D()
 var _view_slot: GXDKBodySlot
 var _view_hand: GXDKCollisionHand
+# The GXDKBodySlot children, found again when the children change (not every frame).
+var _slots: Array[GXDKBodySlot] = []
+var _slots_dirty: bool = true
+# Bone name -> its key in _bones ("bone:" + name), so no String is built per slot per frame.
+var _bone_keys: Dictionary = {}
 
 
 ## The [GXDKBodyInventory] of the player [param node] belongs to (same [XROrigin3D]), or the first
@@ -141,16 +146,12 @@ func get_inventory() -> GXDKInventory:
 
 ## The [GXDKBodySlot] children.
 func get_slots() -> Array[GXDKBodySlot]:
-	var out: Array[GXDKBodySlot] = []
-	for child in get_children():
-		if child is GXDKBodySlot:
-			out.push_back(child)
-	return out
+	return _slot_list().duplicate()
 
 
 ## The enabled slot [param hand] is in, or null.
 func get_slot_of(hand: Node3D) -> GXDKBodySlot:
-	for slot in get_slots():
+	for slot in _slot_list():
 		if slot.enabled and slot.has_hand(hand):
 			return slot
 	return null
@@ -278,6 +279,10 @@ func get_view_hand() -> GXDKCollisionHand:
 #endregion
 
 
+func _init() -> void:
+	child_order_changed.connect(_on_children_changed)
+
+
 func _enter_tree() -> void:
 	if not Engine.is_editor_hint() and not _all.has(self):
 		_all.push_back(self)
@@ -341,7 +346,7 @@ func _physics_process(delta: float) -> void:
 	var h := get_eye_height()
 	var origin_global := _origin.global_transform
 	var bones := is_following_avatar()
-	for slot in get_slots():
+	for slot in _slot_list():
 		if slot.anchor == GXDKBodySlot.Anchor.FREE:
 			continue
 		var local := _torso * ((ESTIMATED[slot.anchor] as Vector3) * Vector3(1.0, h, 1.0))
@@ -356,7 +361,7 @@ func _bone_point(slot: GXDKBodySlot) -> Variant:
 	var role := ""
 	var off := Vector3.ZERO
 	if slot.anchor == GXDKBodySlot.Anchor.BONE:
-		role = "bone:" + slot.bone_name
+		role = _bone_key(slot.bone_name)
 	elif FROM_BONES.has(slot.anchor):
 		role = FROM_BONES[slot.anchor][0]
 		off = FROM_BONES[slot.anchor][1]
@@ -393,12 +398,35 @@ func _set_skeleton(skel: Skeleton3D) -> void:
 		_bones["upper_chest"] = _bones["chest"]
 	if not _bones.has("chest") and _bones.has("spine"):
 		_bones["chest"] = _bones["spine"]
-	for slot in get_slots():
+	for slot in _slot_list():
 		if slot.anchor == GXDKBodySlot.Anchor.BONE and slot.bone_name != "":
 			var i := GXDKBoneProfile.find_bone(_skeleton, slot.bone_name)
 			if i >= 0:
-				_bones["bone:" + slot.bone_name] = i
+				_bones[_bone_key(slot.bone_name)] = i
 	_skeleton.skeleton_updated.connect(_on_skeleton_updated)
+
+
+# The GXDKBodySlot children, in order (do not change the Array).
+func _slot_list() -> Array[GXDKBodySlot]:
+	if _slots_dirty:
+		_slots_dirty = false
+		_slots.clear()
+		for child in get_children():
+			if child is GXDKBodySlot:
+				_slots.push_back(child)
+	return _slots
+
+
+func _on_children_changed() -> void:
+	_slots_dirty = true
+
+
+func _bone_key(bone_name: String) -> String:
+	var key: Variant = _bone_keys.get(bone_name)
+	if key == null:
+		key = "bone:" + bone_name
+		_bone_keys[bone_name] = key
+	return key
 
 
 # Bones are read here: outside skeleton_updated they give the rest pose (fork issue #54).

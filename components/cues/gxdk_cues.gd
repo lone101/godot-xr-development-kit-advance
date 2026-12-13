@@ -247,18 +247,35 @@ func _get_configuration_warnings() -> PackedStringArray:
 func _physics_process(_delta: float) -> void:
 	if not enabled:
 		return
-	var body := get_target() as PhysicsBody3D
+	var body := get_parent() as PhysicsBody3D
 	if body:
+		# Nothing held, pointed at or snapped it, nor does now: nothing to play or highlight. Checked
+		# inline (each call costs more than the check) so an idle body costs little per tick.
+		if _holders.is_empty() and _pointed_by.is_empty() and not _snapped_in and not _highlight \
+				and not GXDKSnapZone._captured_lookup.has(body):
+			var touched := false
+			for pickup: GXDKPickup in GXDKPickup._pickup_handlers:
+				if is_instance_valid(pickup) and pickup._picked_up == body:
+					touched = true
+					break
+			if not touched:
+				for pointer: GXDKPointer in _pointers:
+					if is_instance_valid(pointer) and pointer._focus_on == body:
+						touched = true
+						break
+			if not touched:
+				return
 		_update_holders(body)
 		_update_pointers(body)
 		_update_snap(body)
 	elif _zone:
 		# Remember the last hand that held what the zone is going to capture. Bodies or hands that
 		# are gone, and bodies a zone has captured since, are forgotten.
-		for held: Variant in _holders.keys():
-			if not is_instance_valid(held) or not is_instance_valid(_holders[held]) \
-					or GXDKSnapZone.captured_by(held):
-				_holders.erase(held)
+		if not _holders.is_empty():
+			for held: Variant in _holders.keys():
+				if not is_instance_valid(held) or not is_instance_valid(_holders[held]) \
+						or GXDKSnapZone.captured_by(held):
+					_holders.erase(held)
 		for pickup: GXDKPickup in GXDKPickup._pickup_handlers:
 			if is_instance_valid(pickup) and pickup.get_picked_up():
 				_holders[pickup.get_picked_up()] = pickup
@@ -271,6 +288,9 @@ func _physics_process(_delta: float) -> void:
 
 
 func _update_holders(body: PhysicsBody3D) -> void:
+	# Nothing held it and nothing holds it: nothing to compare (and no Dictionary per tick).
+	if _holders.is_empty() and not _is_held(body):
+		return
 	var now := {}
 	for pickup: GXDKPickup in GXDKPickup._pickup_handlers:
 		if is_instance_valid(pickup) and pickup.get_picked_up() == body:
@@ -286,6 +306,13 @@ func _update_holders(body: PhysicsBody3D) -> void:
 		elif now[pickup] and not _holders[pickup]:
 			play(Event.HELD_ACTION, pickup)
 		_holders[pickup] = now[pickup]
+
+
+func _is_held(body: PhysicsBody3D) -> bool:
+	for pickup: GXDKPickup in GXDKPickup._pickup_handlers:
+		if is_instance_valid(pickup) and pickup.get_picked_up() == body:
+			return true
+	return false
 
 
 func _update_pointers(body: PhysicsBody3D) -> void:

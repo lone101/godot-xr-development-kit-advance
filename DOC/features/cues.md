@@ -94,6 +94,11 @@ $Lamp/GXDKCues.play_named(&"charging", pickup)   # a game moment
 - On a hand without haptics, or without XR (desktop simulator, tests), the pulse does nothing; the
   sound, the highlight and the signal still happen.
 - Pending validation on the headset: that the default amplitudes feel right on Quest 3 controllers.
+- **Idle cost (fork issue #87, KIT-51):** on a body, a tick where nothing holds it, points at it or
+  has it snapped, and that held, pointed, snapped and highlighted nothing before, returns after an
+  inline check (about 0.8 µs instead of 2.7-3.4 µs per cue in the desktop editor build); the
+  checks for grabs, pointers and snaps run as before otherwise. A zone's cues read their list of
+  holders only when it has any.
 
 ## Tested without a headset
 

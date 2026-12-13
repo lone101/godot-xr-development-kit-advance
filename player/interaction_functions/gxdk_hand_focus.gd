@@ -89,6 +89,9 @@ enum FocusState {
 ## Group of the game's own hand functions ([constant Function.CUSTOM]).
 const CUSTOM_GROUP := &"gxdk_hand_function"
 
+# The states that take the focus, first wins.
+const _FOCUS_RANK: Array[FocusState] = [FocusState.BUSY, FocusState.READY]
+
 # Every GXDKHandFocus in the tree.
 static var _instances: Array[GXDKHandFocus] = []
 
@@ -140,6 +143,8 @@ var _ray_hit := PhysicsIntersectRayResult3D.new()
 # The pointer the ray's exclusion (its hand) was set for: looked up again only when it changes.
 var _ray_pointer: GXDKPointer
 var _ray_hand: CollisionObject3D
+# The state of each function in this frame, by Function (IDLE if it has no node).
+var _states := PackedInt32Array()
 
 
 ## Every [GXDKHandFocus] in the tree (to lock both hands for a menu, for example).
@@ -240,43 +245,46 @@ func _process(_delta: float) -> void:
 func _update() -> void:
 	_scan_if_needed()
 	_adopt_game_changes()
-	var states := {}
-	for function: Function in _nodes.keys():
-		states[function] = _state_of(function)
+	# No Dictionary or keys() Array per frame: the states go in a table by Function.
+	if _states.size() != Function.size():
+		_states.resize(Function.size())
+	_states.fill(FocusState.IDLE)
+	for function: Function in _nodes:
+		_states[function] = _state_of(function)
 	if not _customs.is_empty():
-		states[Function.CUSTOM] = _custom_state()
-	var focus := _choose_focus(states)
-	for function: Function in _nodes.keys():
+		_states[Function.CUSTOM] = _custom_state()
+	var focus := _choose_focus()
+	for function: Function in _nodes:
 		# Functions left out of the order are only touched by a lock.
 		var managed := _lock != Function.NONE or order.has(function)
-		_set_enabled(function, not managed or _allowed(function, focus, states))
+		_set_enabled(function, not managed or _allowed(function, focus))
 	var custom_managed := _lock != Function.NONE or order.has(Function.CUSTOM)
-	var custom_allowed := _allowed(Function.CUSTOM, focus, states)
-	var custom_busy: bool = states.get(Function.CUSTOM, FocusState.IDLE) == FocusState.BUSY
+	var custom_allowed := _allowed(Function.CUSTOM, focus)
+	var custom_busy: bool = _states[Function.CUSTOM] == FocusState.BUSY
 	for node in _customs:
 		var allowed := custom_allowed and (not custom_busy or node == _custom_focus)
 		_write_enabled(node, _wanted[node] and (not custom_managed or allowed))
 	if _has(Function.POINTER) and laser_on_target_only:
-		_set_laser(states.get(Function.POINTER, FocusState.IDLE) != FocusState.IDLE)
+		_set_laser(_states[Function.POINTER] != FocusState.IDLE)
 	if focus != _focus:
 		_focus = focus
 		focus_changed.emit(_focus)
 
 
-func _choose_focus(states: Dictionary) -> Function:
+func _choose_focus() -> Function:
 	if _lock != Function.NONE:
 		return _lock if _has(_lock) else Function.NONE
 	# A busy function keeps the hand until it finishes.
-	if states.get(_focus, FocusState.IDLE) == FocusState.BUSY:
+	if _states[_focus] == FocusState.BUSY:
 		return _focus
-	for wanted_state: FocusState in [FocusState.BUSY, FocusState.READY]:
+	for wanted_state: FocusState in _FOCUS_RANK:
 		for function: Function in order:
-			if states.get(function, FocusState.IDLE) == wanted_state:
+			if _states[function] == wanted_state:
 				return function
 	return Function.NONE
 
 
-func _allowed(function: Function, focus: Function, states: Dictionary) -> bool:
+func _allowed(function: Function, focus: Function) -> bool:
 	if _lock != Function.NONE:
 		return function == _lock
 	if focus == Function.NONE or function == focus:
@@ -285,7 +293,7 @@ func _allowed(function: Function, focus: Function, states: Dictionary) -> bool:
 			and _nodes[focus].get_mode() == GXDKReachable.Mode.PULL:
 		# The pulled body ends in the pickup.
 		return true
-	if states.get(focus, FocusState.IDLE) == FocusState.BUSY:
+	if _states[focus] == FocusState.BUSY:
 		return false
 	return order.find(function) < order.find(focus)
 
@@ -362,7 +370,7 @@ func _set_enabled(function: Function, allowed: bool) -> void:
 
 # Keeps the enabled the game set since the last frame as what it wants.
 func _adopt_game_changes() -> void:
-	for node: Variant in _wanted.keys():
+	for node: Variant in _wanted:
 		if is_instance_valid(node) and node.enabled != _written[node]:
 			_wanted[node] = node.enabled
 			_written[node] = node.enabled
@@ -430,7 +438,7 @@ func _has(function: Function) -> bool:
 
 
 func _scan_if_needed() -> void:
-	for node: Variant in _wanted.keys():
+	for node: Variant in _wanted:
 		if not is_instance_valid(node) or not node.is_inside_tree():
 			_dirty = true
 	if not _dirty or not is_inside_tree():

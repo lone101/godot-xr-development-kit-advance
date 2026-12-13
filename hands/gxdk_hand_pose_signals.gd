@@ -98,6 +98,8 @@ var _curls := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0])
 var _palm := Vector3()
 var _thumb := Vector3()
 var _palm_center := Vector3()
+# The joints of this frame in the tracking space, kept so no array is made per frame.
+var _joints := PackedVector3Array()
 # GXDKHandShape -> seconds matching (before it starts) or not matching (while active).
 var _timers: Dictionary = {}
 # The active GXDKHandShapes.
@@ -251,10 +253,12 @@ func _end_all() -> void:
 # Curls, palm and thumb from the joints.
 func _measure(tracker: XRHandTracker) -> void:
 	var space := _space()
-	var p := PackedVector3Array()
-	p.resize(XRHandTracker.HAND_JOINT_MAX)
+	if _joints.size() != XRHandTracker.HAND_JOINT_MAX:
+		_joints.resize(XRHandTracker.HAND_JOINT_MAX)
+	# Written in the member itself: a local copy would be copied on its first write.
 	for j in XRHandTracker.HAND_JOINT_MAX:
-		p[j] = space * tracker.get_hand_joint_transform(j).origin
+		_joints[j] = space * tracker.get_hand_joint_transform(j).origin
+	var p := _joints
 	var wrist := p[XRHandTracker.HAND_JOINT_WRIST]
 	var middle := p[XRHandTracker.HAND_JOINT_MIDDLE_FINGER_PHALANX_PROXIMAL]
 	var size := maxf(wrist.distance_to(middle), 0.01)

@@ -321,6 +321,11 @@ func _start(body: RigidBody3D) -> void:
 	_range_offset = global_transform.affine_inverse() * body.global_transform
 	body.sleeping = false
 	reach_started.emit(body, _mode)
+	# Its grab behaviour only runs while something has the body; this frame (-90) counts.
+	var behaviour := GXDKRigidBodyBehaviour.get_behaviour_node(body) as GXDKGrabBehaviour \
+		if is_instance_valid(body) else null
+	if behaviour:
+		behaviour.wake(true)
 
 
 func _end(grabbed: bool) -> void:

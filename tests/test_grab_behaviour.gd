@@ -45,7 +45,10 @@ extends Node3D
 ## 12 degrees off a target in that group passes within 15 cm of it (strength 0.5 in between, the
 ## plain throw at least 10 cm further, [signal GXDKGrabBehaviour.throw_helped] once); a target 30
 ## degrees off does not bend it.[br]
-## 6. A box held at range by a [GXDKLongReach] with its Y locked does not rise with the hand.
+## 6. A box held at range by a [GXDKLongReach] with its Y locked does not rise with the hand.[br]
+## 7. Idle work (fork issue #87): the behaviour has physics processing off while nothing holds
+## the body (from its first frame), on while a hand or the long reach holds it and off again after
+## the release, which still throws; grabbing the same box again turns it on again.
 ## Usage: [code]res://tests/test_grab_behaviour.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
@@ -90,6 +93,7 @@ func _ready() -> void:
 	await _test_throw()
 	await _test_throw_help()
 	await _test_long_reach()
+	await _test_processing()
 	Bench.finish(get_tree(), "grab_behaviour", _failures)
 
 
@@ -320,10 +324,12 @@ func _test_long_reach() -> void:
 	reachable.mode = GXDKReachable.Mode.HOLD_AT_RANGE
 	box.add_child(reachable)
 	await _frames(20)
+	var idle_before := behaviour.is_physics_processing()
 	var start := box.global_position
 	_input[1][1] = 1.0
 	await _frames(10)
 	var reaching := reach.get_reached() == box and behaviour.is_held()
+	var processing_held := behaviour.is_physics_processing()
 	for i in 20:
 		_input[1][0] = Transform3D(pose.basis, pose.origin + Vector3(0.1, 0.2, 0) * (i + 1) / 20.0)
 		await _frames(1)
@@ -331,7 +337,12 @@ func _test_long_reach() -> void:
 	var moved := box.global_position - start
 	_input[1][1] = 0.0
 	await _frames(10)
-	print("long reach: reaching %s, moved %v" % [reaching, moved])
+	var processing_after := behaviour.is_physics_processing()
+	print("long reach: reaching %s, moved %v; processing before %s, held %s, after %s"
+		% [reaching, moved, idle_before, processing_held, processing_after])
+	if idle_before or not processing_held or processing_after:
+		_failures.append("long reach: physics processing before %s, held %s, after %s"
+			% [idle_before, processing_held, processing_after])
 	if not reaching:
 		_failures.append("long reach: the box is not held at range")
 	elif absf(moved.y) > 0.03 or moved.x < 0.05:
@@ -340,6 +351,34 @@ func _test_long_reach() -> void:
 	reach.queue_free()
 	_input[1][0] = Transform3D(Basis(), IDLE[1])
 	await _frames(10)
+
+
+# 7. Physics processing only while something has the body; grab, drop, grab and drop again.
+func _test_processing() -> void:
+	var behaviour := GXDKGrabBehaviour.new()
+	var thrown: Array[Vector3] = []
+	behaviour.thrown.connect(func(l: Vector3, _a: Vector3) -> void: thrown.append(l))
+	var box := _make_box("Idle", BOX, TABLE + Vector3(0.15, BOX.y * 0.5, 0.1), behaviour)
+	await _frames(1)
+	# The first tick switches it off: nothing holds the box.
+	var states: Array[bool] = [behaviour.is_physics_processing()]
+	await _frames(20)
+	states.append(behaviour.is_physics_processing())
+	for _i in 2:
+		await _grab(1, box, Vector3.ZERO)
+		states.append(behaviour.is_physics_processing() and behaviour.is_held())
+		await _move(1, Vector3(0, 0.15, 0), 15)
+		await _drop(1)
+		states.append(behaviour.is_physics_processing() or behaviour.is_held())
+	print("processing: first frame %s, idle %s, held %s, dropped %s, held again %s, dropped %s; "
+		% states + "thrown %d" % thrown.size())
+	if states != [false, false, true, false, true, false]:
+		_failures.append("processing: physics processing (held) %s, expected off, off, on, off, "
+			% [states] + "on, off")
+	if thrown.size() != 2:
+		_failures.append("processing: thrown emitted %d times in two releases" % thrown.size())
+	box.queue_free()
+	await _frames(5)
 
 
 # A box of [param size] centred at [param center], with [param behaviour] and a grab point per

@@ -54,6 +54,8 @@ signal released(pickup: GXDKPickup, what: PhysicsBody3D)
 const PRESS_ON := 0.8
 ## Value below which it counts as released again.
 const PRESS_OFF := 0.6
+# The state of a pickup without one (read only, so no Dictionary is made to read it).
+const _NO_STATE := {}
 
 # Every GXDKHeldAction in the tree.
 static var _instances: Array[GXDKHeldAction] = []
@@ -82,13 +84,13 @@ static func is_pressed_by(pickup: GXDKPickup) -> bool:
 
 ## Analog value (0 to 1) of [member action] on [param pickup] while it holds something; 0 otherwise.
 func get_value(pickup: GXDKPickup) -> float:
-	var s: Dictionary = _state.get(pickup, {})
+	var s: Dictionary = _state.get(pickup, _NO_STATE)
 	return s.get("value", 0.0)
 
 
 ## True while [param pickup] holds something and presses [member action].
 func is_pressed(pickup: GXDKPickup) -> bool:
-	var s: Dictionary = _state.get(pickup, {})
+	var s: Dictionary = _state.get(pickup, _NO_STATE)
 	return s.get("pressed", false)
 
 
@@ -121,18 +123,31 @@ func _exit_tree() -> void:
 func _physics_process(_delta: float) -> void:
 	if not enabled:
 		return
-	var seen := {}
-	for pickup in get_pickups():
-		seen[pickup] = true
-		_update(pickup)
+	# The pickups of get_pickups(), without building its Array (nor a Dictionary) every tick.
+	var parent := get_parent() as GXDKPickup
+	if parent:
+		_update(parent)
+	else:
+		for pickup: GXDKPickup in GXDKPickup._pickup_handlers:
+			if is_instance_valid(pickup):
+				_update(pickup)
+	if _state.is_empty():
+		return
 	for pickup: Variant in _state.keys():
-		if not seen.has(pickup):
+		if not _serves(pickup, parent):
 			_end(pickup)
+
+
+# True if [param pickup] is one of get_pickups() ([param parent] is the parent pickup, if any).
+func _serves(pickup: Variant, parent: GXDKPickup) -> bool:
+	if not is_instance_valid(pickup):
+		return false
+	return pickup == parent if parent else GXDKPickup._pickup_handlers.has(pickup)
 
 
 func _update(pickup: GXDKPickup) -> void:
 	var what := pickup.get_picked_up()
-	var s: Dictionary = _state.get(pickup, {})
+	var s: Dictionary = _state.get(pickup, _NO_STATE)
 	if s and s.what != what:
 		_end(pickup)
 		s = {}
@@ -158,7 +173,7 @@ func _update(pickup: GXDKPickup) -> void:
 
 # Forgets [param pickup], releasing the action if it was pressed.
 func _end(pickup: Variant) -> void:
-	var s: Dictionary = _state.get(pickup, {})
+	var s: Dictionary = _state.get(pickup, _NO_STATE)
 	_state.erase(pickup)
 	if s and s.pressed:
 		_send(pickup, s.what, false)

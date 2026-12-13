@@ -340,6 +340,9 @@ func pickup_object(object : GrabObject):
 			_pivot_on_primary = rigid_body_behaviour.pivot_on_primary
 			_grab_as_static_body = rigid_body_behaviour.grab_as_static_body
 			_grab_behaviour = rigid_body_behaviour as GXDKGrabBehaviour
+			# GXDK Advance (P45): the grab behaviour only runs while something has the body.
+			if _grab_behaviour:
+				_grab_behaviour.wake()
 		else:
 			_pivot_on_primary = false
 			_grab_as_static_body = false

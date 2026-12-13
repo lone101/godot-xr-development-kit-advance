@@ -175,19 +175,28 @@ this node everything behaves as upstream.
 - **Throw:** the velocity comes from the body itself (the pickup drives it to the hand), sampled
   every physics frame while held. A body that a `GXDKSnapZone` holds or is about to take, or a
   frozen one, is left alone.
+- **Cost (fork issue #87, KIT-51):** the node processes physics frames only while a `GXDKPickup`
+  or a `GXDKLongReach` has the body, and on the frame after the last one lets go (the throw); a
+  body nobody holds costs nothing per frame. They turn it on with `wake()`: the pickup when it
+  takes the body (patch P45), the long reach when it starts (with `this_frame`, since it starts at
+  priority -90, before the behaviour's -80, so that frame counts as before). It switches itself off
+  once nothing has the body, and on entering the tree it runs one tick to decide.
 - **Throw help:** the closest target of `throw_help_group` within the angle gets the velocity
   that reaches it **with the same speed** under the body's gravity (any direction), choosing the
   arc (flat or lob) closer to the thrown one; when it is too far for that speed, only the
   direction turns towards it. `throw_help_strength` mixes it with the thrown velocity. It also
   acts with `tune_throw` off (on the plain velocity) and on throws from range.
 
-API: `constrain_target(target) -> Transform3D`, `is_held()`, `get_hold_scale()`,
+API: `constrain_target(target) -> Transform3D`, `is_held()`, `wake(this_frame = false)`,
+`get_hold_scale()`,
 `set_hold_scale(value)`, `reset_scale()`, `get_throw_velocity()` (what it would leave with now,
 before the help), `find_throw_target(from, velocity)`, static
 `aim_velocity(from, to, velocity, gravity)`. Signals: `scale_changed(scale)`,
 `thrown(linear_velocity, angular_velocity)`, `throw_helped(target)`.
 
-Tested without a headset in `tests/test_grab_behaviour`. **Pending validation in VR:** which
+Tested without a headset in `tests/test_grab_behaviour` (also that physics processing is off
+while nothing holds the box and on while a hand or the long reach does, through a release and a
+second grab). **Pending validation in VR:** which
 throw multiplier and smoothing feel right on the Quest, how a scaled object looks in the hand, and
 whether the throw help feels fair (angle and strength).
 
@@ -243,3 +252,13 @@ direct `GXDKSnapPoint` children, owned or not.
 
 Tested without a headset in `tests/test_snap_zone`. **Pending validation in VR:** how the ghost
 looks and whether the default delay is comfortable when taking an object out.
+
+### The captured body is written only when it moves (fork issue #87, patch P45)
+
+Without a joint (the zone's parent is not a physics body), the zone puts the captured, frozen body
+at its place in `_process()`. It used to write the body's `global_transform` every frame, which
+pushes the body to the physics server and wakes what touches it. Since P45 it writes it only when
+that place changes (the zone moved) or when the body is no longer where the zone last left it
+(something else moved it: it is put back, as before). A still zone costs one comparison per frame,
+and bodies resting against a snapped one can fall asleep: in the showroom the blue key next to the
+lock that holds the red key now sleeps. Tested in `tests/test_idle_work`.

@@ -264,6 +264,12 @@ the pad stops the tip), release and spring back, toggle, no press from the side,
 wall) from the front and not from behind, with its cues. Pending validation on the headset: the feel of the thresholds and
 the pad with real hands.
 
+**Idle cost (fork issue #87, KIT-51):** each physics frame the button visits the tips where they
+are listed (no Array or Dictionary per tick; the group is read only when it has nodes), and it
+writes the cap's `transform` only when it changes: a button at rest, enabled or not, writes
+nothing. A cap moved by something else while the button is at rest is still put back.
+`tests/test_idle_work` counts the cap's transform writes at rest, while pushed and after.
+
 ## `GXDKWristPanel` (`GXDKHandAttachment`)
 
 `components/ui/gxdk_wrist_panel.gd` (fork issue

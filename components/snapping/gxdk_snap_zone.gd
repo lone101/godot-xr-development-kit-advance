@@ -114,6 +114,11 @@ static var _closest_lookup: Dictionary[PhysicsBody3D, GXDKSnapZone]
 var _captured_body: PhysicsBody3D
 var _captured_offset: Transform3D
 var _captured_was_frozen: bool = false
+# GXDK Advance (P45): the transform last written to the captured body and what it read back, so it
+# is written again only when the zone (or the body) moved.
+var _captured_target: Transform3D
+var _captured_read_back: Transform3D
+var _captured_synced: bool = false
 var _joint: Generic6DOFJoint3D
 static var _captured_lookup: Dictionary[PhysicsBody3D, GXDKSnapZone]
 
@@ -201,6 +206,7 @@ func capture_node(body: PhysicsBody3D, offset: Transform3D = Transform3D()):
 	_captured_body = body
 	_captured_offset = offset
 	_captured_was_frozen = _captured_body.freeze
+	_captured_synced = false
 
 	# Position
 	_captured_body.global_transform = global_transform.orthonormalized() * _captured_offset
@@ -505,7 +511,15 @@ func _process(_delta):
 		return
 
 	# Just apply
-	_captured_body.global_transform = global_transform.orthonormalized() * _captured_offset
+	# GXDK Advance (P45): only when it changes, not every frame (it pushes the body to physics).
+	var target: Transform3D = global_transform.orthonormalized() * _captured_offset
+	if _captured_synced and target == _captured_target \
+			and _captured_body.global_transform == _captured_read_back:
+		return
+	_captured_body.global_transform = target
+	_captured_target = target
+	_captured_read_back = _captured_body.global_transform
+	_captured_synced = true
 
 
 # GXDK Advance (P21): the GXDKSnapPoint children of [param body].

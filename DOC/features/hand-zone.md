@@ -47,6 +47,10 @@ func _ready() -> void:
 The hand's origin is near the controller's grip, not on the palm surface: for "the palm on a
 panel", put the zone a few centimetres in front of the panel or use `hand_offset`.
 
+Each physics frame the zone visits the hands where they are listed, without building an Array or
+a Dictionary (the `gxdk_hand` group is read only when it has nodes); a hand inside carries the
+frame it was last seen in (fork issue #87, KIT-51).
+
 ## Tested without a headset
 
 `tests/test_hand_zone`, with the avatar's right hand moved by a fake controller: it enters, the
