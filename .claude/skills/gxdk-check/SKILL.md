@@ -1,6 +1,6 @@
 ---
 name: gxdk-check
-description: Check a change in GXDK Advance before calling the task done or committing — MIT headers, LF line endings, gdlint against upstream, and actually loading the kit in Godot 4 inside a temporary host project (parse errors, broken resources, missing .uid files), plus the headless test bench. Use it after touching any .gd, .tscn, .tres or resource of the kit, when creating new scripts (to generate their .uid), after merging upstream, or when the "Static checks" or "Test bench" CI fails.
+description: Check a change in GXDK Advance before calling the task done or committing — MIT headers, LF line endings, gdlint against upstream, and actually loading the kit in Godot 4 inside a temporary host project (parse errors, broken resources, missing .uid files), plus the headless test bench and the tests with a window and a GPU (--gpu). Use it after touching any .gd, .tscn, .tres or resource of the kit, when creating new scripts (to generate their .uid), after merging upstream, or when the "Static checks" or "Test bench" CI fails.
 ---
 
 # Checking the kit
@@ -23,6 +23,7 @@ python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check"
 | `--tests [PATTERN]` | Also runs the headless [test bench](../../../DOC/testing/test-bench.md) (`tests/test_*.tscn`, or those containing `PATTERN`), on simulated time. About 3-4 min with all of them and 4 jobs, 6 one by one (16 min in real time before KIT-45). |
 | `--jobs N` | Scene tests that run at once, each in its own Godot process (KIT-46). Default: the CPUs, at most 4. `--jobs 1` runs them one by one, as before fork issue #82. The output is in the same order either way. |
 | `--import-cache DIR` | Keeps the host's `.godot/imported/` in `DIR` after a clean import and reuses it while Godot, the host's settings and the imported files (and their `.import`) do not change; any change imports from scratch. For CI; locally the import takes seconds. `--import-key` prints the key and exits. |
+| `--gpu` | Also runs `tests/gpu/` **in a window, on the GPU**, with Forward+ and Mobile on Vulkan (and D3D12 on Windows), texture streaming on and the shader caches off (fork issue #91, KIT-54). Needs a desktop with a GPU, so CI does not run it: run it before a release and after touching how the kit loads, instances or renders a stage. About 40 s; it opens windows one at a time. |
 | `--godot PATH` | Godot's console executable. By default it looks at `GODOT` and `C:/GODOT/Godot_v4*/*_console.exe` (4.8 today: the newest folder sorts first). |
 
 What it does, in order:
@@ -54,6 +55,13 @@ What it does, in order:
    the editor is opened headless, one at a time; the plugin prints `OK` or `FAIL` and closes it (log in
    `<output>/editor_<name>.log`, see [editor tests](../../../DOC/testing/test-bench.md#editor-tests)).
 
+6. **GPU tests** (with `--gpu`): copies the imported host to `<output>/host_gpu/` with texture
+   streaming on and the shader and pipeline caches off, and runs each `tests/gpu/test_*.gd` (a
+   `SceneTree` script, `-s`) in a window, once per renderer and driver. A watchdog thread in the
+   test prints `FAIL` if the main thread freezes or the load does not finish; logs in
+   `<output>/gpu_<test>_<method>_<driver>.log`
+   ([tests with a window and a GPU](../../../DOC/testing/test-bench.md#tests-with-a-window-and-a-gpu)).
+
 Output `== Result: all OK` → code 0. Any `FAIL` → code 1.
 
 In GitHub Actions, the **Test bench** workflow (`.github/workflows/test_bench.yml`, KIT-27)
@@ -81,6 +89,8 @@ artifact have each failing test's log (`gh run view <id> --log-failed`).
 - **A game.** Testing the fork inside a game means replacing its
   `addons/gxdk_advance/`. Do it only if the user asks, on a branch or worktree of the
   game, and never on its `main`.
+- **The GPU, without `--gpu`.** Headless nothing compiles shaders or uploads textures: a load or
+  render problem that needs the GPU passes `--tests` (fork issue #91).
 - **VR.** What can only be seen with the headset stays pending: say so in the summary and in the
   documentation.
 

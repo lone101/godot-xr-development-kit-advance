@@ -2,7 +2,7 @@
 
 > **When to read:** you configure start-up, the loading screen or the transitions.
 > **Sources:** `staging/`, `effects/fade/`. Flow and hooks: [lifecycle.md](../architecture/lifecycle.md).
-> Checked against the code on 2026-11-28 (patches P4 and P5) and 2026-12-13 (P47).
+> Checked against the code on 2026-11-28 (patches P4 and P5) and 2026-12-13 (P47, fork issue #91).
 
 ## Minimal set-up
 
@@ -59,9 +59,13 @@ hidden, by itself or by a parent, it does no work every frame (P47). The staging
 stage is shown, so during play it costs nothing. In the editor it follows the same rule; its
 logo's turn is still not saved (P37).
 
-`GXDKStaging` loads stages with `ResourceLoader.load_threaded_request(path, "", true)`: the
-stage's dependencies load on several threads, and the progress handed to `progress` works as
-before (P47). The stage is instanced on the main thread, behind the fade or the loading screen.
+`GXDKStaging` loads stages with `ResourceLoader.load_threaded_request()` on one thread, as
+upstream. `load_with_sub_threads` (**Loading Screen** group, off) passes `use_sub_threads`, so the
+stage's dependencies load on several threads; the progress handed to `progress` works the same
+(P47). **Leave it off** unless every stage has been loaded with it on the target device: with
+Godot 4.8 and a GPU it froze the main thread on D3D12 and never finished on Vulkan when shaders and
+scripts compiled during the load (a game's first launch), while headless it worked (fork issue
+#91, KIT-54). The stage is instanced on the main thread, behind the fade or the loading screen.
 
 ## `GXDKEffectFade` (`Node3D`)
 

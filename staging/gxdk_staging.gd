@@ -53,6 +53,13 @@ signal showing_loaded_scene
 @export_range(0.0, 10.0, 0.1, "or_greater", "suffix:s")
 var minimum_loading_screen_time : float = 0.0
 
+## If true, the stage's dependencies load on several threads
+## ([code]use_sub_threads[/code] of [method ResourceLoader.load_threaded_request]).
+## Off by default: with Godot 4.8 and a GPU it can freeze the game (D3D12) or
+## never finish loading (Vulkan, Forward+), while headless it works. Turn it
+## on only after loading every stage with it on the target device.
+@export var load_with_sub_threads : bool = false
+
 ## Logo spinning on the loading screen. If empty, the one set in the loading
 ## screen scene is kept (the kit icon).
 @export var loading_screen_logo : Texture2D:
@@ -185,9 +192,9 @@ func load_scene(p_scene_path : String, user_data = null) -> void:
 
 	# Start the threaded loading of the scene. If the scene is already cached
 	# then this will finish immediately with THREAD_LOAD_LOADED.
-	# GXDK Advance (P47): the dependencies load on several threads (use_sub_threads);
-	# the scene is still instantiated here, on the main thread.
-	ResourceLoader.load_threaded_request(p_scene_path, "", true)
+	# GXDK Advance (P47): the dependencies load on several threads only if
+	# load_with_sub_threads is on; the scene is instantiated here, on the main thread.
+	ResourceLoader.load_threaded_request(p_scene_path, "", load_with_sub_threads)
 
 	# If a current scene is visible then fade it out and unload it.
 	if _current_scene:

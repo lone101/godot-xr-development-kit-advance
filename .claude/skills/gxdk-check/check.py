@@ -6,7 +6,7 @@ Usage (from the repository root):
     python .claude/skills/gxdk-check/check.py [--godot PATH] [--no-godot]
                                               [--copy-uid] [--output DIR]
                                               [--tests [PATTERN]] [--jobs N]
-                                              [--import-cache DIR] [--import-key]
+                                              [--import-cache DIR] [--import-key] [--gpu]
 
 Steps:
   1. MIT headers of the .gd files (misc/workflow_scripts/copyright_headers.py, on a copy).
@@ -22,6 +22,10 @@ Steps:
      process; each prints OK or FAIL and exits with 0 or 1 (KIT-05). Then every
      tests/editor/<name>/ (a test plugin) is enabled and the editor is opened headless, one at a
      time; the plugin runs the test, prints OK or FAIL and closes the editor.
+  6. With --gpu: runs every tests/gpu/test_*.gd (a SceneTree script, -s) in a window, on the
+     GPU, once per renderer (Forward+ and Mobile) and driver (Vulkan, and D3D12 on Windows), in
+     a copy of the host with texture streaming on and the shader caches off: what the headless
+     tests cannot see (fork issue #91). It needs a desktop with a GPU, so CI does not run it.
 
 --output DIR is emptied at the start only if check.py created it (it holds the marker file
 .gxdk_check_output); an existing folder without the marker must be empty, or it stops.
@@ -68,6 +72,20 @@ IMPORTED = (".import", ".glb", ".gltf", ".bin", ".fbx", ".blend", ".obj", ".dae"
             ".jpeg", ".webp", ".svg", ".bmp", ".tga", ".exr", ".hdr", ".ktx", ".dds", ".wav",
             ".ogg", ".mp3", ".ttf", ".otf", ".woff", ".woff2", ".fnt", ".font", ".csv")
 CACHE_MARKER = ".gxdk_import_cache"
+# Settings the --gpu tests' host adds to HOST_PROJECT (fork issue #91): texture streaming, which
+# games use, and no shader or pipeline cache, so every run compiles its shaders as the first
+# launch of a game does (with a warm cache the sub-threaded load that froze no longer did).
+GPU_HOST_SETTINGS = ('\n[rendering]\n\ntextures/streaming/enabled=true\n'
+                     'textures/streaming/memory_budget_enabled=true\n'
+                     'textures/streaming/memory_budget_mb=128\n'
+                     'shader_compiler/shader_cache/enabled=false\n'
+                     'rendering_device/pipeline_cache/enable=false\n')
+# Renderers and drivers of the --gpu tests: (rendering method, driver).
+GPU_CONFIGS = [("forward_plus", "vulkan"), ("mobile", "vulkan")]
+if sys.platform == "win32":
+    GPU_CONFIGS += [("forward_plus", "d3d12"), ("mobile", "d3d12")]
+# Limit of one --gpu test, in seconds; each test also has its own watchdog, shorter.
+GPU_TIMEOUT = 120
 
 failures = []
 
@@ -297,7 +315,8 @@ def save_import_cache(cache, host, key):
     print(f"  Import cache {cache}: saved ({key[:12]})")
 
 
-def check_godot(files, work_dir, godot, copy_uid, tests=None, jobs=1, import_cache=None):
+def check_godot(files, work_dir, godot, copy_uid, tests=None, jobs=1, import_cache=None,
+                gpu=False):
     step(f"Import in a host project ({os.path.basename(godot)})")
     host = os.path.join(work_dir, "host")
     addon = os.path.join(host, *ADDON_PATH.split("/"))
@@ -307,6 +326,9 @@ def check_godot(files, work_dir, godot, copy_uid, tests=None, jobs=1, import_cac
         os.makedirs(os.path.dirname(target), exist_ok=True)
         shutil.copyfile(os.path.join(ROOT, f), target)
     roots = [f"res://{ADDON_PATH}"]
+    # The --gpu tests live in tests/gpu/ and use the bench's helpers: they need tests/ too.
+    if gpu and tests is None:
+        tests = False
     if tests is not None:
         # tests/ has a .gdignore inside the addon; in the host it goes to res://tests/ without it.
         for f in own:
@@ -388,8 +410,10 @@ def check_godot(files, work_dir, godot, copy_uid, tests=None, jobs=1, import_cac
             print(f"  MISSING UID: {rel}  (run again with --copy-uid)")
     if new and not copy_uid:
         failures.append(f"{len(new)} untracked .uid files")
-    if tests is not None:
+    if tests is not None and tests is not False:
         run_tests(host, work_dir, godot, tests, jobs)
+    if gpu:
+        run_gpu_tests(host, work_dir, godot)
 
 
 def _result(output):
@@ -471,6 +495,41 @@ def run_tests(host, work_dir, godot, pattern, jobs=1):
             print(f"  {len(cfgs)} editor tests, {sum(r[3] for r in results):.0f} s one after "
                   "another" + (", next to the scene tests" if editor else ""))
             print(f"  Logs: {os.path.join(work_dir, 'editor_<name>.log')}")
+
+
+def run_gpu_tests(host, work_dir, godot):
+    """Every tests/gpu/test_*.gd (a SceneTree script, run with -s) in a window (no --headless),
+    on real time, once per renderer and driver of GPU_CONFIGS, one at a time, in a copy of the
+    host with GPU_HOST_SETTINGS (fork issue #91). A test that freezes the main thread is killed
+    by its own watchdog or, at the latest, by GPU_TIMEOUT."""
+    step("Tests with a window and a GPU (tests/gpu/)")
+    gpu_host = os.path.join(work_dir, "host_gpu")
+    shutil.copytree(host, gpu_host)
+    with open(os.path.join(gpu_host, "project.godot"), "a", encoding="utf-8", newline="\n") as p:
+        p.write(GPU_HOST_SETTINGS)
+    scenes = sorted(glob.glob(os.path.join(gpu_host, "tests", "gpu", "test_*.gd")))
+    if not scenes:
+        print("  No tests to run")
+    for scene in scenes:
+        name = os.path.basename(scene)
+        for method, driver in GPU_CONFIGS:
+            label = f"gpu/{name} ({method}, {driver})"
+            start = time.monotonic()
+            try:
+                r = subprocess.run([godot, "--xr-mode", "off", "--rendering-method", method,
+                                    "--rendering-driver", driver, "--resolution", "640x480",
+                                    "--path", gpu_host, "-s", f"res://tests/gpu/{name}"],
+                                   capture_output=True, text=True, encoding="utf-8",
+                                   errors="replace", timeout=GPU_TIMEOUT)
+                output, code = r.stdout + r.stderr, r.returncode
+            except subprocess.TimeoutExpired as t:
+                output, code = str(t.stdout or "") + " TIMEOUT", -1
+            seconds = time.monotonic() - start
+            with open(os.path.join(work_dir, f"gpu_{name}_{method}_{driver}.log"), "w",
+                      encoding="utf-8") as g:
+                g.write(output)
+            _report(label, output, code, seconds)
+    print(f"  Logs: {os.path.join(work_dir, 'gpu_<scene>_<method>_<driver>.log')}")
 
 
 def _run_editor_tests(host, work_dir, godot, cfgs):
@@ -559,6 +618,9 @@ def main():
     parser.add_argument("--import-key", action="store_true",
                         help="print the import cache's key (with --tests if the run has it) and "
                              "exit")
+    parser.add_argument("--gpu", action="store_true",
+                        help="also run tests/gpu/ in a window, on the GPU, with each renderer and "
+                             "driver (needs a desktop with a GPU; not in CI)")
     args = parser.parse_args()
 
     if args.import_key:
@@ -581,7 +643,7 @@ def main():
         godot = find_godot(args.godot)
         if godot:
             check_godot(files, work_dir, godot, args.copy_uid, args.tests, args.jobs,
-                        args.import_cache)
+                        args.import_cache, args.gpu)
         else:
             print("\nWARNING: Godot not found; pass it with --godot or the GODOT variable.")
 

@@ -28,5 +28,5 @@ Before changing the kit, load the matching skill; each one links the documentati
 | [gxdk-core-change](.claude/skills/gxdk-core-change/SKILL.md) | Touching a file that comes from upstream: patch or extension, conventions, patch record and its issue in the fork (nothing to GodotVR, KIT-20). |
 | [gxdk-new-component](.claude/skills/gxdk-new-component/SKILL.md) | Creating a new class, scene or resource, with its `.uid`, and testing it without a headset. |
 | [gxdk-sync-upstream](.claude/skills/gxdk-sync-upstream/SKILL.md) | Merging `godotvr/main` and updating patches and documentation. |
-| [gxdk-check](.claude/skills/gxdk-check/SKILL.md) | Validating before a commit: headers, LF, gdlint, loading in Godot and the headless test bench (`check.py --tests`). |
+| [gxdk-check](.claude/skills/gxdk-check/SKILL.md) | Validating before a commit: headers, LF, gdlint, loading in Godot, the headless test bench (`check.py --tests`) and, before a release, the tests with a window and a GPU (`--gpu`). |
 | [gxdk-docs](.claude/skills/gxdk-docs/SKILL.md) | Updating `DOC/`, recording `KIT-n` decisions and checking links (`check_docs.py`). |

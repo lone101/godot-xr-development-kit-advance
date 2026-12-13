@@ -340,6 +340,16 @@ Then, found with the fingertip and walking on 2026-12-01:
   `GXDKLoadingScreen` processes only while visible
   ([staging](../features/staging-and-loading.md#gxdkloadingscreen-node3d)). The load time on the
   Quest is pending.
+- [x] 2026-12-13 · **Sub-threaded stage loading hangs with a GPU**
+  ([#91](https://github.com/lone101/godot-xr-development-kit-advance/issues/91), P47, KIT-54):
+  RC8's `use_sub_threads` froze the main thread on D3D12 and never finished on Vulkan with Godot
+  4.8 when shaders compiled during the load; it is now `GXDKStaging.load_with_sub_threads`, off,
+  and `check.py --gpu` loads the showroom in a window with each renderer and driver
+  ([test bench](../testing/test-bench.md#tests-with-a-window-and-a-gpu)). The headset is pending.
+- [ ] **A stage load on one thread that stalls, rarely** (#91): once in 46 windowed runs (Mobile on
+  D3D12, cold shader cache) the load stopped at 33 % with the main thread alive. Find whether it
+  happens on the Quest and whether Godot has an issue for it before working around it (a
+  synchronous load would freeze the headset's frames).
 - [ ] Periodic review of GodotVR adapted to the fork (weekly).
 - [ ] Validate on the Quest what has only been tested without a headset
   ([decisions](../changes/decisions.md#pending-validation-on-the-headset)).

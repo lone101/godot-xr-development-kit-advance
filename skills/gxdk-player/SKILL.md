@@ -94,6 +94,9 @@ To see every component wired in one scene before building your own, open
 `loading_screen_button_icon`, `always_show_loading_screen` (also with the scene cached) and
 `minimum_loading_screen_time` (seconds). Empty or default = like the original GXDK. To always show
 it for at least 1.5 s: `always_show_loading_screen = true` and `minimum_loading_screen_time = 1.5`.
+Leave `load_with_sub_threads` (same group) **off**: with Godot 4.8 and a GPU, loading a stage with
+sub-threads froze the game on D3D12 and never finished on Vulkan, while headless tests passed
+(fork issue #91). Turn it on only after loading every stage with it on the headset.
 `prompt_for_continue` asks to hold the trigger.
 
 ## Mixed reality (passthrough, the real room)

@@ -267,6 +267,48 @@ Without a headset there are two `ERROR: GXDK: Couldn't locate head tracker!` per
 By default (`check.py --tests`) each one runs without arguments: modes `-1` where accepted,
 `IK_ARMS` in the finger ones.
 
+## Tests with a window and a GPU
+
+Headless, Godot has no RenderingDevice: nothing compiles shaders or uploads textures, so a problem
+that needs the GPU passes the whole bench. That is how RC8 shipped a stage load with
+`use_sub_threads` that froze the main thread on D3D12 and never finished on Vulkan (fork issue
+#91, P47, KIT-54). `tests/gpu/` holds the tests that only mean something in a window:
+
+```powershell
+python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check" --gpu
+python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check" --tests --gpu
+```
+
+- `--gpu` copies the imported host to `<output>/host_gpu/`, adds texture streaming (as games use
+  it) and turns the shader and pipeline caches off, so every run compiles its shaders like the
+  first launch of a game (with a warm cache the frozen load finished). Then it runs each
+  `tests/gpu/test_*.gd` **in a window**, on real time, once per renderer and driver: Forward+ and
+  Mobile on Vulkan, and on Windows also on D3D12. One at a time (each opens a 640×480 window);
+  about 40 s in all on the desktop. Logs: `<output>/gpu_<test>_<method>_<driver>.log`.
+- The tests are `SceneTree` scripts run with `-s`, not scenes, and do not name the kit's classes or
+  preload `gxdk_test_bench.gd`: either makes the main thread compile kit scripts before the load,
+  and with them compiled the frozen load finished. A watchdog thread prints
+  `FAIL … the main thread is frozen` (no frame for 5 s) or `FAIL … the load does not finish` after
+  60 s and kills the process, since a frozen main thread cannot fail by itself; `check.py` also
+  stops a test after 120 s.
+- A load on one thread can still stall, rarely (once in 46 runs on 2026-12-13, Mobile on D3D12,
+  main thread alive): if one pair fails once, run `--gpu` again; a pair that fails again is a
+  real regression.
+- It needs a desktop with a GPU: **CI does not run it**. Run it before every release and after
+  any change to how the kit loads, instances or renders a stage.
+
+| Test | Checks |
+|---|---|
+| `test_gpu_staging_load` | The GXDK staging loads the showroom with its default settings, shows it and renders 30 frames. With `-- sub` it turns on `GXDKStaging.load_with_sub_threads`, to reproduce #91. |
+
+By hand, with sub-threads on, on the host `check.py --gpu` leaves (2026-12-13, RTX 2070 Super,
+Godot 4.8: froze 4 of 4 runs on D3D12, did not finish 3 of 4 on Vulkan; off, every run loaded in
+3-5 s):
+
+```powershell
+& "C:/GODOT/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe" --xr-mode off --rendering-method mobile --rendering-driver d3d12 --path "<output>/host_gpu" -s res://tests/gpu/test_gpu_staging_load.gd -- sub
+```
+
 ## Editor tests
 
 Each `tests/editor/<name>/` folder is a **test plugin** (`plugin.cfg` + `plugin.gd`).
@@ -469,7 +511,7 @@ All `OK` as of 2026-12-13 (60 scenes, `test_arm_ik`, `test_full_body_motion`, `t
 
 ## Pending validation on the headset
 
-From the loading screen: the hitch when instancing a big stage with the screen in view, that custom logo and text read well, and how much faster a stage loads with sub-threads (P47: about 12 % for the showroom headless on the desktop).
+From the loading screen: the hitch when instancing a big stage with the screen in view, that custom logo and text read well, and, before a game turns `load_with_sub_threads` on, that every stage loads with it on the Quest (P47: about 12 % faster for the showroom headless on the desktop, but it hung with a GPU on the desktop, #91).
 
 The rest: palm alignment with the controller, how the shoulder and the
 elbow feel (the elbow direction and the shoulder following the hand, #76), the full body's steps

@@ -1136,36 +1136,47 @@ a freed `GXDKCollisionHand` left in its parent body.
   upstream's area. `test_ui_on_top`, `test_ui_custom_material`, `test_virtual_keyboard`,
   `test_inventory`, `test_wrist_panel` and the whole bench (`check.py --tests`) pass.
 
-## P47 · `GXDKStaging` loads with sub-threads, `GXDKLoadingScreen` processes only while visible
+## P47 · `GXDKStaging` can load with sub-threads (off by default), `GXDKLoadingScreen` processes only while visible
 
-- **Files:** `staging/gxdk_staging.gd`, in `load_scene()`; and
+- **Files:** `staging/gxdk_staging.gd`, new export `load_with_sub_threads` (in the
+  **Loading Screen** group) and `load_scene()`; and
   `staging/loading_screen/gxdk_loading_screen.gd`, new `_update_processing()`, called from
   `_ready()` and from `_notification()` (the code of P37).
 - **Change:** `ResourceLoader.load_threaded_request(p_scene_path)` →
-  `load_threaded_request(p_scene_path, "", true)`: the stage's dependencies load on several
-  threads; it is still instanced on the main thread, behind the fade or the loading screen. The
-  loading screen processed every frame for the whole game → `set_process(is_visible_in_tree())`
-  after `_ready()`, on `NOTIFICATION_VISIBILITY_CHANGED` (also sent when a parent shows or hides)
-  and on entering the tree again. Same in the editor: a hidden screen does not spin its logo; P37's
-  save rules are unchanged.
+  `load_threaded_request(p_scene_path, "", load_with_sub_threads)`. Off by default, the stage
+  loads on one thread, as upstream; on, its dependencies load on several threads. Either way it
+  is instanced on the main thread, behind the fade or the loading screen. The loading screen
+  processed every frame for the whole game → `set_process(is_visible_in_tree())` after
+  `_ready()`, on `NOTIFICATION_VISIBILITY_CHANGED` (also sent when a parent shows or hides) and on
+  entering the tree again. Same in the editor: a hidden screen does not spin its logo; P37's save
+  rules are unchanged.
 - **Reason:** fork issue #89. The threaded load used a single thread for the whole stage, and the
   loading screen spun its logo (and ran its follow-camera check) every frame after the staging had
-  hidden it. Showroom (`samples/showroom/gxdk_showroom.tscn`), threaded load from a fresh headless
-  process until `THREAD_LOAD_LOADED`, 22 runs each, alternated, on a desktop with 12 CPUs busy
-  with other sessions: median 2.22 s (quartiles 1.89-2.45) without sub-threads, 1.96 s
-  (1.84-2.21) with them, about 12 % less; the progress array still rises from 0 to 1 (0.92-1.00
-  at the last poll) and never goes back. Headless loading does not import or upload to the GPU,
-  so the gain on the headset may differ. The minimum loading screen time (P42) is a
-  `SceneTreeTimer` started before the wait, so it does not depend on how the load is done.
-- **Origin:** fork issue [#89](https://github.com/lone101/godot-xr-development-kit-advance/issues/89),
-  2026-12-13.
+  hidden it. RC8 (`1.0.0-RC8-advance.8`) always loaded with sub-threads (showroom, headless,
+  22 runs each: median 2.22 s without, 1.96 s with, about 12 % less). **Fork issue #91:** with
+  Godot 4.8 and a GPU that load does not finish when shaders and scripts compile during it (the
+  first launch of a game): on D3D12 (Forward+ and Mobile) the main thread freezes, on Vulkan
+  (Forward+ and Mobile, the headset's renderer and driver) the load stops at about 11 % while
+  frames keep running; headless it works. A game froze loading its hub from its
+  `GXDKStaging`. The verbose log stops right after a shader cache miss on a worker thread while
+  other workers compile GDScripts; with a warm shader cache, or with the kit's scripts already
+  compiled on the main thread, the same load finished. No upstream issue has this exact case
+  (related: godotengine/godot#85255, #103674, #118185, #120482). So sub-threads are opt-in (KIT-54):
+  a game turns them on only after loading every stage with them on the target device.
+- **Origin:** fork issues [#89](https://github.com/lone101/godot-xr-development-kit-advance/issues/89)
+  and [#91](https://github.com/lone101/godot-xr-development-kit-advance/issues/91), 2026-12-13.
 - **Checked (without a headset):** `tests/test_staging_loading_screen` (part 5) checks that the
   screen processes each time it shows, does not once the staging hides it (the logo's angle stays
   put for 5 frames) or while the staging is hidden, and processes again once shown; without the
-  loading screen change the three "hidden" checks fail. The rest of that test (cached reloads,
-  1.5 s minimum plus the fade in engine time) passes with the threaded load, and so does
-  `tests/editor/gxdk_test_loading_screen_save` (P37). The whole bench (`check.py --tests`) passes
-  twice.
+  loading screen change the three "hidden" checks fail. `tests/gpu/test_gpu_staging_load`
+  (`check.py --gpu`, in a window, texture streaming on, shader caches off) loads the showroom
+  through the staging with Forward+ and Mobile on Vulkan and D3D12: by default it loads in
+  3-6 s; with `-- sub` (sub-threads on) it froze 4 of 4 runs on D3D12 and did not
+  finish 3 of 4 on Vulkan. On one thread it loaded in 45 of 46 runs across the four
+  renderer and driver pairs; once (Mobile on D3D12, right after a full bench run) the load
+  stopped at 33 % with the main thread alive, and 8 runs of that pair just after all loaded. So
+  one thread makes the hang rare, not impossible: still an engine problem, watched by
+  `check.py --gpu` and pending on the headset. The whole bench (`check.py --tests --gpu`) passes.
 
 ## P48 · `GXDKBoneVisualiser`: frees removed visuals, follows the skeleton's updates; `GXDKMovementProvider`'s TODO
 

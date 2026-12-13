@@ -41,12 +41,13 @@ sequenceDiagram
   `$LoadingScreen`, `$Scene`, `$StartXR`.
 - Properties: `main_scene` (first stage) and `prompt_for_continue` (hold the trigger to
   continue). **Loading Screen** group (patches P4 and P5): `always_show_loading_screen`,
-  `minimum_loading_screen_time` and the loading screen's logo, splash, text and icon
+  `minimum_loading_screen_time`, `load_with_sub_threads` (P47, off) and the loading screen's
+  logo, splash, text and icon
   ([staging and loading](../features/staging-and-loading.md#gxdkstaging-loading-screen-options)).
 - Signals: `showing_loading_screen`, `showing_loaded_scene`.
 - `load_scene(path, user_data)`: fades to black, unloads the previous stage and loads the new one
-  in the background, its dependencies on several threads (`use_sub_threads`, P47; the stage is
-  still instanced on the main thread). By default it **only shows the loading screen if the scene has not finished
+  in the background, on one thread unless `load_with_sub_threads` is on (P47; the stage is
+  always instanced on the main thread). By default it **only shows the loading screen if the scene has not finished
   loading** when the fade ends (or if it has to ask to "continue"). With cached scenes, the
   `instantiate()` (which can take seconds) happens with a black view. With
   `always_show_loading_screen` (P5) the screen is always shown and the scene is instanced with
