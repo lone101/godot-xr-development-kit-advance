@@ -25,6 +25,7 @@ python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check" --tests
 | `tests/test_arm_ik` | Elbow, shoulder, forearm twist and full reach along paths of the hand, and the arms' cost (fork issue #76). |
 | `tests/test_full_body_motion` | Feet, knees, hips and head while walking, sidestepping, turning, crouching and leaning (fork issue #76). |
 | `tests/test_hand_shear` | Hand and fingers without shear with the arm lengthened or stretched (#69). |
+| `tests/test_bone_stretch` | `GXDKBoneStretch` in the bones' skin scale and in the bind poses, next to the code before fork issue #86, and what the engine does with a skin scale (KIT-50). |
 | `tests/test_hand_wall` | Physical hand against a wall. |
 | `tests/test_forearm_wall` | Forearm collision. |
 | `tests/test_finger_wall` | Avatar fingers against a wall. |

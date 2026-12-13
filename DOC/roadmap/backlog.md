@@ -323,6 +323,11 @@ Then, found with the fingertip and walking on 2026-12-01:
   `check.py --jobs N` runs the scene tests in a pool of Godot processes (4 by default) with the
   editor tests alongside in a copy of the host, a second `--import` only when the first left
   something pending, and `--import-cache` for the host's import in the Test bench workflow.
+- [x] 2026-12-13 · **Arm stretch in the bones' skin scale**
+  ([#86](https://github.com/lone101/godot-xr-development-kit-advance/issues/86), KIT-50):
+  `GXDKBoneStretch` writes Godot 4.8's `Skeleton3D.set_bone_skin_scale()` instead of the bind
+  poses of duplicated skins when the bone points along one of its axes
+  ([IK arms](../body/ik-arms.md#lengthening-without-shear-gxdkbonestretch)). Pending on the Quest.
 - [ ] Periodic review of GodotVR adapted to the fork (weekly).
 - [ ] Validate on the Quest what has only been tested without a headset
   ([decisions](../changes/decisions.md#pending-validation-on-the-headset)).

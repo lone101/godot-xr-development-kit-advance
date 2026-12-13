@@ -124,8 +124,8 @@ With a long calibrated arm, scaling the whole model gave **giant hands**. That i
   `hand_ratio` × arm;
 - **lengthening** (`GXDKArmsModifier3D.lengthen`, up to `max_arm_lengthen`): arm and forearm grow
   lengthwise, without getting thicker, up to the requested length. The mesh is lengthened through
-  the skin ([`GXDKBoneStretch`](ik-arms.md#lengthening-without-shear-gxdkbonestretch)), so the hand
-  keeps its shape.
+  the bones' skin scale ([`GXDKBoneStretch`](ik-arms.md#lengthening-without-shear-gxdkbonestretch)),
+  so the hand keeps its shape.
 
 Example: an avatar with a 60 cm calibrated arm gave scale 1.41 and lengthening
 ×1.21. A model with big hands and short arms stays at the ×1.6 cap and looks deformed: in that

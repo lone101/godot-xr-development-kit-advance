@@ -1,8 +1,8 @@
 # IK arms: `GXDKArmsModifier3D` and `GXDKTwoBoneIK`
 
 > **When to read:** the avatar's elbows, shoulders, wrists or fingers come out misplaced.
-> **Sources:** `body/gxdk_arms_modifier3d.gd` (979 lines), `body/gxdk_arm_pose.gd` (135),
-> `body/gxdk_two_bone_ik.gd` (128), `body/gxdk_bone_stretch.gd` (200); KIT-38 and KIT-42 in
+> **Sources:** `body/gxdk_arms_modifier3d.gd` (999 lines), `body/gxdk_arm_pose.gd` (135),
+> `body/gxdk_two_bone_ik.gd` (128), `body/gxdk_bone_stretch.gd` (318); KIT-42 and KIT-50 in
 > [decisions.md](../changes/decisions.md#the-forks-own-decisions-kit-n).
 
 `GXDKArmsModifier3D` is a `SkeletonModifier3D` that `GXDKPlayerAvatar` creates as a child of the
@@ -128,24 +128,88 @@ the hand and fingers came out skewed (|cos| between two hand axes up to 0.18, th
 off its size).
 
 `GXDKBoneStretch` (`RefCounted`, one per skeleton, created on the first stretch) puts that scale
-into the **skin** instead: the bind poses of the bone, and of the descendants that hang from it
-outside the chain (twist bones, whose positions are scaled too). The mesh looks as it did, and the
-next bone of the chain and everything under it keep their shape. It is used for `lengthen`,
+into the bone's **skinning** instead, and into that of the descendants that hang from it outside
+the chain (twist bones, whose positions are scaled too). The mesh looks as it did, and the next
+bone of the chain and everything under it keep their shape. It is used for `lengthen`,
 `arm_stretch` and `guided_stretch` (through `aim_bone`) and for the step 8 narrowing.
+
+Where the scale goes (KIT-50, fork issue #86), bone by bone and frame by frame:
+
+- **The bone's skin scale** (`Skeleton3D.set_bone_skin_scale()`, Godot 4.8) when the direction
+  of the stretch is one of the bone's own axes, within 1° (`AXIS_ALIGNED`): a bone that points at
+  the next one along +Y gets `Vector3(across, along, across)`. It is one engine call when the
+  scale changes, and no skin is touched or duplicated. A twist bone turned about its parent's
+  direction gets the same scale along its own axis.
+- **The bind poses** otherwise, as before Godot 4.8 (KIT-38): the first time a bone needs it, the
+  skins of the meshes deformed by the skeleton are **duplicated**, so two instances of a model do
+  not share them, and the bone's binds are written again whenever its scale changes.
+  `rest_skin(skin)` gives the original skin, with the bind poses as they came (the skin itself if
+  it was not duplicated): use it to measure the mesh at rest (`GXDKPlayerAvatar` does for the
+  forearm's radius). `GXDKBoneStretch.use_skin_scale = false` (static) sends every bone this way.
+
+The API:
 
 - `set_stretch(skel, bone, child, along)` and `set_thickness(skel, bone, child, across)`: the
   mesh's scale along the direction of `child` and around it; `reset(skel, bone)`;
   `get_stretch(skel, bone) -> Vector2(along, across)`.
-- The first time it **duplicates the skins** of the meshes deformed by the skeleton, so two
-  instances of a model do not share them. `rest_skin(skin)` gives the original skin, with the bind
-  poses as they came: use it to measure the mesh at rest (`GXDKPlayerAvatar` does for the
-  forearm's radius).
+- A bone that is no longer stretched gets its skin scale (or its bind poses) back the same frame,
+  and from then on a call for it costs nothing.
 - Not in the editor (`Engine.is_editor_hint()`): there it does nothing.
+
+Limits:
+
+- A bone up to 1° off its axis is scaled along the axis: the far end of its mesh ends up to
+  `length × (along − across) × sin 1°` to the side of the next joint (1.3 mm for a 30 cm forearm
+  at ×1.25). The mannequin's and the usual humanoid rigs' arm bones point exactly along +Y.
+- It owns the skin scale of the bones it stretches. A game that writes its own on the avatar's
+  arm or twist bones is overwritten while the arm is stretched (`use_skin_scale = false` avoids
+  it).
+- In the bind poses only the meshes the skeleton had when the skins were read are stretched; in
+  the skin scale, every mesh of the skeleton, also one added later.
 
 Options discarded: a uniform scale on the bone with the inverse on the hand thickens the arm with
 the lengthening (×1.27 by default on the test mannequin, up to ×2); moving the hand without
 lengthening the mesh leaves the forearm short and stretches the wrist's skin.
-`tests/test_hand_shear` checks it.
+`tests/test_hand_shear` and `tests/test_bone_stretch` check it.
+
+### What Godot 4.8 does with a bone's skin scale
+
+Measured on 4.8-stable on 2026-12-13 with small skeletons built by code (the class reference says
+little more than "does not affect bone children"); `tests/test_bone_stretch` keeps the checks the
+kit relies on.
+
+- **What it scales:** the renderer skins a bone's vertices with
+  `global pose × scale(skin scale) × bind pose`: along the bone's own axes, about its origin. Read
+  back with `RenderingServer.skeleton_bone_get_transform()` and measured on the rendered pixels
+  with the Mobile, Forward+ and Compatibility renderers on the desktop (the three give the same).
+  Headless there is nothing to read back.
+- **Not inherited:** no bone moves or is scaled. The bone's and its children's global poses, and
+  the children's skinning, stay as they were. So the caller still places the next bone
+  (`aim_bone`) and `GXDKBoneStretch` scales the twist bones' positions. The engine's
+  `BoneSpaceAdjuster3D` does that repositioning for every child of a bone with a skin scale; the
+  kit does not use it (the IK already places the next bone), and one added to the avatar's
+  skeleton with `use_bone_skin_scale_for_all_bones` would move those bones a second time.
+- **It stays:** it is not part of the pose the skeleton undoes after its modifiers, so a scale
+  written in `_process_modification()` is still there the next frame (a pose written there is
+  not). `reset_bone_poses()` and `reset_bone_pose()` keep it unless called with `true`.
+  `show_rest_only` and a disabled bone still show it, over the rest pose.
+- **When it shows:** writing it updates the skeleton by itself; written in a modifier, it is in
+  that same update.
+- **Per skeleton:** it is not in the `Skin`. Two skeletons that share a skin do not share it.
+- **`RetargetModifier3D.copy_bone_skin_scale`** (on by default) copies the source skeleton's skin
+  scales to the mapped bones of its child skeletons every frame, over whatever was written there
+  from outside; a modifier of the child skeleton runs after it and wins, which is the arms
+  modifier's case. Unmapped bones are left alone. The avatar's skeleton is not under one.
+  `GXDKBoneStretch` compares with the skeleton's value every frame, not with what it last wrote,
+  so a scale someone else reset comes back.
+- **On the Quest:** the skinning is the Mobile renderer's, the one read back on the desktop.
+  Seeing a stretched arm on the headset is **pending validation in VR**.
+
+Cost on the desktop, two arms whose stretch changes every frame (`test_bone_stretch`, headless,
+per frame, bind poses → skin scale): the stretch calls 24-28 → 14-16 µs, and the skeleton's
+update after them 15-17 → 6-7 µs (a `Skin` whose binds change makes the skeleton's update dearer).
+Within the arms modifier's whole pass (about 400 µs) the difference is inside the run's noise.
+The skins are no longer copied per avatar.
 
 ## Non-uniform scale and fingers
 

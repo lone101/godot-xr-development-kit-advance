@@ -233,6 +233,15 @@ static func read_bones(tree: SceneTree, skel: Skeleton3D, bones: Array) -> Dicti
 	return out
 
 
+## What the renderer skins the vertices of [param bone] with, before the bind pose: the bone's
+## global pose scaled along the bone's own axes by its skin scale
+## ([method Skeleton3D.set_bone_skin_scale], which the bone's children do not inherit; checked
+## against the rendering server in [code]test_bone_stretch[/code]). Read it when
+## [signal Skeleton3D.skeleton_updated] is emitted to get the pose after the modifiers.
+static func skinning_pose(skel: Skeleton3D, bone: int) -> Transform3D:
+	return skel.get_bone_global_pose(bone).scaled_local(skel.get_bone_skin_scale(bone))
+
+
 ## Prints the result and exits: [code]OK <name>[/code] without failures, otherwise
 ## [code]FAIL <name>: ...[/code].
 static func finish(tree: SceneTree, test_name: String, failures: Array[String]) -> void:

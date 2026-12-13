@@ -139,8 +139,14 @@ the same as upstream's.
 - **P34/P35:** new `GXDKHandProfile` (finger poses, phalanx roll and thumb copy from rest per
   hand model, "GXDK Finger Poses" dock) and `GXDKFingerPoses.thumb_metacarpal_twist` (default 0).
   Without a profile the fingers behave as before. Since `RC4-advance.8` the avatar's arms are
-  lengthened through the skin (#69): the hand no longer shears, and the arm skins are duplicated
-  the first time they are stretched.
+  lengthened through the skin (#69): the hand no longer shears.
+- **Arm stretch in the bones' skin scale** (fork issue #86, Godot 4.8): a stretched or narrowed
+  arm now carries it in `Skeleton3D.set_bone_skin_scale()` of its arm and twist bones, and the arm
+  skins are no longer duplicated (only for a rig whose arm bones do not point along one of their
+  own axes, as before). A game that writes its own skin scale on those bones, or adds a
+  `BoneSpaceAdjuster3D` for all bones to the avatar's skeleton, clashes with it:
+  `GXDKBoneStretch.use_skin_scale = false` goes back to the bind poses. A game that reads the
+  arm's skin by hand multiplies each bone's pose by its skin scale.
 - **P40:** new `GXDKUI2Din3D.always_on_top` / `render_priority` and `GXDKPointer.laser_on_top` /
   `laser_render_priority` (a menu and its laser over the geometry), off by default. A game that
   drew its menu on top with its own `custom_material` can keep it, or drop it for these.

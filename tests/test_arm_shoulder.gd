@@ -86,13 +86,14 @@ func _ready() -> void:
 	Bench.finish(get_tree(), "arm_shoulder", _failures)
 
 
-## Per side: Vector3(width, thickness, maximum relative change) of the arm's section in the pose.
+## Per side: Vector3(width, thickness, maximum relative change) of the arm's section in the pose
+## (each bone's pose with its skin scale, [method Bench.skinning_pose]).
 func _measure(skel: Skeleton3D, mi: MeshInstance3D, bones: Dictionary) -> Array:
 	var pose := {}
 	var grab := func() -> void:
 		if pose.is_empty():
 			for b in skel.get_bone_count():
-				pose[b] = skel.get_bone_global_pose(b)
+				pose[b] = Bench.skinning_pose(skel, b)
 	skel.skeleton_updated.connect(grab)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -127,7 +128,8 @@ func _section(mi: MeshInstance3D, skel: Skeleton3D, upper: int, lower: int,
 	var k := bo.size() / vs.size()
 	var get_pose := func(b: int) -> Transform3D:
 		return pose[b] if not pose.is_empty() else skel.get_bone_global_rest(b)
-	# At rest, the skin as imported: the arms modifier lengthens the arm through the bind poses.
+	# At rest, the skin as imported: the arms modifier may lengthen the arm through the bind
+	# poses (otherwise through the bones' skin scale, which `pose` carries).
 	var skin := mi.skin if not pose.is_empty() else GXDKBoneStretch.rest_skin(mi.skin)
 	var joint: Vector3 = (get_pose.call(upper) as Transform3D).origin
 	var elbow: Vector3 = (get_pose.call(lower) as Transform3D).origin

@@ -34,8 +34,9 @@ extends Node3D
 ## [member GXDKArmsModifier3D.arm_stretch] at full extension. On the pose after the modifiers it
 ## measures the shear of the global basis of the hand and of every finger bone (the largest
 ## |cos| between two of its normalised axes; 0 = orthogonal) and checks that the hand keeps its
-## size and that the arm keeps its visual length: with the skin computed by hand (like the GPU),
-## the mesh of the upper arm and of the forearm reach the next joint as far as at rest.[br]
+## size and that the arm keeps its visual length: with the skin computed by hand (like the GPU:
+## each bone's pose with its skin scale, times the bind pose the skin has now), the mesh of the
+## upper arm and of the forearm reach the next joint as far as at rest.[br]
 ## Usage: [code]res://tests/test_hand_shear.tscn[/code].
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
@@ -116,10 +117,12 @@ func _measure(label: String) -> void:
 	var skel := _avatar.get_skeleton()
 	var bones := GXDKBoneProfile.detect(skel)
 	var pose := {}
+	var skinning := {}
 	var grab := func() -> void:
 		if pose.is_empty():
 			for b in skel.get_bone_count():
 				pose[b] = skel.get_bone_global_pose(b)
+				skinning[b] = Bench.skinning_pose(skel, b)
 	skel.skeleton_updated.connect(grab)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -144,8 +147,8 @@ func _measure(label: String) -> void:
 			absf(scale.y / rest_scale.y - 1.0)), absf(scale.z / rest_scale.z - 1.0))
 		var stretch := (pose[lower] as Transform3D).origin.distance_to(
 			(pose[upper] as Transform3D).origin) / skel.get_bone_rest(lower).origin.length()
-		var upper_reach := _mesh_reach(skel, pose, upper, lower)
-		var lower_reach := _mesh_reach(skel, pose, lower, hand)
+		var upper_reach := _mesh_reach(skel, skinning, upper, lower)
+		var lower_reach := _mesh_reach(skel, skinning, lower, hand)
 		var bend := rad_to_deg(_wrist_bend(skel, pose, lower, hand))
 		print(("%s arm %d: upper arm x%.3f, wrist bent %.0f deg, hand shear %.4f, finger shear "
 			+ "%.4f, hand scale change %.4f, mesh reach change upper %.4f forearm %.4f")
@@ -169,9 +172,12 @@ func _measure(label: String) -> void:
 
 ## How much further (+) or shorter (-) than at rest the mesh of [param bone] reaches towards
 ## [param child], as a fraction of the distance between both: the furthest point along the bone
-## of the vertices weighted mostly to it, with the skin computed by hand on [param pose].
-func _mesh_reach(skel: Skeleton3D, pose: Dictionary, bone: int, child: int) -> float:
-	var posed := _furthest(skel, bone, child, func(b: int) -> Transform3D: return pose[b], false)
+## of the vertices weighted mostly to it, with the skin computed by hand on [param skinning]
+## (per bone, [method Bench.skinning_pose]: the pose with the bone's skin scale) and the bind
+## poses the skin has now, so it holds wherever [GXDKBoneStretch] puts the stretch.
+func _mesh_reach(skel: Skeleton3D, skinning: Dictionary, bone: int, child: int) -> float:
+	var posed := _furthest(skel, bone, child,
+		func(b: int) -> Transform3D: return skinning[b], false)
 	var rest := _furthest(skel, bone, child,
 		func(b: int) -> Transform3D: return skel.get_bone_global_rest(b), true)
 	return posed - rest
