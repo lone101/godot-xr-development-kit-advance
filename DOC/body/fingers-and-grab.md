@@ -139,7 +139,10 @@ the hand keeps the same posture, as if it held it.
 collides with the hand (its `collision_mask`). It casts rays along the palm side of each phalanx,
 offset by `contact_offset` (0.6 radii), and looks for the closing fraction in `contact_steps` (6)
 steps. It repeats every `contact_refresh` (3) frames; it costs up to about 40 rays per touching
-finger.
+finger, each an allocation-free `intersect_ray_into()` (KIT-47). `contact_cost_us` gives the last
+refresh's microseconds per side: in `test_finger_grab` (PC, headless, 768 refreshes a run, five
+runs) 85-102 µs on average and 47-58 µs median, against 114-158 and 63-78 µs with
+`intersect_ray()` (2026-12-13; the PC's load moves the averages, interleaved runs gave 15-20 %).
 
 Pushing the fingers with collision shapes was discarded: with Jolt they separate late and jitter.
 

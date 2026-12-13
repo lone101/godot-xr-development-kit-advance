@@ -217,7 +217,11 @@ var _tip_pose := [{}, {}]
 # GXDK hand the fingers are copied from: skeleton and indices of its bones per side.
 var _gxdk_skel: Array[Skeleton3D] = [null, null]
 var _gxdk_idx := [[], []]        # [hand, middle, index, little, GXDK_FINGERS chains...]
-var _ray := _new_ray()
+# One contact ray per side, so each keeps its exclusions between refreshes (setting them rebuilds
+# the server's set), and a reused result (Godot 4.8, no Dictionary per ray).
+var _rays: Array[PhysicsRayQueryParameters3D] = [_new_ray(), _new_ray()]
+var _ray_excluded := [[], []]    # per side: the RIDs last given to its ray's exclude
+var _ray_hit := PhysicsIntersectRayResult3D.new()
 var _finger_closure := [[], []]  # per side and chain: fraction of the last contact
 var _contact_frames: Array[int] = [0, 0]
 var _sides := [false, false]     # which sides have a full arm
@@ -852,13 +856,21 @@ func _rest_fingers(skel: Skeleton3D, s: int, hand: CollisionObject3D,
 	var space := skel.get_world_3d().direct_space_state
 	if space == null:
 		return
-	_ray.collision_mask = hand.collision_mask
-	var excluded: Array[RID] = [hand.get_rid()]
+	var ray := _rays[s]
+	ray.collision_mask = hand.collision_mask
+	var hand_rid := hand.get_rid()
+	var parent_rid := RID()
 	if hand.has_method("get_collision_parent"):
 		var parent: CollisionObject3D = hand.get_collision_parent()
 		if parent:
-			excluded.append(parent.get_rid())
-	_ray.exclude = excluded
+			parent_rid = parent.get_rid()
+	var excluded: Array = _ray_excluded[s]
+	if excluded.size() != 2 or excluded[0] != hand_rid or excluded[1] != parent_rid:
+		_ray_excluded[s] = [hand_rid, parent_rid]
+		var rids: Array[RID] = [hand_rid]
+		if parent_rid.is_valid():
+			rids.append(parent_rid)
+		ray.exclude = rids
 	var width := _palm_point(skel, s, 1).distance_to(_palm_point(skel, s, 2))
 	var sc := skel.global_basis.get_scale().x
 	var r := maxf(finger_thickness * width / 3.0, min_finger_radius / maxf(sc, 1e-4)) \
@@ -921,6 +933,7 @@ func _finger_hits(skel: Skeleton3D, s: int, c: int, space: PhysicsDirectSpaceSta
 		r: float) -> bool:
 	var chain: PackedInt32Array = _chains[s][c]
 	var n := chain.size()
+	var ray := _rays[s]
 	var to_world := skel.global_transform
 	var previous := Vector3()
 	var side := Vector3()
@@ -930,17 +943,17 @@ func _finger_hits(skel: Skeleton3D, s: int, c: int, space: PhysicsDirectSpaceSta
 			var t := skel.get_bone_global_pose(chain[k])
 			point = t.origin
 			if k > 0:
-				_ray.from = to_world * (previous + side * r)
-				_ray.to = to_world * (point + side * r)
-				if not space.intersect_ray(_ray).is_empty():
+				ray.from = to_world * (previous + side * r)
+				ray.to = to_world * (point + side * r)
+				if space.intersect_ray_into(ray, _ray_hit):
 					return true
 			side = (t.basis.orthonormalized() * _palmar_local[s][c][k]).normalized()
 		else:
 			var t := skel.get_bone_global_pose(chain[n - 1])
 			point = t.origin + t.basis * _tip_local[s][c]
-			_ray.from = to_world * (previous + side * r)
-			_ray.to = to_world * (point + side * r)
-			if not space.intersect_ray(_ray).is_empty():
+			ray.from = to_world * (previous + side * r)
+			ray.to = to_world * (point + side * r)
+			if space.intersect_ray_into(ray, _ray_hit):
 				return true
 		previous = point
 	return false

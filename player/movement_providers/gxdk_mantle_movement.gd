@@ -111,6 +111,10 @@ var _watcher := GXDKSubtreeWatcher.new()
 var _cache_dirty: bool = true
 var _pickups: Array[GXDKPickup] = []
 var _camera: XRCamera3D
+# Ledge ray, the body it excludes and its reused result (Godot 4.8, no Dictionary per frame).
+var _ledge_ray := PhysicsRayQueryParameters3D.new()
+var _ledge_ray_body := RID()
+var _ledge_hit := PhysicsIntersectRayResult3D.new()
 #endregion
 
 
@@ -139,16 +143,18 @@ func find_ledge(pickup: GXDKPickup) -> Variant:
 	dir = dir.normalized()
 
 	var space := _character_body.get_world_3d().direct_space_state
-	var query := PhysicsRayQueryParameters3D.create(
-		hand + dir * ledge_depth + up * max_ledge_above_hand,
-		hand + dir * ledge_depth - up * max_ledge_below_hand,
-		_character_body.collision_mask, [ _character_body.get_rid() ])
-	var hit := space.intersect_ray(query)
-	if hit.is_empty():
+	_ledge_ray.from = hand + dir * ledge_depth + up * max_ledge_above_hand
+	_ledge_ray.to = hand + dir * ledge_depth - up * max_ledge_below_hand
+	_ledge_ray.collision_mask = _character_body.collision_mask
+	var body_rid := _character_body.get_rid()
+	if body_rid != _ledge_ray_body:
+		_ledge_ray_body = body_rid
+		_ledge_ray.exclude = [body_rid]
+	if not space.intersect_ray_into(_ledge_ray, _ledge_hit):
 		return null
-	if hit.normal.angle_to(up) > _character_body.floor_max_angle:
+	if _ledge_hit.normal.angle_to(up) > _character_body.floor_max_angle:
 		return null
-	return hit.position
+	return _ledge_hit.position
 
 
 ## Moves the player on top of [param target] (the position of its feet) if the body fits there.

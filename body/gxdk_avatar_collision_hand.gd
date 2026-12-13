@@ -525,17 +525,17 @@ func _on_picked_up(by: GXDKPickup, what: PhysicsBody3D) -> void:
 	var ray := PhysicsRayQueryParameters3D.create(palm.origin - n * 0.06, palm.origin + n * 0.1,
 		what.collision_layer)
 	var excluded: Array[RID] = [get_rid()]
+	var r := PhysicsIntersectRayResult3D.new()
 	for i in 4:
 		ray.exclude = excluded
-		var r := get_world_3d().direct_space_state.intersect_ray(ray)
-		if r.is_empty():
+		if not get_world_3d().direct_space_state.intersect_ray_into(ray, r):
 			return
 		if r.collider == what:
 			var shift := n * n.dot(r.position - n * palm_clearance - palm.origin)
 			target.origin += shift
 			add_target_override(what, 1, what.global_transform.affine_inverse() * target)
 			return
-		excluded.append(r.rid)
+		excluded.append(r.collider_rid)
 
 
 # GXDK's, except with the controller hand: then the controller's with GXDK's offset

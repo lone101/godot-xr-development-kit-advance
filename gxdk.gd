@@ -28,6 +28,15 @@
 class_name GXDK
 extends Node
 
+# GXDK Advance (P43): queries, exclusions and results reused by check_body_collision() (the
+# teleport calls it every frame while aiming) and by the exception timer; each result keeps one
+# collision, as before.
+static var _body_query := PhysicsShapeQueryParameters3D.new()
+static var _body_exclude: Array[RID] = []
+static var _body_hits := _new_collide_result()
+static var _exception_query := PhysicsShapeQueryParameters3D.new()
+static var _exception_hits := _new_collide_result()
+
 #region GXDK Node access
 ## Find the ancestor XRController3D node for a given node.
 static func get_xr_controller(p_node : Node3D) -> XRController3D:
@@ -100,16 +109,13 @@ static func check_body_collision(physics_body: PhysicsBody3D, at: Transform3D) -
 	var body_rid: RID = physics_body.get_rid()
 	var body_state: PhysicsDirectBodyState3D = PhysicsServer3D.body_get_direct_state(body_rid)
 	var space_state: PhysicsDirectSpaceState3D = body_state.get_space_state()
-	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	var query: PhysicsShapeQueryParameters3D = _body_query
 
-	var exclude: Array[RID] = [ body_rid ]
-	for exception in physics_body.get_collision_exceptions():
-		# Null if the other body was freed before its exception was removed.
-		if exception:
-			exclude.push_back(exception.get_rid())
+	# GXDK Advance (P43): the exclusions are given to the query only when they change.
+	if update_body_exclude(physics_body, _body_exclude):
+		query.exclude = _body_exclude
 
 	query.collision_mask = physics_body.collision_mask
-	query.exclude = exclude
 
 	for idx in PhysicsServer3D.body_get_shape_count(body_rid):
 		var shape_rid: RID = PhysicsServer3D.body_get_shape(body_rid, idx)
@@ -117,10 +123,43 @@ static func check_body_collision(physics_body: PhysicsBody3D, at: Transform3D) -
 
 		query.shape_rid = shape_rid
 		query.transform = at * transform
-		if not space_state.collide_shape(query, 1).is_empty():
+		if space_state.collide_shape_into(query, _body_hits):
 			return true
 
 	return false
+
+
+## GXDK Advance (P43): keeps [param exclude] as [param physics_body]'s RID followed by those of
+## its collision exceptions (an exception freed before it was removed is skipped) and returns
+## true if it had to change it. Give it to a query's [code]exclude[/code] only then: setting
+## [code]exclude[/code] rebuilds the physics server's set of RIDs.
+static func update_body_exclude(physics_body: PhysicsBody3D, exclude: Array[RID]) -> bool:
+	var body_rid: RID = physics_body.get_rid()
+	var exceptions: Array[PhysicsBody3D] = physics_body.get_collision_exceptions()
+	var changed: bool = exclude.is_empty() or exclude[0] != body_rid
+	var count: int = 1
+	if not changed:
+		for exception in exceptions:
+			# Null if the other body was freed before its exception was removed.
+			if exception:
+				if count >= exclude.size() or exclude[count] != exception.get_rid():
+					changed = true
+					break
+				count += 1
+		changed = changed or count != exclude.size()
+	if changed:
+		exclude.clear()
+		exclude.push_back(body_rid)
+		for exception in exceptions:
+			if exception:
+				exclude.push_back(exception.get_rid())
+	return changed
+
+
+static func _new_collide_result() -> PhysicsCollideShapeResult3D:
+	var result := PhysicsCollideShapeResult3D.new()
+	result.max_collisions = 1
+	return result
 
 
 ## Calculate the angle between two vector within the plane of another vector
@@ -324,7 +363,7 @@ static func _on_collision_check_timer():
 			var is_colliding: bool = false
 			var body_state: PhysicsDirectBodyState3D = PhysicsServer3D.body_get_direct_state(cep.bodyA.get_rid())
 			var space_state: PhysicsDirectSpaceState3D = body_state.get_space_state()
-			var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+			var query: PhysicsShapeQueryParameters3D = _exception_query
 
 			# Temporarily set a unique layer for bodyB,
 			# so we're only checking collisions with bodyB.
@@ -341,10 +380,10 @@ static func _on_collision_check_timer():
 
 				for shape_id in cep.bodyA.shape_owner_get_shape_count(owner_id):
 					var shape: Shape3D = cep.bodyA.shape_owner_get_shape(owner_id, shape_id)
-					query.shape = shape
+					# GXDK Advance (P43): by RID, so the reused query keeps no shape alive.
+					query.shape_rid = shape.get_rid()
 
-					var info: PackedVector3Array = space_state.collide_shape(query, 1)
-					if not info.is_empty():
+					if space_state.collide_shape_into(query, _exception_hits):
 						is_colliding = true
 						break
 

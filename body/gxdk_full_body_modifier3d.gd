@@ -133,6 +133,10 @@ var _feet := [{}, {}]
 var _posed := false             # false until the first pose: dt 0, no easing
 var _drop := 0.0                 # hips lowered for the feet (skeleton units), eased
 var _velocity := Vector3()       # hips' velocity over the floor (world m/s), eased
+# Floor ray, the exclude it was last given and its reused result (Godot 4.8, no Dictionary).
+var _floor_ray := PhysicsRayQueryParameters3D.new()
+var _floor_ray_exclude: Array[RID] = []
+var _ray_hit := PhysicsIntersectRayResult3D.new()
 var _last_hips := Vector3.INF    # hips in the world last frame
 var _knee_height := 0.0          # knees at rest above the floor (skeleton units)
 var _seat_level := -INF          # seated hips above the floor (skeleton units)
@@ -289,9 +293,8 @@ func _pose_seated_leg(skel: Skeleton3D, s: int) -> void:
 	var up_g := (g_skel.basis * _up).normalized()
 	var sc := g_skel.basis.get_scale().x
 	var from_g := g_skel * (target + _up * (_up.dot(knee) - _up.dot(target)))
-	var hit := _ray(skel, from_g, g_skel * target - up_g * 0.5)
-	if not hit.is_empty():
-		target = g_skel.affine_inverse() * ((hit.position as Vector3) + up_g * ankle_height * sc)
+	if _ray(skel, from_g, g_skel * target - up_g * 0.5):
+		target = g_skel.affine_inverse() * (_ray_hit.position + up_g * ankle_height * sc)
 	(_feet[s] as Dictionary)["planted"] = false
 	var pole := _forward + _up * 0.2 + outward * knee_direction.x
 	GXDKTwoBoneIK.solve(skel, upper_leg, _bones["lower_leg" + suffix], foot, _leg_length[s],
@@ -342,7 +345,7 @@ func _pose_leg(skel: Skeleton3D, s: int, hips: Vector3, dt: float) -> void:
 	var yaw_g := _global_yaw(g_skel)
 	var pole := _left * (1.0 if s == 0 else -1.0) * knee_direction.x \
 		+ _up * knee_direction.y + _forward * knee_direction.z
-	if hit.is_empty():
+	if not hit:
 		# Without a floor: the leg hangs at rest relative to the hip.
 		state.planted = false
 		var hanging := hips + side + _up * _up.dot(rel) + _forward * 0.05 * _meter
@@ -350,7 +353,7 @@ func _pose_leg(skel: Skeleton3D, s: int, hips: Vector3, dt: float) -> void:
 			hanging, pole, false)
 		_orient_foot(skel, foot, foot_rest, 0.0)
 		return
-	var target_g: Vector3 = hit.position + up_g * ankle_height
+	var target_g: Vector3 = _ray_hit.position + up_g * ankle_height
 	if not state.planted:
 		state.planted = true
 		state.pos = target_g
@@ -423,12 +426,19 @@ func _orient_foot(skel: Skeleton3D, foot: int, foot_rest: Transform3D, yaw: floa
 		Transform3D(Basis(_up, yaw) * foot_rest.basis.orthonormalized(), g.origin))
 
 
-func _ray(skel: Skeleton3D, from: Vector3, to: Vector3) -> Dictionary:
+# Floor ray from `from` to `to`: true if it hits, with the hit in _ray_hit.
+func _ray(skel: Skeleton3D, from: Vector3, to: Vector3) -> bool:
 	var world := skel.get_world_3d()
 	if not world:
-		return {}
-	var q := PhysicsRayQueryParameters3D.create(from, to, floor_mask, exclude)
-	return world.direct_space_state.intersect_ray(q)
+		return false
+	_floor_ray.from = from
+	_floor_ray.to = to
+	_floor_ray.collision_mask = floor_mask
+	# exclude is given to the query only when it changes (setting it rebuilds the server's set).
+	if exclude != _floor_ray_exclude:
+		_floor_ray_exclude = exclude.duplicate()
+		_floor_ray.exclude = exclude
+	return world.direct_space_state.intersect_ray_into(_floor_ray, _ray_hit)
 
 
 func _global_yaw(g_skel: Transform3D) -> float:

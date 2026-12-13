@@ -44,6 +44,9 @@ to open the gap and come back here.
 - **`.tscn` scenes:** create them from Godot (or with the `godot-ai` MCP) rather than by hand. By
   hand: `ext_resource` with real `uid` and `path` and nodes with the right `owner`. Do not create
   in `_ready()` geometry that should be visible in the editor.
+- **Per-frame physics queries:** `*_into()` with the query and the result as members, and
+  `exclude` and radii set only when they change (KIT-47,
+  [queries every frame](../../../DOC/architecture/physics-and-utilities.md#queries-every-frame)).
 - **Physics layers:** use the `GXDKPhysicsLayers` constants
   ([physics and utilities](../../../DOC/architecture/physics-and-utilities.md)); if you need a new
   one, record it there.

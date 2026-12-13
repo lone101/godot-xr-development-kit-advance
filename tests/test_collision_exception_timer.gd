@@ -29,7 +29,10 @@ extends Node3D
 ## Headless test of the collision exception timer of [GXDK] (fork issue #4): three pairs of
 ## separated bodies, with the exception already released and no pending delay. A single tick of
 ## the timer has to remove all three. Before, when a pair was erased while iterating over the same
-## array, the next one was skipped until the following tick.
+## array, the next one was skipped until the following tick. It also checks
+## [method GXDK.update_body_exclude] (it changes the list only when the exceptions change) and that
+## [method GXDK.check_body_collision], whose query is reused between calls (P43), still ignores an
+## exception and sees the body again once it is removed.
 ## Usage: [code]res://tests/test_collision_exception_timer.tscn[/code]
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
@@ -63,7 +66,42 @@ func _ready() -> void:
 	if left > 0:
 		_failures.append("after one tick %d of 3 pairs are left" % left)
 
+	await _test_body_exclude()
 	Bench.finish(get_tree(), "collision_exception_timer", _failures)
+
+
+func _test_body_exclude() -> void:
+	var a := _make_body(Vector3(0.0, 10.0, 0.0))
+	var b := _make_body(Vector3(3.0, 10.0, 0.0))
+	for _i in 2:
+		await get_tree().physics_frame
+	var at_b := Transform3D(Basis(), b.global_position)
+	var exclude: Array[RID] = []
+	var changes: Array[bool] = [GXDK.update_body_exclude(a, exclude)]
+	var only_a := exclude.duplicate()
+	changes.append(GXDK.update_body_exclude(a, exclude))
+	var hits: Array[bool] = [GXDK.check_body_collision(a, at_b)]
+	a.add_collision_exception_with(b)
+	changes.append(GXDK.update_body_exclude(a, exclude))
+	var with_b := exclude.duplicate()
+	changes.append(GXDK.update_body_exclude(a, exclude))
+	hits.append(GXDK.check_body_collision(a, at_b))
+	a.remove_collision_exception_with(b)
+	changes.append(GXDK.update_body_exclude(a, exclude))
+	hits.append(GXDK.check_body_collision(a, at_b))
+	hits.append(GXDK.check_body_collision(a, Transform3D(Basis(), Vector3(20.0, 10.0, 0.0))))
+	print("update_body_exclude: changed %s, lists %s %s %s; check_body_collision at b %s" % [
+		changes, only_a.size(), with_b.size(), exclude.size(), hits])
+	if changes != [true, false, true, false, true]:
+		_failures.append("update_body_exclude changed %s, expected [true, false, true, false, true]"
+			% [changes])
+	if only_a != [a.get_rid()] or with_b != [a.get_rid(), b.get_rid()] \
+			or exclude != [a.get_rid()]:
+		_failures.append("update_body_exclude gave the wrong RIDs")
+	if hits != [true, false, true, false]:
+		_failures.append("check_body_collision gave %s, expected [true, false, true, false]" % [hits])
+	a.queue_free()
+	b.queue_free()
 
 
 func _make_body(at: Vector3) -> RigidBody3D:

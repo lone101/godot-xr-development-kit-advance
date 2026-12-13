@@ -963,6 +963,46 @@ a freed `GXDKCollisionHand` left in its parent body.
 - **Upstream:** not sent (KIT-20). It is folded into the P5 draft
   ([upstream-pr-drafts.md](upstream-pr-drafts.md#p5--always-shown-loading-screen)).
 
+## P43 · Allocation-free per-frame physics queries (`GXDKPickup`, `GXDKSnapZone`, `GXDKRaycastBody`, `GXDKPhysicalMovementHandler`, `GXDKTeleport`, `GXDK`)
+
+- **Files:** `player/interaction_functions/gxdk_pickup.gd` (`detection_radius`'s setter,
+  `_enter_tree()`, `_ready()`, `_get_closest()`), `components/snapping/gxdk_snap_zone.gd`
+  (`radius`'s new setter, `_enter_tree()`, `_ready()`, `_physics_process()`),
+  `player/movement_providers/gxdk_raycast_body.gd` (`_process_locomotion()`),
+  `player/components/gxdk_physical_movement_handler.gd` (`_enter_tree()` and the head check of
+  `_process_locomotion()`), `player/teleport_function/gxdk_teleport.gd` (`rotate_action`'s new
+  setter, `_check_can_teleport()`'s area query, `_get_rotate_input()`) and `gxdk.gd`
+  (`check_body_collision()`, `_on_collision_check_timer()`, new `update_body_exclude()`).
+- **Change:** `get_rest_info()`, `intersect_ray()`, `cast_motion()`, `intersect_point()` and
+  `collide_shape()` → Godot 4.8's `*_into()` with a result kept as a member (static in `GXDK`),
+  so no Dictionary or Array per call. The query parameters are members too: the pickup's and the
+  snap zone's sphere radius is set in the property's setter and their `exclude` in `_enter_tree()`
+  (the only place their lists change), instead of every frame. The floor ray, the head check and
+  `check_body_collision()` keep the body plus its collision exceptions in a member list that
+  `GXDK.update_body_exclude()` refreshes without allocating and that goes to `exclude` only when it
+  changes. The snap zone calls `_recapture_wait.keys()` only when something is waiting; the
+  teleport splits `rotate_action` in its setter. The exception timer passes the shape by RID, so
+  its reused query keeps no shape alive. Same masks, exclusions, result counts (1 for
+  `collide_shape`, 16 for the teleport's areas) and fallbacks: a `*_into()` that misses returns
+  false (`cast_motion_into()` then leaves 1.0, 1.0, like `cast_motion()`'s `[1.0, 1.0]`), and its
+  result keeps the previous hit, so it is read only after a true.
+- **Reason:** setting `exclude` rebuilds the physics server's RID set and setting a radius
+  rebuilds the shape; every classic query builds a Dictionary or Array. In the headless engine, a
+  ray that hits costs 1.84 µs with `intersect_ray()` and 0.15 µs with `intersect_ray_into()`
+  (0.24 → 0.08 µs on a miss), `get_rest_info()` 1.83 → 0.18 µs. The kit's own per-frame queries
+  (the arms' finger contact, the long reach, the hand focus, the full body and the avatar's floor
+  rays, the forearm collision, the mantle's ledge ray) were converted in the same change, outside
+  the core.
+- **Origin:** fork issue [#83](https://github.com/lone101/godot-xr-development-kit-advance/issues/83),
+  2026-12-13. The pattern is KIT-47's.
+- **Checked (without a headset):** the whole test bench (`check.py --tests`), three times; every
+  scene test prints the same as before the change (timings and line numbers aside), the finger
+  grab's phalanges, depths and palm included. `tests/test_collision_exception_timer` checks
+  `update_body_exclude()` and that the reused query of `check_body_collision()` ignores an
+  exception and sees the body again once it is removed.
+- **State in this repository:** applied (2026-12-13).
+- **Upstream:** not sent (KIT-20).
+
 ## Re-saved by Godot 4.8 (KIT-43)
 
 Since `1.0.0-RC7-advance.8` the kit's scenes and resources are in the format the Godot 4.8 editor

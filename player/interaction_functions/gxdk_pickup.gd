@@ -81,6 +81,9 @@ static var _highlighted_bodies: Dictionary[Node3D, HighlightedBody]
 @export var detection_radius: float = 0.3:
 	set(value):
 		detection_radius = value
+		# GXDK Advance (P43): the shape's radius is set here, not every frame.
+		if _detection_shape:
+			_detection_shape.radius = value
 		if is_inside_tree():
 			_update_detection_radius()
 
@@ -120,6 +123,8 @@ var _was_player_basis: Basis
 var _detection_shape: SphereShape3D
 var _detection_query: PhysicsShapeQueryParameters3D
 var _detection_exclude : Array[RID]
+# GXDK Advance (P43): reused result of the detection query (no Dictionary per frame).
+var _detection_result := PhysicsGetRestInfoResult3D.new()
 
 # Visualisation in the editor
 var _editor_sphere: SphereMesh
@@ -503,6 +508,10 @@ func _enter_tree():
 	_xr_origin = GXDK.get_xr_origin(self)
 	_exclude_collision_children(_xr_origin)
 
+	# GXDK Advance (P43): the exclusions only change here, so the query gets them here.
+	if _detection_query:
+		_detection_query.exclude = _detection_exclude
+
 	_xr_collision_hand = GXDKCollisionHand.get_xr_collision_hand(self)
 	if _xr_collision_hand:
 		_xr_player_object = _xr_collision_hand.get_collision_parent()
@@ -559,6 +568,9 @@ func _ready():
 	# Create our detection query
 	_detection_query = PhysicsShapeQueryParameters3D.new()
 	_detection_query.shape = _detection_shape
+	# GXDK Advance (P43): radius and exclusions are set once, not every frame.
+	_detection_shape.radius = detection_radius
+	_detection_query.exclude = _detection_exclude
 
 	_update_detection_radius()
 
@@ -791,14 +803,13 @@ func _get_closest() -> GrabObject:
 
 	var state : PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 
-	_detection_shape.radius = detection_radius
+	# GXDK Advance (P43): radius and exclusions are already on the query; the result is reused.
 	_detection_query.collision_mask = collision_mask
-	_detection_query.exclude = _detection_exclude
 	_detection_query.transform = global_transform * Transform3D(Basis(), detection_offset)
-	
-	var result: Dictionary = state.get_rest_info(_detection_query)
-	if not result or result.is_empty():
+
+	if not state.get_rest_info_into(_detection_query, _detection_result):
 		return null
+	var result := _detection_result
 
 	var hand_normal = -global_basis.x if _is_left_hand() else global_basis.x
 	if hand_normal.dot(result.normal) < 0.0:

@@ -60,6 +60,10 @@ signal reach_ended(body: PhysicsBody3D, grabbed: bool)
 ## Grip thresholds (the same hysteresis as [GXDKPickup]).
 const PRESS_ON := 0.8
 const PRESS_OFF := 0.6
+# What the thin ray found (_cast_thin_ray()).
+const _THIN_MISS := 0
+const _THIN_HIT := 1
+const _THIN_BLOCKED := 2
 
 # Every long reach in the tree, to find who reaches a body.
 static var _instances: Array[GXDKLongReach] = []
@@ -82,7 +86,10 @@ static var _instances: Array[GXDKLongReach] = []
 
 ## Radius of the aim help: when the thin ray misses, a sphere of this radius cast along it still
 ## finds a small body. 0 turns it off.
-@export_range(0.0, 0.3, 0.005) var aim_radius: float = 0.05
+@export_range(0.0, 0.3, 0.005) var aim_radius: float = 0.05:
+	set(value):
+		aim_radius = value
+		_sphere.radius = value
 
 ## Action that takes the candidate (the same as the [GXDKPickup]'s [code]grab_action[/code]).
 @export var grab_action: String = "grip"
@@ -129,6 +136,16 @@ var _exclude_watcher := GXDKSubtreeWatcher.new()
 var _ray_query := PhysicsRayQueryParameters3D.new()
 var _shape_query := PhysicsShapeQueryParameters3D.new()
 var _sphere := SphereShape3D.new()
+# Reused results (Godot 4.8, no Dictionary or Array per query).
+var _ray_hit := PhysicsIntersectRayResult3D.new()
+var _cast := PhysicsCastMotionResult3D.new()
+var _rest := PhysicsGetRestInfoResult3D.new()
+# _exclude changes version when it is gathered again; each query gets it only then (setting
+# exclude rebuilds the server's set). -1: the query has something else (areas looked through).
+var _exclude_version: int = 0
+var _ray_exclude_version: int = -1
+var _shape_exclude_version: int = -1
+var _area_exclude: Array[RID] = []
 var _candidate: RigidBody3D
 var _candidate_point: Vector3
 var _reached: RigidBody3D
@@ -350,11 +367,11 @@ func _hand_over() -> void:
 	# _cast_thin_ray() leaves areas on: an Area3D in between would hide the grab point.
 	_ray_query.collide_with_areas = false
 	_ray_query.collide_with_bodies = true
-	_ray_query.exclude = _exclude_list()
-	var hit := get_world_3d().direct_space_state.intersect_ray(_ray_query)
-	if not hit.is_empty() and hit.collider == body:
-		grab.collision_point = hit.position
-		grab.collision_normal = hit.normal
+	_set_ray_exclude(_exclude_list())
+	if get_world_3d().direct_space_state.intersect_ray_into(_ray_query, _ray_hit) \
+			and _ray_hit.collider == body:
+		grab.collision_point = _ray_hit.position
+		grab.collision_normal = _ray_hit.normal
 	else:
 		grab.collision_point = body.global_position
 		grab.collision_normal = (from - body.global_position).normalized()
@@ -391,61 +408,76 @@ func _find_candidate() -> RigidBody3D:
 	if _pickup and (_pickup.has_picked_up() or _pickup.get_closest_body()):
 		return null
 	var exclude := _exclude_list()
-	var hit := _cast_thin_ray(exclude)
-	if hit.get("blocked", false):
+	var thin := _cast_thin_ray(exclude)
+	if thin == _THIN_BLOCKED:
 		return null
-	if not hit.is_empty():
-		var body := _reachable_body(hit.collider, hit.position)
+	if thin == _THIN_HIT:
+		var point := _ray_hit.position
+		var body := _reachable_body(_ray_hit.collider, point)
 		if body:
-			_candidate_point = hit.position
+			_candidate_point = point
 			return body
 	return _cast_aim_help(exclude) if aim_radius > 0.0 else null
 
 
-# The first body on the ray, through areas that are not UI. A UI panel in front gives
-# [code]blocked[/code]: it belongs to the pointer.
-func _cast_thin_ray(exclude: Array[RID]) -> Dictionary:
+# The first body on the ray, through areas that are not UI: _THIN_HIT leaves it in _ray_hit. A
+# UI panel in front gives _THIN_BLOCKED: it belongs to the pointer.
+func _cast_thin_ray(exclude: Array[RID]) -> int:
 	var space := get_world_3d().direct_space_state
 	_ray_query.from = global_position
 	_ray_query.to = global_position - global_basis.z.normalized() * max_distance
 	_ray_query.collision_mask = collision_mask
 	_ray_query.collide_with_areas = true
 	_ray_query.collide_with_bodies = true
-	var ray_exclude := exclude.duplicate()
+	_set_ray_exclude(exclude)
 	for i in 4:
-		_ray_query.exclude = ray_exclude
-		var hit := space.intersect_ray(_ray_query)
-		if hit.is_empty() or not hit.collider is Area3D:
-			return hit
-		if hit.collider.has_method("_xr_pointer_input"):
-			return {"blocked": true}
+		if not space.intersect_ray_into(_ray_query, _ray_hit):
+			return _THIN_MISS
+		var collider := _ray_hit.collider
+		if not collider is Area3D:
+			return _THIN_HIT
+		if collider.has_method("_xr_pointer_input"):
+			return _THIN_BLOCKED
 		# Another area (a trigger zone): look through it.
-		ray_exclude.push_back(hit.rid)
-	return {}
+		if i == 0:
+			_area_exclude.assign(exclude)
+		_area_exclude.push_back(_ray_hit.collider_rid)
+		_ray_query.exclude = _area_exclude
+		_ray_exclude_version = -1
+	return _THIN_MISS
+
+
+# Gives _ray_query the exclusions of _exclude_list() if it does not have them already.
+func _set_ray_exclude(exclude: Array[RID]) -> void:
+	if _ray_exclude_version != _exclude_version:
+		_ray_exclude_version = _exclude_version
+		_ray_query.exclude = exclude
 
 
 # Aim help: a sphere of [member aim_radius] cast along the ray.
 func _cast_aim_help(exclude: Array[RID]) -> RigidBody3D:
 	var space := get_world_3d().direct_space_state
 	var motion := -global_basis.z.normalized() * max_distance
-	_sphere.radius = aim_radius
 	_shape_query.transform = Transform3D(Basis(), global_position)
 	_shape_query.motion = motion
 	_shape_query.collision_mask = collision_mask
 	_shape_query.collide_with_areas = false
 	_shape_query.collide_with_bodies = true
-	_shape_query.exclude = exclude
-	var fractions := space.cast_motion(_shape_query)
-	if fractions.is_empty() or fractions[1] >= 1.0:
+	if _shape_exclude_version != _exclude_version:
+		_shape_exclude_version = _exclude_version
+		_shape_query.exclude = exclude
+	# A miss gives false (and 1.0, 1.0), like cast_motion()'s [1.0, 1.0].
+	if not space.cast_motion_into(_shape_query, _cast) or _cast.unsafe_fraction >= 1.0:
 		return null
-	_shape_query.transform = Transform3D(Basis(), global_position + motion * fractions[1])
+	var fraction := _cast.unsafe_fraction
+	_shape_query.transform = Transform3D(Basis(), global_position + motion * fraction)
 	_shape_query.motion = Vector3.ZERO
-	var info := space.get_rest_info(_shape_query)
-	if info.is_empty():
+	if not space.get_rest_info_into(_shape_query, _rest):
 		return null
-	var body := _reachable_body(instance_from_id(info.collider_id), info.point)
+	var point := _rest.point
+	var body := _reachable_body(instance_from_id(_rest.collider_id), point)
 	if body:
-		_candidate_point = info.point
+		_candidate_point = point
 	return body
 
 
@@ -550,6 +582,7 @@ func _exclude_list() -> Array[RID]:
 	if not _exclude_dirty:
 		return _exclude
 	_exclude_dirty = false
+	_exclude_version += 1
 	_exclude.clear()
 	if _player_body:
 		_exclude.push_back(_player_body.get_rid())

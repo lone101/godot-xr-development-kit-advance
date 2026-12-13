@@ -483,13 +483,13 @@ func _physics_ray(from: Vector3, to: Vector3) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(from, to, body.collision_layer)
 	query.collide_with_areas = body is Area3D
 	var exclude: Array[RID] = []
+	var hit := PhysicsIntersectRayResult3D.new()
 	for i in 8:
 		query.exclude = exclude
-		var hit := space.intersect_ray(query)
-		if hit.is_empty():
+		if not space.intersect_ray_into(query, hit):
 			return {}
-		if hit.get("rid") == body.get_rid():
-			return { "position": hit["position"], "normal": hit["normal"] }
-		exclude.append(hit.get("rid"))
+		if hit.collider_rid == body.get_rid():
+			return { "position": hit.position, "normal": hit.normal }
+		exclude.append(hit.collider_rid)
 	return {}
 #endregion

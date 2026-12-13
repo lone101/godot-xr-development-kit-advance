@@ -23,7 +23,13 @@ them instead of fixed paths.
   accepts `PhysicalBone3D`, to which it applies a torque impulse (torque × delta) because it has no
   `apply_torque()`; with other types it calls `push_error` and does nothing.
 - `apply_linear_force` / `apply_torque`: `@deprecated` (old PID). Do not use them.
-- `check_body_collision(body, transform)`: would it collide if it were there? (teleport targets).
+- `check_body_collision(body, transform)`: would it collide if it were there? (teleport targets,
+  the mantle). Since patch [P43](../changes/core-patches.md) its query, exclusions and result are
+  reused between calls (the teleport calls it every frame while aiming).
+- `update_body_exclude(body, exclude)` (P43): keeps an `Array[RID]` as the body's RID plus those of
+  its collision exceptions and returns true when it changed, so a reused query's `exclude` is set
+  only then. The floor ray of `GXDKRaycastBody` and the head check of
+  `GXDKPhysicalMovementHandler` use it.
 - `angle_in_plane()`, `rotation_to_axis_angle()`: geometry helpers.
 
 ## Collision exceptions
@@ -46,6 +52,32 @@ them instead of fixed paths.
 - The check timer loops over a copy of the pairs (patch
   [P12](../changes/core-patches.md#p12--gxdk-the-exception-timer-loops-over-a-copy)), so erasing a
   pair no longer skips the next one until the next tick.
+
+## Queries every frame
+
+The kit's convention (KIT-47, 2026-12-13, fork issue #83): a physics query that runs every frame
+uses Godot 4.8's `*_into()` (`intersect_ray_into`, `intersect_shape_into`, `get_rest_info_into`,
+`cast_motion_into`, `collide_shape_into`, `intersect_point_into`) with a result object kept as a
+member, so it builds no Dictionary or Array. Its query parameters are members too, with
+`exclude` and the shape's radius set only when they change (setting them rebuilds the server's
+RID set or the shape). The call returns true on a hit; after a miss the result still holds the
+previous hit, so read it only after a true. `cast_motion_into()` returns false on a miss and leaves
+1.0, 1.0, like `cast_motion()`'s `[1.0, 1.0]`.
+
+```gdscript
+var _ray := PhysicsRayQueryParameters3D.new()
+var _hit := PhysicsIntersectRayResult3D.new()
+
+func _physics_process(_delta: float) -> void:
+	_ray.from = global_position
+	_ray.to = global_position - global_basis.z * 2.0
+	if get_world_3d().direct_space_state.intersect_ray_into(_ray, _hit):
+		print(_hit.collider, _hit.position)
+```
+
+Measured in the headless engine (2026-12-13): a ray that hits, 1.84 µs classic and 0.15 µs with
+`_into` (0.24 → 0.08 µs on a miss); `get_rest_info`, 1.83 → 0.18 µs; setting a 2-RID `exclude`,
+0.17 µs; a new `PhysicsRayQueryParameters3D`, 0.40 µs.
 
 ## Physics layers
 

@@ -135,6 +135,8 @@ var _pointer_busy: bool = false
 var _pointer_waits: bool = false
 var _dirty: bool = true
 var _ray := PhysicsRayQueryParameters3D.new()
+# Reused result of _ray (Godot 4.8, no Dictionary per frame).
+var _ray_hit := PhysicsIntersectRayResult3D.new()
 # The pointer the ray's exclusion (its hand) was set for: looked up again only when it changes.
 var _ray_pointer: GXDKPointer
 var _ray_hand: CollisionObject3D
@@ -394,10 +396,14 @@ func _pointer_target(pointer: GXDKPointer) -> Object:
 		_ray_pointer = pointer
 		_ray_hand = GXDK.get_collision_object(pointer)
 		_ray.exclude = [_ray_hand.get_rid()] if _ray_hand else []
-	var hit := pointer.get_world_3d().direct_space_state.intersect_ray(_ray)
-	if hit.is_empty() or not is_instance_valid(hit.collider):
+	# Its own ray, not the pointer's RayCast3D: that one does not exclude the hand, as this one
+	# does, and holds the pose of the last physics step, not this frame's (KIT-47).
+	if not pointer.get_world_3d().direct_space_state.intersect_ray_into(_ray, _ray_hit):
 		return null
-	return hit.collider if hit.collider.has_method("_xr_pointer_input") else null
+	var collider := _ray_hit.collider
+	if not is_instance_valid(collider):
+		return null
+	return collider if collider.has_method("_xr_pointer_input") else null
 
 
 # Is the pointer's press action down (with the pointer's thresholds)?

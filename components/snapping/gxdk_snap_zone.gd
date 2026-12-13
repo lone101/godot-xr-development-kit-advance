@@ -57,7 +57,12 @@ signal released(body)
 			release_captured_body()
 
 ## Radius within which we snap objects
-@export var radius: float = 0.05
+@export var radius: float = 0.05:
+	set(value):
+		radius = value
+		# GXDK Advance (P43): the shape's radius is set here, not every tick.
+		if _detection_shape:
+			_detection_shape.radius = value
 
 ## Optional, object to snap must be part of this group
 @export var require_group: String
@@ -97,6 +102,8 @@ static var _snap_zones: Array[GXDKSnapZone]
 var _detection_shape: SphereShape3D
 var _detection_query: PhysicsShapeQueryParameters3D
 var _detection_exclude : Array[RID]
+# GXDK Advance (P43): reused result of the detection query (no Dictionary per tick).
+var _detection_result := PhysicsGetRestInfoResult3D.new()
 
 # Track which object is currently closest and can potentially be snapped
 var _closest_body: PhysicsBody3D
@@ -311,6 +318,10 @@ func _enter_tree():
 			_detection_exclude.push_back(parent.get_rid())
 		parent = parent.get_parent()
 
+	# GXDK Advance (P43): the exclusions only change here, so the query gets them here.
+	if _detection_query:
+		_detection_query.exclude = _detection_exclude
+
 
 func _ready():
 	if Engine.is_editor_hint():
@@ -322,6 +333,9 @@ func _ready():
 	# Create our detection query
 	_detection_query = PhysicsShapeQueryParameters3D.new()
 	_detection_query.shape = _detection_shape
+	# GXDK Advance (P43): radius and exclusions are set once, not every tick.
+	_detection_shape.radius = radius
+	_detection_query.exclude = _detection_exclude
 
 	# GXDK Advance (P21): capture the initial body once everything is in the tree.
 	if initial_body:
@@ -354,10 +368,12 @@ func _physics_process(delta):
 		release_captured_body()
 
 	# GXDK Advance (P21): count down the bodies that left.
-	for body: Variant in _recapture_wait.keys():
-		_recapture_wait[body] -= delta
-		if not is_instance_valid(body) or _recapture_wait[body] <= 0.0:
-			_recapture_wait.erase(body)
+	# GXDK Advance (P43): keys() only when there is something to count down.
+	if not _recapture_wait.is_empty():
+		for body: Variant in _recapture_wait.keys():
+			_recapture_wait[body] -= delta
+			if not is_instance_valid(body) or _recapture_wait[body] <= 0.0:
+				_recapture_wait.erase(body)
 
 	# We already have a captured object
 	if _captured_body:
@@ -365,19 +381,18 @@ func _physics_process(delta):
 
 	var state : PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 
-	_detection_shape.radius = radius
+	# GXDK Advance (P43): radius and exclusions are already on the query; the result is reused.
 	_detection_query.collision_mask = detection_mask
-	_detection_query.exclude = _detection_exclude
 	_detection_query.transform = global_transform
 
 	# TODO: We may want to exclude all GXDKCollisionHand objects
 	# and possibly other objects as well.
 	# We may want to add a static register/unregister exclude function.
 
-	var result: Dictionary = state.get_rest_info(_detection_query)
-	if not result or result.is_empty():
+	if not state.get_rest_info_into(_detection_query, _detection_result):
 		_clear_closest_body()
 		return
+	var result := _detection_result
 
 	var closest_body: PhysicsBody3D = instance_from_id(result.collider_id)
 	if not closest_body:

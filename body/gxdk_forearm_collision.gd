@@ -79,6 +79,8 @@ var _capsule: CapsuleShape3D
 var _query := PhysicsShapeQueryParameters3D.new()
 # Reused result of the sweep queries (Godot 4.8, no Array or Dictionary per query).
 var _shape_hits := _make_shape_hits()
+# Reused result of the rest queries while blocked.
+var _rest := PhysicsGetRestInfoResult3D.new()
 var _space: PhysicsDirectSpaceState3D
 var _elbow_origin := Vector3()      # elbow of the last IK in XROrigin3D's space
 var _wrist_hand := Vector3()        # wrist of the last IK in the hand's space
@@ -229,13 +231,12 @@ func _solve(elbow: Vector3, previous: Vector3, target: Vector3) -> Vector3:
 	var clear_dir := _sweep(elbow, previous, target)
 	if clear_dir.distance_to(target) > 1e-4 and _hit_dir != Vector3.ZERO:
 		_query.transform = _pose(elbow, _hit_dir)
-		var info := _space.get_rest_info(_query)
-		if not info.is_empty():
+		if _space.get_rest_info_into(_query, _rest):
 			# A hit next to the wrist: it belongs to the hand, which already collides on its own.
-			if (info.point - elbow).dot(_hit_dir) > _reach * (1.0 - hand_zone):
+			if (_rest.point - elbow).dot(_hit_dir) > _reach * (1.0 - hand_zone):
 				return target
 			# A slide: what was left to travel, without the part that goes into the surface.
-			var n: Vector3 = info.normal
+			var n: Vector3 = _rest.normal
 			var missing := (target - clear_dir) * _reach
 			var into := missing.dot(n)
 			if into < 0.0:
@@ -275,12 +276,11 @@ func _sweep(elbow: Vector3, from: Vector3, to: Vector3) -> Vector3:
 func _unstick(elbow: Vector3, dir: Vector3) -> Variant:
 	for i in 6:
 		_query.transform = _pose(elbow, dir)
-		var info := _space.get_rest_info(_query)
-		if info.is_empty():
+		if not _space.get_rest_info_into(_query, _rest):
 			return dir
-		var n: Vector3 = info.normal
+		var n: Vector3 = _rest.normal
 		# How far to move the tip for the hit point to get 1 cm out (a lever).
-		var lever := clampf((info.point - elbow).dot(dir) / _reach, 0.2, 1.0)
+		var lever := clampf((_rest.point - elbow).dot(dir) / _reach, 0.2, 1.0)
 		dir = (dir * _reach + n * (0.01 / lever)).normalized()
 		if not _hits(elbow, dir):
 			return dir

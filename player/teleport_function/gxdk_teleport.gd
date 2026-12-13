@@ -71,7 +71,11 @@ enum AimMode {
 @export_enum("Toggle", "Hold") var teleport_action_mode: int = 0
 
 ## Action map input for rotating our target
-@export var rotate_action: String = "primary.x"
+@export var rotate_action: String = "primary.x":
+	set(value):
+		rotate_action = value
+		# GXDK Advance (P43): split once here, not every frame.
+		_rotate_inputs = value.split(".")
 
 ## Maximum angle between target surface and player
 @export_range(0.0, 1400.0, 1.0, "radians_as_degrees", "suffix:°/s") var max_rotation_speed: float = deg_to_rad(360.0)
@@ -165,6 +169,9 @@ var _target_collider: Object
 var _aimed_spot: GXDKTeleportSpot
 var _last_spot: GXDKTeleportSpot
 var _area_query: PhysicsPointQueryParameters3D
+# GXDK Advance (P43): reused result of the area query, and rotate_action already split.
+var _area_hits: PhysicsIntersectPointResult3D
+var _rotate_inputs: PackedStringArray = "primary.x".split(".")
 #endregion
 
 #region Public functions
@@ -265,9 +272,13 @@ func _check_spots_and_areas(point: Vector3) -> bool:
 			_area_query = PhysicsPointQueryParameters3D.new()
 			_area_query.collide_with_areas = true
 			_area_query.collide_with_bodies = false
+			_area_hits = PhysicsIntersectPointResult3D.new()
+			_area_hits.max_intersections = 16
 		_area_query.position = point + (_xr_origin.global_basis.y if _xr_origin else Vector3.UP) * 0.05
-		for hit in get_world_3d().direct_space_state.intersect_point(_area_query, 16):
-			var area: Node = hit.collider
+		# GXDK Advance (P43): the same 16 results, without an Array of Dictionaries per frame.
+		get_world_3d().direct_space_state.intersect_point_into(_area_query, _area_hits)
+		for i in _area_hits.get_intersection_count():
+			var area: Node = _area_hits.get_collider(i)
 			if forbid_group and area.is_in_group(forbid_group):
 				return false
 			if allow_group and area.is_in_group(allow_group):
@@ -607,7 +618,7 @@ func _physics_process(delta):
 
 
 func _get_rotate_input() -> float:
-	var inputs: PackedStringArray = rotate_action.split(".")
+	var inputs: PackedStringArray = _rotate_inputs
 	if inputs.is_empty():
 		return 0.0
 

@@ -238,6 +238,11 @@ const MODEL_META := &"_gxdk_avatar_model"
 #region Private variables
 var _camera: Node3D
 var _hands: Array[Node3D] = [null, null]
+# Floor ray of _floor_below(), its reused result and the RIDs its exclude was built from (body,
+# left and right hand; empty = none).
+var _floor_ray := PhysicsRayQueryParameters3D.new()
+var _floor_hit := PhysicsIntersectRayResult3D.new()
+var _floor_rids: Array[RID] = [RID(), RID(), RID()]
 var _model: Node3D
 var _skeleton: Skeleton3D
 var _body_mod: GXDKFullBodyModifier3D
@@ -830,13 +835,32 @@ func _gxdk_eye_height() -> float:
 func _floor_below(frame: Transform3D, cam_local: Vector3) -> float:
 	if Engine.is_editor_hint() or not is_inside_tree():
 		return 0.0
-	var from := frame * cam_local
-	var to := frame * Vector3(cam_local.x, -0.6, cam_local.z)
-	var q := PhysicsRayQueryParameters3D.create(from, to, floor_mask, _excluded_rids())
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	if hit.is_empty():
+	_floor_ray.from = frame * cam_local
+	_floor_ray.to = frame * Vector3(cam_local.x, -0.6, cam_local.z)
+	_floor_ray.collision_mask = floor_mask
+	_update_floor_exclude()
+	if not get_world_3d().direct_space_state.intersect_ray_into(_floor_ray, _floor_hit):
 		return 0.0
-	return (frame.affine_inverse() * (hit.position as Vector3)).y
+	return (frame.affine_inverse() * _floor_hit.position).y
+
+
+# Gives the floor ray _excluded_rids() only when one changes (setting exclude rebuilds the set).
+func _update_floor_exclude() -> void:
+	var n := get_parent()
+	while n and not n is CollisionObject3D:
+		n = n.get_parent()
+	var body := (n as CollisionObject3D).get_rid() if n else RID()
+	var left := _hand_rid(_hands[0])
+	var right := _hand_rid(_hands[1])
+	if body == _floor_rids[0] and left == _floor_rids[1] and right == _floor_rids[2]:
+		return
+	_floor_rids = [body, left, right]
+	_floor_ray.exclude = _excluded_rids()
+
+
+static func _hand_rid(h: Variant) -> RID:
+	return (h as CollisionObject3D).get_rid() if is_instance_valid(h) and h is CollisionObject3D \
+		else RID()
 
 
 func _player_frame() -> Transform3D:

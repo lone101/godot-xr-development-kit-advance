@@ -89,6 +89,9 @@ var _height_calibrated : bool = false
 
 # Shape query for detecting head collisions
 var _shape_query : PhysicsShapeQueryParameters3D
+# GXDK Advance (P43): exclusions and result of the head check, reused every frame.
+var _shape_exclude : Array[RID] = []
+var _shape_cast := PhysicsCastMotionResult3D.new()
 
 # Starting transform for our CharacterBody3D
 var _starting_transform : Transform3D = Transform3D()
@@ -178,6 +181,8 @@ func _ready() -> void:
 			_shape_query = PhysicsShapeQueryParameters3D.new()
 			_shape_query.collision_mask = _character_body.collision_mask
 			_shape_query.shape = shape
+			# GXDK Advance (P43): a new query has no exclusions yet.
+			_shape_exclude.clear()
 
 		for child in _xr_origin.get_children():
 			if child is XRCamera3D:
@@ -313,21 +318,18 @@ func _physics_process(delta) -> void:
 		var space = PhysicsServer3D.body_get_space(_character_body.get_rid())
 		var state = PhysicsServer3D.space_get_direct_state(space)
 
-		var exclude : Array[RID] = [ _character_body.get_rid() ]
-		var exceptions : Array[PhysicsBody3D] = _character_body.get_collision_exceptions()
-		for exception in exceptions:
-			# Null if the other body was freed before its exception was removed.
-			if exception:
-				exclude.push_back(exception.get_rid())
+		# GXDK Advance (P43): the body and its exceptions are given to the query only when they
+		# change.
+		if GXDK.update_body_exclude(_character_body, _shape_exclude):
+			_shape_query.exclude = _shape_exclude
 
 		var t : Transform3D = Transform3D()
 		t.origin = _character_body.global_transform * Vector3(0.0, _xr_camera.position.y + _height_adjust, 0.0)
 		_shape_query.transform = t
 		_shape_query.motion = _xr_camera.global_position - t.origin
-		_shape_query.exclude = exclude
 
-		var collision = state.cast_motion(_shape_query)
-		var is_colliding : bool = not collision.is_empty() and collision[0] < 1.0
+		var is_colliding : bool = state.cast_motion_into(_shape_query, _shape_cast) \
+			and _shape_cast.safe_fraction < 1.0
 
 		if is_colliding:
 			_xr_fade_effect.fade = 1.0

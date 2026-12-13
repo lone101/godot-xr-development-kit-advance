@@ -118,6 +118,11 @@ var _is_on_floor : bool = true
 
 # Get the fiction value for our current floor
 var _floor_friction : float = 1.0
+
+# GXDK Advance (P43): the floor ray's query, exclusions and result, reused every frame.
+var _floor_query := PhysicsRayQueryParameters3D.new()
+var _floor_exclude : Array[RID] = []
+var _floor_hit := PhysicsIntersectRayResult3D.new()
 #endregion
 
 #region Public functions
@@ -239,20 +244,16 @@ func _process_locomotion(delta : float) -> void:
 	if not state:
 		return
 
-	var exclude : Array[RID] = [ rid ]
-	for exception in _character_body.get_collision_exceptions():
-		# Null if the other body was freed before its exception was removed.
-		if exception:
-			exclude.push_back(exception.get_rid())
-
-	var query : PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
+	# GXDK Advance (P43): the body and its exceptions are given to the query only when they change.
+	var query : PhysicsRayQueryParameters3D = _floor_query
+	if GXDK.update_body_exclude(_character_body, _floor_exclude):
+		query.exclude = _floor_exclude
 	query.collision_mask = _character_body.collision_mask
-	query.exclude = exclude
 	query.from = _character_body.global_transform * Vector3(0.0, eye_level - torso_height - head_height * 0.5, 0.0)
 	query.to = _character_body.global_transform * Vector3(0.0, -raycast_over_extent, 0.0)
-	var collision = state.intersect_ray(query)
+	var collision : PhysicsIntersectRayResult3D = _floor_hit
 	var collision_height : float = -99.0
-	if collision.is_empty():
+	if not state.intersect_ray_into(query, collision):
 		_is_on_floor = false
 	else:
 		# Note: in this setup our move_and_slide won't understand whether we are on the floor or not.

@@ -27,7 +27,8 @@ objects with `can_sleep = false` or moved from a script every frame. The editor 
 
 - `GXDKPickup` does not use an `Area3D`: in `_process` it does a shape query (`get_rest_info`,
   sphere of `detection_radius`), which costs ~23 µs with Jolt and ~12 µs with Godot Physics,
-  independently of N. `pickup_object()` grabs what it found the previous frame.
+  independently of N. Measured before patch P43 (2026-12-13), which turned it into
+  `get_rest_info_into()` without setting the radius and the exclusions every frame. `pickup_object()` grabs what it found the previous frame.
 - A frozen `RigidBody3D` or a `StaticBody3D` **is grabbed as static** (`_grab_as_static_body`,
   `gxdk_pickup.gd:321`): it moves the player, as when climbing. In the measurement, the
   `CharacterBody3D` shot off at 22 m/s when the hand went up 0.3 m.
