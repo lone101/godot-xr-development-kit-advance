@@ -1090,6 +1090,39 @@ a freed `GXDKCollisionHand` left in its parent body.
 - **State in this repository:** applied (2026-12-13).
 - **Upstream:** not sent (KIT-20).
 
+## P47 · `GXDKStaging` loads with sub-threads, `GXDKLoadingScreen` processes only while visible
+
+- **Files:** `staging/gxdk_staging.gd`, in `load_scene()`; and
+  `staging/loading_screen/gxdk_loading_screen.gd`, new `_update_processing()`, called from
+  `_ready()` and from `_notification()` (the code of P37).
+- **Change:** `ResourceLoader.load_threaded_request(p_scene_path)` →
+  `load_threaded_request(p_scene_path, "", true)`: the stage's dependencies load on several
+  threads; it is still instanced on the main thread, behind the fade or the loading screen. The
+  loading screen processed every frame for the whole game → `set_process(is_visible_in_tree())`
+  after `_ready()`, on `NOTIFICATION_VISIBILITY_CHANGED` (also sent when a parent shows or hides)
+  and on entering the tree again. Same in the editor: a hidden screen does not spin its logo; P37's
+  save rules are unchanged.
+- **Reason:** fork issue #89. The threaded load used a single thread for the whole stage, and the
+  loading screen spun its logo (and ran its follow-camera check) every frame after the staging had
+  hidden it. Showroom (`samples/showroom/gxdk_showroom.tscn`), threaded load from a fresh headless
+  process until `THREAD_LOAD_LOADED`, 22 runs each, alternated, on a desktop with 12 CPUs busy
+  with other sessions: median 2.22 s (quartiles 1.89-2.45) without sub-threads, 1.96 s
+  (1.84-2.21) with them, about 12 % less; the progress array still rises from 0 to 1 (0.92-1.00
+  at the last poll) and never goes back. Headless loading does not import or upload to the GPU,
+  so the gain on the headset may differ. The minimum loading screen time (P42) is a
+  `SceneTreeTimer` started before the wait, so it does not depend on how the load is done.
+- **Origin:** fork issue [#89](https://github.com/lone101/godot-xr-development-kit-advance/issues/89),
+  2026-12-13.
+- **Checked (without a headset):** `tests/test_staging_loading_screen` (part 5) checks that the
+  screen processes each time it shows, does not once the staging hides it (the logo's angle stays
+  put for 5 frames) or while the staging is hidden, and processes again once shown; without the
+  loading screen change the three "hidden" checks fail. The rest of that test (cached reloads,
+  1.5 s minimum plus the fade in engine time) passes with the threaded load, and so does
+  `tests/editor/gxdk_test_loading_screen_save` (P37). The whole bench (`check.py --tests`) passes
+  twice.
+- **State in this repository:** applied (2026-12-13).
+- **Upstream:** not sent (KIT-20).
+
 ## Re-saved by Godot 4.8 (KIT-43)
 
 Since `1.0.0-RC7-advance.8` the kit's scenes and resources are in the format the Godot 4.8 editor

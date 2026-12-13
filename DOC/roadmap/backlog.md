@@ -334,6 +334,12 @@ Then, found with the fingertip and walking on 2026-12-01:
   and a button its cap only when they move, and the buttons, hand zones, cues, hand focus, held
   action, body inventory and tracked hands build no Array or Dictionary per tick. Pending on the
   Quest.
+- [x] 2026-12-13 · **Sub-threaded stage loading and a loading screen that stops when hidden**
+  ([#89](https://github.com/lone101/godot-xr-development-kit-advance/issues/89), P47):
+  `GXDKStaging` loads stages with `use_sub_threads` (the showroom about 12 % faster headless) and
+  `GXDKLoadingScreen` processes only while visible
+  ([staging](../features/staging-and-loading.md#gxdkloadingscreen-node3d)). The load time on the
+  Quest is pending.
 - [ ] Periodic review of GodotVR adapted to the fork (weekly).
 - [ ] Validate on the Quest what has only been tested without a headset
   ([decisions](../changes/decisions.md#pending-validation-on-the-headset)).

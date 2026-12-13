@@ -184,8 +184,10 @@ func load_scene(p_scene_path : String, user_data = null) -> void:
 	_is_loading = true
 
 	# Start the threaded loading of the scene. If the scene is already cached
-	# then this will finish immediately with THREAD_LOAD_LOADED
-	ResourceLoader.load_threaded_request(p_scene_path)
+	# then this will finish immediately with THREAD_LOAD_LOADED.
+	# GXDK Advance (P47): the dependencies load on several threads (use_sub_threads);
+	# the scene is still instantiated here, on the main thread.
+	ResourceLoader.load_threaded_request(p_scene_path, "", true)
 
 	# If a current scene is visible then fade it out and unload it.
 	if _current_scene:
