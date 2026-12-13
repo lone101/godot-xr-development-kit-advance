@@ -33,8 +33,10 @@ extends EditorPlugin
 # poses and their preview, a slider and a handle drag with undo, the thumb's twist and copy from
 # rest, the per-pose Apply (the profile saved and given to the avatar), "Thumb up" off until it is
 # applied, Reset, the check, the GXDK hands on an empty node and that nothing of the preview is
-# saved in the scene. With a window and GXDK_CAPTURE=<folder> it also
-# saves the pictures of the user manual. It prints OK or FAIL and closes the editor.
+# saved in the scene. On the avatar and on the GXDK hands it checks that the preview evaluates
+# the rig only after a change and writes nothing while nothing changes (fork issue #90). With a
+# window and GXDK_CAPTURE=<folder> it also saves the pictures of the user manual. It prints OK
+# or FAIL and closes the editor.
 
 const SCENE := "res://finger_pose_test.tscn"
 const PROFILE := "res://finger_pose_test_profile.tres"
@@ -130,6 +132,7 @@ func _run() -> void:
 		"one preview modifier on the model's skeleton, without an owner")
 	_check(dock.profile == null and dock.draft != null,
 		"without a profile, a draft to edit")
+	await _test_idle_preview(dock, [skel], "avatar")
 	print("  proposal: ", dock.proposal_notes, " unapplied: ", dock.unapplied)
 	if _capturing():
 		await _capture_hands(dock, avatar, OS.get_environment("GXDK_CAPTURE"))
@@ -302,6 +305,10 @@ func _run() -> void:
 		return n.name.begins_with("GXDKFingerPosePreview"))
 	_check(dock.editing and dock.rig.kind == dock.rig.GXDK and hands.size() == 2,
 		"an empty node gets the two GXDK hands")
+	var hand_skels: Array[Skeleton3D] = []
+	for h: Node in hands:
+		hand_skels.append(h.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D)
+	await _test_idle_preview(dock, hand_skels, "GXDK hands")
 	dock.set_handle_detail(dock.gizmo.ROLL_HANDLES)
 	var gxdk_handles: Dictionary = dock.gizmo.get_handles()
 	var roll_kinds: Array = gxdk_handles.keys().map(dock.gizmo.handle_kind).filter(
@@ -326,6 +333,94 @@ func _run() -> void:
 		"the scene saves the profile and nothing of the preview")
 	cam.queue_free()
 	_finish()
+
+
+# Fork issue #90: the preview modifiers of [param skels] evaluate the rig only after a change
+# (once per side), write nothing in still frames (the skin, and so the viewport, is left alone
+# unless other modifiers update it every frame) and, when the skeleton's own pose changes, write
+# the cached rotations again: the same as a fresh evaluation.
+func _test_idle_preview(dock: Control, skels: Array[Skeleton3D], what: String) -> void:
+	var mods: Array = []
+	for sk in skels:
+		mods.append_array(sk.get_children(true).filter(func(n: Node) -> bool:
+			return n.name.begins_with("GXDKFingerPosePreview")))
+	_check(mods.size() == skels.size(), "%s: one preview modifier per skeleton" % what)
+	if mods.size() != skels.size():
+		return
+	var evals := func() -> int:
+		var n := 0
+		for m: Node in mods:
+			n += m.get("evaluations")
+		return n
+	var updates := [0]
+	var count := func() -> void: updates[0] += 1
+	for sk in skels:
+		sk.skeleton_updated.connect(count)
+	dock.set_closure(0.6)
+	await _frames(3)
+	var after_change: int = evals.call()
+	updates[0] = 0
+	await _frames(20)
+	var live := mods.any(func(m: Node) -> bool: return m.get("_live"))
+	print("  %s: %d evaluations in 20 still frames, %d skin updates (others update the skin "
+		% [what, evals.call() - after_change, updates[0]] + "every frame: %s)" % live)
+	_check(evals.call() == after_change, "%s: no evaluation while nothing changes" % what)
+	_check(live or updates[0] == 0, "%s: no skin update while nothing changes" % what)
+	dock.set_closure(0.9)
+	await _frames(2)
+	_check(evals.call() - after_change == dock.sides.size(),
+		"%s: a change evaluates each side once (%d)" % [what, evals.call() - after_change])
+	# The skin's pose of the fingers now (fresh evaluation), then after the skeleton's own pose
+	# changes (cached rotations).
+	var sk: Skeleton3D = skels[0]
+	var fresh: Array[Quaternion] = []
+	var capture := func(into: Array[Quaternion]) -> void:
+		into.clear()
+		for b in sk.get_bone_count():
+			into.append(sk.get_bone_pose_rotation(b))
+	var cap_fresh := capture.bind(fresh)
+	sk.skeleton_updated.connect(cap_fresh)
+	dock.set_closure(0.7)
+	await _frames(2)
+	sk.skeleton_updated.disconnect(cap_fresh)
+	var replayed: Array[Quaternion] = []
+	var cap_replayed := capture.bind(replayed)
+	sk.skeleton_updated.connect(cap_replayed)
+	var root_bone := 0
+	var before: Vector3 = sk.get_bone_pose_position(root_bone)
+	var e0: int = evals.call()
+	sk.set_bone_pose_position(root_bone, before + Vector3(0.0, 0.001, 0.0))
+	await _frames(2)
+	sk.skeleton_updated.disconnect(cap_replayed)
+	sk.set_bone_pose_position(root_bone, before)
+	var differ := 0
+	var posed := 0
+	for b in mini(fresh.size(), replayed.size()):
+		if not fresh[b].is_equal_approx(replayed[b]):
+			differ += 1
+		if not fresh[b].is_equal_approx(sk.get_bone_pose_rotation(b)):
+			posed += 1
+	_check(posed > 0, "%s: the skin shows the fingers posed (%d bones turned)" % [what, posed])
+	_check(not fresh.is_empty() and fresh.size() == replayed.size() and differ == 0
+		and evals.call() == e0,
+		"%s: a change of the skeleton's own pose shows the same fingers without evaluating (%d "
+		% [what, differ] + "bones differ)")
+	# What each editor frame cost before: the preview and an evaluation per side.
+	var t := Time.get_ticks_usec()
+	var shown: Array
+	for i in 50:
+		shown = dock.preview
+	var preview_us := (Time.get_ticks_usec() - t) / 50.0
+	var pv: Array = shown
+	t = Time.get_ticks_usec()
+	for i in 20:
+		for s: int in dock.sides:
+			dock.rig.evaluate(s, pv[0], pv[1])
+	var evaluate_us := (Time.get_ticks_usec() - t) / 20.0
+	print("  %s: per editor frame before #90: preview %.0f us + evaluation of %d sides %.0f us; "
+		% [what, preview_us, dock.sides.size(), evaluate_us] + "now nothing while still")
+	for k in skels:
+		k.skeleton_updated.disconnect(count)
 
 
 func _tab_front(dock: Control) -> void:

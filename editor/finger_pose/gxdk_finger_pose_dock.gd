@@ -454,11 +454,18 @@ func _process(delta: float) -> void:
 			_begin_session(node, kept)
 		_sync()
 		return
-	var pv := preview
+	# The preview (closures, held, sides) is worked out again only after a change (fork issue
+	# #90); the modifiers keep posing the hands with the last one.
+	var pv: Array = []
 	for m: Node in _modifiers:
+		if m.get("revision") == _revision:
+			continue
+		if pv.is_empty():
+			pv = preview
 		m.set("closures", pv[0])
 		m.set("held", pv[1])
 		m.set("sides", sides)
+		m.set("revision", _revision)
 	if _dirty:
 		_check_timer += delta
 		if _check_timer >= CHECK_TIME:

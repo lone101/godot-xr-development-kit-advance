@@ -137,6 +137,7 @@ do not, so they have to be rewritten. More in
 | P45 | Idle components cost (almost) nothing: `GXDKPickup` wakes the `GXDKGrabBehaviour` of what it takes, which no longer runs every frame on every grabbable, and `GXDKSnapZone` writes its captured body only when it moves, so what touches it can sleep (fork issue #87, KIT-51). |
 | P46 | 2D-in-3D panels: `GXDKFrameLimitedSubViewport.update_on_change` renders only when the content changes (and `request_update()`), off by default; `GXDKUI2Din3D` shares one generated shader per variant and follows the viewport's size by its signal. The virtual keyboard and the inventory view render on change (fork issue #88, KIT-52). |
 | P47 | `GXDKStaging` loads stages with sub-threads (their dependencies on several cores) and `GXDKLoadingScreen` processes only while visible, so it does no work during play (fork issue #89). |
+| P48 | `GXDKBoneVisualiser` frees the visuals of removed bones (and no longer adds a node every other frame), and redraws only when the skeleton updates, also in the editor; `GXDKMovementProvider._process_locomotion()` stays virtual, not `@abstract` (fork issue #90, KIT-53). |
 
 **New components** (English API with the `GXDK` prefix):
 

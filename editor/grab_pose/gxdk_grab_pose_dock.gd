@@ -69,7 +69,7 @@ var _body: PhysicsBody3D
 var _point: GXDKGrabPoint
 var _picking := false
 var _refresh_timer := 0.0
-var _last_state := ""
+var _last_state: Array = []
 # Edit mode.
 var _editing := false
 var _session_body: PhysicsBody3D
@@ -417,8 +417,10 @@ func _process(delta: float) -> void:
 	if _refresh_timer > 0.0:
 		return
 	_refresh_timer = REFRESH_TIME
-	var state := "%s %s %s %s" % [_point.global_transform, _point.left_hand, _point.finger_poses,
-		_poses_state(_point.finger_poses)]
+	# The values themselves, compared as they are (fork issue #90: it built a string of all of
+	# them).
+	var state: Array = [_point.global_transform, _point.left_hand, _point.finger_poses]
+	_add_poses_state(_point.finger_poses, state)
 	if state != _last_state:
 		_last_state = state
 		_sync_fingers()
@@ -764,7 +766,7 @@ func _sync() -> void:
 		_hand.selected = 2 if _point.left_hand and _point.right_hand else (0 if _point.left_hand \
 			else 1)
 	_sync_fingers()
-	_last_state = ""
+	_last_state = []
 
 
 func _sync_fingers() -> void:
@@ -784,7 +786,7 @@ func _sync_fingers() -> void:
 
 
 func _show_report(report: Array[Dictionary]) -> void:
-	_last_state = ""
+	_last_state = []
 	var lines := PackedStringArray()
 	for f in report.size():
 		var r := report[f]
@@ -897,11 +899,9 @@ static func _hand_text(point: GXDKGrabPoint) -> String:
 	return "left" if point.left_hand else ("right" if point.right_hand else "none")
 
 
-func _poses_state(poses: GXDKFingerPoses) -> String:
+func _add_poses_state(poses: GXDKFingerPoses, state: Array) -> void:
 	if not poses:
-		return ""
-	var values := []
+		return
 	for p: String in _gizmo.pose_properties():
-		values.append(poses.get(p))
-	return str(values)
+		state.append(poses.get(p))
 #endregion

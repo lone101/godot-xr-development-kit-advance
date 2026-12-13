@@ -302,6 +302,11 @@ a freed `GXDKCollisionHand` left in its parent body.
   when the game starts if it is in the scene.
 - **Reason:** with `DEFAULT`, Godot 4.7.2 uses Godot Physics: an awake body costs three times as
   much and box stacks never fall asleep (KIT-09). The whole kit has been measured with Jolt.
+  Godot 4.8 (checked at runtime in fork issue #90: the server it starts is `GodotPhysicsServer3D`
+  and it reports its active bodies, which Jolt never does) still starts Godot Physics with
+  `DEFAULT`. Since then `is_jolt()` answers `DEFAULT` with the engine running
+  (`get_running_engine()`, the server class Godot registered), and the warning says
+  `"DEFAULT" (Godot Physics)`; `plugin.gd` is unchanged. `tests/test_physics_engine` checks it.
 - **Origin:** backlog P2 (recommend or set Jolt); fork issue
   [#5](https://github.com/lone101/godot-xr-development-kit-advance/issues/5), 2026-11-29.
 - **Checked (without a headset):** the editor of `check.py`'s host project, which does not set
@@ -1161,6 +1166,39 @@ a freed `GXDKCollisionHand` left in its parent body.
   1.5 s minimum plus the fade in engine time) passes with the threaded load, and so does
   `tests/editor/gxdk_test_loading_screen_save` (P37). The whole bench (`check.py --tests`) passes
   twice.
+
+## P48 · `GXDKBoneVisualiser`: frees removed visuals, follows the skeleton's updates; `GXDKMovementProvider`'s TODO
+
+- **Files:** `debug/gxdk_bone_visualiser.gd` (`_process()` split into `_process()`,
+  `_set_skeleton()` and `_update_bones()`, a setter on `show_origin_bone`, `_enter_tree()`,
+  `_exit_tree()` and five private members) and
+  `player/movement_providers/gxdk_movement_provider.gd` (the comment in `_process_locomotion()`).
+- **Change:** the visualiser looked for its skeleton and rewrote every bone visual every frame,
+  also in the editor, finding each bone's first child by scanning every bone (quadratic), and
+  dropped the visuals of removed bones from its list with `remove_at()` only → it looks for the
+  skeleton only until it finds it (and again when that skeleton leaves the tree or the visualiser
+  moves), then redraws on `Skeleton3D.skeleton_updated`, with the first children in a table
+  rebuilt when `get_version()` or the bone count changes, writes only the visuals whose bone (or
+  first child) moved, frees the visuals it no longer needs and keeps the origin visual's length
+  up to date. The provider's "TODO: mark as virtual once supported in Godot (4.6 I think)" is
+  now the reason it stays a plain virtual method (KIT-53).
+- **Reason:** fork issue #90. Visuals of removed bones stayed in the tree, still drawn. With
+  `show_origin_bone` on (the default), the origin visual was dropped from the list on every
+  other frame and made again on the next, so a visualiser added one node to the tree every two
+  frames for as long as it ran. Per frame, 26 bones on the desktop: 36-61 µs before, 5-12 µs
+  per skeleton update now and nothing while the skeleton does not update (in the editor, a
+  skeleton without modifiers). `@abstract` (Godot 4.5+) does not fit `_process_locomotion()`:
+  on 4.8 an extended class that does not implement an `@abstract` method is a parse error
+  (checked), so a game's provider that only uses `_physics_process()` would no longer load; there
+  is no `@virtual`.
+- **Origin:** fork issue [#90](https://github.com/lone101/godot-xr-development-kit-advance/issues/90),
+  2026-12-13. Decision KIT-53.
+- **Checked (without a headset):** `tests/test_bone_visualiser` (one visual per bone plus the
+  origin's, each at its bone's pose and length; still 7 after 20 frames, where the code before
+  had 17 nodes; an unchanged visual is not written again; the origin visual follows bone 0;
+  after the skeleton goes from 6 bones to 2, the 4 visuals no longer needed are freed and there
+  are no orphan nodes; without the origin visual; no bones; moved under another skeleton; it
+  stops processing frames once it has its skeleton). The whole bench (`check.py --tests`) passes.
 - **State in this repository:** applied (2026-12-13).
 - **Upstream:** not sent (KIT-20).
 

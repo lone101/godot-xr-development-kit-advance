@@ -118,7 +118,9 @@ func is_paused() -> bool:
 
 ## Called by our locomotion handler.
 func _process_locomotion(delta : float) -> void:
-	# TODO: mark as virtual once supported in Godot (4.6 I think)
+	# Virtual, on purpose not @abstract (GXDK Advance, P48): on Godot 4.8 an @abstract method
+	# makes every extended class that does not implement it a parse error, and the base class
+	# cannot be instanced; GDScript has no @virtual (KIT-53).
 
 	# Implement on extended class.
 	# Note: locomotion handler will perform move_and_slide and handle gravity,

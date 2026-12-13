@@ -155,7 +155,10 @@ The kit is meant for Jolt Physics. With Jolt, pushing fingers with collision sha
 them late and jitters: that is why the extension rests the fingers with rays, not bodies.
 
 If `project.godot` does not set `physics/3d/physics_engine` (`DEFAULT`), Godot 4.8 (like 4.7) uses
-**Godot Physics**, not Jolt. With Jolt, a sleeping `RigidBody3D` costs almost nothing and an awake
+**Godot Physics**, not Jolt (checked at runtime in fork issue #90: the server it starts is
+`GodotPhysicsServer3D` and it reports its active bodies; `GXDKPhysicsMonitor.is_jolt()` asks the
+running server when the setting is `DEFAULT`, and `tests/test_physics_engine` checks it). The
+test bench's host project leaves `DEFAULT`, so its scene tests run on Godot Physics. With Jolt, a sleeping `RigidBody3D` costs almost nothing and an awake
 one costs 1.1-1.5 µs per frame on the PC. That is why enabling physics by zones is not worth it:
 what matters is that grabbables fall asleep (KIT-09,
 [measurements](../testing/physics-zones-measurements.md)). With Jolt, `INFO_ACTIVE_OBJECTS` always

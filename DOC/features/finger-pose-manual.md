@@ -290,7 +290,15 @@ Measured on the test bench (`tests/test_hand_skin`, Godot 4.7.2):
   update its global poses). Its `FINAL_POSES` table maps each final pose to its controller inputs
   (`compute_closures()`), pose and fingers.
 - **The preview** (`gxdk_finger_pose_preview.gd`) is a `SkeletonModifier3D` on the shown skeleton:
-  modifiers' poses are not stored, so nothing reaches the scene.
+  modifiers' poses are not stored, so nothing reaches the scene. It evaluates the rig only after a
+  change (the session counts every change of the draft, final pose, free preview or side, and the
+  dock works the preview out again only then) and keeps the rotations it wrote. While nothing
+  changes it writes nothing, so the skeleton does not update its skin and the 3D viewport has
+  nothing to redraw; when the skeleton's own pose changes (`pose_updated`, before the modifiers)
+  it writes the kept rotations again, and on a skeleton whose skin other modifiers update every
+  frame it writes them every frame (fork issue #90). Before, every editor frame built the
+  preview and evaluated each side: about 380 µs on the mannequin's arms and 130 µs on the GXDK
+  hands, plus a skin update and a redraw every frame.
 - **The session** (`gxdk_finger_pose_session.gd`) holds the edit mode, the draft and the applied
   profile, the files and the check; **the dock** (`gxdk_finger_pose_dock.gd`) extends it with the
   panel, and **the gizmo** (`gxdk_finger_pose_gizmo.gd`) draws the handles and the problems.
@@ -349,7 +357,9 @@ Measured on the test bench (`tests/test_hand_skin`, Godot 4.7.2):
   until applied, the Skin section (Recompute, Preview on and off, the kit's folder refused, Save
   as, the profile's file pointing at it, Remove), Reset, the check, the GXDK hands only while
   editing (with phalanx handles, no roll ones and no skin) and nothing of the preview in the
-  saved scene.
+  saved scene. On the avatar and on the GXDK hands, the preview evaluates the rig once per side
+  after a change, not at all in 20 still frames, writes nothing then (no skin update), and after
+  a change of the skeleton's own pose shows the same fingers without evaluating (fork issue #90).
 - `tests/test_hand_skin`: `GXDKHandSkin` on the mannequin (one finger per vertex but the skin
   between two, the rest of the mesh untouched, a phalanx's thickness in a fist, apply and remove
   without changing the model's mesh, saved and loaded), on the GXDK hand against its artist's

@@ -45,6 +45,14 @@ signal counts_changed(counts: Dictionary)
 ## The 3D physics engine setting and the value that enables Jolt.
 const PHYSICS_ENGINE_SETTING := "physics/3d/physics_engine"
 const JOLT := "Jolt Physics"
+## The setting's value that leaves the choice to Godot (Godot Physics up to 4.8 at least).
+const DEFAULT_ENGINE := "DEFAULT"
+## Class of each engine's 3D physics server. Godot only registers the class of the server it
+## starts, so [method ClassDB.class_exists] tells which one is running.
+const SERVER_CLASSES := {
+	"Jolt Physics": "JoltPhysicsServer3D",
+	"GodotPhysics3D": "GodotPhysicsServer3D",
+}
 ## Group of the monitors in the debugger.
 const MONITOR_PREFIX := "GXDK/"
 ## Keys of [member counts] for [RigidBody3D]s (monitors [code]GXDK/rigid_bodies_<key>[/code]).
@@ -74,19 +82,38 @@ var counts: Dictionary = _empty_counts()
 var _elapsed: float = 0.0
 
 
-## [code]true[/code] if the project asks for Jolt. With [code]DEFAULT[/code], Godot 4.7 uses Godot
-## Physics, where an awake body costs three times as much and stacks never sleep (KIT-09).
+## [code]true[/code] if the project uses Jolt: the setting asks for it, or it is
+## [code]DEFAULT[/code] and the engine Godot started with it is Jolt ([method get_running_engine]).
+## On Godot 4.7 and 4.8 [code]DEFAULT[/code] starts Godot Physics (checked at runtime on 4.8, fork
+## issue #90), where an awake body costs three times as much and stacks never sleep (KIT-09).
 static func is_jolt() -> bool:
-	return str(ProjectSettings.get_setting(PHYSICS_ENGINE_SETTING, "DEFAULT")) == JOLT
+	var engine := str(ProjectSettings.get_setting(PHYSICS_ENGINE_SETTING, DEFAULT_ENGINE))
+	if engine == DEFAULT_ENGINE:
+		return get_running_engine() == JOLT
+	return engine == JOLT
+
+
+## The 3D physics engine running now, as the setting names it ([code]"Jolt Physics"[/code] or
+## [code]"GodotPhysics3D"[/code]), or empty if it is another one (the dummy server or an
+## extension). It is the one the setting had when the game or the editor started.
+static func get_running_engine() -> String:
+	for engine: String in SERVER_CLASSES:
+		if ClassDB.class_exists(SERVER_CLASSES[engine]):
+			return engine
+	return ""
 
 
 ## Text of the warning when the project does not use Jolt, or empty if it does.
 static func get_engine_warning() -> String:
 	if is_jolt():
 		return ""
-	return ("GXDK: the 3D physics engine is \"%s\", not Jolt. GXDK is tuned for Jolt: set "
-		+ "Project Settings > Physics > 3D > Physics Engine to \"Jolt Physics\".") \
-		% ProjectSettings.get_setting(PHYSICS_ENGINE_SETTING, "DEFAULT")
+	var engine := str(ProjectSettings.get_setting(PHYSICS_ENGINE_SETTING, DEFAULT_ENGINE))
+	var shown := "\"%s\"" % engine
+	if engine == DEFAULT_ENGINE:
+		shown += " (%s)" % ("Godot Physics" if get_running_engine() == "GodotPhysics3D"
+			else "not Jolt")
+	return ("GXDK: the 3D physics engine is %s, not Jolt. GXDK is tuned for Jolt: set "
+		+ "Project Settings > Physics > 3D > Physics Engine to \"Jolt Physics\".") % shown
 
 
 ## Counts the [RigidBody3D]s hanging from [param root] (included) and returns a dictionary with
