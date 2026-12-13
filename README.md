@@ -136,6 +136,7 @@ do not, so they have to be rewritten. More in
 | P44 | The hand scripts (`GXDKFingerPosesModifier3D`, `GXDKHandModifier3D`, `GXDKCollisionHand`) look bones up in tables built when the skeleton changes instead of matching bone names every frame; same poses and collision shapes, bit for bit, at about half the cost (fork issue #84). |
 | P45 | Idle components cost (almost) nothing: `GXDKPickup` wakes the `GXDKGrabBehaviour` of what it takes, which no longer runs every frame on every grabbable, and `GXDKSnapZone` writes its captured body only when it moves, so what touches it can sleep (fork issue #87, KIT-51). |
 | P46 | 2D-in-3D panels: `GXDKFrameLimitedSubViewport.update_on_change` renders only when the content changes (and `request_update()`), off by default; `GXDKUI2Din3D` shares one generated shader per variant and follows the viewport's size by its signal. The virtual keyboard and the inventory view render on change (fork issue #88, KIT-52). |
+| P47 | `GXDKStaging` loads stages with sub-threads (their dependencies on several cores) and `GXDKLoadingScreen` processes only while visible, so it does no work during play (fork issue #89). |
 
 **New components** (English API with the `GXDK` prefix):
 

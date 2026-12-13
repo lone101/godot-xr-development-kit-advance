@@ -36,6 +36,8 @@ extends Node3D
 ## with it in view.
 ## [br]4. The same options set before entering the tree (as in [code]main.tscn[/code]) reach the
 ## loading screen.
+## [br]5. The loading screen processes (spins its logo) only while it is visible in the tree (P47):
+## on while it shows, off once the staging hides it, and off while a parent hides it.
 ## Times are engine time (the sum of the process deltas), like [GXDKStaging]'s timers and fades
 ## (P42), so the test holds on simulated time ([code]--fixed-fps 60[/code]).
 ## Usage: [code]res://tests/test_staging_loading_screen.tscn[/code]
@@ -70,12 +72,15 @@ var _shown_time := 0.0
 var _hidden_time := 0.0
 var _shown_frame: int = 0
 var _hidden_frame: int = 0
+# Whether the loading screen was processing each time it started showing.
+var _processing_when_shown: Array[bool] = []
 
 
 func _ready() -> void:
 	await _test_defaults()
 	await _test_runtime_options()
 	await _test_options_before_ready()
+	await _test_processing_follows_visibility()
 	Bench.finish(get_tree(), "staging_loading_screen", _failures)
 
 
@@ -154,6 +159,49 @@ func _check_custom_screen(when: String, logo: Texture2D) -> void:
 		_failures.append("%s: the Label3D says \"%s\"" % [when, label.text])
 
 
+# 5. The loading screen does no work while hidden.
+func _test_processing_follows_visibility() -> void:
+	await _make_staging({})
+	await _wait_scene_change("load for the processing check")
+	if _processing_when_shown.is_empty() or _processing_when_shown.has(false):
+		_failures.append("processing: the loading screen did not process while shown %s" % [
+			_processing_when_shown])
+
+	# Hidden by the staging once the stage is shown: no processing, the logo stays still.
+	if _screen.visible:
+		_failures.append("processing: the loading screen is still visible after the load")
+	var processing_hidden := _screen.is_processing()
+	if processing_hidden:
+		_failures.append("processing: the loading screen processes while hidden")
+	var angle: float = _screen.spinning_logo_angle
+	await Bench.process_frames(get_tree(), 5)
+	if _screen.spinning_logo_angle != angle:
+		_failures.append("processing: the logo spins while the loading screen is hidden")
+
+	# Shown again: it processes and the logo turns.
+	_screen.visible = true
+	if not _screen.is_processing():
+		_failures.append("processing: the loading screen does not process once shown again")
+	await Bench.process_frames(get_tree(), 5)
+	if _screen.spinning_logo_angle == angle:
+		_failures.append("processing: the logo does not spin once shown again")
+
+	# A hidden parent hides it too.
+	_staging.visible = false
+	var hidden_by_parent := _screen.is_processing()
+	_staging.visible = true
+	var shown_by_parent := _screen.is_processing()
+	print("Processing: while shown %s, hidden %s, hidden by its parent %s, shown again %s" % [
+		_processing_when_shown, processing_hidden, hidden_by_parent,
+		shown_by_parent])
+	if hidden_by_parent:
+		_failures.append("processing: the loading screen processes while its parent is hidden")
+	if not shown_by_parent:
+		_failures.append("processing: the loading screen does not process once its parent shows")
+	_screen.visible = false
+	await _free_staging()
+
+
 # Creates GXDK's staging with the test stage and the properties of [param options], set before
 # adding it to the tree, and waits for its first load to start.
 func _make_staging(options: Dictionary) -> void:
@@ -198,6 +246,7 @@ func _make_logo() -> Texture2D:
 
 func _on_showing_loading_screen() -> void:
 	_shown_count += 1
+	_processing_when_shown.append(_screen.is_processing())
 	_shown_time = _clock
 	_shown_frame = Engine.get_process_frames()
 

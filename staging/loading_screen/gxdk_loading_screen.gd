@@ -171,6 +171,13 @@ func _ready() -> void:
 	_update_press_to_continue_text()
 	_update_button_icon()
 	_update_activate_action()
+	_update_processing()
+
+
+# GXDK Advance (P47): the logo spins, and the screen follows the camera, only while the screen is
+# visible; hidden (the staging hides it once a stage is shown) it does no work every frame.
+func _update_processing() -> void:
+	set_process(is_visible_in_tree())
 
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
@@ -208,6 +215,12 @@ func _process(delta: float) -> void:
 # GXDK Advance (P37): the logo spins in the editor too; its turn is editor state, so it is not
 # saved in this scene or in the scenes that instance it.
 func _notification(what: int) -> void:
+	# GXDK Advance (P47): follow the visibility (_ready() sets it the first time, after Godot
+	# turns processing on; entering the tree again does not call _ready()).
+	if what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_ENTER_TREE:
+		if is_node_ready():
+			_update_processing()
+		return
 	if not _spinning_logo:
 		return
 	if what == NOTIFICATION_EDITOR_PRE_SAVE:

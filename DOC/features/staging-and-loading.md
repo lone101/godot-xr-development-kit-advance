@@ -2,7 +2,7 @@
 
 > **When to read:** you configure start-up, the loading screen or the transitions.
 > **Sources:** `staging/`, `effects/fade/`. Flow and hooks: [lifecycle.md](../architecture/lifecycle.md).
-> Checked against the code on 2026-11-28 (patches P4 and P5).
+> Checked against the code on 2026-11-28 (patches P4 and P5) and 2026-12-13 (P47).
 
 ## Minimal set-up
 
@@ -53,6 +53,15 @@ the room's planes and anchors: [mixed reality](mixed-reality.md).
 The default logo is the kit's `icon.png`. The game changed it by **editing** the
 `gxdk_loading_screen.tscn` scene (P3); in this repository it is changed with `GXDKStaging`'s
 `loading_screen_logo` (P4). The progress bar (`progress`) is not drawn yet (an upstream `TODO`).
+
+It processes (spins the logo and follows `follow_camera`) only while it is visible in the tree:
+hidden, by itself or by a parent, it does no work every frame (P47). The staging hides it once a
+stage is shown, so during play it costs nothing. In the editor it follows the same rule; its
+logo's turn is still not saved (P37).
+
+`GXDKStaging` loads stages with `ResourceLoader.load_threaded_request(path, "", true)`: the
+stage's dependencies load on several threads, and the progress handed to `progress` works as
+before (P47). The stage is instanced on the main thread, behind the fade or the loading screen.
 
 ## `GXDKEffectFade` (`Node3D`)
 
