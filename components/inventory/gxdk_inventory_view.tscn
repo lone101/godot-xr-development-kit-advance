@@ -31,6 +31,7 @@ disable_3d = true
 size = Vector2i(640, 480)
 script = ExtResource("3_u6p0u")
 target_fps = 20
+update_on_change = true
 
 [node name="UI" parent="UIViewport" unique_id=1479957951 instance=ExtResource("4_l6c78")]
 anchors_preset = 15

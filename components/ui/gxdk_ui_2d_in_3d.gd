@@ -29,6 +29,10 @@
 class_name GXDKUI2Din3D
 extends Node3D
 
+# GXDK Advance (P46): one Shader per generated code, shared by every panel with the same settings,
+# so each variant compiles once.
+static var _shaders: Dictionary = {}
+
 #region Export variables
 ## Size of our display
 @export var display_size: Vector2 = Vector2(2.0, 1.0):
@@ -40,7 +44,14 @@ extends Node3D
 ## Viewports whose content we display
 @export var display_viewport: Viewport:
 	set(value):
+		# GXDK Advance (P46): follow the viewport's size with its signal instead of every frame.
+		if is_instance_valid(display_viewport) \
+				and display_viewport.size_changed.is_connected(_on_display_viewport_size_changed):
+			display_viewport.size_changed.disconnect(_on_display_viewport_size_changed)
 		display_viewport = value
+		if display_viewport:
+			display_viewport.size_changed.connect(_on_display_viewport_size_changed)
+		_update_processing()
 		if _area:
 			_area.display_viewport = display_viewport
 		if is_inside_tree():
@@ -76,6 +87,7 @@ extends Node3D
 @export var custom_material: Material:
 	set(value):
 		custom_material = value
+		_update_processing()
 
 		if is_inside_tree():
 			_update_area()
@@ -140,7 +152,6 @@ func _update_material():
 	else:
 		if not _material:
 			_material = ShaderMaterial.new()
-			_material.shader = Shader.new()
 
 		# TODO: Generating shader code like this risks compilation during runtime,
 		# and prevents the shader baker being usable.
@@ -179,8 +190,14 @@ func _update_material():
 				new_code += "	ALPHA = 1.0;\n"
 		new_code += "}\n"
 
-		if _material.shader.code != new_code:
-			_material.shader.code = new_code
+		# GXDK Advance (P46): the shared Shader with this code (upstream kept one per panel).
+		var shader: Shader = _shaders.get(new_code)
+		if not shader:
+			shader = Shader.new()
+			shader.code = new_code
+			_shaders[new_code] = shader
+		if _material.shader != shader:
+			_material.shader = shader
 		_material.render_priority = render_priority
 
 		_set_shader_parameters()
@@ -229,13 +246,25 @@ func _ready():
 	_update_area()
 	_update_display_size()
 	_update_material()
+	# GXDK Advance (P46): Godot turns processing on at ready because there is a _process().
+	_update_processing()
 
 
 func _process(delta):
 	# A custom material has nothing to keep in sync with the viewport.
+	# GXDK Advance (P46): the size comes with its signal; there is none for transparent_bg.
 	if display_viewport and not custom_material:
 		if display_viewport.transparent_bg != _transparent_bg:
 			_update_material()
-		elif display_viewport.size != _viewport_size:
-			_set_shader_parameters()
+
+
+# GXDK Advance (P46): processes only while there is a viewport to follow without a custom material.
+func _update_processing() -> void:
+	set_process(display_viewport != null and custom_material == null)
+
+
+func _on_display_viewport_size_changed() -> void:
+	if is_inside_tree() and display_viewport and not custom_material \
+			and display_viewport.size != _viewport_size:
+		_set_shader_parameters()
 #endregion

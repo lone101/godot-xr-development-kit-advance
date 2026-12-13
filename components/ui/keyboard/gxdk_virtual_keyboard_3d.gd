@@ -150,7 +150,11 @@ func is_open() -> bool:
 
 
 func _ready() -> void:
-	_viewport = SubViewport.new()
+	# Rendered only when a key changes (KIT-52), at most once a frame as before.
+	var viewport := GXDKFrameLimitedSubViewport.new()
+	viewport.update_on_change = true
+	viewport.target_fps = -1
+	_viewport = viewport
 	_viewport.name = "Viewport"
 	_viewport.disable_3d = true
 	add_child(_viewport, false, Node.INTERNAL_MODE_BACK)

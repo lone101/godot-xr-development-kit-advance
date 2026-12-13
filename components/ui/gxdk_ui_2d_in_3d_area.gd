@@ -100,6 +100,7 @@ func _xr_pointer_input(event: GXDKPointer.PointerEvent) -> void:
 			input_event.button_index = MOUSE_BUTTON_LEFT
 			input_event.pressed = true
 			display_viewport.push_input(input_event)
+			_request_update()
 		elif event is GXDKPointer.ReleasedEvent:
 			if _pointers.is_empty() or _pointers[0] != event.pointer:
 				return
@@ -111,4 +112,13 @@ func _xr_pointer_input(event: GXDKPointer.PointerEvent) -> void:
 			input_event.button_index = MOUSE_BUTTON_LEFT
 			input_event.pressed = false
 			display_viewport.push_input(input_event)
+			_request_update()
+
+
+# GXDK Advance (P46): a press or a release may change what an on-demand viewport shows in a way
+# it cannot see (a modulate, a shader parameter), so it renders once more.
+func _request_update() -> void:
+	var viewport := display_viewport as GXDKFrameLimitedSubViewport
+	if viewport:
+		viewport.request_update()
 #endregion

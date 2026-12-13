@@ -203,13 +203,17 @@ to each `GXDKCue` for audio.
 
 ## The view
 
-`gxdk_inventory_view.tscn`: a `GXDKFrameLimitedSubViewport` (640 × 480, 20 fps, no 3D) with the
+`gxdk_inventory_view.tscn`: a `GXDKFrameLimitedSubViewport` (640 × 480, no 3D, rendered only
+when something in it changes, at most 20 times a second: `update_on_change`, KIT-52) with the
 `GXDKInventoryViewUI`, shown by a `GXDKUI2Din3D` 0.32 × 0.24 m with the scene's own opaque,
 unshaded material (`shaders/unshaded_texture_no_alpha.gdshader` on a `ViewportTexture`). **One
 draw call**, no transparency on the 3D side, nothing created at run time: the tabs and tiles are
 instanced from their scenes once and reused. While closed it is hidden, its process is off (also
 the viewport's) and its panel leaves the physics, so it costs nothing and the laser does not hit
-it. The 2D tiles draw their icons with transparency inside the viewport, which is cheap.
+it. The 2D tiles draw their icons with transparency inside the viewport, which is cheap. An
+item `icon` that animates by itself (an `AnimatedTexture`, a `ViewportTexture`) is not seen as a
+change: set `view.viewport.update_on_change = false` to render it continuously at 20 fps, as
+before fork issue #88.
 
 | `GXDKInventoryView` property | Default | Note |
 |---|---|---|

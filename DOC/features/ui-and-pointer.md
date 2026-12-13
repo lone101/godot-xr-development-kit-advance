@@ -8,7 +8,8 @@
 > `player/interaction_functions/gxdk_gaze_pointer.gd`, `components/ui/`,
 > `components/buttons/`, `components/ui/keyboard/`, `components/gxdk_frame_limited_sub_viewport.gd`,
 > `ui/buttons/`, `shaders/laser_on_top.gdshader`, `tests/test_wrist_panel.gd`,
-> `tests/test_ui_on_top.gd`; patch P40 and KIT-44 for always on top.
+> `tests/test_ui_on_top.gd`, `tests/test_ui_on_demand.gd`; patch P40 and KIT-44 for always on
+> top, patch P46 and KIT-52 for rendering on demand and the shared shader.
 
 ## `GXDKPointer` (`GXDKHandAttachment`)
 
@@ -66,7 +67,8 @@ ring's look, and eye tracking on a device that has it (the Quest 3 has none: it 
 - `gxdk_ui_2d_in_3d_area.gd` (`Area3D`, no `class_name`): turns the pointer hit into viewport
   coordinates.
 - `GXDKFrameLimitedSubViewport` (`SubViewport`): `target_fps` (30; −1 without a limit) so the UI is
-  not redrawn every frame.
+  not redrawn every frame; with `update_on_change` it renders only when its content changes (see
+  [rendering on demand](#rendering-on-demand-and-the-shared-shader-fork-issue-88)).
 - `always_on_top` (false) and `render_priority` (0): see
   [always on top](#always-on-top-fork-issue-79).
 - **Patch P2**: `_set_shader_parameters()` checks `_material != null`. With `custom_material` the
@@ -103,9 +105,10 @@ something is in front, place the panel closer than that geometry (for example, n
 rather than leaving it behind. Other transparent materials with a higher priority (particles,
 glass) can still draw over the panel.
 
-The panel's shader is still generated in code (upstream's shader baker TODO stays): turning
-`always_on_top` on compiles a new variant the first time, so turn it on before showing the menu,
-or keep it on, to avoid the hitch when it opens. The pointer's variants are fixed files.
+The panel's shader is still generated in code (upstream's shader baker TODO stays), but panels
+with the same settings share it (P46): turning `always_on_top` on compiles a new variant the first
+time any panel uses it, so turn it on before showing the menu, or keep it on, to avoid the hitch
+when it opens. The pointer's variants are fixed files.
 
 Tested in `tests/test_ui_on_top` (OK/FAIL): defaults unchanged, every combination of
 `transparent_bg`, `unshaded` and `linear_filtering`, the custom material untouched, the pointer's
@@ -115,6 +118,76 @@ only with the option on: it passed with Godot 4.8 in the Mobile and Forward+ ren
 (2026-12-12). The laser over the panel is checked through its materials, not on screen.
 `tests/test_showroom` checks the `AlwaysOnTop` station's wiring.
 **Pending validation on the Quest 3** (and with the desktop simulator by hand).
+
+### Rendering on demand and the shared shader (fork issue #88)
+
+A 2D panel costs one extra render pass of its viewport every time that viewport renders. Upstream's
+`GXDKFrameLimitedSubViewport` renders at `target_fps` whether or not anything changed, and a plain
+`SubViewport` renders every frame while its panel is in view. Patch P46 adds, off by default
+(KIT-52):
+
+| API | Default | Note |
+|---|---|---|
+| `GXDKFrameLimitedSubViewport.update_on_change` | false | Renders only when its content changes, at most `target_fps` times a second (−1: at most once a frame; 0: never). An idle panel renders nothing and its viewport stops processing. In the editor it renders as if off. |
+| `GXDKFrameLimitedSubViewport.request_update()` | | Renders once now, or as soon as `target_fps` allows. Does nothing while `update_on_change` is off. |
+
+What counts as a change: a `CanvasItem` inside the viewport that redraws (`draw`: text, theme,
+hover, press, focus, a custom `_draw()` that calls `queue_redraw()`), moves, resizes, turns or
+scales (`item_rect_changed`, a `Tween` or `AnimationPlayer` on those included), shows or hides,
+enters or leaves; the viewport resized; and a pointer press or release on its `GXDKUI2Din3D`
+(the panel's area calls `request_update()`). The first change after a quiet moment renders in the
+same frame; later ones wait for the `target_fps` limit, and the last one is always rendered.
+
+**What it does not see**, so the panel keeps showing the old picture: `modulate` and
+`self_modulate` (a fade), a `Node2D` that moves (its position has no signal), a shader that uses
+`TIME` or whose parameters change, and the frames of an `AnimatedTexture`, a `VideoStreamPlayer`
+or another viewport's texture. For such content call `request_update()` after the change, or leave
+`update_on_change` off (continuous, as before). That is why it is off by default: an existing
+scene keeps working as it did.
+
+```gdscript
+@onready var viewport := $MenuViewport as GXDKFrameLimitedSubViewport
+
+func _ready() -> void:
+	viewport.update_on_change = true   # target_fps stays the limit (30)
+
+func mark_wrong(label: Label) -> void:
+	label.modulate = Color.RED         # a modulate is not seen by itself
+	viewport.request_update()
+
+func fade_in(panel: Control) -> void:
+	viewport.update_on_change = false  # continuous while the fade runs
+	var tween := create_tween()
+	tween.tween_property(panel, "modulate:a", 1.0, 0.3)
+	tween.tween_callback(func(): viewport.update_on_change = true)   # renders the last frame
+```
+
+The kit's own panels render on change: `GXDKVirtualKeyboard3D` (its viewport is now a
+`GXDKFrameLimitedSubViewport` with `update_on_change` and `target_fps = -1`, so a key renders in
+the frame it changes, as before, and nothing while idle) and the inventory view (at most 20 fps).
+A game that animates the keyboard's look with `modulate` turns it off:
+`(keyboard.get_panel().display_viewport as GXDKFrameLimitedSubViewport).update_on_change = false`.
+
+The panel side (`GXDKUI2Din3D`), also P46:
+
+- **One `Shader` per variant.** The shader code is still generated from `unshaded`,
+  `linear_filtering`, `always_on_top` and the viewport's `transparent_bg`, but a static cache keyed
+  by that code gives every panel with the same settings the same `Shader` (each panel keeps its own
+  `ShaderMaterial`, with its texture, UVs and `render_priority`). Ten identical panels compiled ten
+  shaders, now one; a new variant still compiles the first time.
+- **The viewport's size** is followed through its `size_changed` signal instead of being compared
+  every frame. `transparent_bg` has no signal, so the panel still checks it each frame; with a
+  `custom_material` or without a viewport it does not process at all.
+
+Tested in `tests/test_ui_on_demand` (OK/FAIL): an idle panel at 30 fps renders 30 times a second
+continuous and 0 times on change; a text change, a hover and a press forwarded through the panel's
+area, a press that changes nothing visible (the area's request), a tween, a resize, a child added,
+removed or hidden and `request_update()` each render, never above `target_fps` (10 fps: 8-11 in a
+second of changes; −1: one a frame; 0: none); identical panels share one shader, `always_on_top`,
+`transparent_bg` and nearest filtering get their own; the size arrives with the signal; the
+keyboard renders nothing while idle and renders a key hovered, pressed and released.
+**Pending validation on the Quest 3:** that the keyboard and the inventory view look and react as
+before (no stale frame after a press or a hover), and the saving in frame time.
 
 ## Virtual keyboard and number pad (fork issue #23)
 

@@ -69,6 +69,13 @@ To see every component wired in one scene before building your own, open
    stereo depth when a wall is in front: only for short-lived menus, and place the panel closer
    than the geometry when you can. A `custom_material` ignores both. Details:
    `DOC/features/ui-and-pointer.md#always-on-top-fork-issue-79` of the kit.
+   **Panels that rarely change** (menus, forms): make their viewport a
+   `GXDKFrameLimitedSubViewport` with `update_on_change = true`, so it renders only when something
+   in it changes (at most `target_fps` times a second) instead of every frame. It does not see
+   `modulate` fades, a moving `Node2D`, shader `TIME` or animated textures: call
+   `request_update()` after such a change or leave it off. The kit's keyboard and inventory view
+   already render this way. Details:
+   `DOC/features/ui-and-pointer.md#rendering-on-demand-and-the-shared-shader-fork-issue-88`.
 
 10. **Hand tracking** (optional): a `GXDKTrackedHandInput` child of each `GXDKCollisionHand` makes
    a thumb–index pinch press `grip` and `trigger` on the hand (so `GXDKPickup` grabs and

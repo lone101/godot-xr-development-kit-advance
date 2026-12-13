@@ -150,6 +150,13 @@ the same as upstream's.
 - **P40:** new `GXDKUI2Din3D.always_on_top` / `render_priority` and `GXDKPointer.laser_on_top` /
   `laser_render_priority` (a menu and its laser over the geometry), off by default. A game that
   drew its menu on top with its own `custom_material` can keep it, or drop it for these.
+- **P46:** new `GXDKFrameLimitedSubViewport.update_on_change` (off by default) and
+  `request_update()`: a panel's viewport renders only when its content changes. Since fork issue
+  #88 the viewport of `GXDKVirtualKeyboard3D` and of `gxdk_inventory_view.tscn` render this way:
+  a game that animates their look with `modulate`, a shader or an animated item icon sets
+  `update_on_change = false` on them (`get_panel().display_viewport`, `view.viewport`).
+  `GXDKUI2Din3D` panels with the same settings now share one `Shader`: do not edit
+  `material.shader.code` of one panel by hand (it would change the others).
 - Upstream's defaults do not change (`collision_mask = 1` included). The recommended layers are in
   `GXDKPhysicsLayers` (skill `gxdk-player`).
 

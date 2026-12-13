@@ -1090,6 +1090,49 @@ a freed `GXDKCollisionHand` left in its parent body.
 - **State in this repository:** applied (2026-12-13).
 - **Upstream:** not sent (KIT-20).
 
+## P46 · 2D-in-3D panels: render on change and share the generated shader (`GXDKFrameLimitedSubViewport`, `GXDKUI2Din3D`)
+
+- **Files:** `components/gxdk_frame_limited_sub_viewport.gd` (a new export, `request_update()`,
+  `_ready()`, `_process()` and private functions that watch the viewport's content),
+  `components/ui/gxdk_ui_2d_in_3d.gd` (a static shader cache, the `display_viewport` and
+  `custom_material` setters, `_update_material()`, `_ready()`, `_process()` and two private
+  functions) and `components/ui/gxdk_ui_2d_in_3d_area.gd` (`_xr_pointer_input()` and
+  `_request_update()`).
+- **Change:** `GXDKFrameLimitedSubViewport.update_on_change` (false) renders only when a
+  `CanvasItem` inside redraws, moves, resizes, shows, hides, enters or leaves (its `draw`,
+  `item_rect_changed` and `visibility_changed` signals, and `child_entered_tree` /
+  `child_exiting_tree` down the tree), when the viewport is resized or on the new
+  `request_update()`, at most `target_fps` times a second, and stops processing while idle; off, it
+  renders as upstream. The panel's area calls `request_update()` on a pointer press and release.
+  `GXDKUI2Din3D` takes its `Shader` from a static cache keyed by the generated code (one per
+  variant instead of one per panel), follows the viewport's size with `size_changed` instead of
+  comparing it every frame, and processes only with a viewport and no `custom_material` (it still
+  checks `transparent_bg`, which has no signal). P40's options are part of the code, so they still
+  pick their own variant.
+- **Reason:** fork issue #88. Every panel's viewport rendered at `target_fps` (30) or, as a plain
+  `SubViewport`, every frame while in view, whether or not anything changed: one extra render pass
+  per panel on the Quest. Every panel created its own `Shader` from the same generated code, so
+  each one compiled separately (a hitch when a panel appears). Measured headless (simulated time,
+  60 fps): an idle panel at `target_fps` 30 renders 30 times a second continuous and 0 on change;
+  the virtual keyboard, a plain `SubViewport` before, rendered every frame (60 a second here, 72-90
+  on the Quest) and renders 0 times while idle; 10 panels with the same settings had 10 shaders and
+  now share 1 (10 materials either way).
+- **Origin:** fork issue [#88](https://github.com/lone101/godot-xr-development-kit-advance/issues/88),
+  2026-12-13. Decision KIT-52 (on change is opt-in). The fork's own `GXDKVirtualKeyboard3D` and
+  `gxdk_inventory_view.tscn` turn it on.
+- **Checked (without a headset):** `tests/test_ui_on_demand`: an idle panel renders nothing on
+  change and stops processing, and at 30 fps continuous; a text change, a hover and a press
+  through the panel's area, a press that changes nothing visible (only the area's request), a
+  tween, a resize, a child added, removed or hidden and `request_update()` each render, within the
+  limit (10 fps, −1, 0); identical panels share one shader and `always_on_top`, `transparent_bg`
+  and nearest filtering do not; the size arrives through the signal and the panel does not
+  process with a custom material; the keyboard renders nothing while idle and renders a key. It
+  fails with the change detection removed, with upstream's `gxdk_ui_2d_in_3d.gd` and with
+  upstream's area. `test_ui_on_top`, `test_ui_custom_material`, `test_virtual_keyboard`,
+  `test_inventory`, `test_wrist_panel` and the whole bench (`check.py --tests`) pass.
+- **State in this repository:** applied (2026-12-13).
+- **Upstream:** not sent (KIT-20).
+
 ## Re-saved by Godot 4.8 (KIT-43)
 
 Since `1.0.0-RC7-advance.8` the kit's scenes and resources are in the format the Godot 4.8 editor
