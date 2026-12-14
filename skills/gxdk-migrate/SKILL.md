@@ -25,6 +25,17 @@ Expand-Archive "$env:USERPROFILE\Downloads\gxdk-advance-<tag>.zip" -DestinationP
 If the game has the kit as a git submodule instead (the alternative), check out the new tag in
 `addons/gxdk_advance` and commit the submodule.
 
+## To `1.0.0-RC10-advance.8` (head in a wall)
+
+Same Godot 4.8; replace `addons/gxdk_advance/` as usual. No API changed. The one visible change:
+when the head goes into a wall, the black fade shows an arrow under its message pointing where to
+move; `fade_show_arrow = false` on `XROrigin3D/GXDKPhysicalMovementHandler` hides it. New and
+optional on that node, `player_head_collision_mode`: `FADE` (default), `FADE_TO_PASSTHROUGH`
+(over the real world; Quest needs the vendors plugin's passthrough setting) or `PUSH_BACK` (the
+player cannot go through; the stage shifts against the real room). A game that tests the fade's
+nodes should know `GXDKEffectFade` now has an arrow under its message. From before RC9, also
+follow the RC9 section.
+
 ## To `1.0.0-RC9-advance.8` (stage loading fix)
 
 Same Godot 4.8; replace `addons/gxdk_advance/` as usual. **A game on RC8 should update:** RC8's

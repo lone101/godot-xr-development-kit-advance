@@ -71,6 +71,22 @@ Two ways to run it:
 
 Then delete the game's `.godot/` (the import and class caches) and reopen the editor.
 
+## Updating a game to `1.0.0-RC10-advance.8` (head in a wall, #92)
+
+Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder
+first) and commit it alone.
+
+1. **Renamed or removed API:** none.
+2. **Changed behaviour:** when the head goes into a wall, the black fade now shows an arrow under
+   its message that points where to move. To keep the old screen, set `fade_show_arrow = false`
+   on the player's `XROrigin3D/GXDKPhysicalMovementHandler`.
+3. **New, optional:** `player_head_collision_mode` on that node: `FADE` (default), `FADE_TO_PASSTHROUGH`
+   (the fade shows the real world; on the Quest it needs the vendors plugin's passthrough
+   setting) or `PUSH_BACK` (the player cannot go through, and the stage shifts against the real
+   room). `GXDKEffectFade.passthrough` and `arrow_direction`, off, for a game's own fades
+   ([head in a wall](../features/locomotion.md#head-in-a-wall-fork-issue-92-patch-p49)).
+4. Coming from an earlier release, also follow the RC9 steps below.
+
 ## Updating a game to `1.0.0-RC9-advance.8` (stage loading fix, #91)
 
 Same Godot (4.8). **Every game on RC8 should take it:** RC8's `GXDKStaging` loaded stages with

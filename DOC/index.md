@@ -95,3 +95,6 @@ we are taking it. It is organised so that an AI loads only the context of its ta
   because RC8's sub-threaded load hung with a GPU on Godot 4.8 (#91, P47, KIT-54); it is now
   `GXDKStaging.load_with_sub_threads`, off, and `check.py --gpu` checks a stage load in a window
   ([releases](changes/releases.md)).
+- 2026-12-14: release candidate `1.0.0-RC10-advance.8` (KIT-33): the head in a wall can push the player back,
+  or fade to black or to the real world with an arrow to where to move (#92, P49, KIT-55)
+  ([releases](changes/releases.md)).
