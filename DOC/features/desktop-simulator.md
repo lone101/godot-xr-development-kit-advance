@@ -95,6 +95,8 @@ from the simulator.
 | `W A S D` | Left stick (`primary` of the left controller): with `GXDKDirectMovement`, walk and turn. |
 | Arrows | Right stick (`primary` of the right controller). |
 | `C` | Crouch or stand up (`crouch_factor` = 0.6 of the height). |
+| `Q` · `E` held | Tilt the head to the left · right around the gaze (roll, `head_roll`), at `head_roll_speed` (90°/s). It stays when the head turns: to test a player rolled or upside down in zero g (P50) without a headset. |
+| `X` | Level the head (`head_roll` = 0). |
 | `R` | Hands back to rest, without rotations. |
 | `B` | The active hand to the next body slot of the [inventory](inventory.md) (`GXDKBodySlot`, in tree order), keeping its rotation; after the last one, back to rest. With `G` the whole inventory gesture works from the keyboard. |
 | `H` | Hand tracking on or off (`hand_tracking`). With it on, the mouse buttons, `G`, `P` and `Shift` + wheel change meaning: see below. |
@@ -177,6 +179,7 @@ joints, velocity)`.
 | `activation` | `AUTO` | See above. |
 | `head_height` | 1.7 m | Eyes above the `XROrigin3D`. `GXDKPhysicalMovementHandler` recalibrates it to its `player_target_eye_height` when recentring. |
 | `crouch_factor` | 0.6 | |
+| `head_roll_speed` | 90°/s | How fast `Q` and `E` tilt the head. |
 | `mouse_sensitivity` | 0.004 rad/px | Looking and rotating the hand. |
 | `hand_distance_default` | 0.5 m | |
 | `hand_distance_range` | (0.15, 1.2) m | |
@@ -186,6 +189,7 @@ joints, velocity)`.
 | `view` | `PLAYER` | `PLAYER` or `FREE`. |
 | `active_hand` | `RIGHT` (1) | Constants `LEFT` (0) and `RIGHT` (1). |
 | `crouched` | false | |
+| `head_roll` | 0.0 | Tilt of the head around the gaze in degrees, positive to the left (`Q`, `E`, `X`); applied on the next frame. |
 | `analog_levels` | `[(0, 0), (0, 0)]` | Locked trigger (`x`) and grip (`y`) of each hand, 0..1 (`Shift`/`Alt` + wheel). Published on the next frame or with `set_hand_input()`. |
 | `hand_tracking` | false | Hand tracking instead of controllers (`H`). |
 | `hand_shapes` | `[OPEN, OPEN]` | Shape of each tracked hand (`P`), `GXDKSimulatedHand.Shape`. |
@@ -199,7 +203,7 @@ joints, velocity)`.
 | `is_active()`, `activate()`, `deactivate()` | State; `activate()` turns it on right away, even with XR. |
 | `get_origin()`, `get_xr_camera()`, `get_free_camera()` | The `XROrigin3D` it follows, its camera and the free camera. |
 | `get_head_transform()` | Head pose in the origin's space. |
-| `set_head_rotation(yaw_deg, pitch_deg)`, `look_at_point(point)` | Turn the head. |
+| `set_head_rotation(yaw_deg, pitch_deg)`, `look_at_point(point)` | Turn the head; both keep `head_roll`. |
 | `get_hand_transform(hand)`, `set_hand_transform(hand, pose)` | Hand in the head's space. |
 | `get_hand_global_transform(hand)`, `set_hand_global_transform(hand, pose)` | Hand in the world. |
 | `reset_hands()` | Hands back to rest. |
@@ -244,7 +248,9 @@ off when that scene reloads and turns on again in the next unmarked one (fork is
 With Godot 4.8 (2026-12-12): the 17 bench tests that run with the simulator active log no
 `p_projections.is_empty()` (the previous simulator logged 107 in 120 frames of a teleport scene).
 `tests/test_desktop_simulator` also checks `action_aliases` (#48): `move` carries the left stick
-and `grab` the grip, and both go back to rest.
+and `grab` the grip, and both go back to rest. It also checks the head's roll (#94, 2026-12-18): `Q` held for
+29 frames tilts it 43.5° to the left (the camera's X 0.69 on the origin's up), `X` levels it and
+`head_roll = -90` turns the camera's X straight down.
 
 `tests/test_simulated_hands.tscn` (2026-12-02): `hand_tracking` switches both GXDK hands to hand
 tracking and back (the controllers lose and get back their poses); on each hand the shapes give

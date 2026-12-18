@@ -1,16 +1,16 @@
 # `GXDKPlayerAvatar`: modes, set-up and scale
 
 > **When to read:** you put the avatar in a scene, change its mode or adjust its size.
-> **Sources:** `body/gxdk_player_avatar.gd` (975 lines), `body/gxdk_avatar_measure.gd` (155: arm and
+> **Sources:** `body/gxdk_player_avatar.gd` (1000 lines), `body/gxdk_avatar_measure.gd` (155: arm and
 > hand lengths, the forearm's radius and the model's skeleton, measured at rest); KIT-41 and patch
-> P36 for the one representation.
+> P36 for the one representation; P50 and KIT-56 for a rolled player.
 
 ## Modes
 
 | `mode` | Value | What is seen |
 |---|---|---|
 | `GXDK_HANDS` | 0 | The GXDK hands, as always (default). |
-| `IK_ARMS` | 1 | `arms_scene` on a **virtual torso** under the camera: shoulders `shoulder_drop` (0.27 m) below the eyes and `shoulder_back` (0.07 m) behind; the torso follows the head's yaw with `yaw_follow_speed`. |
+| `IK_ARMS` | 1 | `arms_scene` on a **virtual torso** under the camera: shoulders `shoulder_drop` (0.27 m) below the eyes and `shoulder_back` (0.07 m) behind; the torso follows the head's yaw with `yaw_follow_speed`. All of it in the player's frame (the `CharacterBody3D`), so a body rolled around the gaze or upside down (zero g) keeps the shoulders under the head (P50, KIT-56). |
 | `FULL_BODY` | 2 | `body_scene` standing on the player's floor, scaled to their eye height. The torso follows the head when the turn exceeds `torso_turn_threshold` (40°) and recentres slowly (`torso_recenter_speed`). |
 
 - Changing `mode` in game rebuilds the avatar (deferred) and emits `mode_changed(mode)`.

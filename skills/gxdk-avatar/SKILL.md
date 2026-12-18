@@ -52,6 +52,10 @@ All the pages in the table are in `<kit>/DOC/body/`.
 
 - **No arms on the headset but there are in the editor:** `[editable path="Player"]` is missing.
 - **"Flattened" arm next to the shoulder:** it is the model's open cut, not the IK. Close it.
+- **Shoulders beside the head with the player rolled or upside down (zero g):** update the kit;
+  since P50 (fork issue #94) `IK_ARMS` works in the player's frame, the `CharacterBody3D`, as
+  `FULL_BODY` already did. Rotate that body, not the `XROrigin3D` or the avatar, and turn
+  `GXDKLocomotionHandler` off while flying so it does not upright it again.
 - **Black blotches in one eye with shadows:** the kit no longer scales the head bone (KIT-13); if
   the game does, remove it.
 - **A bone read from code is at the rest pose, not where the hand is:** outside the avatar

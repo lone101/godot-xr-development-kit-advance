@@ -3,7 +3,7 @@
 > **When to read:** the player keeps items on the body (a hip, the back, the chest, a shoulder) and
 > takes them out with the hand; an inventory split into sections, full sections, items that must be
 > placed somewhere and cannot be dropped, saving the contents.
-> **Sources:** `components/inventory/`, `tests/test_inventory.gd`, `tests/test_desktop_simulator.gd`
+> **Sources:** `components/inventory/`, `tests/test_inventory.gd`, `tests/test_rolled_player.gd`, `tests/test_desktop_simulator.gd`
 > (key `B`), the showroom's `Inventory` station; fork issue
 > [#63](https://github.com/lone101/godot-xr-development-kit-advance/issues/63) (2026-12-05), a 3D
 > view later in [#62](https://github.com/lone101/godot-xr-development-kit-advance/issues/62);
@@ -218,8 +218,10 @@ before fork issue #88.
 | `GXDKInventoryView` property | Default | Note |
 |---|---|---|
 | `anchor` | `HAND` | `HAND`: above the hand that opened it, facing the head, following the hand. `CHEST`: in front of the chest where it opened, staying there (it moves with the player). Both close when the opening hand lets go. |
-| `hand_offset` | (0, 0.16, 0) | In the head's frame. |
-| `chest_offset` | (0.38, 0.3) | Distance in front of the head and drop. |
+| `hand_offset` | (0, 0.16, 0) | In the frame of the head's yaw around the player's up. |
+| `chest_offset` | (0.38, 0.3) | Distance in front of the head and drop along the player's up. |
+
+The view keeps the **player's up**, the `XROrigin3D`'s, not the world's: on a wall, or with the body rolled around the gaze or upside down in zero g, the panel stays straight for the player (P50, checked in `tests/test_rolled_player`).
 | `style` | `gxdk_inventory_view_style_default.tres` | |
 | `ui`, `panel`, `viewport` | the scene's | |
 

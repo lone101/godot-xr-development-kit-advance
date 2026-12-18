@@ -287,11 +287,15 @@ func _process(delta):
 
 	var t : Transform3D = global_transform
 	var forward : Vector3 = -t.basis.z
-	forward.y = 0.0
+	# GXDK Advance (P50): flat on the player's up (the XR origin's), so a rolled or upside-down
+	# player sees the message straight.
+	var origin := GXDK.get_xr_origin(self)
+	var up : Vector3 = origin.global_basis.y.normalized() if origin else Vector3.UP
+	forward -= up * up.dot(forward)
 	forward = forward.normalized()
 
 	t.origin += forward * message_distance
-	t = t.looking_at(t.origin + forward)
+	t = t.looking_at(t.origin + forward, up)
 
 	_message.transform.basis = _message.transform.basis.slerp(t.basis, delta)
 	_message.transform.origin = _message.transform.origin.lerp(t.origin, delta)

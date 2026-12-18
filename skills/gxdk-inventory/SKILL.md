@@ -85,7 +85,7 @@ Save before changing stage: the bodies taken out are not in `to_dict()`.
   `font`, sizes, colours, `columns` and `tile_size`. Keep `font_size` at 22 px or more. The panel
   is opaque: a transparent background shows black.
 - **Where it opens:** the view's `anchor` (`HAND` above the hand, or `CHEST`), `hand_offset`,
-  `chest_offset`.
+  `chest_offset`. It keeps the player's up, also on a wall or rolled in zero g (P50).
 - **The torso without a full body:** `GXDKBodyInventory.eye_height` (0: the calibrated one),
   `torso_dead_zone` (30°) and `torso_recenter_speed` (45°/s).
 

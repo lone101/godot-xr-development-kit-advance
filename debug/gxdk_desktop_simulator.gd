@@ -129,6 +129,7 @@ const HELP: Array[String] = [
 	"T: fingers on the controller (away, near, touching) · 5: touch the thumb rest",
 	"1: A/X · 2: B/Y · 3: stick click · 4: menu · Tab: switch hands · R: rest",
 	"W A S D: left stick · arrows: right stick · C: crouch",
+	"Q E held: tilt the head left or right (roll) · X: level the head",
 	"B: the active hand to the next body slot of the inventory (then back to rest)",
 	"H: hand tracking · with hands: left click pinch, middle button fist, P: hand shape,",
 	"  G: locked pinch, Shift + wheel: pinch in steps of 0.1",
@@ -147,6 +148,9 @@ const HELP: Array[String] = [
 
 ## Radians of turn per mouse pixel, when looking and rotating the hand.
 @export_range(0.0005, 0.02, 0.0005) var mouse_sensitivity: float = 0.004
+
+## Degrees per second the head tilts (rolls) while [kbd]Q[/kbd] or [kbd]E[/kbd] is held.
+@export_range(10.0, 360.0, 1.0, "suffix:°/s") var head_roll_speed: float = 90.0
 
 ## Initial distance of the active hand to the eyes when following the cursor.
 @export_range(0.1, 1.5, 0.01, "suffix:m") var hand_distance_default: float = 0.5
@@ -203,6 +207,10 @@ var hand_tracking: bool = false:
 		hand_tracking = value
 		_update_hand_trackers()
 		_update()
+
+## Tilt of the head around the gaze in degrees, positive to the left ([kbd]Q[/kbd] and [kbd]E[/kbd]
+## held, [kbd]X[/kbd] levels it). It stays when the head turns.
+var head_roll: float = 0.0
 
 ## Shape of each tracked hand ([kbd]P[/kbd] cycles the active one's); the middle button closes the
 ## fist while held.
@@ -371,7 +379,8 @@ func get_free_camera() -> GXDKFreeCamera:
 ## Head pose in the [XROrigin3D]'s space (the one the [code]head[/code] tracker receives).
 func get_head_transform() -> Transform3D:
 	var h := head_height * (crouch_factor if crouched else 1.0)
-	return Transform3D(Basis.from_euler(Vector3(_head_pitch, _head_yaw, 0.0)), Vector3(0, h, 0))
+	var e := Vector3(_head_pitch, _head_yaw, deg_to_rad(head_roll))
+	return Transform3D(Basis.from_euler(e), Vector3(0, h, 0))
 
 
 ## Turns the head: [param yaw_deg] to the left and [param pitch_deg] up.
@@ -714,6 +723,10 @@ func _claim_camera() -> void:
 func _update(delta: float = 0.0) -> void:
 	if not _active:
 		return
+	if delta > 0.0 and view == View.PLAYER:
+		var tilt := _axis(KEY_Q, KEY_E)
+		if tilt != 0.0:
+			head_roll = wrapf(head_roll + tilt * head_roll_speed * delta, -180.0, 180.0)
 	var head := get_head_transform()
 	_head_tracker.set_pose(&"default", head, Vector3.ZERO, Vector3.ZERO,
 		XRPose.XR_TRACKING_CONFIDENCE_HIGH)
@@ -867,6 +880,8 @@ func _on_key(key: InputEventKey) -> void:
 			next_body_slot(active_hand)
 		KEY_C:
 			crouched = not crouched
+		KEY_X:
+			head_roll = 0.0
 	_update()
 
 

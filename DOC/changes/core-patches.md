@@ -27,7 +27,8 @@ path migration tool to the editor's Project > Tools menu. P34 registers the fing
 P35 adds a twist of the thumb's metacarpal to `GXDKFingerPoses`. P37 and P38 keep editor state
 out of saved scenes and P39 keeps the teleport's ray a rotation (Godot 4.8, KIT-43). P40 draws a
 `GXDKUI2Din3D` panel and the pointer's laser over the geometry (always on top). P41 removes the exception
-a freed `GXDKCollisionHand` left in its parent body.
+a freed `GXDKCollisionHand` left in its parent body. P50 lets the player body be rolled or upside
+down (zero g): the IK arms, the inventory view and the fade's message follow the body's up.
 
 ## P1 · `GXDKRaycastBody`: CSG floor
 
@@ -1238,6 +1239,40 @@ a freed `GXDKCollisionHand` left in its parent body.
   and 1, and the black fade, with Forward+ and Mobile on Vulkan and D3D12). The whole bench
   (`check.py --tests --gpu`) passes.
 - **State in this repository:** applied (2026-12-13).
+- **Upstream:** not sent (KIT-20).
+
+## P50 · A rolled or upside-down player: IK arms, inventory view and fade message follow the body's up
+
+- **Files:** `body/gxdk_player_avatar.gd` (`_place()`, member `_arms_torso`),
+  `components/inventory/gxdk_inventory_view.gd` (`_place()`, new `_player_up()`),
+  `effects/fade/gxdk_fade.gd` (`_process()`) and `debug/gxdk_desktop_simulator.gd` (export
+  `head_roll_speed`, property `head_roll`, keys `Q`, `E` and `X`). Only the fade is upstream's;
+  the other three are the fork's own.
+- **Change:** `GXDKPlayerAvatar` in `IK_ARMS` took the head's yaw around world `Vector3.UP` and
+  built the virtual torso upright in the world → it works in the player's frame
+  (`_player_frame()`, the `CharacterBody3D`), as `FULL_BODY` already did: the head's yaw around
+  the body's up, the shoulders `shoulder_drop` below the eyes along the body's up. The smoothing
+  (`yaw_follow_speed`) starts from the last torso kept in the world (KIT-56), so the body turning
+  under the head every physics frame does not swing the arms. `GXDKInventoryView` and the fade's
+  message flattened and oriented themselves with world up → they use the player's up, the
+  `XROrigin3D`'s. The desktop simulator can roll the head (`Q`/`E` held, `X` levels it,
+  `head_roll`).
+- **Reason:** fork issue #94: a game with free flight in zero g rolls the whole player body around
+  the gaze, or turns it upside down, with `GXDKLocomotionHandler` off so nothing re-uprights it.
+  With the body rolled 90° the `IK_ARMS` shoulders ended up 23 cm beside the head and the
+  inventory panel lay on its side; at 180° the shoulders were above the head.
+- **Origin:** fork issue [#94](https://github.com/lone101/godot-xr-development-kit-advance/issues/94),
+  2026-12-18. Decision KIT-56.
+- **Checked (without a headset):** `tests/test_rolled_player` rolls the `IK_ARMS` player 90° and
+  180° around the gaze with no gravity and the locomotion handler off: in the body's frame the
+  shoulders' middle stays at (0.002, −0.272, 0.056) m from the eyes at 0°, 90° and 180°, the
+  shoulder line leans 0.013 along the body's up, the palms stay 1.0 and 1.3 cm from the physical
+  hands and the inventory panel keeps the player's up (its X 0.000 along it) and its upright pose.
+  Without the patch it fails (shoulders at (0.226, −0.019, 0.026) m at 90°, panel X 0.768 along
+  up), and its upright values are the same with and without it. `tests/test_desktop_simulator`
+  checks `Q`, `X` and `head_roll`. The whole bench (`check.py --tests`) passes. The fade's message
+  is not covered by a test.
+- **State in this repository:** applied (2026-12-18).
 - **Upstream:** not sent (KIT-20).
 
 ## Re-saved by Godot 4.8 (KIT-43)

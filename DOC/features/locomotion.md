@@ -402,6 +402,27 @@ off across it), and with the body 25° off gravity a 40° head turn turns the or
 world (before, 16.98°). **Pending on the headset:** how walking on a wall and
 turning over feel, and the comfort of the turn when gravity changes.
 
+### A body rolled or upside down in free flight (fork issue #94, patch P50)
+
+A game with free flight in zero g can turn off `GXDKLocomotionHandler` (nothing re-uprights the
+body) and roll the whole `CharacterBody3D` around the gaze, or turn it upside down, itself.
+`GXDKPhysicalMovementHandler` already turns the body around its own up (P27). Since P50 the rest
+of the player follows that up too:
+
+| Piece | With the body rolled |
+|---|---|
+| `GXDKPlayerAvatar` | **P50:** in `IK_ARMS` the virtual torso and the shoulders are placed in the player's frame, as `FULL_BODY` already was ([player body](../body/player-body.md#modes), KIT-56). |
+| `GXDKInventoryView` | **P50:** the panel keeps the player's up (the `XROrigin3D`'s). |
+| `GXDKEffectFade` | **P50:** the message under the fade is flattened on the player's up. |
+| `GXDKVirtualKeyboard3D`, `GXDKBodyInventory`, `GXDKTrackedHandInput` | Already in the origin's frame or in tracking space, which roll with the body. Checked in the code. |
+| `GXDKComfortVignette` | Measures the `XROrigin3D` in any frame: the game's roll counts as turning, like turning over under gravity. Turn it off while rolling if that is not wanted. |
+
+Checked without a headset with `tests/test_rolled_player` (2026-12-18): the `IK_ARMS` player rolled
+90° and 180° around the gaze keeps its shoulders and its inventory panel in the body's frame where
+they were upright. In the desktop simulator `Q` and `E` held tilt the head
+([controls](desktop-simulator.md#player-view)). What still assumes world up is in the
+[backlog](../roadmap/backlog.md). **Pending on the headset.**
+
 ## Head in a wall (fork issue #92, patch P49)
 
 With physical movement the real head can go where the player's body cannot: into a wall, or far
