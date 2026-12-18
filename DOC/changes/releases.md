@@ -23,6 +23,18 @@ Since `1.0.0-dev3-advance.7` the zip unzips into **`addons/gxdk_advance/`** (KIT
 other runs the migration tool the zip carries in `tools/` ([installing and migrating](install-and-migration.md)).
 Games commit the unzipped folder (KIT-30).
 
+## On `main`, not released yet
+
+What the next release candidate (`1.0.0-RC11-advance.8`) will bring on top of RC10, until it is
+published and gets its row below:
+
+- **A player rolled or upside down in zero g** (fork issue #94, P50, KIT-56): with the whole
+  `CharacterBody3D` rolled around the gaze or turned over and `GXDKLocomotionHandler` off,
+  `GXDKPlayerAvatar`'s `IK_ARMS` shoulders stay under the head, and `GXDKInventoryView` and the
+  fade's message keep the player's up instead of the world's. Upright, nothing changes. The
+  desktop simulator tilts the head with `Q` / `E` held and levels it with `X` (`head_roll`,
+  `head_roll_speed`). No API renamed or removed. Not validated on the headset.
+
 ## Published
 
 | Tag | Date | Upstream base | What it brings |

@@ -77,6 +77,12 @@ Before changing the comfort values, read why they are what they are:
   walking, turning, teleport, vignette, mantle and pull follow the body's up. Do not rotate the
   body by hand. On a small planet, raise the teleport's `max_target_angle`. Read
   `<kit>/DOC/features/locomotion.md#gravity-in-any-direction-fork-issue-35-patch-p27`.
+- **Free flight in zero g, rolling the player:** turn `GXDKLocomotionHandler` off while flying and
+  rotate the whole `CharacterBody3D` (around the gaze, or upside down); the physical movement,
+  the `IK_ARMS` avatar, the inventory view and the fade follow the body's up (P50).
+  The comfort vignette counts the roll as turning. Test it without a headset with the desktop
+  simulator's `Q` / `E`. Read
+  `<kit>/DOC/features/locomotion.md#a-body-rolled-or-upside-down-in-free-flight-fork-issue-94-patch-p50`.
 - **A menu:** `handler.locomotion_enabled = false` pauses every provider at once (not `enabled`
   one by one). Gravity and the body keep working, and a hand on a handhold keeps holding on.
 - Signal `active_provider_changed(provider)` (null when nobody has control); on a provider,

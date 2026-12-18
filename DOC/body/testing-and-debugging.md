@@ -18,6 +18,7 @@ python .claude/skills/gxdk-check/check.py --output "<scratchpad>/check" --tests
 | Test | What it covers |
 |---|---|
 | `tests/test_avatar_modes` | The three modes in four head poses. |
+| `tests/test_rolled_player` | `IK_ARMS` with the player body rolled 90° and 180° around the gaze (zero g, P50). |
 | `tests/test_avatar_representation`, `tests/editor/gxdk_test_avatar_representation` | Only one representation is drawn, in game and in the editor (KIT-41). |
 | `tests/measure_hand.gd` | Hand and arm length of a model. |
 | `tests/test_full_body` | Hidden head, shadow, seated. |

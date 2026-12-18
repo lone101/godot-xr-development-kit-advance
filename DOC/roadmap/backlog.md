@@ -138,6 +138,20 @@
   push back, or a fade with an arrow to where to move, to black or to the real world
   ([locomotion](../features/locomotion.md#head-in-a-wall-fork-issue-92-patch-p49)). Tested
   without a headset and on the desktop's GPU; the Quest is pending.
+- [x] 2026-12-18 · **A player rolled or upside down in zero g**
+  ([#94](https://github.com/lone101/godot-xr-development-kit-advance/issues/94), P50, KIT-56):
+  `GXDKPlayerAvatar`'s `IK_ARMS` torso, `GXDKInventoryView` and the fade's message follow the
+  body's up; the desktop simulator rolls the head with `Q` / `E`
+  ([locomotion](../features/locomotion.md#a-body-rolled-or-upside-down-in-free-flight-fork-issue-94-patch-p50)).
+  Tested without a headset (`test_rolled_player`); the Quest is pending.
+- [ ] **What still assumes world up with a rolled player** (left from #94's sweep, 2026-12-18):
+  `GXDKLoadingScreen` turns to follow the camera around world Y (a loading screen shown while the
+  player is rolled); `FULL_BODY` with the body rolled is not covered by a test (it was already in
+  the body's frame, but its floor ray finds no floor in zero g and puts the feet at the body's
+  origin); the fade's message has no test; the desktop simulator's mouse look turns around the
+  origin's up, not the tilted head's axes; and `GXDKComfortVignette` counts a game's roll as
+  turning, with no option to ignore it. The debug free camera and vector gizmo use world up on
+  purpose.
 - [x] 2026-11-28 · **Handle, knob or pull component**:
   `GXDKHandle` and `GXDKHandleJoint` in `components/handles/`
   ([KIT-10](../changes/decisions.md#the-forks-own-decisions-kit-n)), with hinge, slider and wrist

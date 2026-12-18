@@ -32,7 +32,8 @@ To try the kit's components by hand (also on the Quest), run the showroom:
    trigger, `G` = locked grip, `Tab` switches hands, `W A S D` and arrows = sticks, `C` crouch,
    `F2` free camera and `F12` screenshot. `F1` shows the help on screen. `B` sends the active
    hand to the next body slot of the inventory (skill `gxdk-inventory`): `B`, `G`, `B` takes an
-   item out.
+   item out. `Q` / `E` held tilt the head left / right around the gaze and `X` levels it
+   (`head_roll` from code, in degrees): to test a player rolled or upside down in zero g.
 5. **Hand tracking without a headset:** `H` switches both hands to simulated hand tracking (an
    `XRHandTracker` per hand; the controllers lose their poses). Then left click pinches, the middle
    button closes the fist, `P` changes the active hand's shape (open, fist, point, pinch, thumbs

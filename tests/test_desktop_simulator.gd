@@ -33,8 +33,9 @@ extends Node3D
 ## box from a table with [kbd]G[/kbd], lifts it and drops it, that [kbd]S[/kbd] walks backwards with
 ## [GXDKDirectMovement], that [member GXDKDesktopSimulator.action_aliases] publishes the inputs
 ## under a game's own action names, that [kbd]B[/kbd] takes the hand to the body slots of a
-## [GXDKBodyInventory] (with [kbd]G[/kbd], the whole inventory gesture from the keyboard) and that
-## [kbd]F2[/kbd] switches to the free camera and back.
+## [GXDKBodyInventory] (with [kbd]G[/kbd], the whole inventory gesture from the keyboard), that
+## [kbd]Q[/kbd] held tilts the head (roll) and [kbd]X[/kbd] levels it, and that [kbd]F2[/kbd]
+## switches to the free camera and back.
 ## The keys and the mouse are sent with [method Input.parse_input_event], as if they were pressed.
 ## With a folder (and without [code]--headless[/code]) it saves a screenshot with the simulator.
 ## Usage: [code]res://tests/test_desktop_simulator.tscn -- [folder][/code]
@@ -94,6 +95,7 @@ func _ready() -> void:
 	await _check_walk()
 	await _check_aliases()
 	await _check_body_slots()
+	await _check_head_roll()
 	await _check_free_camera()
 	if folder != "" and Bench.can_capture():
 		_sim.look_at_point(TABLE)
@@ -294,6 +296,31 @@ func _cube_scene(item: GXDKItemDefinition) -> PackedScene:
 	packed.pack(cube)
 	cube.free()
 	return packed
+
+
+# Q held half a second tilts the head about 45° to the left; X levels it; head_roll by code too.
+func _check_head_roll() -> void:
+	_hold_key(KEY_Q, true)
+	await Bench.process_frames(get_tree(), 30)
+	_hold_key(KEY_Q, false)
+	await Bench.process_frames(get_tree(), 2)
+	var cam := _sim.get_xr_camera()
+	var up := _sim.get_origin().global_basis.y
+	var held := [_sim.head_roll, cam.global_basis.x.dot(up)]
+	_press_key(KEY_X)
+	await Bench.process_frames(get_tree(), 2)
+	var level := [_sim.head_roll, cam.global_basis.x.dot(up)]
+	_sim.head_roll = -90.0
+	await Bench.process_frames(get_tree(), 2)
+	var by_code := [_sim.head_roll, cam.global_basis.x.dot(up)]
+	_sim.head_roll = 0.0
+	print("head roll: Q held %s, X %s, head_roll = -90 %s" % [held, level, by_code])
+	if held[0] < 30.0 or held[0] > 60.0 or held[1] < 0.5:
+		_failures.append("Q held 0.5 s tilts the head %.1f° (camera X on up %.2f)" % held)
+	if absf(level[0]) > 0.01 or absf(level[1]) > 0.01:
+		_failures.append("X leaves the head at %.1f° (camera X on up %.2f)" % level)
+	if absf(by_code[0] + 90.0) > 0.01 or by_code[1] > -0.99:
+		_failures.append("head_roll = -90 gives %.1f° (camera X on up %.2f)" % by_code)
 
 
 func _check_free_camera() -> void:

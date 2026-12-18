@@ -256,6 +256,7 @@ var _model_shoulders := Vector3(0.0, 1.18, 0.0)
 var _model_eyes := 1.45           # model's eye height at rest (m, model space)
 var _yaw := 0.0
 var _yaw_started := false
+var _arms_torso := Basis()        # IK_ARMS torso in the world, from the last _place()
 var _auto_height := 0.0
 var _scale := 1.0
 var _arms_scale := 1.0            # arms_scale or the one from player_arm_length
@@ -676,14 +677,19 @@ func _rebuild() -> void:
 func _place(delta: float) -> void:
 	if not _camera:
 		return
-	var head_yaw := _yaw_of(_camera.global_basis, Vector3.UP)
+	var frame := _player_frame()   # the CharacterBody3D's, also rolled or upside down (zero g)
+	var cam := frame.affine_inverse() * _camera.global_transform
+	var head_yaw := _yaw_of(cam.basis, Vector3.UP)
+	var follow := _yaw_started and delta != 0.0
+	if not follow:
+		_yaw = head_yaw
+		_yaw_started = true
 	if _active_mode == Mode.IK_ARMS:
-		if not _yaw_started or delta == 0.0:
-			_yaw = head_yaw
-			_yaw_started = true
-		else:
-			_yaw = lerp_angle(_yaw, head_yaw, 1.0 - exp(-yaw_follow_speed * delta))
-		var torso := Basis(Vector3.UP, _yaw)
+		if follow:   # from the last torso, kept in the world: the body turns under the head
+			_yaw = lerp_angle(_yaw_of(frame.basis.inverse() * _arms_torso, Vector3.UP), head_yaw,
+				1.0 - exp(-yaw_follow_speed * delta))
+		var torso := frame.basis * Basis(Vector3.UP, _yaw)
+		_arms_torso = torso
 		var base := (torso * Basis(Vector3.UP, PI - _model_angle)).scaled(Vector3.ONE * _hands_scale)
 		var shoulders := _camera.global_position \
 			+ torso * Vector3(0.0, -shoulder_drop, shoulder_back)
@@ -691,14 +697,8 @@ func _place(delta: float) -> void:
 		_model.global_transform = Transform3D(base, shoulders - base * _model_shoulders)
 		return
 
-	# Full body: in the player's frame (CharacterBody3D), standing on its floor.
-	var frame := _player_frame()
-	var cam := frame.affine_inverse() * _camera.global_transform
-	head_yaw = _yaw_of(cam.basis, Vector3.UP)
-	if not _yaw_started or delta == 0.0:
-		_yaw = head_yaw
-		_yaw_started = true
-	else:
+	# Full body: standing on the floor of the player's frame.
+	if follow:
 		var dif := angle_difference(_yaw, head_yaw)
 		if absf(dif) > torso_turn_threshold:
 			_yaw += dif - signf(dif) * torso_turn_threshold

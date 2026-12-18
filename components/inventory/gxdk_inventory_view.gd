@@ -169,23 +169,36 @@ func _place(first: bool) -> void:
 	if not _camera or not is_instance_valid(_hand):
 		return
 	var head := _camera.global_transform
+	# The player's up (the XROrigin3D's), not the world's: a player rolled or upside down
+	# (zero g) gets the panel straight.
+	var up := _player_up()
 	var flat := -head.basis.z
-	flat.y = 0.0
+	flat -= up * up.dot(flat)
 	if flat.length_squared() < 1e-6:
-		flat = Vector3.FORWARD
-	var frame := Basis.looking_at(flat.normalized(), Vector3.UP)
+		flat = Vector3.FORWARD - up * up.dot(Vector3.FORWARD)
+		if flat.length_squared() < 1e-6:
+			# Facing along the player's up: the crown is used.
+			flat = head.basis.y if up.dot(-head.basis.z) < 0.0 else -head.basis.y
+	var frame := Basis.looking_at(flat.normalized(), up)
 	var pos: Vector3
 	if anchor == Anchor.HAND:
 		pos = _hand.global_position + frame * hand_offset
 	elif first:
-		pos = head.origin + flat.normalized() * chest_offset.x + Vector3.DOWN * chest_offset.y
+		pos = head.origin + flat.normalized() * chest_offset.x - up * chest_offset.y
 	else:
 		return
 	# The panel's front (+Z) faces the head.
 	var away := pos - head.origin
-	if away.length_squared() < 1e-6 or absf(away.normalized().y) > 0.98:
+	if away.length_squared() < 1e-6 or absf(away.normalized().dot(up)) > 0.98:
 		return
-	global_transform = Transform3D(Basis.looking_at(away.normalized(), Vector3.UP), pos)
+	global_transform = Transform3D(Basis.looking_at(away.normalized(), up), pos)
+
+
+# The player's up in the world: the XROrigin3D's, which turns with a body on a wall or rolled.
+func _player_up() -> Vector3:
+	var origin := _camera.get_parent() as Node3D if _camera else null
+	var up := origin.global_basis.y if origin else Vector3.UP
+	return up.normalized() if up.length_squared() > 1e-6 else Vector3.UP
 
 
 # Lights the tile the other hand would take.
