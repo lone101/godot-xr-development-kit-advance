@@ -98,3 +98,7 @@ we are taking it. It is organised so that an AI loads only the context of its ta
 - 2026-12-14: release candidate `1.0.0-RC10-advance.8` (KIT-33): the head in a wall can push the player back,
   or fade to black or to the real world with an arrow to where to move (#92, P49, KIT-55)
   ([releases](changes/releases.md)).
+- 2026-12-19: release candidate `1.0.0-RC11-advance.8` (KIT-33): a player rolled or upside down in
+  zero g keeps its IK arms, inventory view and fade message upright for itself (#94, P50,
+  KIT-56), and a snap zone can keep a grabbed piece until the hand pulls it free, for welded
+  panels and nailed planks (#95, P51, KIT-57) ([releases](changes/releases.md)).

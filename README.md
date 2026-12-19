@@ -173,8 +173,10 @@ do not, so they have to be rewritten. More in
 **Releases:** `1.0.0-dev3-advance.N` with the addon in a zip; `1.0.0-dev3-advance.7` is the first
 full (non-pre-release) one, `1.0.0-RC7-advance.8` the first for Godot 4.8 (KIT-43) and
 `1.0.0-RC8-advance.8` brought the 4.8 optimizations (#81-#90); `1.0.0-RC9-advance.8` fixed its
-stage load that hung with a GPU (#91), and `1.0.0-RC10-advance.8`, the latest, adds what happens when the head
-goes into a wall: push back, or a fade with an arrow, to black or to the real world (#92)
+stage load that hung with a GPU (#91), `1.0.0-RC10-advance.8` added what happens when the head
+goes into a wall: push back, or a fade with an arrow, to black or to the real world (#92), and
+`1.0.0-RC11-advance.8`, the latest, a player rolled or upside down in zero g (#94) and pieces
+torn off by hand out of a snap zone (pull to release, #95)
 ([releases](https://github.com/lone101/godot-xr-development-kit-advance/releases),
 [notes](DOC/changes/releases.md)). The P1, P2 and P6 fixes are proposed to GodotVR in
 [#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136); nothing else is sent to the

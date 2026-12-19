@@ -25,6 +25,17 @@ Expand-Archive "$env:USERPROFILE\Downloads\gxdk-advance-<tag>.zip" -DestinationP
 If the game has the kit as a git submodule instead (the alternative), check out the new tag in
 `addons/gxdk_advance` and commit the submodule.
 
+## To `1.0.0-RC11-advance.8` (rolled player, pull to release)
+
+Same Godot 4.8; replace `addons/gxdk_advance/` as usual. No API changed or removed. An upright
+player and snap zones with their defaults behave as before. With the body rolled or upside down in
+zero g (locomotion handler off), the `IK_ARMS` shoulders, the inventory view and the fade's
+message follow the body's up. New and optional: `GXDKSnapZone.grab_locked` and
+`pull_release_distance` (with `pull_direction`, `pull_follow` and the signals `pull_started`,
+`pull_progress`, `pull_stopped`) for a piece the player has to tear off by hand: see the
+`gxdk-grab` skill; `GXDKCues.Event.PULL` is added after `CUSTOM`. From before RC10, also follow
+the RC10 section.
+
 ## To `1.0.0-RC10-advance.8` (head in a wall)
 
 Same Godot 4.8; replace `addons/gxdk_advance/` as usual. No API changed. The one visible change:

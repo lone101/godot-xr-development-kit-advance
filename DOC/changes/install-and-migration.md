@@ -71,6 +71,24 @@ Two ways to run it:
 
 Then delete the game's `.godot/` (the import and class caches) and reopen the editor.
 
+## Updating a game to `1.0.0-RC11-advance.8` (rolled player, #94; pull to release, #95)
+
+Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder
+first) and commit it alone.
+
+1. **Renamed or removed API:** none.
+2. **Changed behaviour:** none for an upright player and for snap zones with their defaults. With
+   the player body rolled or upside down (and `GXDKLocomotionHandler` off), the `IK_ARMS`
+   shoulders, the inventory view and the fade's message now follow the body's up
+   ([rolled player](../features/locomotion.md#a-body-rolled-or-upside-down-in-free-flight-fork-issue-94-patch-p50)).
+   A game that compares `GXDKCues.Event` values by number: `PULL` is added last, after `CUSTOM`.
+3. **New, optional:** `GXDKSnapZone.grab_locked`, `pull_release_distance`, `pull_direction`,
+   `pull_follow` and the signals `pull_started`, `pull_progress`, `pull_stopped`, for pieces the
+   player tears off by hand ([pull to release](../features/grab-and-snap.md#pull-to-release-pieces-torn-off-by-hand-fork-issue-95-patch-p51));
+   `GXDKCues.pull_amplitude`, `pull_steps`, `pull_sound` and `play()`'s `strength`. The desktop
+   simulator rolls the head with `Q` / `E` and levels it with `X`.
+4. Coming from an earlier release, also follow the RC10 steps below.
+
 ## Updating a game to `1.0.0-RC10-advance.8` (head in a wall, #92)
 
 Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder
