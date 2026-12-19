@@ -34,6 +34,14 @@ published and gets its row below:
   fade's message keep the player's up instead of the world's. Upright, nothing changes. The
   desktop simulator tilts the head with `Q` / `E` held and levels it with `X` (`head_roll`,
   `head_roll_speed`). No API renamed or removed. Not validated on the headset.
+- **Pull to release** (fork issue #95, P51, KIT-57): a body captured by a `GXDKSnapZone` can stay
+  in place while a hand holds it (`grab_locked`, a welded panel) or come out only when the hand
+  has pulled it `pull_release_distance` metres (along `pull_direction`, giving way `pull_follow`),
+  into the same hand as a normal dynamic body. Signals `pull_started`, `pull_progress`,
+  `pull_stopped`; `GXDKCues` plays rising `PULL` pulses (`pull_amplitude`, `pull_steps`,
+  `pull_sound`, `play()`'s `strength`); `GXDKLongReach` does not reach a zone that keeps its body.
+  A `PullPanel` station in the showroom. The defaults keep the current behaviour. No API renamed
+  or removed. Not validated on the headset.
 
 ## Published
 

@@ -110,6 +110,7 @@ func _build() -> void:
 	_build_walking()
 	_build_world_pull()
 	_build_gravity_wall()
+	Items.pull_panel(self)
 	_build_control_wall()
 	_build_inventory()
 	_build_always_on_top()
@@ -180,8 +181,7 @@ func _build_environment() -> void:
 		wall.rotation.y = i * PI * 0.5
 
 
-## The avatar prefab (GXDK hands until an arms or body model is set on its GXDKPlayerAvatar),
-## with every function on both hands.
+## The avatar prefab (GXDK hands until it gets a model), with every function on both hands.
 func _build_player() -> void:
 	var player := (load(PLAYER_SCENE) as PackedScene).instantiate(
 		PackedScene.GEN_EDIT_STATE_INSTANCE) as Node3D

@@ -53,6 +53,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | A physical button pressed with the finger (also on a wall), or touching a panel with the fingertip | `GXDKPressButton` + `GXDKFingertipTouch` on each hand ([UI](ui-and-pointer.md#fingertip-touch-fork-issue-20)) |
 | Something that reacts when a hand comes close, rests or holds there | `GXDKHandZone` ([hand zone](hand-zone.md)) |
 | To keep items on the player's body (hips, back) and take them out with the hand, in sections, with a view to choose | `gxdk_body_inventory.tscn` under the `XROrigin3D` + `GXDKInventoryHand` on each hand ([inventory](inventory.md)) |
+| A piece fixed in place that the hand grabs and has to tear off (welded panel, nailed plank, stuck cartridge) | `GXDKSnapZone`'s `grab_locked` and `pull_release_distance` ([pull to release](grab-and-snap.md#pull-to-release-pieces-torn-off-by-hand-fork-issue-95-patch-p51)) |
 | An item that cannot be dropped: it comes back unless it is placed in its receiver | `GXDKInventorySection.keep_until_placed` + a `GXDKSnapZone` ([inventory](inventory.md#placed-returned-or-dropped)) |
 | To press UI in the world | `GXDKPointer` + `GXDKUI2Din3D` |
 | To select menus, buttons or objects by looking at them (dwell, eyes or head), for accessibility | `GXDKGazePointer` under the `XRCamera3D` ([UI](ui-and-pointer.md#look-to-select-gxdkgazepointer-gxdkpointer-fork-issue-36)) |

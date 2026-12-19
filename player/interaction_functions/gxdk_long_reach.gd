@@ -42,10 +42,11 @@ extends GXDKHandAttachment
 ##   ray, turning with the hand; [member range_action] brings it closer or pushes it away.
 ##   Releasing the grip lets it go with its speed (a throw).[br][br]
 ## While the body moves it has the same collision exceptions as a grab by hand (with the player's
-## body and with the hand), and a [GXDKSnapZone] that held it releases it. The long reach yields to
-## the [GXDKPickup]: no candidate while the pickup has something within reach or holds something.
-## With a [GXDKHandFocus] on the hand it is its function
-## [constant GXDKHandFocus.Function.LONG_REACH].
+## body and with the hand), and a [GXDKSnapZone] that held it releases it; a zone that keeps what
+## it holds ([method GXDKSnapZone.keeps_grabbed_body]) is not reached from afar, the hand has to
+## pull it free. The long reach yields to the [GXDKPickup]: no candidate while the pickup has
+## something within reach or holds something. With a [GXDKHandFocus] on the hand it is its
+## function [constant GXDKHandFocus.Function.LONG_REACH].
 
 ## Emitted when the candidate changes (null when there is none).
 signal candidate_changed(body: PhysicsBody3D)
@@ -498,7 +499,10 @@ func _reachable_body(collider: Object, point: Vector3) -> RigidBody3D:
 		return null
 	if reachable.mode == GXDKReachable.Mode.PULL and (not _pickup or not _pickup.enabled):
 		return null
-	if GXDKPickup.picked_up_by(body) or reached_by(body):
+	# A zone that keeps it (grab_locked, pull_release_distance) gives it only to a hand that pulls it
+	# free.
+	var zone := GXDKSnapZone.captured_by(body)
+	if GXDKPickup.picked_up_by(body) or reached_by(body) or (zone and zone.keeps_grabbed_body()):
 		return null
 	return body
 

@@ -34,8 +34,10 @@ extends Node3D
 ## - a grabbable [PhysicsBody3D] (also a [GXDKHandle]): [constant POINTED] when a [GXDKPointer]
 ##   points at it, [constant GRABBED] and [constant RELEASED] for each hand,
 ##   [constant HELD_ACTION] when a [GXDKHeldAction] presses while it is held, and
-##   [constant SNAPPED] and [constant UNSNAPPED] when a [GXDKSnapZone] captures or releases it;[br]
-## - a [GXDKSnapZone]: [constant SNAPPED] and [constant UNSNAPPED] of what it captures;[br]
+##   [constant SNAPPED] and [constant UNSNAPPED] when a [GXDKSnapZone] captures or releases it,
+##   and [constant PULL] while a hand pulls it out of a zone that keeps it;[br]
+## - a [GXDKSnapZone]: [constant SNAPPED], [constant UNSNAPPED] and [constant PULL] of what it
+##   captures;[br]
 ## - a [GXDKHandle] or a [GXDKHandleJoint]: also [constant LIMIT] when the piece reaches a limit
 ##   and [constant DETENT] every [member detent_step] the piece moves;[br]
 ## - a [GXDKPressButton]: the named cues [code]button_pressed[/code] and
@@ -71,6 +73,10 @@ enum Event {
 	LIMIT, ## The handle's piece reaches a limit.
 	DETENT, ## The handle's piece passes a [member detent_step].
 	CUSTOM, ## A named cue ([method play_named]).
+	## A hand pulls it out of a [GXDKSnapZone] that keeps it
+	## ([member GXDKSnapZone.pull_release_distance]): every [member pull_steps] of the pull, stronger
+	## as it gets closer to coming free ([constant UNSNAPPED]).
+	PULL,
 }
 
 ## Named cue of a [GXDKPressButton] when it goes down.
@@ -105,6 +111,9 @@ static var _watching_tree := false
 @export_range(0.0, 1.0, 0.01) var unsnapped_amplitude: float = 0.3
 @export_range(0.0, 1.0, 0.01) var limit_amplitude: float = 0.7
 @export_range(0.0, 1.0, 0.01) var detent_amplitude: float = 0.15
+## Amplitude of the last [constant PULL] pulse, just before it comes free; the first one is 30% of
+## it.
+@export_range(0.0, 1.0, 0.01) var pull_amplitude: float = 0.6
 
 @export_group("Sound")
 @export var pointed_sound: AudioStream
@@ -115,6 +124,7 @@ static var _watching_tree := false
 @export var unsnapped_sound: AudioStream
 @export var limit_sound: AudioStream
 @export var detent_sound: AudioStream
+@export var pull_sound: AudioStream
 @export_range(-40.0, 12.0, 0.5, "suffix:dB") var volume_db: float = 0.0
 @export var bus: StringName = &"Master"
 
@@ -136,6 +146,11 @@ static var _watching_tree := false
 ## [constant DETENT] cues. 0 turns them off.
 @export_range(0.0, 90.0, 0.001, "or_greater") var detent_step: float = 0.0
 
+@export_group("Pull")
+## [constant PULL] cues over a pull out of a [GXDKSnapZone], from grabbing it to it coming free.
+## 0 turns them off.
+@export_range(0, 32) var pull_steps: int = 8
+
 var _player: AudioStreamPlayer3D
 var _joint: GXDKHandleJoint
 var _zone: GXDKSnapZone
@@ -145,12 +160,14 @@ var _pointed_by: Dictionary = {}
 var _last_hand: Node
 var _snapped_in: GXDKSnapZone
 var _detent := 0
+var _pull_step := 0
 var _highlight: Material
 
 
 ## Plays the cue of [param event] as if it had happened, caused by [param by]. [constant CUSTOM]
-## plays the named cue [code]&""[/code]; use [method play_named].
-func play(event: Event, by: Node = null) -> void:
+## plays the named cue [code]&""[/code]; use [method play_named]. [param strength] scales the
+## haptic amplitude.
+func play(event: Event, by: Node = null, strength: float = 1.0) -> void:
 	if event == Event.CUSTOM:
 		play_named(&"", by)
 		return
@@ -159,7 +176,7 @@ func play(event: Event, by: Node = null) -> void:
 	if by is GXDKPickup:
 		_last_hand = by
 	if haptics and by:
-		var amplitude := _amplitude(event)
+		var amplitude := _amplitude(event) * strength
 		var duration := haptic_duration * (0.5 if event in [Event.POINTED, Event.DETENT] else 1.0)
 		if amplitude > 0.0:
 			_pulse(by, amplitude, duration)
@@ -268,6 +285,7 @@ func _physics_process(_delta: float) -> void:
 		_update_holders(body)
 		_update_pointers(body)
 		_update_snap(body)
+		_update_pull(GXDKSnapZone.captured_by(body))
 	elif _zone:
 		# Remember the last hand that held what the zone is going to capture. Bodies or hands that
 		# are gone, and bodies a zone has captured since, are forgotten.
@@ -279,6 +297,7 @@ func _physics_process(_delta: float) -> void:
 		for pickup: GXDKPickup in GXDKPickup._pickup_handlers:
 			if is_instance_valid(pickup) and pickup.get_picked_up():
 				_holders[pickup.get_picked_up()] = pickup
+		_update_pull(_zone)
 	elif _joint:
 		for pickup: GXDKPickup in GXDKPickup._pickup_handlers:
 			if is_instance_valid(pickup) and pickup.get_picked_up() is GXDKHandle \
@@ -336,6 +355,18 @@ func _update_snap(body: PhysicsBody3D) -> void:
 	_snapped_in = zone
 	if zone and not (zone.is_initial_capture() and zone.get_captured_node() == body):
 		play(Event.SNAPPED, _last_hand)
+
+
+# A pulse every pull_steps of the pull out of [param zone] (null: none), stronger as it goes.
+func _update_pull(zone: GXDKSnapZone) -> void:
+	var fraction := zone.get_pull_fraction() if zone else 0.0
+	var step := floori(fraction * pull_steps) if pull_steps > 0 else 0
+	if zone and zone.get_pull_pickup():
+		_last_hand = zone.get_pull_pickup()
+	# At 1 it comes free: UNSNAPPED plays instead.
+	if step > _pull_step and fraction < 1.0:
+		play(Event.PULL, _last_hand, lerpf(0.3, 1.0, fraction))
+	_pull_step = step
 
 
 func _on_zone_captured(body: Node) -> void:
@@ -397,12 +428,13 @@ func _set_highlight(material: Material) -> void:
 
 func _amplitude(event: Event) -> float:
 	return [pointed_amplitude, grabbed_amplitude, released_amplitude, held_action_amplitude,
-		snapped_amplitude, unsnapped_amplitude, limit_amplitude, detent_amplitude][event]
+		snapped_amplitude, unsnapped_amplitude, limit_amplitude, detent_amplitude, 0.0,
+		pull_amplitude][event]
 
 
 func _sound(event: Event) -> AudioStream:
 	return [pointed_sound, grabbed_sound, released_sound, held_action_sound, snapped_sound,
-		unsnapped_sound, limit_sound, detent_sound][event]
+		unsnapped_sound, limit_sound, detent_sound, null, pull_sound][event]
 
 
 # Haptic pulse on the hand of [param by] (a GXDKPickup, a GXDKPointer or a hand).

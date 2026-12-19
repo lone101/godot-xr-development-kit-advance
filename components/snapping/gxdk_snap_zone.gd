@@ -39,6 +39,14 @@ extends Node3D
 #region Signals
 signal captured(body)
 signal released(body)
+## GXDK Advance (P51): a hand grabbed the captured body of a zone that keeps it
+## ([member grab_locked] or [member pull_release_distance]).
+signal pull_started(body: PhysicsBody3D, pickup: GXDKPickup)
+## GXDK Advance (P51): how far the hand has pulled the captured body, from 0 to 1 of
+## [member pull_release_distance]. At 1 the body comes free into the hand ([signal released]).
+signal pull_progress(body: PhysicsBody3D, fraction: float)
+## GXDK Advance (P51): the hand let go before the body came free; it stays captured.
+signal pull_stopped(body: PhysicsBody3D)
 #endregion
 
 #region Export variables
@@ -92,6 +100,25 @@ signal released(body)
 
 ## GXDK Advance (P21): material of the ghost. Empty uses a translucent blue.
 @export var preview_material: Material
+
+## GXDK Advance (P51): a hand can grab the captured body, but it does not leave the zone (a welded
+## panel, a nailed plank): the hand stays on it, the body stays still and the player does not
+## climb it. Turn it off to let [member pull_release_distance] work.
+@export var grab_locked: bool = false
+
+## GXDK Advance (P51): metres a hand has to pull the captured body it grabbed before the zone lets
+## it go, into that same hand. Letting go earlier leaves it captured. 0 releases it as soon as it
+## is grabbed, as GXDK does (unless [member grab_locked]).
+@export_range(0.0, 1.0, 0.005, "or_greater", "suffix:m") var pull_release_distance: float = 0.0
+
+## GXDK Advance (P51): only the pull along this direction, in the zone's space, counts (for example
+## the panel's outward normal, so pushing it into the wall does nothing). Zero counts the pull in
+## any direction.
+@export var pull_direction: Vector3 = Vector3.ZERO
+
+## GXDK Advance (P51): metres the captured body gives way towards the pull before it comes free,
+## growing with the pull (only when it is frozen in place, not held by a joint).
+@export_range(0.0, 0.2, 0.005, "or_greater", "suffix:m") var pull_follow: float = 0.02
 #endregion
 
 
@@ -129,6 +156,12 @@ var _preview_body: PhysicsBody3D
 static var _default_preview_material: StandardMaterial3D
 # GXDK Advance (P21): true while the captured body is the one initial_body placed.
 var _initial_capture: bool = false
+# GXDK Advance (P51): the hand pulling the captured body, its offset when the pull started, how
+# far it has pulled (0-1) and how far the body gives way.
+var _pull_pickup: GXDKPickup
+var _pull_start: Vector3
+var _pull_fraction: float = 0.0
+var _pull_follow: Vector3
 #endregion
 
 
@@ -191,6 +224,23 @@ func is_initial_capture() -> bool:
 	return _initial_capture and _captured_body != null
 
 
+## GXDK Advance (P51): true if a hand that grabs the captured body does not take it out at once
+## ([member grab_locked] or [member pull_release_distance]).
+func keeps_grabbed_body() -> bool:
+	return grab_locked or pull_release_distance > 0.0
+
+
+## GXDK Advance (P51): the hand pulling the captured body, or null.
+func get_pull_pickup() -> GXDKPickup:
+	return _pull_pickup if is_instance_valid(_pull_pickup) else null
+
+
+## GXDK Advance (P51): how far the hand has pulled the captured body, from 0 to 1 of
+## [member pull_release_distance] (0 while [member grab_locked] or not pulled).
+func get_pull_fraction() -> float:
+	return _pull_fraction
+
+
 ## Capture this node
 func capture_node(body: PhysicsBody3D, offset: Transform3D = Transform3D()):
 	if not enabled:
@@ -247,6 +297,8 @@ func release_captured_body():
 	if not _captured_body:
 		return
 
+	# GXDK Advance (P51): a pull ends with the release (the hand keeps the body).
+	_clear_pull()
 	_initial_capture = false
 	_captured_lookup.erase(_captured_body)
 
@@ -383,6 +435,9 @@ func _physics_process(delta):
 
 	# We already have a captured object
 	if _captured_body:
+		# GXDK Advance (P51): the hand pulling it, or the body going back to its place.
+		if _pull_pickup or _pull_follow != Vector3.ZERO:
+			_process_pull(delta)
 		return
 
 	var state : PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
@@ -513,6 +568,8 @@ func _process(_delta):
 	# Just apply
 	# GXDK Advance (P45): only when it changes, not every frame (it pushes the body to physics).
 	var target: Transform3D = global_transform.orthonormalized() * _captured_offset
+	# GXDK Advance (P51): giving way to the hand that pulls it.
+	target.origin += _pull_follow
 	if _captured_synced and target == _captured_target \
 			and _captured_body.global_transform == _captured_read_back:
 		return
@@ -601,4 +658,80 @@ func _preview_meshes(node: Node) -> Array[MeshInstance3D]:
 func _hide_preview() -> void:
 	if _preview:
 		_preview.visible = false
+
+
+# GXDK Advance (P51): GXDKPickup grabbed the captured body and this zone keeps it. A second hand
+# holds it too, but the first one pulls.
+func _pull_begin(pickup: GXDKPickup) -> void:
+	if not _captured_body or (is_instance_valid(_pull_pickup)
+			and _pull_pickup.get_picked_up() == _captured_body):
+		return
+	_pull_pickup = pickup
+	_pull_start = _pull_offset(pickup)
+	pull_started.emit(_captured_body, pickup)
+
+
+# GXDK Advance (P51): [param pickup] lets go of the captured body (before it came free).
+func _pull_end(pickup: GXDKPickup) -> void:
+	if pickup != _pull_pickup or not _captured_body:
+		return
+	# The other hand still holds it: it pulls from where it is.
+	var other: GXDKPickup = GXDKPickup.picked_up_by(_captured_body, GXDKPickup.PickedUpByMode.ANY,
+		[pickup])
+	if other:
+		_pull_pickup = other
+		_pull_start = _pull_offset(other)
+		_set_pull_fraction(0.0)
+		return
+	_pull_pickup = null
+	_set_pull_fraction(0.0)
+	pull_stopped.emit(_captured_body)
+
+
+# How far the controller of [param pickup] is from where it would hold the body in its place.
+func _pull_offset(pickup: GXDKPickup) -> Vector3:
+	var place: Transform3D = global_transform.orthonormalized() * _captured_offset
+	return pickup.get_controller_target().origin - (place * pickup.get_grab_offset()).origin
+
+
+# Measures the pull, releases the body when it is far enough and lets the body give way.
+func _process_pull(delta: float) -> void:
+	var wanted := Vector3.ZERO
+	if _pull_pickup and (not is_instance_valid(_pull_pickup)
+			or _pull_pickup.get_picked_up() != _captured_body):
+		# The hand is gone without letting go (freed).
+		_pull_pickup = null
+		_set_pull_fraction(0.0)
+		pull_stopped.emit(_captured_body)
+	elif _pull_pickup and _pull_pickup.get_controller_target() != Transform3D():
+		var pull: Vector3 = _pull_offset(_pull_pickup) - _pull_start
+		var direction: Vector3 = pull.normalized()
+		var amount: float = pull.length()
+		if pull_direction != Vector3.ZERO:
+			direction = (global_basis.orthonormalized() * pull_direction).normalized()
+			amount = maxf(pull.dot(direction), 0.0)
+		if grab_locked:
+			_set_pull_fraction(0.0)
+		else:
+			_set_pull_fraction(clampf(amount / pull_release_distance, 0.0, 1.0) \
+				if pull_release_distance > 0.0 else 1.0)
+			if _pull_fraction >= 1.0:
+				release_captured_body()
+				return
+			wanted = direction * pull_follow * _pull_fraction
+	# It gives way, or goes back, at 0.5 m/s.
+	_pull_follow = _pull_follow.move_toward(wanted, delta * 0.5)
+
+
+func _set_pull_fraction(fraction: float) -> void:
+	if fraction == _pull_fraction:
+		return
+	_pull_fraction = fraction
+	pull_progress.emit(_captured_body, fraction)
+
+
+func _clear_pull() -> void:
+	_pull_pickup = null
+	_pull_fraction = 0.0
+	_pull_follow = Vector3.ZERO
 #endregion

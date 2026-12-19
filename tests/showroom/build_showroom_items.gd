@@ -27,7 +27,12 @@
 extends RefCounted
 
 ## Pieces of the showroom's inventory station for [code]build_showroom.gd[/code]: cues, icons
-## and saving the item scenes and definitions with a uid.
+## and saving the item scenes and definitions with a uid; and the pull to release station, built
+## with the builder's own helpers (kept here for the builder's size).
+
+## Colours of the builder's walls and metal.
+const WALL_COLOR := Color(0.62, 0.6, 0.56)
+const METAL_COLOR := Color(0.3, 0.3, 0.32)
 
 
 ## A named cue with [param amplitude] and [param duration].
@@ -78,3 +83,41 @@ static func save(write_uids: Callable, resource: Resource, path: String) -> Erro
 	else:
 		push_error("build_showroom: save failed for %s (%s)" % [path, error_string(error)])
 	return error
+
+
+## A panel welded to a board (patch P51), built with [param b] (the builder): held but locked while
+## welded; the button cuts the weld (or welds it again) and then the hand has to pull it 15 cm out
+## to tear it off.
+static func pull_panel(b: Object) -> void:
+	var s: Node3D = b._station("PullPanel", Vector3(3.5, 0, -6.5), 0.0, "PULL TO RELEASE",
+		"The panel is welded: grab it and it does not move.\n"
+		+ "Press the button to cut the weld, then pull the panel 15 cm\n"
+		+ "out to tear it off. Let go before and it stays in place.", Vector3(0, 2.2, -0.7))
+	b._static_box(s, "Board", Vector3(0, 1.1, -0.8), Vector3(1.4, 2.2, 0.1), WALL_COLOR)
+	var panel_at := Vector3(-0.2, 1.2, -0.735)
+	var panel: RigidBody3D = b._rigid_box("Panel", Vector3(0.4, 0.4, 0.03), METAL_COLOR)
+	b._place(s, panel, panel_at)
+	b._cues(panel)
+	# The weld seam: four thin bars around the panel, shown while it is welded.
+	var seam: Node3D = b._unique_node(b._add(s, Node3D.new(), "WeldSeam", panel_at))
+	for i in 4:
+		var side := i < 2
+		var off := -1.0 if i % 2 == 0 else 1.0
+		b._mesh(seam, "Bar%d" % (i + 1), b._box_mesh(Vector3(0.012, 0.42, 0.012) if side
+			else Vector3(0.42, 0.012, 0.012)), Color(1.0, 0.55, 0.15),
+			Vector3(off * 0.205, 0, 0) if side else Vector3(0, off * 0.205, 0))
+	var zone: GXDKSnapZone = b._unique_node(b._add(s, GXDKSnapZone.new(), "PanelZone", panel_at))
+	zone.detection_mask = GXDKPhysicsLayers.PICKABLE
+	zone.radius = 0.06
+	zone.initial_body = panel
+	zone.recapture_delay = 1.0
+	zone.show_preview = true
+	zone.grab_locked = true
+	zone.pull_release_distance = 0.15
+	# The panel's outward normal, in the zone's space: pushing it into the board does nothing.
+	zone.pull_direction = Vector3.BACK
+	zone.pull_follow = 0.02
+	var button: GXDKPressButton = b._press_button(s, "WeldButton", Vector3(0.45, 1.2, -0.73),
+		Basis(Vector3.RIGHT, PI * 0.5))
+	button.toggle_mode = true
+	b._unique_node(b._label(s, "PanelLabel", "-", Vector3(0.45, 1.45, -0.74), 30))
