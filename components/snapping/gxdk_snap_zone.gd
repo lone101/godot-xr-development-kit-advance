@@ -44,9 +44,16 @@ signal released(body)
 signal pull_started(body: PhysicsBody3D, pickup: GXDKPickup)
 ## GXDK Advance (P51): how far the hand has pulled the captured body, from 0 to 1 of
 ## [member pull_release_distance]. At 1 the body comes free into the hand ([signal released]).
+## GXDK Advance (P52): with [member pull_hands_required] 2, the smaller pull of the two hands.
 signal pull_progress(body: PhysicsBody3D, fraction: float)
 ## GXDK Advance (P51): the hand let go before the body came free; it stays captured.
+## GXDK Advance (P52): emitted when the last hand lets go.
 signal pull_stopped(body: PhysicsBody3D)
+## GXDK Advance (P52): [param held] hands hold the captured body but it needs [param required]
+## ([member pull_hands_required]): a hand grabbed it alone, the other one let go, or the lone hand
+## pulled the whole [member pull_release_distance]. Not while [member grab_locked]. For a cue or a
+## voice line ("it needs both hands").
+signal pull_needs_more_hands(body: PhysicsBody3D, held: int, required: int)
 #endregion
 
 #region Export variables
@@ -119,6 +126,14 @@ signal pull_stopped(body: PhysicsBody3D)
 ## GXDK Advance (P51): metres the captured body gives way towards the pull before it comes free,
 ## growing with the pull (only when it is frozen in place, not held by a joint).
 @export_range(0.0, 0.2, 0.005, "or_greater", "suffix:m") var pull_follow: float = 0.02
+
+## GXDK Advance (P52): hands that have to hold the captured body for the pull to count: 1 (any
+## hand, as before) or 2 (both, for a big piece). With 2 the pull counts from the moment the second
+## hand grabs and is the smaller of the two hands' pulls; letting go with one hand puts it back to 0
+## and the body back in its place, and a lone hand gets [signal pull_needs_more_hands]. Once free,
+## both hands go on holding it. A zone that needs 2 keeps the body even with
+## [member pull_release_distance] 0 (it comes free as soon as both hands hold it).
+@export_range(1, 2) var pull_hands_required: int = 1
 #endregion
 
 
@@ -158,10 +173,17 @@ static var _default_preview_material: StandardMaterial3D
 var _initial_capture: bool = false
 # GXDK Advance (P51): the hand pulling the captured body, its offset when the pull started, how
 # far it has pulled (0-1) and how far the body gives way.
-var _pull_pickup: GXDKPickup
-var _pull_start: Vector3
+# GXDK Advance (P52): every hand holding it, in the order they grabbed it, each with its start; the
+# first pull_hands_required of them pull.
+var _pull_pickups: Array[GXDKPickup] = []
+var _pull_starts: Array[Vector3] = []
 var _pull_fraction: float = 0.0
 var _pull_follow: Vector3
+# GXDK Advance (P52): pull_needs_more_hands was emitted for the hands holding it now, the lone hand
+# has pulled the whole distance since, and how many times it was emitted (GXDKCues follows it).
+var _pull_short: bool = false
+var _pull_tugged: bool = false
+var _pull_needs_count: int = 0
 #endregion
 
 
@@ -225,14 +247,29 @@ func is_initial_capture() -> bool:
 
 
 ## GXDK Advance (P51): true if a hand that grabs the captured body does not take it out at once
-## ([member grab_locked] or [member pull_release_distance]).
+## ([member grab_locked], [member pull_release_distance] or, P52, [member pull_hands_required]).
 func keeps_grabbed_body() -> bool:
-	return grab_locked or pull_release_distance > 0.0
+	return grab_locked or pull_release_distance > 0.0 or pull_hands_required > 1
 
 
-## GXDK Advance (P51): the hand pulling the captured body, or null.
+## GXDK Advance (P51): the hand pulling the captured body (the first that grabbed it), or null.
 func get_pull_pickup() -> GXDKPickup:
-	return _pull_pickup if is_instance_valid(_pull_pickup) else null
+	# Untyped: a freed hand cannot be assigned to a typed variable.
+	for pickup: Variant in _pull_pickups:
+		if is_instance_valid(pickup):
+			return pickup
+	return null
+
+
+## GXDK Advance (P52): the hands holding the captured body while the zone keeps it, in the order
+## they grabbed it (the first [member pull_hands_required] pull).
+func get_pull_pickups() -> Array[GXDKPickup]:
+	var pickups: Array[GXDKPickup] = []
+	# Untyped: a freed hand cannot be assigned to a typed variable.
+	for pickup: Variant in _pull_pickups:
+		if is_instance_valid(pickup):
+			pickups.push_back(pickup)
+	return pickups
 
 
 ## GXDK Advance (P51): how far the hand has pulled the captured body, from 0 to 1 of
@@ -436,7 +473,7 @@ func _physics_process(delta):
 	# We already have a captured object
 	if _captured_body:
 		# GXDK Advance (P51): the hand pulling it, or the body going back to its place.
-		if _pull_pickup or _pull_follow != Vector3.ZERO:
+		if not _pull_pickups.is_empty() or _pull_follow != Vector3.ZERO:
 			_process_pull(delta)
 		return
 
@@ -660,32 +697,49 @@ func _hide_preview() -> void:
 		_preview.visible = false
 
 
-# GXDK Advance (P51): GXDKPickup grabbed the captured body and this zone keeps it. A second hand
-# holds it too, but the first one pulls.
+# GXDK Advance (P51): GXDKPickup grabbed the captured body and this zone keeps it.
+# GXDK Advance (P52): every hand is remembered; the first pull_hands_required pull, from the moment
+# the last of them grabs.
 func _pull_begin(pickup: GXDKPickup) -> void:
-	if not _captured_body or (is_instance_valid(_pull_pickup)
-			and _pull_pickup.get_picked_up() == _captured_body):
+	if not _captured_body or _pull_pickups.has(pickup):
 		return
-	_pull_pickup = pickup
-	_pull_start = _pull_offset(pickup)
-	pull_started.emit(_captured_body, pickup)
+	_pull_pickups.push_back(pickup)
+	_pull_starts.push_back(_pull_offset(pickup))
+	if _pull_pickups.size() <= pull_hands_required:
+		_pull_restart()
+	if _pull_pickups.size() == 1:
+		pull_started.emit(_captured_body, pickup)
 
 
 # GXDK Advance (P51): [param pickup] lets go of the captured body (before it came free).
 func _pull_end(pickup: GXDKPickup) -> void:
-	if pickup != _pull_pickup or not _captured_body:
+	var index := _pull_pickups.find(pickup)
+	if index < 0 or not _captured_body:
 		return
-	# The other hand still holds it: it pulls from where it is.
-	var other: GXDKPickup = GXDKPickup.picked_up_by(_captured_body, GXDKPickup.PickedUpByMode.ANY,
-		[pickup])
-	if other:
-		_pull_pickup = other
-		_pull_start = _pull_offset(other)
+	_pull_remove(index)
+
+
+# GXDK Advance (P52): forgets the hand at [param index]. If it was pulling, the pull starts again
+# from where the hands are (the other hand, or the one that takes its place).
+func _pull_remove(index: int) -> void:
+	_pull_pickups.remove_at(index)
+	_pull_starts.remove_at(index)
+	if _pull_pickups.is_empty():
+		_pull_short = false
+		_pull_tugged = false
 		_set_pull_fraction(0.0)
-		return
-	_pull_pickup = null
+		pull_stopped.emit(_captured_body)
+	elif index < pull_hands_required:
+		_pull_restart()
+
+
+# GXDK Advance (P52): the pull counts again from where the hands are now.
+func _pull_restart() -> void:
+	for i in _pull_pickups.size():
+		if is_instance_valid(_pull_pickups[i]):
+			_pull_starts[i] = _pull_offset(_pull_pickups[i])
+	_pull_tugged = false
 	_set_pull_fraction(0.0)
-	pull_stopped.emit(_captured_body)
 
 
 # How far the controller of [param pickup] is from where it would hold the body in its place.
@@ -695,24 +749,53 @@ func _pull_offset(pickup: GXDKPickup) -> Vector3:
 
 
 # Measures the pull, releases the body when it is far enough and lets the body give way.
+# GXDK Advance (P52): with every hand it needs; a lone hand is told it needs more.
 func _process_pull(delta: float) -> void:
+	# The hands that are gone without letting go (freed, or holding something else).
+	for i in range(_pull_pickups.size() - 1, -1, -1):
+		var pickup: Variant = _pull_pickups[i]
+		if not is_instance_valid(pickup) or pickup.get_picked_up() != _captured_body:
+			_pull_remove(i)
 	var wanted := Vector3.ZERO
-	if _pull_pickup and (not is_instance_valid(_pull_pickup)
-			or _pull_pickup.get_picked_up() != _captured_body):
-		# The hand is gone without letting go (freed).
-		_pull_pickup = null
-		_set_pull_fraction(0.0)
-		pull_stopped.emit(_captured_body)
-	elif _pull_pickup and _pull_pickup.get_controller_target() != Transform3D():
-		var pull: Vector3 = _pull_offset(_pull_pickup) - _pull_start
-		var direction: Vector3 = pull.normalized()
-		var amount: float = pull.length()
+	var held: int = _pull_pickups.size()
+	var pulling: int = mini(held, pull_hands_required)
+	var tracked: bool = held > 0
+	for i in pulling:
+		if _pull_pickups[i].get_controller_target() == Transform3D():
+			tracked = false
+	if held == 0 or grab_locked:
+		_pull_short = false
+	if tracked:
+		# The smallest pull of the hands that pull, and its direction.
+		var amount: float = INF
+		var direction := Vector3.ZERO
+		var axis := Vector3.ZERO
 		if pull_direction != Vector3.ZERO:
-			direction = (global_basis.orthonormalized() * pull_direction).normalized()
-			amount = maxf(pull.dot(direction), 0.0)
+			axis = (global_basis.orthonormalized() * pull_direction).normalized()
+		for i in pulling:
+			var pull: Vector3 = _pull_offset(_pull_pickups[i]) - _pull_starts[i]
+			if axis != Vector3.ZERO:
+				amount = minf(amount, maxf(pull.dot(axis), 0.0))
+			else:
+				amount = minf(amount, pull.length())
+				direction += pull.normalized()
+		direction = axis if axis != Vector3.ZERO else direction.normalized()
 		if grab_locked:
 			_set_pull_fraction(0.0)
+		elif held < pull_hands_required:
+			# One hand on a piece that needs both: it does not move. Told when it grabs (or the other
+			# hand lets go), and again each time it pulls the whole distance.
+			var tug: float = maxf(pull_release_distance, 0.05)
+			if not _pull_short or (amount >= tug and not _pull_tugged):
+				_pull_tugged = _pull_short
+				_pull_short = true
+				_pull_needs_count += 1
+				pull_needs_more_hands.emit(_captured_body, held, pull_hands_required)
+			elif amount < tug * 0.5:
+				_pull_tugged = false
+			_set_pull_fraction(0.0)
 		else:
+			_pull_short = false
 			_set_pull_fraction(clampf(amount / pull_release_distance, 0.0, 1.0) \
 				if pull_release_distance > 0.0 else 1.0)
 			if _pull_fraction >= 1.0:
@@ -731,7 +814,10 @@ func _set_pull_fraction(fraction: float) -> void:
 
 
 func _clear_pull() -> void:
-	_pull_pickup = null
+	_pull_pickups.clear()
+	_pull_starts.clear()
 	_pull_fraction = 0.0
 	_pull_follow = Vector3.ZERO
+	_pull_short = false
+	_pull_tugged = false
 #endregion

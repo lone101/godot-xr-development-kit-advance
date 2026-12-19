@@ -87,13 +87,14 @@ static func save(write_uids: Callable, resource: Resource, path: String) -> Erro
 
 ## A panel welded to a board (patch P51), built with [param b] (the builder): held but locked while
 ## welded; the button cuts the weld (or welds it again) and then the hand has to pull it 15 cm out
-## to tear it off.
+## to tear it off. Next to it, a wide panel that only comes off pulled with both hands (P52).
 static func pull_panel(b: Object) -> void:
 	var s: Node3D = b._station("PullPanel", Vector3(3.5, 0, -6.5), 0.0, "PULL TO RELEASE",
 		"The panel is welded: grab it and it does not move.\n"
 		+ "Press the button to cut the weld, then pull the panel 15 cm\n"
-		+ "out to tear it off. Let go before and it stays in place.", Vector3(0, 2.2, -0.7))
-	b._static_box(s, "Board", Vector3(0, 1.1, -0.8), Vector3(1.4, 2.2, 0.1), WALL_COLOR)
+		+ "out to tear it off. Let go before and it stays in place.\n"
+		+ "The wide panel on the right needs both hands.", Vector3(0.4, 2.2, -0.7))
+	b._static_box(s, "Board", Vector3(0.75, 1.1, -0.8), Vector3(2.9, 2.2, 0.1), WALL_COLOR)
 	var panel_at := Vector3(-0.2, 1.2, -0.735)
 	var panel: RigidBody3D = b._rigid_box("Panel", Vector3(0.4, 0.4, 0.03), METAL_COLOR)
 	b._place(s, panel, panel_at)
@@ -121,3 +122,20 @@ static func pull_panel(b: Object) -> void:
 		Basis(Vector3.RIGHT, PI * 0.5))
 	button.toggle_mode = true
 	b._unique_node(b._label(s, "PanelLabel", "-", Vector3(0.45, 1.45, -0.74), 30))
+	# The wide panel: not welded, but one hand alone cannot pull it off.
+	var wide_at := Vector3(1.45, 1.2, -0.735)
+	var wide: RigidBody3D = b._rigid_box("WidePanel", Vector3(0.9, 0.5, 0.03), METAL_COLOR)
+	b._place(s, wide, wide_at)
+	b._cues(wide)
+	var wide_zone: GXDKSnapZone = b._unique_node(b._add(s, GXDKSnapZone.new(), "WidePanelZone",
+		wide_at))
+	wide_zone.detection_mask = GXDKPhysicsLayers.PICKABLE
+	wide_zone.radius = 0.06
+	wide_zone.initial_body = wide
+	wide_zone.recapture_delay = 1.0
+	wide_zone.show_preview = true
+	wide_zone.pull_release_distance = 0.15
+	wide_zone.pull_direction = Vector3.BACK
+	wide_zone.pull_follow = 0.02
+	wide_zone.pull_hands_required = 2
+	b._unique_node(b._label(s, "WidePanelLabel", "-", Vector3(1.45, 1.6, -0.74), 30))

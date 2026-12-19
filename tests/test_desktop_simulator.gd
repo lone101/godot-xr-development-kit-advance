@@ -96,6 +96,7 @@ func _ready() -> void:
 	await _check_aliases()
 	await _check_body_slots()
 	await _check_head_roll()
+	await _check_linked_hands()
 	await _check_free_camera()
 	if folder != "" and Bench.can_capture():
 		_sim.look_at_point(TABLE)
@@ -321,6 +322,45 @@ func _check_head_roll() -> void:
 		_failures.append("X leaves the head at %.1f° (camera X on up %.2f)" % level)
 	if absf(by_code[0] + 90.0) > 0.01 or by_code[1] > -0.99:
 		_failures.append("head_roll = -90 gives %.1f° (camera X on up %.2f)" % by_code)
+
+
+# L links the hands: the wheel brings the active hand closer and the other one moves as much (a
+# pull with both hands, P52); L again unlinks them.
+func _check_linked_hands() -> void:
+	_sim.reset_hands()
+	_press_key(KEY_L)
+	await Bench.process_frames(get_tree(), 2)
+	var linked := _sim.linked_hands
+	var before: Array[Vector3] = [_sim.get_hand_transform(GXDKDesktopSimulator.LEFT).origin,
+		_sim.get_hand_transform(GXDKDesktopSimulator.RIGHT).origin]
+	for i in 3:
+		_wheel(MOUSE_BUTTON_WHEEL_DOWN)
+	await Bench.process_frames(get_tree(), 2)
+	var left_moved := _sim.get_hand_transform(GXDKDesktopSimulator.LEFT).origin - before[0]
+	var right_moved := _sim.get_hand_transform(GXDKDesktopSimulator.RIGHT).origin - before[1]
+	_press_key(KEY_L)
+	await Bench.process_frames(get_tree(), 2)
+	var left_at := _sim.get_hand_transform(GXDKDesktopSimulator.LEFT).origin
+	_wheel(MOUSE_BUTTON_WHEEL_UP)
+	await Bench.process_frames(get_tree(), 2)
+	var unlinked_moved := _sim.get_hand_transform(GXDKDesktopSimulator.LEFT).origin \
+		.distance_to(left_at)
+	print("linked hands: L %s, three wheel steps move the right hand %s and the left %s; unlinked "
+		% [linked, right_moved, left_moved] + "the left hand moves %.4f m" % unlinked_moved)
+	if not linked or right_moved.length() < 0.05 or left_moved.distance_to(right_moved) > 0.001:
+		_failures.append("L does not move both hands together (right %s, left %s)" % [right_moved,
+			left_moved])
+	if _sim.linked_hands or unlinked_moved > 0.0001:
+		_failures.append("L again does not unlink the hands (the left one moved %.4f m)"
+			% unlinked_moved)
+	_sim.reset_hands()
+
+
+func _wheel(button: MouseButton) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = button
+	e.pressed = true
+	Input.parse_input_event(e)
 
 
 func _check_free_camera() -> void:

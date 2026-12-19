@@ -244,6 +244,20 @@ func _check_pull_panel() -> void:
 		_failures.append("pull panel: cut %s, welded again %s" % [cut, welded])
 	if zone.pull_release_distance <= 0.0 or not zone.keeps_grabbed_body():
 		_failures.append("pull panel: the zone does not keep the panel until pulled")
+	# The wide panel, for both hands (P52).
+	var wide_zone := _showroom.get_node("%WidePanelZone") as GXDKSnapZone
+	var wide_label := _showroom.get_node("%WidePanelLabel") as Label3D
+	var wide := [wide_zone.get_captured_node() == s.get_node("WidePanel"),
+		wide_zone.pull_hands_required, wide_zone.grab_locked, wide_zone.keeps_grabbed_body(),
+		wide_label.text]
+	wide_zone.pull_needs_more_hands.emit(wide_zone.get_captured_node(), 1, 2)
+	var told := wide_label.text
+	wide_zone.pull_stopped.emit(wide_zone.get_captured_node())
+	print("pull panel: wide [captured, hands, locked, keeps, label] %s, one hand '%s'" % [wide,
+		told])
+	if wide != [true, 2, false, true, "Pull with both hands"] or told != "1 of 2 hands: use both":
+		_failures.append("pull panel: wide [captured, hands, locked, keeps, label] %s, one hand '%s'"
+			% [wide, told])
 
 
 # Body inventory: two slots, three sections, a wrench stored at the hip, a key in the lock.
