@@ -26,7 +26,19 @@ Games commit the unzipped folder (KIT-30).
 ## On `main`, not released yet
 
 What the next release will bring on top of `1.0.0-RC11-advance.8`, until it is published and gets
-its row below: nothing yet.
+its row below:
+
+- **Pull to release with both hands** (fork issue #96, P52, KIT-58): `GXDKSnapZone.pull_hands_required`
+  (1 by default, P51's behaviour) set to 2 makes a big piece come off only when both hands hold it
+  and pull: the pull counts from the moment the second hand grabs and is the smaller of the two
+  hands' pulls; letting go with one hand puts it back to 0. A lone hand gets the new signal
+  `pull_needs_more_hands(body, held, required)` and, with `GXDKCues`, the new `PULL_NEEDS_HANDS`
+  double pulse (`pull_needs_hands_amplitude`, `pull_needs_hands_gap`, `pull_needs_hands_sound`);
+  the `PULL` pulses reach both hands. Once free, both hands hold it (primary and secondary) without
+  grabbing again. `grab_locked` still wins. New `get_pull_pickups()`. The desktop simulator links
+  the hands with `L` (`linked_hands`) to pull with both. The showroom's `PullPanel` station gets a
+  wide panel that needs both hands. No API renamed or removed; `GXDKCues.Event` gains a value at
+  the end. Not validated on the headset.
 
 ## Published
 

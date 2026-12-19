@@ -271,13 +271,16 @@ keep GXDK's behaviour.
 | `pull_release_distance` | 0.0 m | Metres the hand has to pull the body it grabbed before the zone lets it go, **into the same hand**, which goes on holding it as a dynamic pickup (no grab again, its grab point and finger poses stay). Letting go earlier leaves it captured. 0 releases it at once, as GXDK does (unless `grab_locked`). |
 | `pull_direction` | `(0, 0, 0)` | In the zone's space, the only direction of the pull that counts (for a panel, its outward normal: pushing it into the wall or sliding the hand sideways does nothing). Zero counts the pull in any direction. |
 | `pull_follow` | 0.02 m | How far the body gives way towards the pull before it comes free, growing with the pull (`pull_follow × fraction`, at 0.5 m/s); it goes back to its place when the hand lets go. Only for a frozen capture: with a joint (the zone's parent is a physics body) it does not move. |
+| `pull_hands_required` | 1 | Hands that have to hold the body for the pull to count: 1 (any hand, as in P51) or 2 (both, for a big piece; fork issue #96, P52). See [both hands](#both-hands-fork-issue-96-patch-p52). |
 
 Signals: `pull_started(body, pickup)` (a hand grabbed it; also while `grab_locked`, for a "stuck"
 sound), `pull_progress(body, fraction)` (0 to 1 of `pull_release_distance`, only while not locked;
 it goes back to 0 when the hand lets go or the zone is locked again), `pull_stopped(body)` (the hand
 let go before it came free) and the usual `released(body)` when it comes free. API:
-`keeps_grabbed_body()` (true with `grab_locked` or a `pull_release_distance`),
-`get_pull_pickup()` and `get_pull_fraction()`.
+`keeps_grabbed_body()` (true with `grab_locked`, a `pull_release_distance` or
+`pull_hands_required` 2), `get_pull_pickup()` (the first hand that grabbed it),
+`get_pull_pickups()` (every hand holding it, in the order they grabbed it) and
+`get_pull_fraction()`.
 
 How it behaves:
 
@@ -286,8 +289,9 @@ How it behaves:
 - **Unlocking while held** (the weld cut with the hand on it): the pull keeps counting from the
   grab, so if the hand is already far enough the body comes free at once. With
   `pull_release_distance` 0 it comes free as soon as `grab_locked` goes off.
-- **Two hands:** the first hand pulls; the second holds it too. If the first lets go, the second
-  pulls from where it is (the fraction goes back to 0).
+- **Two hands on a one-hand zone:** the first hand pulls; the second holds it too. If the first
+  lets go, the second pulls from where it is (the fraction goes back to 0). To require both hands,
+  see below.
 - **Long reach:** `GXDKLongReach` does not take a body from a zone that keeps it: the hand has to be
   on it.
 - **After it comes free** it is a normal body: it collides with the world and, once dropped, with
@@ -298,6 +302,46 @@ How it behaves:
   pull, stronger as it goes (`pull_amplitude`), and `UNSNAPPED` when it comes free
   ([cues](cues.md)).
 - **Desktop simulator:** the same, moving the simulated hand away with the mouse while it grips.
+
+#### Both hands (fork issue #96, patch P52)
+
+For a big piece (a hatch, a door, a large plate), `pull_hands_required = 2` makes the zone wait for
+both hands:
+
+- **One hand alone** holds it, but the pull does not count and the body does not give way. The zone
+  emits `pull_needs_more_hands(body, held, required)` (1 of 2) when that hand grabs it, when the
+  other hand lets go, and again each time the lone hand pulls the whole `pull_release_distance`
+  (at least 5 cm) since the last time: the moment for a voice line ("it needs both hands"). A
+  `GXDKCues` on the body or the zone plays `PULL_NEEDS_HANDS`, a double pulse
+  (`pull_needs_hands_amplitude` 0.8, `pull_needs_hands_gap` 0.15 s), unlike the rising `PULL` ones
+  ([cues](cues.md)).
+- **With both hands** the pull counts from the moment the second hand grabs, and it is the
+  **smaller** of the two hands' pulls along `pull_direction` (without a direction, the smaller of
+  their lengths): one hand cannot do the work of both. `pull_progress` reports it and the `PULL`
+  pulses reach both hands.
+- **Letting go with one hand** puts the progress back to 0 and the body back in its place; the hand
+  that stays gets `pull_needs_more_hands` again. When both hands hold it again, the pull counts
+  afresh. `pull_stopped` is only emitted when the last hand lets go.
+- **When it comes free** both hands go on holding it as a normal two-hand dynamic pickup: the
+  first hand that grabbed it is the primary, the other the secondary, with no grab again.
+- **`grab_locked` comes first:** while locked nothing progresses and no "more hands" signal or cue
+  is given, whatever the number of hands. Unlocked with one hand on it, that hand is told at once.
+- With `pull_release_distance` 0 the zone still keeps the body, and lets it go as soon as both
+  hands hold it.
+- **Desktop simulator:** grab with each hand (`Tab` and `G` for each), press `L` (linked hands: the
+  other hand moves with the active one) and pull both with the wheel
+  ([desktop simulator](desktop-simulator.md)).
+
+```gdscript
+@onready var zone: GXDKSnapZone = $HatchZone  # initial_body = the hatch
+
+func _ready() -> void:
+	zone.pull_release_distance = 0.15
+	zone.pull_direction = Vector3.BACK
+	zone.pull_hands_required = 2
+	zone.pull_needs_more_hands.connect(func(_body: PhysicsBody3D, _held: int, _required: int) -> void:
+		$Voice.play())  # "I need both hands for this one"
+```
 
 A welded panel, unwelded by the game:
 
@@ -314,8 +358,10 @@ func on_weld_cut() -> void:
 	zone.grab_locked = false
 ```
 
-Tested without a headset in `tests/test_snap_zone_pull` and in the showroom's `PullPanel` station.
-**Pending validation in VR:** whether 15 cm and the 2 cm give feel right, and the pulses.
+Tested without a headset in `tests/test_snap_zone_pull` (one hand, and both hands on a wide panel)
+and in the showroom's `PullPanel` station (its wide panel needs both hands).
+**Pending validation in VR:** whether 15 cm and the 2 cm give feel right, the pulses, and the double
+pulse of a lone hand on a two-hand piece.
 
 ### The captured body is written only when it moves (fork issue #87, patch P45)
 

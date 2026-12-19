@@ -35,9 +35,10 @@ extends Node3D
 ##   points at it, [constant GRABBED] and [constant RELEASED] for each hand,
 ##   [constant HELD_ACTION] when a [GXDKHeldAction] presses while it is held, and
 ##   [constant SNAPPED] and [constant UNSNAPPED] when a [GXDKSnapZone] captures or releases it,
-##   and [constant PULL] while a hand pulls it out of a zone that keeps it;[br]
-## - a [GXDKSnapZone]: [constant SNAPPED], [constant UNSNAPPED] and [constant PULL] of what it
-##   captures;[br]
+##   [constant PULL] while a hand pulls it out of a zone that keeps it, and
+##   [constant PULL_NEEDS_HANDS] when one hand holds it but the zone needs both;[br]
+## - a [GXDKSnapZone]: [constant SNAPPED], [constant UNSNAPPED], [constant PULL] and
+##   [constant PULL_NEEDS_HANDS] of what it captures;[br]
 ## - a [GXDKHandle] or a [GXDKHandleJoint]: also [constant LIMIT] when the piece reaches a limit
 ##   and [constant DETENT] every [member detent_step] the piece moves;[br]
 ## - a [GXDKPressButton]: the named cues [code]button_pressed[/code] and
@@ -77,6 +78,10 @@ enum Event {
 	## ([member GXDKSnapZone.pull_release_distance]): every [member pull_steps] of the pull, stronger
 	## as it gets closer to coming free ([constant UNSNAPPED]).
 	PULL,
+	## A hand holds it in a [GXDKSnapZone] that needs more hands to pull it
+	## ([signal GXDKSnapZone.pull_needs_more_hands]): a double pulse, unlike the rising
+	## [constant PULL] ones.
+	PULL_NEEDS_HANDS,
 }
 
 ## Named cue of a [GXDKPressButton] when it goes down.
@@ -114,6 +119,11 @@ static var _watching_tree := false
 ## Amplitude of the last [constant PULL] pulse, just before it comes free; the first one is 30% of
 ## it.
 @export_range(0.0, 1.0, 0.01) var pull_amplitude: float = 0.6
+## Amplitude of the two pulses of [constant PULL_NEEDS_HANDS], each twice [member haptic_duration]
+## long and [member pull_needs_hands_gap] apart.
+@export_range(0.0, 1.0, 0.01) var pull_needs_hands_amplitude: float = 0.8
+## Seconds from the first pulse of [constant PULL_NEEDS_HANDS] to the second.
+@export_range(0.05, 1.0, 0.01, "suffix:s") var pull_needs_hands_gap: float = 0.15
 
 @export_group("Sound")
 @export var pointed_sound: AudioStream
@@ -125,6 +135,7 @@ static var _watching_tree := false
 @export var limit_sound: AudioStream
 @export var detent_sound: AudioStream
 @export var pull_sound: AudioStream
+@export var pull_needs_hands_sound: AudioStream
 @export_range(-40.0, 12.0, 0.5, "suffix:dB") var volume_db: float = 0.0
 @export var bus: StringName = &"Master"
 
@@ -161,6 +172,9 @@ var _last_hand: Node
 var _snapped_in: GXDKSnapZone
 var _detent := 0
 var _pull_step := 0
+# The zone whose "more hands" count was seen last, and that count.
+var _needs_zone: GXDKSnapZone
+var _needs_seen := 0
 var _highlight: Material
 
 
@@ -179,7 +193,10 @@ func play(event: Event, by: Node = null, strength: float = 1.0) -> void:
 		var amplitude := _amplitude(event) * strength
 		var duration := haptic_duration * (0.5 if event in [Event.POINTED, Event.DETENT] else 1.0)
 		if amplitude > 0.0:
-			_pulse(by, amplitude, duration)
+			if event == Event.PULL_NEEDS_HANDS:
+				_double_pulse(by, amplitude)
+			else:
+				_pulse(by, amplitude, duration)
 	var stream := _sound(event)
 	if stream and _player:
 		_player.stream = stream
@@ -358,15 +375,29 @@ func _update_snap(body: PhysicsBody3D) -> void:
 
 
 # A pulse every pull_steps of the pull out of [param zone] (null: none), stronger as it goes.
+# GXDK Advance (P52): on every hand that pulls, and a double pulse when the zone needs more hands.
 func _update_pull(zone: GXDKSnapZone) -> void:
 	var fraction := zone.get_pull_fraction() if zone else 0.0
 	var step := floori(fraction * pull_steps) if pull_steps > 0 else 0
-	if zone and zone.get_pull_pickup():
-		_last_hand = zone.get_pull_pickup()
+	var hands: Array[GXDKPickup] = []
+	if zone:
+		hands = zone.get_pull_pickups()
+	if not hands.is_empty():
+		_last_hand = hands[0]
 	# At 1 it comes free: UNSNAPPED plays instead.
 	if step > _pull_step and fraction < 1.0:
-		play(Event.PULL, _last_hand, lerpf(0.3, 1.0, fraction))
+		var strength := lerpf(0.3, 1.0, fraction)
+		play(Event.PULL, _last_hand, strength)
+		if enabled and haptics:
+			for i in range(1, hands.size()):
+				_pulse(hands[i], pull_amplitude * strength, haptic_duration)
 	_pull_step = step
+	var count := zone._pull_needs_count if zone else 0
+	if zone != _needs_zone:
+		_needs_zone = zone
+	elif count > _needs_seen:
+		play(Event.PULL_NEEDS_HANDS, _last_hand)
+	_needs_seen = count
 
 
 func _on_zone_captured(body: Node) -> void:
@@ -429,12 +460,21 @@ func _set_highlight(material: Material) -> void:
 func _amplitude(event: Event) -> float:
 	return [pointed_amplitude, grabbed_amplitude, released_amplitude, held_action_amplitude,
 		snapped_amplitude, unsnapped_amplitude, limit_amplitude, detent_amplitude, 0.0,
-		pull_amplitude][event]
+		pull_amplitude, pull_needs_hands_amplitude][event]
 
 
 func _sound(event: Event) -> AudioStream:
 	return [pointed_sound, grabbed_sound, released_sound, held_action_sound, snapped_sound,
-		unsnapped_sound, limit_sound, detent_sound, null, pull_sound][event]
+		unsnapped_sound, limit_sound, detent_sound, null, pull_sound, pull_needs_hands_sound][event]
+
+
+# Two pulses on the hand of [param by], pull_needs_hands_gap apart (OpenXR has no pulse delay).
+func _double_pulse(by: Node, amplitude: float) -> void:
+	_pulse(by, amplitude, haptic_duration * 2.0)
+	if is_inside_tree():
+		get_tree().create_timer(pull_needs_hands_gap, false).timeout.connect(func() -> void:
+			if is_instance_valid(by):
+				_pulse(by, amplitude, haptic_duration * 2.0))
 
 
 # Haptic pulse on the hand of [param by] (a GXDKPickup, a GXDKPointer or a hand).

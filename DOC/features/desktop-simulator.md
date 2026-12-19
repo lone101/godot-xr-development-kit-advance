@@ -2,7 +2,8 @@
 
 > **When to read:** you want to play or test a scene of the kit without a headset, with keyboard
 > and mouse, or drive the controllers from a script.
-> **Sources:** `debug/gxdk_desktop_simulator.gd`, `debug/gxdk_free_camera.gd`,
+> **Sources:** `debug/gxdk_desktop_simulator.gd` (its help text in
+> `debug/gxdk_desktop_simulator_help.gd`), `debug/gxdk_free_camera.gd`,
 > `debug/gxdk_simulated_hand.gd`, `tests/test_desktop_simulator.gd`,
 > `tests/test_simulator_scenes.gd`, `tests/test_simulated_hands.gd` (fork issue #32); decision
 > [KIT-07](../changes/decisions.md#the-forks-own-decisions-kit-n) (2026-11-28).
@@ -92,6 +93,7 @@ from the simulator.
 | Middle button | Grip while held. |
 | `1` · `2` · `3` · `4` | `ax_button` (A/X) · `by_button` (B/Y) · `primary_click` (stick click: GXDK teleport) · `menu_button`, of the active hand. |
 | `Tab` | Switch the active hand (the cursor jumps to the new hand). |
+| `L` | **Linked hands** on or off (`linked_hands`): the mouse and the wheel move the other hand as much as the active one. For a piece that needs both hands ([`pull_hands_required`](grab-and-snap.md#both-hands-fork-issue-96-patch-p52), P52): grab with each hand (`Tab`, `G`, `Tab`, `G`), press `L` and pull with the wheel. |
 | `W A S D` | Left stick (`primary` of the left controller): with `GXDKDirectMovement`, walk and turn. |
 | Arrows | Right stick (`primary` of the right controller). |
 | `C` | Crouch or stand up (`crouch_factor` = 0.6 of the height). |
@@ -189,6 +191,7 @@ joints, velocity)`.
 | `view` | `PLAYER` | `PLAYER` or `FREE`. |
 | `active_hand` | `RIGHT` (1) | Constants `LEFT` (0) and `RIGHT` (1). |
 | `crouched` | false | |
+| `linked_hands` | false | The other hand moves with the active one (`L`). |
 | `head_roll` | 0.0 | Tilt of the head around the gaze in degrees, positive to the left (`Q`, `E`, `X`); applied on the next frame. |
 | `analog_levels` | `[(0, 0), (0, 0)]` | Locked trigger (`x`) and grip (`y`) of each hand, 0..1 (`Shift`/`Alt` + wheel). Published on the next frame or with `set_hand_input()`. |
 | `hand_tracking` | false | Hand tracking instead of controllers (`H`). |
@@ -250,7 +253,9 @@ With Godot 4.8 (2026-12-12): the 17 bench tests that run with the simulator acti
 `tests/test_desktop_simulator` also checks `action_aliases` (#48): `move` carries the left stick
 and `grab` the grip, and both go back to rest. It also checks the head's roll (#94, 2026-12-18): `Q` held for
 29 frames tilts it 43.5° to the left (the camera's X 0.69 on the origin's up), `X` levels it and
-`head_roll = -90` turns the camera's X straight down.
+`head_roll = -90` turns the camera's X straight down. And linked hands (#96, 2026-12-19): with
+`L` three wheel steps move the right hand 18 cm and the left one exactly as much; with `L` again the
+left hand stays put.
 
 `tests/test_simulated_hands.tscn` (2026-12-02): `hand_tracking` switches both GXDK hands to hand
 tracking and back (the controllers lose and get back their poses); on each hand the shapes give

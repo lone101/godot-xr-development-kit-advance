@@ -157,6 +157,20 @@ func _ready() -> void:
 	panel_zone.released.connect(func(_body: Node) -> void:
 		(%PanelLabel as Label3D).text = "Torn off!")
 	panel_zone.captured.connect(func(_body: Node) -> void: _update_panel_label())
+	# The wide panel needs both hands: one hand alone is told so.
+	var wide_zone := %WidePanelZone as GXDKSnapZone
+	var wide_label := %WidePanelLabel as Label3D
+	wide_label.text = "Pull with both hands"
+	wide_zone.pull_needs_more_hands.connect(
+		func(_body: PhysicsBody3D, held: int, required: int) -> void:
+			wide_label.text = "%d of %d hands: use both" % [held, required])
+	wide_zone.pull_progress.connect(func(_body: PhysicsBody3D, fraction: float) -> void:
+		if wide_zone.get_pull_pickups().size() >= wide_zone.pull_hands_required:
+			wide_label.text = "Pulling: %d%%" % roundi(fraction * 100.0))
+	wide_zone.pull_stopped.connect(func(_body: PhysicsBody3D) -> void:
+		wide_label.text = "Pull with both hands")
+	wide_zone.released.connect(func(_body: Node) -> void: wide_label.text = "Torn off!")
+	wide_zone.captured.connect(func(_body: Node) -> void: wide_label.text = "Pull with both hands")
 	(%InventoryLock as GXDKSnapZone).captured.connect(func(_body: Node) -> void:
 		_set_color(%InventoryLockLight, ON_COLOR))
 	(%InventoryLock as GXDKSnapZone).released.connect(func(_body: Node) -> void:

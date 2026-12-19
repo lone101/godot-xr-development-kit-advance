@@ -50,8 +50,7 @@ extends Node
 ## camera is the current one.[br]
 ## [b]Controllers:[/b] the active hand follows the cursor at [member hand_distance_default] from
 ## the eyes and points at it; the poses are in the head's space, so the hands go along with the
-## gaze. The controls are in the help ([kbd]F1[/kbd]) and in
-## [code]DOC/features/desktop-simulator.md[/code].[br]
+## gaze. Controls: [kbd]F1[/kbd] and [code]DOC/features/desktop-simulator.md[/code].[br]
 ## [b]Projections:[/b] while active it also registers a tracking-only [XRInterface]
 ## ([constant INTERFACE_NAME], never primary) that gives the [code]head[/code] tracker one
 ## perspective projection from the current camera's [member Camera3D.fov]. Since Godot 4.8 an
@@ -120,21 +119,8 @@ const CONTROLLER_TRACKERS: Array[StringName] = [&"left_hand", &"right_hand"]
 const CONTROLLER_POSES: Array[StringName] = [&"default", &"aim", &"grip"]
 ## Rest position of each hand in the head's space.
 const REST_POSITIONS: Array[Vector3] = [Vector3(-0.18, -0.3, -0.45), Vector3(0.18, -0.3, -0.45)]
-## Help text ([kbd]F1[/kbd]).
-const HELP: Array[String] = [
-	"Mouse: the active hand follows the cursor · wheel: closer or further",
-	"Right button held: look · Ctrl + mouse: rotate the hand · Ctrl + wheel: wrist",
-	"Left click: trigger · G: locked grip (again, release) · middle button: grip",
-	"Shift + wheel: locked trigger · Alt + wheel: locked grip (in steps of 0.1)",
-	"T: fingers on the controller (away, near, touching) · 5: touch the thumb rest",
-	"1: A/X · 2: B/Y · 3: stick click · 4: menu · Tab: switch hands · R: rest",
-	"W A S D: left stick · arrows: right stick · C: crouch",
-	"Q E held: tilt the head left or right (roll) · X: level the head",
-	"B: the active hand to the next body slot of the inventory (then back to rest)",
-	"H: hand tracking · with hands: left click pinch, middle button fist, P: hand shape,",
-	"  G: locked pinch, Shift + wheel: pinch in steps of 0.1",
-	"F2: free camera (W A S D, Q E, Shift, Alt, right button) · F12: screenshot · F1: help",
-]
+## Help text ([kbd]F1[/kbd]), one line per entry (in [code]gxdk_desktop_simulator_help.gd[/code]).
+const HELP: Array[String] = preload("gxdk_desktop_simulator_help.gd").LINES
 
 #region Export variables
 ## When it activates. The command line wins over this.
@@ -221,6 +207,9 @@ var hand_shapes: Array[GXDKSimulatedHand.Shape] = [GXDKSimulatedHand.Shape.OPEN,
 ## locks it at 1); the left button pinches fully while held. Published like
 ## [member analog_levels].
 var pinch_levels: Array[float] = [0.0, 0.0]
+
+## Linked hands ([kbd]L[/kbd]): the other hand moves with the active one (a two-hand pull).
+var linked_hands: bool = false
 
 ## Crouched head ([kbd]C[/kbd]): at [member crouch_factor] of [member head_height].
 var crouched: bool = false:
@@ -878,6 +867,8 @@ func _on_key(key: InputEventKey) -> void:
 			reset_hands()
 		KEY_B:
 			next_body_slot(active_hand)
+		KEY_L:
+			linked_hands = not linked_hands
 		KEY_C:
 			crouched = not crouched
 		KEY_X:
@@ -910,7 +901,7 @@ func _on_mouse_button(button: InputEventMouseButton) -> void:
 			else:
 				_hand_distance[h] = clampf(_hand_distance[h] * (1.0 + 0.08 * step),
 					hand_distance_range.x, hand_distance_range.y)
-				_place_hand(h, _hands[h].origin.normalized() * _hand_distance[h])
+				_move_active_hand(_hands[h].origin.normalized() * _hand_distance[h])
 			_update()
 
 
@@ -931,8 +922,18 @@ func _on_mouse_motion(motion: InputEventMouseMotion) -> void:
 			var dir := cam.project_local_ray_normal(motion.position)
 			if dir.is_zero_approx():
 				return
-			_place_hand(h, dir.normalized() * _hand_distance[h])
+			_move_active_hand(dir.normalized() * _hand_distance[h])
 	_update()
+
+
+# Places the active hand at [param at] (head space); with linked_hands, the other moves as much.
+func _move_active_hand(at: Vector3) -> void:
+	var other := LEFT if active_hand == RIGHT else RIGHT
+	var to := _hands[other].origin + at - _hands[active_hand].origin
+	_place_hand(active_hand, at)
+	if linked_hands:
+		_hand_distance[other] = to.length()
+		_place_hand(other, to)
 
 
 func _set_mouse_grab(mode: String) -> void:
@@ -989,6 +990,7 @@ func _update_hud() -> void:
 		text += " · trigger %.1f, grip %.1f" % [analog_levels[h].x, analog_levels[h].y]
 	if finger_rest[h] != FingerRest.OFF:
 		text += " · fingers %s" % ("near" if finger_rest[h] == FingerRest.NEAR else "touching")
+	text += " · linked hands" if linked_hands else ""
 	if crouched:
 		text += " · crouched"
 	if _help_visible:

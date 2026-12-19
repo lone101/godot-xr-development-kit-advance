@@ -29,7 +29,8 @@ out of saved scenes and P39 keeps the teleport's ray a rotation (Godot 4.8, KIT-
 `GXDKUI2Din3D` panel and the pointer's laser over the geometry (always on top). P41 removes the exception
 a freed `GXDKCollisionHand` left in its parent body. P50 lets the player body be rolled or upside
 down (zero g): the IK arms, the inventory view and the fade's message follow the body's up. P51
-lets a `GXDKSnapZone` keep a grabbed body until the hand pulls it free (pull to release).
+lets a `GXDKSnapZone` keep a grabbed body until the hand pulls it free (pull to release), and P52
+makes that pull need both hands for a big piece.
 
 ## P1 · `GXDKRaycastBody`: CSG floor
 
@@ -1311,6 +1312,47 @@ lets a `GXDKSnapZone` keep a grabbed body until the hand pulls it free (pull to 
   into the same hand without a new grab, unfrozen, 23.5 cm out with the hand, with 7 `PULL` cues
   and one `UNSNAPPED`. `tests/test_snap_zone`, `tests/test_cues`, `tests/test_long_reach` and the
   showroom's `PullPanel` station pass; the whole bench (`check.py --tests`) passes.
+- **State in this repository:** applied (2026-12-19).
+- **Upstream:** not sent (KIT-20).
+
+## P52 · `GXDKSnapZone`: pull to release with both hands (`pull_hands_required`)
+
+- **Files:** `components/snapping/gxdk_snap_zone.gd` (export `pull_hands_required`, signal
+  `pull_needs_more_hands`, `get_pull_pickups()`; `keeps_grabbed_body()`, `get_pull_pickup()`,
+  `_physics_process()` and P51's `_pull_begin()`, `_pull_end()`, `_process_pull()` and
+  `_clear_pull()`, new `_pull_remove()` and `_pull_restart()`; members `_pull_pickups`,
+  `_pull_starts`, `_pull_short`, `_pull_tugged`, `_pull_needs_count` instead of `_pull_pickup` and
+  `_pull_start`). The fork's own `GXDKCues` (`Event.PULL_NEEDS_HANDS`,
+  `pull_needs_hands_amplitude`, `pull_needs_hands_gap`, `pull_needs_hands_sound`, `PULL` pulses on
+  every pulling hand) and `GXDKDesktopSimulator` (`linked_hands`, key `L`; its help text moved to
+  `debug/gxdk_desktop_simulator_help.gd` to stay under gdlint's 1000 lines) follow it.
+  `GXDKPickup` does not change: P51 already holds a body the zone keeps with each hand, and both
+  hold it as a two-hand dynamic body once it is free.
+- **Change:** the zone remembered one pulling hand (the first; a second one held it too but did not
+  count) → it remembers every hand in the order they grabbed, and the first `pull_hands_required`
+  of them pull. With 2, the pull counts from the moment the second hand grabs and is the smaller
+  of the two hands' pulls along `pull_direction`; with one hand it does not progress and the zone
+  emits `pull_needs_more_hands(body, held, required)` (when it grabs, when the other lets go, and
+  each time the lone hand pulls the whole distance again); letting go with one hand restarts the
+  pull (progress 0, the body back in its place). `grab_locked` still wins: nothing progresses and
+  no signal. `keeps_grabbed_body()` is also true with `pull_hands_required` 2. With the default 1
+  the behaviour is P51's (the first hand pulls, the second takes over from where it is if the first
+  lets go).
+- **Reason:** fork issue #96: big pieces (a hatch, a door, a large plate) should only come off
+  pulled with both hands, and the kit could not require it nor tell a lone hand why nothing moves.
+- **Origin:** fork issue [#96](https://github.com/lone101/godot-xr-development-kit-advance/issues/96),
+  2026-12-19. Decision KIT-58.
+- **Checked (without a headset):** `tests/test_snap_zone_pull`, part 4, with both GXDK hands on a
+  0.5 × 0.3 m panel whose zone needs 2: welded, one hand gets no signal or cue; unwelded, one hand
+  alone gets `pull_needs_more_hands` (1 of 2) and one `PULL_NEEDS_HANDS` when it grabs, and another
+  of each after pulling 25 cm, while the panel moves 0 mm and the fraction stays 0; with both hands
+  the order is right then left, a 10 cm pull of the right hand alone gives 0.00 and both at 9 cm
+  give 0.60 with 12 mm of give; letting go with the left one puts the fraction back to 0 and the
+  panel back within 1 mm, with a second signal and cue; both pulling 25 cm release it once, held by
+  the right hand as primary and the left one as secondary, without a new grab, unfrozen, 22 cm out,
+  with 7 `PULL` cues. Parts 1 to 3 (one hand, P51) give the same numbers as before.
+  `tests/test_desktop_simulator` checks `L` (three wheel steps move both hands the same 18 cm) and
+  `tests/test_showroom` the station's wide panel. The whole bench (`check.py --tests`) passes.
 - **State in this repository:** applied (2026-12-19).
 - **Upstream:** not sent (KIT-20).
 
