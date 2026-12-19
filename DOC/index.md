@@ -102,3 +102,6 @@ we are taking it. It is organised so that an AI loads only the context of its ta
   zero g keeps its IK arms, inventory view and fade message upright for itself (#94, P50,
   KIT-56), and a snap zone can keep a grabbed piece until the hand pulls it free, for welded
   panels and nailed planks (#95, P51, KIT-57) ([releases](changes/releases.md)).
+- 2026-12-19: release candidate `1.0.0-RC12-advance.8` (KIT-33): a snap zone can require both
+  hands to pull a big piece free, and tells a lone hand so (#96, P52, KIT-58)
+  ([releases](changes/releases.md)).

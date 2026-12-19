@@ -71,6 +71,23 @@ Two ways to run it:
 
 Then delete the game's `.godot/` (the import and class caches) and reopen the editor.
 
+## Updating a game to `1.0.0-RC12-advance.8` (pull to release with both hands, #96)
+
+Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder
+first) and commit it alone.
+
+1. **Renamed or removed API:** none.
+2. **Changed behaviour:** none for snap zones with `pull_hands_required` at its default (1): the
+   first hand pulls, as in RC11. The only difference there: while a second hand also holds a body
+   a zone keeps, the `PULL` haptic pulses of `GXDKCues` now reach that hand too. A game that
+   compares `GXDKCues.Event` values by number: `PULL_NEEDS_HANDS` is added last, after `PULL`.
+3. **New, optional:** `GXDKSnapZone.pull_hands_required` (2 = both hands), the signal
+   `pull_needs_more_hands(body, held, required)` and `get_pull_pickups()`
+   ([both hands](../features/grab-and-snap.md#both-hands-fork-issue-96-patch-p52));
+   `GXDKCues.pull_needs_hands_amplitude`, `pull_needs_hands_gap` and `pull_needs_hands_sound`. The
+   desktop simulator links the hands with `L` (`linked_hands`).
+4. Coming from an earlier release, also follow the RC11 steps below.
+
 ## Updating a game to `1.0.0-RC11-advance.8` (rolled player, #94; pull to release, #95)
 
 Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder

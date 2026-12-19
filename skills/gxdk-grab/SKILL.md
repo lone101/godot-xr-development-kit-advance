@@ -113,7 +113,7 @@ when the other lets go and each time it pulls the whole distance): play a voice 
 `GXDKCues` plays a `PULL_NEEDS_HANDS` double pulse. Once free both hands hold it, without grabbing
 again. `grab_locked` still wins (no signal while welded). Without a headset: grab with each hand
 (`Tab`, `G`), press `L` (linked hands) and pull with the wheel. Details: "Both hands" in
-`DOC/features/grab-and-snap.md` of the kit (patch P52, after `1.0.0-RC11-advance.8`).
+`DOC/features/grab-and-snap.md` of the kit (patch P52, since `1.0.0-RC12-advance.8`).
 
 Items kept **on the player's body** (hips, back) and taken out with the hand, in sections, or an
 item that cannot be dropped until it is placed in its snap zone: skill

@@ -25,6 +25,16 @@ Expand-Archive "$env:USERPROFILE\Downloads\gxdk-advance-<tag>.zip" -DestinationP
 If the game has the kit as a git submodule instead (the alternative), check out the new tag in
 `addons/gxdk_advance` and commit the submodule.
 
+## To `1.0.0-RC12-advance.8` (pull to release with both hands)
+
+Same Godot 4.8; replace `addons/gxdk_advance/` as usual. No API changed or removed; snap zones with
+the default `pull_hands_required` (1) behave as in RC11, except that a second hand holding a body a
+zone keeps now also gets the `PULL` pulses. New and optional: `GXDKSnapZone.pull_hands_required = 2`
+for a big piece that only comes off with both hands, the signal `pull_needs_more_hands` (for a
+voice line) and `get_pull_pickups()`: see the `gxdk-grab` skill; `GXDKCues.Event.PULL_NEEDS_HANDS`
+is added after `PULL`. The desktop simulator links the hands with `L`. From before RC11, also
+follow the RC11 section.
+
 ## To `1.0.0-RC11-advance.8` (rolled player, pull to release)
 
 Same Godot 4.8; replace `addons/gxdk_advance/` as usual. No API changed or removed. An upright
