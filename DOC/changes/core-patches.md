@@ -28,7 +28,8 @@ P35 adds a twist of the thumb's metacarpal to `GXDKFingerPoses`. P37 and P38 kee
 out of saved scenes and P39 keeps the teleport's ray a rotation (Godot 4.8, KIT-43). P40 draws a
 `GXDKUI2Din3D` panel and the pointer's laser over the geometry (always on top). P41 removes the exception
 a freed `GXDKCollisionHand` left in its parent body. P50 lets the player body be rolled or upside
-down (zero g): the IK arms, the inventory view and the fade's message follow the body's up.
+down (zero g): the IK arms, the inventory view and the fade's message follow the body's up. P51
+lets a `GXDKSnapZone` keep a grabbed body until the hand pulls it free (pull to release).
 
 ## P1 · `GXDKRaycastBody`: CSG floor
 
@@ -1273,6 +1274,44 @@ down (zero g): the IK arms, the inventory view and the fade's message follow the
   checks `Q`, `X` and `head_roll`. The whole bench (`check.py --tests`) passes. The fade's message
   is not covered by a test.
 - **State in this repository:** applied (2026-12-18).
+- **Upstream:** not sent (KIT-20).
+
+## P51 · `GXDKSnapZone` keeps a grabbed body until the hand pulls it free (pull to release)
+
+- **Files:** `components/snapping/gxdk_snap_zone.gd` (exports `grab_locked`,
+  `pull_release_distance`, `pull_direction`, `pull_follow`; signals `pull_started`,
+  `pull_progress`, `pull_stopped`; `keeps_grabbed_body()`, `get_pull_pickup()`,
+  `get_pull_fraction()`; `release_captured_body()`, `_physics_process()` and `_process()`, new
+  `_pull_begin()`, `_pull_end()`, `_process_pull()`) and
+  `player/interaction_functions/gxdk_pickup.gd` (`pickup_object()`, `drop_held_object()`,
+  `_physics_process()`, member `_holding_zone`). The fork's own `GXDKLongReach`
+  (`_reachable_body()`) and `GXDKCues` (`Event.PULL`, `pull_amplitude`, `pull_sound`,
+  `pull_steps`, `play()`'s `strength`) follow it.
+- **Change:** `GXDKPickup.pickup_object()` always called `release_captured_body()` on the zone that
+  held the body → if the zone `keeps_grabbed_body()` it is not released: the pickup remembers the
+  zone, does not treat the (frozen) body as a handhold, tells the zone (`_pull_begin()`) and skips
+  its own forces while the zone has it; once the zone no longer captures it, it holds it as a
+  dynamic body from the next physics frame. The zone measures the pull (the controller against
+  where it would hold the body in its place, along `pull_direction` if set), emits its progress,
+  lets the body give way by `pull_follow × fraction` and releases it at `pull_release_distance`.
+  With the defaults (`grab_locked` off, distance 0) nothing changes.
+- **Reason:** fork issue #95: pieces fixed in place that the player has to tear off by hand (a
+  welded panel, a nailed plank, a stuck cartridge) came out as soon as they were grabbed; nothing
+  kept them in place while held or asked for a pull, and a `GXDKHandle` slider never becomes a
+  free body in the hand. A frozen captured body grabbed with a lock would also have been a
+  handhold: the player would have climbed it.
+- **Origin:** fork issue [#95](https://github.com/lone101/godot-xr-development-kit-advance/issues/95),
+  2026-12-19. Decision KIT-57.
+- **Checked (without a headset):** `tests/test_snap_zone_pull` with the GXDK right hand on a panel
+  0.3 × 0.3 × 0.04 m in front of a wall: locked, a 25 cm pull moves neither the panel (0 mm) nor
+  the player and does not climb, no progress, a `GXDKLongReach` does not reach it (it does with a
+  zone that keeps nothing), letting go leaves it captured with one `pull_stopped`; unlocked, a
+  20 cm sideways pull counts 0, a 9 cm outward pull gives 0.60 of 0.15 m and the panel gives way
+  12 mm (`pull_follow` 0.02), letting go puts it back within 1 mm; a 25 cm pull releases it once
+  into the same hand without a new grab, unfrozen, 23.5 cm out with the hand, with 7 `PULL` cues
+  and one `UNSNAPPED`. `tests/test_snap_zone`, `tests/test_cues`, `tests/test_long_reach` and the
+  showroom's `PullPanel` station pass; the whole bench (`check.py --tests`) passes.
+- **State in this repository:** applied (2026-12-19).
 - **Upstream:** not sent (KIT-20).
 
 ## Re-saved by Godot 4.8 (KIT-43)

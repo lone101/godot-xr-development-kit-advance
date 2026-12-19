@@ -67,6 +67,7 @@ nodes the script uses are scene-unique (`%LampButton`, `%LockZone`…).
 | `Walking` | South-east | A ramp and three steps. | [walking](locomotion.md#gxdkwalkmovement-gxdkmovementprovider) |
 | `WorldPull` | South | A press button turns `GXDKWorldPullMovement` on and off; with it on, grip with an empty hand and pull to move, pull down to float up to a slab 2 m high, turn with two hands. | [world pull](locomotion.md#gxdkworldpullmovement-gxdkmovementprovider) |
 | `GravityWall` | North-west | A 4 m wall with a yellow zone in front of it: an `Area3D` (`%GravityZone`, `SPACE_OVERRIDE_REPLACE`, gravity towards the wall, mask `PLAYER_BODY_MASK`) pulls the player onto the wall, where patch P27 makes it stand, walk and turn; stepping off its side, a teleport or the wrist menu's reset bring it back. | [gravity in any direction](locomotion.md#gravity-in-any-direction-fork-issue-35-patch-p27) |
+| `PullPanel` | North, behind the snap station | A panel welded to a board (`%PanelZone`: `initial_body`, `grab_locked`, `pull_release_distance` 0.15 m, `pull_direction` outwards, `pull_follow`) with an orange seam: grabbed, it does not move. `%WeldButton` cuts the weld (and welds it again); then the hand pulls the panel 15 cm out to tear it off, with `PULL` pulses, and the label shows the pull. Let go earlier and it stays. | [pull to release](grab-and-snap.md#pull-to-release-pieces-torn-off-by-hand-fork-issue-95-patch-p51) |
 | `ComfortVignette` | South-east wall | A press button **on the wall** that switches the vignette. | [vignette](locomotion.md#comfort-vignette-gxdkcomfortvignette) |
 | `HandInspector` | South-east wall | A `GXDKHandInspector` (debugger tab always; the overlay with the wall button). | [debugging](debug-and-spectator.md#what-the-hands-do-gxdkhandinspector) |
 | `MixedReality` | South-east wall | A wall button that toggles passthrough (the staging's, or `GXDKPassthrough` with F6) and hides the room's own floor and walls meanwhile; "not supported here" without a headset. | [mixed reality](mixed-reality.md) |
@@ -105,7 +106,7 @@ station or its wiring is missing.
 
 `tests/test_showroom` (2026-12-02, Godot 4.7.2, headless): the scene loads with a uid, adds an
 active simulator with the head tracker in place before the player's `_ready()`, the stations have
-their title, sign and spot (22 spots in all; 21 stations since the always-on-top menu, 2026-12-12), both hands have every function and their
+their title, sign and spot (23 spots in all; 21 stations since the always-on-top menu, 2026-12-12, 22 since the pull panel, 2026-12-19), both hands have every function and their
 `GXDKHandFocus` finds them, nothing placed on the tables moves more than 10 cm while settling, and
 each station's wiring works: the torch, the charger's initial battery, the lock refusing the blue
 key and taking the red one, the lamp, the name field, the hand focus button, the hand zone with a
@@ -114,7 +115,9 @@ area, the climbable ledge, the button facing out of the wall, the wall, wrist an
 player standing on the gravity wall (P27; added 2026-12-02 with fork issue #35),
 passthrough without XR, the physics and pose readouts and the inventory (two slots, three
 sections, a wrench stored, the label and the lock with a key), and the always-on-top button
-setting the panel and every pointer on and off, with a click on the menu behind the wall
+setting the panel and every pointer on and off, with a click on the menu behind the wall, and the
+pull panel starting welded in its zone, the button cutting the weld and welding it again (the pull
+itself is covered by `tests/test_snap_zone_pull`)
 ([test bench](../testing/test-bench.md)).
 Screenshots of the layout were looked at by hand on the PC.
 

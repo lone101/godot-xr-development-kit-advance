@@ -36,7 +36,7 @@ const SCENE := "res://addons/gxdk_advance/samples/showroom/gxdk_showroom.tscn"
 const STATIONS: Array[String] = ["Grab", "Snap", "ButtonsAndUI", "HandFocus", "HandZone",
 	"Throw", "Handles", "LongReach", "LookToSelect", "Teleport", "Mantle", "Walking",
 	"WorldPull", "GravityWall", "ComfortVignette", "HandInspector", "MixedReality", "PhysicsMonitor",
-	"TrackedHands", "Inventory", "AlwaysOnTop"]
+	"TrackedHands", "Inventory", "AlwaysOnTop", "PullPanel"]
 const F := GXDKHandFocus.Function
 ## A grabbable that moves more than this while the showroom settles was placed badly.
 const MAX_SETTLE := 0.1
@@ -70,6 +70,7 @@ func _ready() -> void:
 	_check_settled(starts)
 	_check_grab()
 	await _check_snap()
+	await _check_pull_panel()
 	_check_buttons_and_ui()
 	_check_always_on_top()
 	await _check_hand_zone()
@@ -218,6 +219,31 @@ func _check_snap() -> void:
 	var green: Color = (_showroom.get_script() as Script).get_script_constant_map()["ON_COLOR"]
 	if not color.is_equal_approx(green):
 		_failures.append("the lock light is not green with the key (%s)" % color)
+
+
+# Pull to release: the panel starts welded in its zone; the button cuts the weld and welds it again.
+func _check_pull_panel() -> void:
+	var s := _station("PullPanel")
+	var zone := _showroom.get_node("%PanelZone") as GXDKSnapZone
+	var button := _showroom.get_node("%WeldButton") as GXDKPressButton
+	var seam := _showroom.get_node("%WeldSeam") as Node3D
+	var label := _showroom.get_node("%PanelLabel") as Label3D
+	var start := [zone.get_captured_node() == s.get_node("Panel"), zone.grab_locked, seam.visible,
+		label.text]
+	button.press()
+	await _physics(5)
+	var cut := [zone.grab_locked, seam.visible, label.text]
+	button.press()
+	await _physics(5)
+	var welded := [zone.grab_locked, seam.visible]
+	print("pull panel: start [captured, locked, seam, label] %s; cut %s; welded again %s" % [start,
+		cut, welded])
+	if start != [true, true, true, "Welded"]:
+		_failures.append("pull panel: at the start [captured, locked, seam, label] %s" % [start])
+	if cut != [false, false, "Cut: pull it off"] or welded != [true, true]:
+		_failures.append("pull panel: cut %s, welded again %s" % [cut, welded])
+	if zone.pull_release_distance <= 0.0 or not zone.keeps_grabbed_body():
+		_failures.append("pull panel: the zone does not keep the panel until pulled")
 
 
 # Body inventory: two slots, three sections, a wrench stored at the hip, a key in the lock.

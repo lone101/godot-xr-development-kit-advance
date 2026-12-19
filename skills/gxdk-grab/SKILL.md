@@ -1,6 +1,6 @@
 ---
 name: gxdk-grab
-description: Make objects that are grabbed with the hands in a game with GXDK Advance — GXDKPickup on the hand, the trigger on what is held (GXDKHeldAction), taking objects from afar (GXDKLongReach + GXDKReachable), one function per hand at a time so grabbing, pointing and teleporting do not mix (GXDKHandFocus), haptics, sound and highlight (GXDKCues), grabbable bodies (RigidBody3D, StaticBody3D), axis locks, two-hand scale, throw tuning and throw help towards targets (GXDKGrabBehaviour), GXDKGrabPoint grab points with GXDKFingerPoses finger poses, the "GXDK Grab Pose" editor dock that places the hand and closes the fingers by itself, GXDKShapeGrabPoint for the avatar, snap (GXDKSnapZone) and handles, doors, drawers, levers and knobs (GXDKHandle + GXDKHandleJoint, with lever turn, trigger toggle and climbing when locked). Use it when creating or fixing something grabbable or a handle, when the hand grabs an object in a bad posture or with the fingers going through it, when an object is not grabbed, or to optimise the physics of many objects.
+description: Make objects that are grabbed with the hands in a game with GXDK Advance — GXDKPickup on the hand, the trigger on what is held (GXDKHeldAction), taking objects from afar (GXDKLongReach + GXDKReachable), one function per hand at a time so grabbing, pointing and teleporting do not mix (GXDKHandFocus), haptics, sound and highlight (GXDKCues), grabbable bodies (RigidBody3D, StaticBody3D), axis locks, two-hand scale, throw tuning and throw help towards targets (GXDKGrabBehaviour), GXDKGrabPoint grab points with GXDKFingerPoses finger poses, the "GXDK Grab Pose" editor dock that places the hand and closes the fingers by itself, GXDKShapeGrabPoint for the avatar, snap (GXDKSnapZone), pieces torn off by hand (grab_locked, pull_release_distance) and handles, doors, drawers, levers and knobs (GXDKHandle + GXDKHandleJoint, with lever turn, trigger toggle and climbing when locked). Use it when creating or fixing something grabbable or a handle, when the hand grabs an object in a bad posture or with the fingers going through it, when an object is not grabbed, or to optimise the physics of many objects.
 ---
 
 # Grabbables and handles with GXDK Advance
@@ -90,6 +90,20 @@ the fork: `initial_body` (snapped at the start, silently: `is_initial_capture()`
 `show_preview` (a ghost where it will snap while it is held in range) and `preview_material`. Key and lock: the key's `GXDKSnapPoint` in a group and
 `require_snap_point_group` with that group on the lock's zone. Signals `captured(body)`,
 `released(body)`. Details: `DOC/features/grab-and-snap.md` of the kit.
+
+**A piece the player has to tear off by hand** (a welded panel, a nailed plank, a stuck cartridge):
+capture it in a `GXDKSnapZone` (`initial_body`) and make the zone keep it when grabbed.
+`grab_locked = true` while it is fixed: the hand holds it, it does not move and the player does not
+climb it. `pull_release_distance` (for example 0.15 m) once it can come out: the hand has to pull
+that far before the zone releases it into the same hand, which goes on holding it as a normal
+dynamic body; letting go earlier leaves it in place. `pull_direction` (the outward normal, in the
+zone's space) counts only the pull outwards, `pull_follow` (0.02 m) lets it give way. Signals
+`pull_started(body, pickup)`, `pull_progress(body, fraction)`, `pull_stopped(body)` and
+`released(body)` when it comes free; a `GXDKCues` plays rising `PULL` pulses and `UNSNAPPED`. All
+defaults keep the normal snap behaviour. `GXDKLongReach` cannot take it from afar. Once free it is
+a real body that collides with the player: to keep the zone from snapping it back, turn the
+zone's `enabled` off on `released` or give it a `recapture_delay`. Details: "Pull to release" in
+`DOC/features/grab-and-snap.md` of the kit (since `1.0.0-RC11-advance.8`).
 
 Items kept **on the player's body** (hips, back) and taken out with the hand, in sections, or an
 item that cannot be dropped until it is placed in its snap zone: skill

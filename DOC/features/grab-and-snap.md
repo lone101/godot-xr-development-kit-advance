@@ -96,7 +96,9 @@ How it behaves:
   holds something. A body held by any pickup or reached by another hand is no candidate either.
 - **Collision exceptions:** while a body is pulled or held at range it has the same exceptions as
   a grab by hand (with the player's body and with the hand); the pickup adds its own on arrival
-  before the long reach removes its own. A `GXDKSnapZone` that held the body releases it.
+  before the long reach removes its own. A `GXDKSnapZone` that held the body releases it; one that
+  keeps it until a hand pulls it free (`grab_locked`, `pull_release_distance`, P51) makes it no
+  candidate.
 - **Release:** letting go of the grip during a pull lets the body fall with its speed; at range it
   is a throw. With the pickup's `grab_toggle`, a second press lets go. A
   [`GXDKGrabBehaviour`](#gxdkgrabbehaviour-locks-two-hand-scale-and-throw-fork-issue-27-patch-p24)
@@ -213,7 +215,9 @@ whether the throw help feels fair (angle and strength).
 
 - `GXDKSnapPoint`: a marker without properties, child of the object.
 - `GXDKSnapZone`: `radius`, `require_group` / `exclude_group` (body group), `detection_mask`,
-  magnet effect, `captured` / `released` signals, and an editor gizmo.
+  magnet effect, `captured` / `released` signals, and an editor gizmo. A hand that grabs the
+  captured body takes it out, unless the zone keeps it
+  ([pull to release](#pull-to-release-pieces-torn-off-by-hand-fork-issue-95-patch-p51)).
 - Snap point group filters (since `99652f8`/`ea4030c`): `require_snap_point_group` /
   `exclude_snap_point_group` (`String`, empty by default). With `require_snap_point_group`, a body
   without a `GXDKSnapPoint` is not accepted.
@@ -252,6 +256,66 @@ direct `GXDKSnapPoint` children, owned or not.
 
 Tested without a headset in `tests/test_snap_zone`. **Pending validation in VR:** how the ghost
 looks and whether the default delay is comfortable when taking an object out.
+
+### Pull to release: pieces torn off by hand (fork issue #95, patch P51)
+
+For a piece fixed in place that the player grabs and has to tear off (a welded panel, a plank
+nailed to a wall, a cartridge stuck in a socket): put it in a `GXDKSnapZone` (usually with
+`initial_body`) and tell the zone to keep it when a hand grabs it. By default GXDK releases a
+captured body as soon as a `GXDKPickup` grabs it; these properties change that, and their defaults
+keep GXDK's behaviour.
+
+| Property | Default | Note |
+|---|---|---|
+| `grab_locked` | false | A hand can grab the captured body, but it does not leave the zone (still welded): the hand stays on it, the body does not move, nothing reports progress and the player does not climb it (a frozen body is normally a handhold; here it is not). |
+| `pull_release_distance` | 0.0 m | Metres the hand has to pull the body it grabbed before the zone lets it go, **into the same hand**, which goes on holding it as a dynamic pickup (no grab again, its grab point and finger poses stay). Letting go earlier leaves it captured. 0 releases it at once, as GXDK does (unless `grab_locked`). |
+| `pull_direction` | `(0, 0, 0)` | In the zone's space, the only direction of the pull that counts (for a panel, its outward normal: pushing it into the wall or sliding the hand sideways does nothing). Zero counts the pull in any direction. |
+| `pull_follow` | 0.02 m | How far the body gives way towards the pull before it comes free, growing with the pull (`pull_follow × fraction`, at 0.5 m/s); it goes back to its place when the hand lets go. Only for a frozen capture: with a joint (the zone's parent is a physics body) it does not move. |
+
+Signals: `pull_started(body, pickup)` (a hand grabbed it; also while `grab_locked`, for a "stuck"
+sound), `pull_progress(body, fraction)` (0 to 1 of `pull_release_distance`, only while not locked;
+it goes back to 0 when the hand lets go or the zone is locked again), `pull_stopped(body)` (the hand
+let go before it came free) and the usual `released(body)` when it comes free. API:
+`keeps_grabbed_body()` (true with `grab_locked` or a `pull_release_distance`),
+`get_pull_pickup()` and `get_pull_fraction()`.
+
+How it behaves:
+
+- **The pull** is how far the hand's controller has moved since it grabbed, measured against where
+  it would hold the body in its place: turning the wrist does not count, walking back does.
+- **Unlocking while held** (the weld cut with the hand on it): the pull keeps counting from the
+  grab, so if the hand is already far enough the body comes free at once. With
+  `pull_release_distance` 0 it comes free as soon as `grab_locked` goes off.
+- **Two hands:** the first hand pulls; the second holds it too. If the first lets go, the second
+  pulls from where it is (the fraction goes back to 0).
+- **Long reach:** `GXDKLongReach` does not take a body from a zone that keeps it: the hand has to be
+  on it.
+- **After it comes free** it is a normal body: it collides with the world and, once dropped, with
+  the player's body (`PICKABLE` is in `PLAYER_BODY_MASK`), so a panel left in a doorway blocks it.
+  The zone may snap it back if it is dropped in range: give it a `recapture_delay`, turn the zone's
+  `enabled` off on `released`, or filter with `require_group`.
+- **Haptics:** a `GXDKCues` on the body or on the zone plays `PULL` every `pull_steps` (8) of the
+  pull, stronger as it goes (`pull_amplitude`), and `UNSNAPPED` when it comes free
+  ([cues](cues.md)).
+- **Desktop simulator:** the same, moving the simulated hand away with the mouse while it grips.
+
+A welded panel, unwelded by the game:
+
+```gdscript
+@onready var zone: GXDKSnapZone = $PanelZone  # initial_body = the panel
+
+func _ready() -> void:
+	zone.grab_locked = true
+	zone.pull_release_distance = 0.15
+	zone.pull_direction = Vector3.BACK  # the panel's outward normal, in the zone's space
+	zone.released.connect(func(_body: Node) -> void: zone.enabled = false)
+
+func on_weld_cut() -> void:
+	zone.grab_locked = false
+```
+
+Tested without a headset in `tests/test_snap_zone_pull` and in the showroom's `PullPanel` station.
+**Pending validation in VR:** whether 15 cm and the 2 cm give feel right, and the pulses.
 
 ### The captured body is written only when it moves (fork issue #87, patch P45)
 

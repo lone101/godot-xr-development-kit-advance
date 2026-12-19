@@ -146,6 +146,17 @@ func _ready() -> void:
 	# (keys come back to the inventory when let go anywhere else).
 	(%BodyInventory as GXDKBodyInventory).get_inventory().changed.connect(_update_inventory_label)
 	_update_inventory_label()
+	# Pull to release: the button cuts the weld; the label follows the pull.
+	(%WeldButton as GXDKPressButton).toggled.connect(_on_weld_toggled)
+	_on_weld_toggled((%WeldButton as GXDKPressButton).button_pressed)
+	var panel_zone := %PanelZone as GXDKSnapZone
+	panel_zone.pull_progress.connect(func(_body: PhysicsBody3D, fraction: float) -> void:
+		if not panel_zone.grab_locked:
+			(%PanelLabel as Label3D).text = "Pulling: %d%%" % roundi(fraction * 100.0))
+	panel_zone.pull_stopped.connect(func(_body: PhysicsBody3D) -> void: _update_panel_label())
+	panel_zone.released.connect(func(_body: Node) -> void:
+		(%PanelLabel as Label3D).text = "Torn off!")
+	panel_zone.captured.connect(func(_body: Node) -> void: _update_panel_label())
 	(%InventoryLock as GXDKSnapZone).captured.connect(func(_body: Node) -> void:
 		_set_color(%InventoryLockLight, ON_COLOR))
 	(%InventoryLock as GXDKSnapZone).released.connect(func(_body: Node) -> void:
@@ -198,6 +209,21 @@ func _update_inventory_label() -> void:
 		parts.append("%s %d / %d" % [section.display_name, inventory.get_used(section.id),
 			section.capacity])
 	(%InventoryLabel as Label3D).text = " · ".join(parts)
+
+
+## Cuts the weld of the pull station's panel ([param cut]) or welds it again.
+func _on_weld_toggled(cut: bool) -> void:
+	(%PanelZone as GXDKSnapZone).grab_locked = not cut
+	(%WeldSeam as Node3D).visible = not cut
+	_update_panel_label()
+
+
+func _update_panel_label() -> void:
+	var zone := %PanelZone as GXDKSnapZone
+	var text := "Torn off"
+	if zone.get_captured_node():
+		text = "Welded" if zone.grab_locked else "Cut: pull it off"
+	(%PanelLabel as Label3D).text = text
 
 
 func _on_name_submitted(text: String) -> void:

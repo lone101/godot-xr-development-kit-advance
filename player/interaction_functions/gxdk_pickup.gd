@@ -154,6 +154,8 @@ var _two_hand_delay: float = 0.0
 var _grab_behaviour: GXDKGrabBehaviour
 # Result of the last _xr_custom_pickup_handler call: false lets our static body logic run.
 var _custom_handled: bool = true
+# GXDK Advance (P51): the GXDKSnapZone that keeps what we hold until we pull it free.
+var _holding_zone: GXDKSnapZone
 
 # Static object lerp duration, time in second that it will take to rotate move the players body into position.
 # Should make this setable at some point
@@ -308,7 +310,11 @@ func pickup_object(object : GrabObject):
 	# Check if attached to snapzone
 	var snap_zone: GXDKSnapZone = GXDKSnapZone.captured_by(object.body)
 	if snap_zone:
-		snap_zone.release_captured_body()
+		# GXDK Advance (P51): a zone that keeps it holds it until the hand pulls it free.
+		if snap_zone.keeps_grabbed_body():
+			_holding_zone = snap_zone
+		else:
+			snap_zone.release_captured_body()
 
 	var other: GXDKPickup = picked_up_by(object.body)
 	if other:
@@ -350,6 +356,10 @@ func pickup_object(object : GrabObject):
 		# If object is frozen, always treat like a static body.
 		if object.body is RigidBody3D and object.body.freeze:
 			_grab_as_static_body = true
+
+		# GXDK Advance (P51): frozen by the zone that keeps it, it is no handhold.
+		if _holding_zone:
+			_grab_as_static_body = false
 	elif object.body is StaticBody3D:
 		_pivot_on_primary = false
 		_grab_as_static_body = true
@@ -391,6 +401,10 @@ func pickup_object(object : GrabObject):
 		# Sent signal to controller we've now picked up this object.
 		_xr_controller.picked_up_object(_picked_up, _is_primary, finger_poses, open_finger_poses)
 
+	# GXDK Advance (P51): the zone measures our pull from here.
+	if _holding_zone:
+		_holding_zone._pull_begin(self)
+
 	# Send out a signal to let those wanting to know that we picked something up
 	picked_up.emit(self, _picked_up)
 
@@ -403,6 +417,12 @@ func pickup_object(object : GrabObject):
 func drop_held_object( \
 	apply_linear_velocity : Vector3 = Vector3(), apply_angular_velocity : Vector3 = Vector3() \
 	) -> void:
+	# GXDK Advance (P51): the zone that keeps it stops measuring our pull.
+	if _holding_zone:
+		if is_instance_valid(_holding_zone):
+			_holding_zone._pull_end(self)
+		_holding_zone = null
+
 	if not is_instance_valid(_picked_up):
 		# Just in case
 		_picked_up = null
@@ -696,6 +716,17 @@ func _physics_process(delta):
 		return
 
 	var global_target: Transform3D = controller_target * _grab_offset.inverse()
+
+	# GXDK Advance (P51): while a GXDKSnapZone keeps it, the zone moves it and the hand only pulls.
+	# Once the zone lets it go, we hold it as anything else.
+	if _holding_zone:
+		if is_instance_valid(_holding_zone) and GXDKSnapZone.captured_by(_picked_up) == _holding_zone:
+			return
+		_holding_zone = null
+		var behaviour: GXDKRigidBodyBehaviour = GXDKRigidBodyBehaviour.get_behaviour_node(_picked_up)
+		_grab_as_static_body = (behaviour != null and behaviour.grab_as_static_body) \
+			or (_picked_up is RigidBody3D and _picked_up.freeze)
+
 	if _picked_up.has_method("_xr_custom_pickup_handler"):
 		_custom_handled = _picked_up._xr_custom_pickup_handler(self, delta, controller_target,
 			global_target)
