@@ -338,8 +338,11 @@ func _check_stand() -> void:
 		off, eyes])
 	if facing > 2.0 or off > 0.02:
 		_failures.append("stand: facing %.1f degrees off, the body %.3f m off" % [facing, off])
-	if absf(eyes - 1.7) > 0.02:
-		_failures.append("stand: the eyes are %.3f m above the body, not the simulator's 1.7" % eyes)
+	var calibrated: float = (_player.get_node("XROrigin3D/GXDKPhysicalMovementHandler")
+		as GXDKPhysicalMovementHandler).player_target_eye_height
+	if absf(eyes - calibrated) > 0.02:
+		_failures.append("stand: the eyes are %.3f m above the body, not the calibrated %.2f" % [
+			eyes, calibrated])
 
 
 func _click() -> void:

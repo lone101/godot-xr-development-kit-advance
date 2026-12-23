@@ -129,8 +129,6 @@ var _character_body : CharacterBody3D
 var _debug_info : Label3D
 # GXDK Advance (P55): our body's locomotion handler, to know if it holds the body.
 var _locomotion_handler : GXDKLocomotionHandler
-# GXDK Advance (P60): the missing head tracker without XR is reported once.
-static var _warned_no_head_tracker : bool = false
 #endregion
 
 #region Private functions
@@ -404,8 +402,8 @@ static func _report_no_head_tracker() -> void:
 	var xr : XRInterface = XRServer.primary_interface
 	if xr and xr.is_initialized():
 		push_error("GXDK: Couldn't locate head tracker!")
-	elif not _warned_no_head_tracker:
-		_warned_no_head_tracker = true
+	elif not Engine.has_meta(&"gxdk_warned_no_head_tracker"):
+		Engine.set_meta(&"gxdk_warned_no_head_tracker", true)
 		push_warning("GXDK: no head tracker and XR is not running: the player's height is not "
 			+ "calibrated.")
 
@@ -444,7 +442,7 @@ func _on_pose_recentered() -> void:
 	# XRCamera3D node may not be updated yet, so go straight to the source!
 	var head_tracker : XRPositionalTracker = XRServer.get_tracker("head")
 	if not head_tracker:
-		push_error("GXDK: Couldn't locate head tracker!")
+		_report_no_head_tracker() # GXDK Advance (P60)
 		return
 
 	var pose : XRPose = head_tracker.get_pose("default")

@@ -26,19 +26,10 @@
 
 extends RefCounted
 
-# When GXDKDesktopSimulator activates: the command line, a running XR interface, and the scenes
-# that keep it off by their path (fork issue #103). Not a class of its own: the simulator preloads
-# it (GXDKDesktopSimulator.Scenes), which keeps its own script shorter.
-
-
-# The activation the command line asks for, or [param default].
-static func requested_activation(default: int) -> int:
-	var args := OS.get_cmdline_args() + OS.get_cmdline_user_args()
-	if GXDKDesktopSimulator.ARG_DISABLE in args:
-		return GXDKDesktopSimulator.Activation.NEVER
-	if GXDKDesktopSimulator.ARG_FORCE in args:
-		return GXDKDesktopSimulator.Activation.ALWAYS
-	return default
+# When GXDKDesktopSimulator activates: a running XR interface, and the scenes that keep it off by
+# their path (fork issue #103). Not a class of its own: the simulator preloads it
+# (GXDKDesktopSimulator.Scenes), which keeps its own script shorter. It does not name the
+# simulator's class (a preload cycle stalls the editor's threaded load).
 
 
 # True if an XR interface is initialised.

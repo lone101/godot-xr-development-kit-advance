@@ -221,6 +221,9 @@ func _climb_and_push(each_frame := Callable()) -> void:
 		t.origin.y -= 0.01 * (i + 1)
 		_sim.set_hand_transform(RIGHT, t)
 		await _physics(1)
+		print("DEBUG push %d: body %s head %.3f active %s climbing %s mantling %s ledge %s" % [i,
+			_player.global_position, _mantle._head_position().y, _handler.get_active_provider(),
+			_pickup.is_climbing(), _mantle.is_mantling(), _mantle.find_ledge(_pickup)])
 		if each_frame.is_valid():
 			each_frame.call()
 		if _mantle.is_mantling():

@@ -313,10 +313,15 @@ func _process_locomotion(delta : float) -> void:
 				# GXDK Advance (P53): the floor holds the body up against gravity (the handler adds
 				# it after us), so the PID only corrects the error instead of holding gravity with
 				# it.
+				# The floor also stops a body that sinks into it, instead of a spring that bounces
+				# it and winds the PID's integral up.
 				if compensate_gravity:
 					var gravity_up : float = _character_body.get_gravity().dot(body_up)
 					if gravity_up < 0.0:
 						_character_body.velocity -= body_up * gravity_up * delta
+					var sinking : float = _character_body.velocity.dot(body_up)
+					if collision_height > 0.0 and sinking < 0.0:
+						_character_body.velocity -= body_up * sinking
 
 				# Use a PID controller to control our height.
 				var pid_factor : float = pid_controller.calculate(delta, collision_height, 0.0)

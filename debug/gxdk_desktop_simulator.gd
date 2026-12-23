@@ -121,15 +121,15 @@ const CONTROLLER_POSES: Array[StringName] = [&"default", &"aim", &"grip"]
 const REST_POSITIONS: Array[Vector3] = [Vector3(-0.18, -0.3, -0.45), Vector3(0.18, -0.3, -0.45)]
 ## Help text ([kbd]F1[/kbd]), one line per entry (in [code]gxdk_desktop_simulator_help.gd[/code]).
 const HELP: Array[String] = preload("gxdk_desktop_simulator_help.gd").LINES
-## When it activates by the scene (fork issue #103), in [code]gxdk_desktop_simulator_scenes.gd[/code].
 const Scenes := preload("gxdk_desktop_simulator_scenes.gd")
+## Set before it enters the tree: called with the scene's path, [code]false[/code] keeps it off.
+static var activation_filter: Callable = Callable()
 
 #region Export variables
 ## When it activates. The command line wins over this.
 @export var activation: Activation = Activation.AUTO
 
-## Scenes whose path starts with one of these (for example [code]res://tests/[/code]) keep it off
-## like [constant DISABLE_MARK], decided before it activates with the starting scene's path.
+## Scene path prefixes ([code]res://tests/[/code]) that keep it off, decided before it activates.
 @export var disabled_path_prefixes: PackedStringArray = []
 
 ## Eye height above the [XROrigin3D], standing.
@@ -168,10 +168,6 @@ const Scenes := preload("gxdk_desktop_simulator_scenes.gd")
 #endregion
 
 #region Public variables
-## Set before it enters the tree (from an earlier autoload), it decides: called with the scene's
-## path (the starting scene's before there is one), [code]false[/code] keeps it off.
-static var activation_filter: Callable = Callable()
-
 ## Current view. When switching to [constant FREE], the free camera starts where the head is.
 var view: View = View.PLAYER:
 	set(value):
@@ -509,7 +505,7 @@ func _ready() -> void:
 	set_process_unhandled_input(false)
 	if Engine.is_editor_hint():
 		return
-	_mode = Scenes.requested_activation(activation) as Activation
+	_mode = _requested_activation()
 	if _mode == Activation.NEVER:
 		return
 	# Watches scene changes from here on, active or not.
@@ -557,8 +553,12 @@ func _warp_to_hand(hand: int) -> void:
 	_update()
 
 
-# True if [param scene] keeps the simulator off: its DISABLE_MARK, or its path (the starting
-# scene's before there is one) by disabled_path_prefixes or activation_filter.
+func _requested_activation() -> Activation:
+	var args := OS.get_cmdline_args() + OS.get_cmdline_user_args()
+	return Activation.NEVER if ARG_DISABLE in args else Activation.ALWAYS if ARG_FORCE in args \
+		else activation
+
+
 func _scene_disables(scene: Node) -> bool:
 	return is_disabled_in(scene) or Scenes.path_disabled(scene.scene_file_path if scene \
 		else Scenes.starting_scene_path(), disabled_path_prefixes, activation_filter)

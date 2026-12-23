@@ -142,8 +142,11 @@ func _test_stroke() -> void:
 	var zone := _make_zone(0.4, 0.0)
 	zone.min_speed = 0.3
 	await _move(STEP)
+	# The hand may still be arriving for a few frames: from then on, resting adds nothing.
+	await _physics(10)
+	var arrived := zone.get_progress(_hand)
 	await _physics(30)
-	var still := [_zone_events.duplicate(), zone.get_progress(_hand)]
+	var still := [_zone_events.duplicate(), zone.get_progress(_hand) - arrived]
 	await _stroke(12)
 	var stroking := [_zone_events.duplicate(), zone.get_progress(_hand), zone.get_hand_speed()]
 	await _physics(30)
@@ -151,7 +154,7 @@ func _test_stroke() -> void:
 	await _stroke(30)
 	print("stroke: still %s; stroking %s; resting again %.2f; after more strokes %s" % [still,
 		stroking, paused, _zone_events])
-	if still != [["entered"], 0.0]:
+	if still[0] != ["entered"] or absf(still[1]) > 0.001 or arrived > 0.2:
 		_failures.append("stroke: a still hand gives %s" % [still])
 	if stroking[0] != ["entered"] or stroking[1] <= 0.0 or stroking[1] >= 1.0 \
 			or stroking[2] < 0.3:

@@ -270,6 +270,7 @@ func _check_long_reach_wins() -> void:
 	await _physics(3)
 	var reaching := reach.is_reaching()
 	await _move_hand(RIGHT, Vector3(0, 0, 0.3), 15)
+	print("DEBUG long reach: start %s now %s" % [start, _player.global_position])
 	var moved := _player.global_position.distance_to(start)
 	print("long reach: candidate %s, reaching %s, pulling %s, player moved %.3f m, events %s" % [
 		candidate == body, reaching, _pull.is_pulling(), moved, _events])

@@ -34,7 +34,8 @@ extends Node3D
 ## game gives the body) is not cancelled but slows down with the floor's friction, that crouched
 ## it goes slower, that the snap turn turns one step per push and the smooth one at its speed,
 ## that the jump rises once per push and comes back to the floor (at 4 and 2.4 m/s, and without
-## [member GXDKWalkMovement.keep_jump_impulse]), and that walking against a wall does not go
+## [member GXDKWalkMovement.keep_jump_impulse], unbraked since P53 and braked with
+## [member GXDKRaycastBody.compensate_gravity] off), and that walking against a wall does not go
 ## through it (neither the body nor the camera).
 ## Usage: [code]res://tests/test_walk_movement.tscn -- [folder][/code] (with a folder and without
 ## [code]--headless[/code], it saves a screenshot in front of the wall).
@@ -101,8 +102,17 @@ func _ready() -> void:
 	await _check_jump(4.0, true, 0.6, 1.0)
 	# v² / 2g: 2.4 m/s rise about 0.3 m.
 	await _check_jump(2.4, true, 0.22, 0.38)
-	# Without keeping the impulse, the raycast body brakes the jump (about 0.27 m at 4 m/s).
+	# GXDK Advance (P53): resting on the floor, the raycast body no longer brakes the jump, with
+	# or without keeping the impulse.
+	await _check_jump(4.0, false, 0.6, 1.0)
+	# With GXDKRaycastBody.compensate_gravity off it rests below the floor as before P53 and brakes
+	# the jump without keeping the impulse (about 0.27 m at 4 m/s).
+	var raycast := _player.get_node("GXDKRaycastBody") as GXDKRaycastBody
+	raycast.compensate_gravity = false
+	await _physics(60)
 	await _check_jump(4.0, false, 0.1, 0.45)
+	raycast.compensate_gravity = true
+	await _physics(60)
 	_walk.jump_velocity = 4.0
 	_walk.keep_jump_impulse = true
 	await _check_wall()
