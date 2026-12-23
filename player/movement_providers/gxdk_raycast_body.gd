@@ -84,6 +84,12 @@ extends GXDKMovementProvider
 @export var pid_controller : GXDKLinearPIDController = \
 	preload("res://addons/gxdk_advance/player/movement_providers/default_raycast_pid_controller.tres")
 
+## GXDK Advance (P53): while the floor holds the body, cancel the gravity the
+## [GXDKLocomotionHandler] adds, so the PID only corrects the height error and the
+## body rests on the floor. Off, the PID holds gravity with a height error and the
+## body rests below the floor (0.19 m at 60 Hz, 0.16 m at 72 Hz), as before.
+@export var compensate_gravity : bool = true
+
 @export_group("Debug")
 
 ## Show our debug shape.
@@ -140,6 +146,13 @@ func get_floor_friction() -> float:
 # The body support keeps working while another provider has control (GXDK Advance).
 func _init() -> void:
 	pauses_for_others = false
+
+
+# GXDK Advance (P53): the default PID is a preloaded resource, shared by every raycast body, and
+# it stores the integral and the last error: each body gets its own copy.
+func _ready() -> void:
+	if not Engine.is_editor_hint() and pid_controller and not pid_controller.resource_local_to_scene:
+		pid_controller = pid_controller.duplicate()
 
 
 # Verifies if we have a valid configuration.
@@ -283,6 +296,14 @@ func _process_locomotion(delta : float) -> void:
 				if gravity.length_squared() > 0.0:
 					var push : Vector3 = gravity.bounce(collision.normal) * delta
 					_character_body.velocity += push.slide(-gravity.normalized())
+
+			# GXDK Advance (P53): the floor holds the body up against gravity (the handler adds it
+			# after us), so the PID only corrects the error instead of holding gravity with it.
+			if compensate_gravity:
+				var body_up : Vector3 = _character_body.global_basis.y.normalized()
+				var gravity_up : float = _character_body.get_gravity().dot(body_up)
+				if gravity_up < 0.0:
+					_character_body.velocity -= body_up * gravity_up * delta
 
 			# Use a PID controller to control our height.
 			var pid_factor : float = pid_controller.calculate(delta, collision_height, 0.0)
