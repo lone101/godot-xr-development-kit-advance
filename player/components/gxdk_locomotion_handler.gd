@@ -43,6 +43,13 @@ extends Node3D
 ## [GXDKPickup]) pause. Climbing and teleporting take control by themselves
 ## ([member climb_priority], [member teleport_priority]), and
 ## [member locomotion_enabled] pauses every provider at once.
+##
+## Holding the body (GXDK Advance, P55): with [member body_locked] or
+## [method hold_body] the handler leaves the body where the game puts it (a
+## seat, a cutscene): no drag, gravity, alignment, providers or
+## [method CharacterBody3D.move_and_slide], [GXDKRaycastBody] does not lift it,
+## [GXDKPhysicalMovementHandler] does not move it under the head and a
+## [GXDKTeleport] does not aim. The head still moves freely around it.
 
 #region Signals
 ## Emitted when the node that has control of the locomotion changes (null when
@@ -51,6 +58,10 @@ signal active_provider_changed(provider : Node)
 
 ## Emitted when [member locomotion_enabled] changes.
 signal locomotion_enabled_changed(enabled : bool)
+
+## GXDK Advance (P55): emitted when the body starts or stops being held
+## ([method is_body_held]).
+signal body_held_changed(held : bool)
 #endregion
 
 #region Export variables
@@ -63,6 +74,19 @@ signal locomotion_enabled_changed(enabled : bool)
 			return
 		locomotion_enabled = value
 		locomotion_enabled_changed.emit(locomotion_enabled)
+
+## GXDK Advance (P55): on, the body stays where the game puts it: no drag,
+## gravity, alignment, [GXDKMovementProvider] (not even [GXDKRaycastBody]) or
+## [method CharacterBody3D.move_and_slide], and [GXDKPhysicalMovementHandler]
+## does not move it under the head. Several nodes can hold it at once with
+## [method hold_body] instead.
+@export var body_locked : bool = false:
+	set(value):
+		if body_locked == value:
+			return
+		var was_held : bool = is_body_held()
+		body_locked = value
+		_notify_body_held(was_held)
 
 @export_group("Collisions", "collision_")
 
@@ -131,18 +155,23 @@ var _active_provider: Node
 
 # Tells us when a node enters or leaves our character body
 var _body_watcher := GXDKSubtreeWatcher.new()
+
+# GXDK Advance (P55): nodes that hold the body (hold_body())
+var _body_holders : Array[Node] = []
 #endregion
 
 #region Public functions
-## Returns the locomotion handler for this character body (null if none)
-static func get_locomotion_handler(for_node: Node3D) -> GXDKLocomotionHandler:
-	var locomotion_handle: GXDKLocomotionHandler
-
+## Returns the locomotion handler for this character body (null if none).
+## GXDK Advance (P56): [param for_node] can also be any node below the body.
+static func get_locomotion_handler(for_node: Node) -> GXDKLocomotionHandler:
 	# Locomotion handler is only for character bodies
-	if not for_node is CharacterBody3D:
+	var body : Node = for_node
+	while body and not body is CharacterBody3D:
+		body = body.get_parent()
+	if not body:
 		return null
 
-	var handlers: Array[Node] = for_node.find_children("*", "GXDKLocomotionHandler", false)
+	var handlers: Array[Node] = body.find_children("*", "GXDKLocomotionHandler", false)
 	if not handlers.is_empty():
 		# There should be only 1!
 		return handlers[0]
@@ -241,9 +270,43 @@ func get_active_priority() -> int:
 	return -9223372036854775807
 
 
+## GXDK Advance (P55): [param who] holds the body (see [member body_locked]) until
+## [method release_body]. A node that leaves the tree stops holding it.
+func hold_body(who : Node) -> void:
+	if not who or _body_holders.has(who):
+		return
+	var was_held : bool = is_body_held()
+	_body_holders.push_back(who)
+	_notify_body_held(was_held)
+
+
+## GXDK Advance (P55): [param who] stops holding the body.
+func release_body(who : Node) -> void:
+	if not _body_holders.has(who):
+		return
+	var was_held : bool = is_body_held()
+	_body_holders.erase(who)
+	_notify_body_held(was_held)
+
+
+## GXDK Advance (P55): true while the body is held: [member body_locked], or a
+## node called [method hold_body].
+func is_body_held() -> bool:
+	if body_locked:
+		return true
+	for i in range(_body_holders.size() - 1, -1, -1):
+		var who : Node = _body_holders[i]
+		if not is_instance_valid(who) or not who.is_inside_tree():
+			_body_holders.remove_at(i)
+	return not _body_holders.is_empty()
+
+
 ## Returns true if [param provider] pauses right now: locomotion disabled, or
 ## another node with a higher priority has control.
+## GXDK Advance (P55): every provider pauses while the body is held.
 func is_provider_paused(provider : GXDKMovementProvider) -> bool:
+	if is_body_held():
+		return true
 	if not provider.pauses_for_others:
 		return false
 	if not locomotion_enabled:
@@ -253,6 +316,15 @@ func is_provider_paused(provider : GXDKMovementProvider) -> bool:
 #endregion
 
 #region Private functions
+# GXDK Advance (P55): emits body_held_changed if holding changed.
+func _notify_body_held(was_held : bool) -> void:
+	var held : bool = is_body_held()
+	if held != was_held:
+		if held and _character_body:
+			_character_body.velocity = Vector3.ZERO
+		body_held_changed.emit(held)
+
+
 # Verifies our input movement handler has a valid configuration.
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings := PackedStringArray()
@@ -424,6 +496,11 @@ func _physics_process(delta) -> void:
 	# Check for our character body
 	if not _character_body:
 		set_process(false)
+		return
+
+	# GXDK Advance (P55): a held body stays where the game puts it.
+	if is_body_held():
+		_character_body.velocity = Vector3.ZERO
 		return
 
 	var body_state: PhysicsDirectBodyState3D = PhysicsServer3D.body_get_direct_state(_character_body.get_rid())

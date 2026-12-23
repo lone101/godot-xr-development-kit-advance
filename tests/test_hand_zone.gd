@@ -34,6 +34,9 @@ extends Node3D
 ## [br]
 ## 2. With [member GXDKHandZone.max_speed], a hand that keeps moving inside is not held; once
 ## still, it is.[br]
+## 2b. With [member GXDKHandZone.min_speed] (fork issue #102), a still hand does not advance the
+## hold and a moving one does; resting again pauses it without starting it over, and
+## [method GXDKHandZone.get_hand_speed] reports the stroke.[br]
 ## 3. [method GXDKCues.play_named] with a [GXDKCue] and without one, with
 ## [constant GXDKCues.CUSTOM] in [signal GXDKCues.cue_played] and no configuration warning.[br]
 ## 4. A [GXDKPressButton] turned to face +Z (on a wall) is pressed by a tip in the
@@ -77,6 +80,7 @@ func _ready() -> void:
 	print("hand at %s, inside the zones at %s" % [_hand.global_position, _target])
 	await _test_zone()
 	await _test_rest()
+	await _test_stroke()
 	_test_named()
 	await _test_wall_button()
 	Bench.finish(get_tree(), "hand_zone", _failures)
@@ -131,6 +135,47 @@ func _test_rest() -> void:
 	await _move(-STEP)
 	zone.queue_free()
 	await _physics(5)
+
+
+# 2b. With min_speed only the time the hand moves counts (stroking).
+func _test_stroke() -> void:
+	var zone := _make_zone(0.4, 0.0)
+	zone.min_speed = 0.3
+	await _move(STEP)
+	await _physics(30)
+	var still := [_zone_events.duplicate(), zone.get_progress(_hand)]
+	await _stroke(12)
+	var stroking := [_zone_events.duplicate(), zone.get_progress(_hand), zone.get_hand_speed()]
+	await _physics(30)
+	var paused := zone.get_progress(_hand)
+	await _stroke(30)
+	print("stroke: still %s; stroking %s; resting again %.2f; after more strokes %s" % [still,
+		stroking, paused, _zone_events])
+	if still != [["entered"], 0.0]:
+		_failures.append("stroke: a still hand gives %s" % [still])
+	if stroking[0] != ["entered"] or stroking[1] <= 0.0 or stroking[1] >= 1.0 \
+			or stroking[2] < 0.3:
+		_failures.append("stroke: stroking gives %s" % [stroking])
+	if absf(paused - stroking[1]) > 0.05:
+		_failures.append("stroke: resting changes the progress from %.2f to %.2f" % [stroking[1],
+			paused])
+	if _zone_events != ["entered", "held"]:
+		_failures.append("stroke: after stroking long enough %s" % [_zone_events])
+	await _move(-STEP)
+	zone.queue_free()
+	await _physics(5)
+
+
+# Moves the hand side to side inside the zone for [param frames] physics frames.
+func _stroke(frames: int) -> void:
+	var x := _pose.origin.x
+	for i in frames:
+		_pose.origin.x = x + (0.02 if i % 2 == 0 else -0.02)
+		_apply_pose()
+		await _physics(1)
+	_pose.origin.x = x
+	_apply_pose()
+	await _physics(1)
 
 
 # 3. play_named with and without a GXDKCue.

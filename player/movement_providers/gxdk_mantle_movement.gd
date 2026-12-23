@@ -45,6 +45,7 @@ extends GXDKMovementProvider
 ## [br][br]
 ## [b]Per surface:[/b] a handhold in the [member exclude_group] group ([code]gxdk_no_mantle[/code])
 ## never mantles; with [member require_group] set, only the handholds in that group do.
+## [method get_last_handhold] says which handhold the last mantle climbed from (fork issue #101).
 
 ## Emitted when the mantle starts, with the target position of the body (its feet).
 signal mantle_started(target: Vector3)
@@ -104,6 +105,8 @@ var _time: float = 0.0
 var _start: Vector3
 var _target: Vector3
 var _fade: GXDKEffectFade
+# Handhold the last mantle climbed from (fork issue #101).
+var _last_handhold: Node3D = null
 # The ledge last reported as blocked, so mantle_blocked is emitted once per attempt.
 var _blocked_target: Variant = null
 # Pickups and camera under the body, found again only when a node enters or leaves it
@@ -157,9 +160,18 @@ func find_ledge(pickup: GXDKPickup) -> Variant:
 	return _ledge_hit.position
 
 
+## Returns the handhold the last mantle climbed from (the body a climbing [GXDKPickup] held when
+## it started), or null if none. It is set when the mantle starts and kept until the next one, so
+## it can be read on [signal mantle_started] and [signal mantle_finished].
+func get_last_handhold() -> Node3D:
+	return _last_handhold if is_instance_valid(_last_handhold) else null
+
+
 ## Moves the player on top of [param target] (the position of its feet) if the body fits there.
-## Returns false if it does not fit or a mantle is already running.
-func mantle_to(target: Vector3) -> bool:
+## Returns false if it does not fit or a mantle is already running. [param handhold] is what
+## [method get_last_handhold] returns afterwards; if null, the handhold of the first hand that
+## climbs now.
+func mantle_to(target: Vector3, handhold: Node3D = null) -> bool:
 	if is_mantling() or not _character_body:
 		return false
 	var at := Transform3D(_character_body.global_basis, target)
@@ -170,6 +182,12 @@ func mantle_to(target: Vector3) -> bool:
 		return false
 
 	_blocked_target = null
+	if not handhold:
+		for pickup in _climbing_pickups():
+			handhold = pickup.get_picked_up()
+			if handhold:
+				break
+	_last_handhold = handhold
 	_start = _character_body.global_position
 	_target = target
 	_time = 0.0
@@ -287,7 +305,7 @@ func _check_climbing() -> void:
 			continue
 		if (head - (target as Vector3)).dot(up) < head_above_ledge:
 			continue
-		if mantle_to(target):
+		if mantle_to(target, pickup.get_picked_up()):
 			return
 
 

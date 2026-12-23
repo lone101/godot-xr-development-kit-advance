@@ -33,7 +33,8 @@ extends Node3D
 ## Place it where the hand has to go (a palm reader, a scanner, a fire to warm the hands, a spot to
 ## lean on). A hand whose point ([GXDKCollisionHand] origin, plus [member hand_offset] in the hand's
 ## space) comes within [member radius] of this node emits [signal hand_entered]; after
-## [member hold_time] inside (and, with [member max_speed], without moving faster than it) it
+## [member hold_time] inside (and, with [member max_speed], without moving faster than it; with
+## [member min_speed], counting only the time it moves at least that fast) it
 ## emits [signal hand_held] once; when it leaves (beyond [member radius] plus
 ## [member exit_margin]) it emits [signal hand_exited]. [method get_progress] goes from 0 to 1
 ## while the hold lasts.[br][br]
@@ -71,6 +72,10 @@ static var _watching_tree := false
 @export_range(0.0, 10.0, 0.05, "suffix:s") var hold_time: float = 1.0
 ## With a value above 0, a hand moving faster than this (m/s) starts the hold again: it has to rest.
 @export_range(0.0, 2.0, 0.01, "suffix:m/s") var max_speed: float = 0.0
+## With a value above 0, only the time the hand moves at least this fast (m/s) counts towards
+## [member hold_time]: a gesture over the zone (stroking, rubbing, polishing). A slower hand pauses
+## the hold, it does not start it again (fork issue #102).
+@export_range(0.0, 2.0, 0.01, "suffix:m/s") var min_speed: float = 0.0
 ## Point of the hand that counts, in the hand's space (m).
 @export var hand_offset: Vector3 = Vector3.ZERO
 ## Reacts to the left hand.
@@ -81,6 +86,8 @@ static var _watching_tree := false
 # Hand -> seconds inside (or -1 once held).
 var _inside: Dictionary = {}
 var _last_position: Dictionary = {}
+# Hand inside -> its last measured speed (m/s).
+var _speed: Dictionary = {}
 # Hand inside -> the tick it was last seen in, to tell the hands that left.
 var _seen: Dictionary = {}
 var _tick: int = 0
@@ -98,6 +105,15 @@ func get_hands() -> Array[Node3D]:
 ## [code]true[/code] if [param hand] (any hand if null) is inside.
 func has_hand(hand: Node3D = null) -> bool:
 	return not _inside.is_empty() if hand == null else _inside.has(hand)
+
+
+## Speed of [param hand] inside the zone (the fastest hand inside if null), in m/s; 0 if none.
+func get_hand_speed(hand: Node3D = null) -> float:
+	var best := 0.0
+	for h: Variant in _speed:
+		if hand == null or h == hand:
+			best = maxf(best, _speed[h])
+	return best
 
 
 ## Progress of the hold of [param hand] (the most advanced hand if null), from 0 to 1.
@@ -142,6 +158,7 @@ func _physics_process(delta: float) -> void:
 		if _seen.get(hand, -1) != _tick:
 			_inside.erase(hand)
 			_last_position.erase(hand)
+			_speed.erase(hand)
 			_seen.erase(hand)
 			if is_instance_valid(hand):
 				hand_exited.emit(hand)
@@ -172,10 +189,14 @@ func _check_hand(hand: Node3D, delta: float) -> void:
 		return
 	var speed := (point - (_last_position[hand] as Vector3)).length() / maxf(delta, 0.0001)
 	_last_position[hand] = point
+	_speed[hand] = speed
 	var t: float = _inside[hand]
 	if t < 0.0:
 		return
-	t = 0.0 if max_speed > 0.0 and speed > max_speed else t + delta
+	if max_speed > 0.0 and speed > max_speed:
+		t = 0.0
+	elif min_speed <= 0.0 or speed >= min_speed:
+		t += delta
 	_inside[hand] = t
 	if t >= hold_time:
 		_inside[hand] = -1.0
@@ -186,6 +207,7 @@ func _clear() -> void:
 	var hands := _inside.keys()
 	_inside.clear()
 	_last_position.clear()
+	_speed.clear()
 	_seen.clear()
 	for hand: Variant in hands:
 		if is_instance_valid(hand):
