@@ -113,7 +113,8 @@ Before changing the comfort values, read why they are what they are:
 - **The jump does not go up:** `jump_enabled` is off by default.
 - **The jump is too high or too low:** `jump_velocity` gives the physical height v² / 2g (4 m/s ≈
   0.8 m, 2.4 m/s ≈ 0.3 m; v = √(2gh)). A jump tuned when the raycast body still braked it (about
-  0.27 m at 4 m/s) can get that back with `keep_jump_impulse = false`.
+  0.27 m at 4 m/s) gets that back only with `keep_jump_impulse = false` and
+  `GXDKRaycastBody.compensate_gravity = false` (since RC13 the raycast body no longer brakes it).
 - **The player stands about 16 cm higher than before RC13** (at 72 Hz): since P53
   `GXDKRaycastBody` rests the body on the floor instead of below it, at any physics rate. Remove a
   game offset that compensated it; `compensate_gravity = false` gives the old height back

@@ -260,8 +260,9 @@ func _check_long_reach_wins() -> void:
 	var reachable := GXDKReachable.new()
 	reachable.mode = GXDKReachable.Mode.HOLD_AT_RANGE
 	body.add_child(reachable)
+	# Placed before it enters the tree: added at the origin first, it would kick the player up.
+	body.position = to_local(reach.global_position - reach.global_basis.z.normalized() * 1.0)
 	add_child(body)
-	body.global_position = reach.global_position - reach.global_basis.z.normalized() * 1.0
 	await _physics(5)
 	_events.clear()
 	var candidate := reach.get_candidate()
@@ -270,7 +271,6 @@ func _check_long_reach_wins() -> void:
 	await _physics(3)
 	var reaching := reach.is_reaching()
 	await _move_hand(RIGHT, Vector3(0, 0, 0.3), 15)
-	print("DEBUG long reach: start %s now %s" % [start, _player.global_position])
 	var moved := _player.global_position.distance_to(start)
 	print("long reach: candidate %s, reaching %s, pulling %s, player moved %.3f m, events %s" % [
 		candidate == body, reaching, _pull.is_pulling(), moved, _events])

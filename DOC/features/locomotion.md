@@ -85,7 +85,7 @@ it works without `XRController3D` nodes and with the [desktop simulator](desktop
 | | `smooth_turn_speed` | 90°/s | Only with `SMOOTH`, with the stick fully pushed. |
 | Jump and crouch | `jump_enabled` | false | |
 | | `jump_velocity` | 4 m/s | Height v² / 2g: about 0.8 m with Earth gravity (0.78 m measured with the prefab); 3.1 m/s ≈ 0.5 m, 2.4 m/s ≈ 0.3 m (0.28 measured). For a height h, v = √(2gh). |
-| | `keep_jump_impulse` | true | Keeps the impulse while `GXDKRaycastBody` still reports the floor (see below). Off, the raycast body brakes the start of the jump: 4 m/s rise 0.6 to 1 m since P53, 0.1 to 0.45 m with its `compensate_gravity` off (0.27 m before RC13). |
+| | `keep_jump_impulse` | true | Keeps the impulse while `GXDKRaycastBody` still reports the floor (see below). Since P53 the raycast body no longer brakes the jump, so off changes nothing (4 m/s rise 0.78 m either way); with the raycast body's `compensate_gravity` off it brakes it again and off gives 0.27 m, as before RC13. |
 | | `crouch_enabled` | false | Turning it off stands the player up. |
 | | `crouch_speed_factor` | 0.5 | |
 
@@ -135,7 +135,8 @@ the `gxdk_character_body_3d.tscn` prefab): with the simulator keys, in half a se
 (2 mm) and stops within a couple of frames on release; crouched, 0.60 m (0.625). The held right
 arrow gives a single −30° step and the left one undoes it; smooth turning turns 90.0° in one
 second. The jump rises 0.78 m only once with the arrow held and comes back to the floor; at
-2.4 m/s it rises 0.28 m, and without `keep_jump_impulse` 4 m/s rise 0.27 m. Walking
+2.4 m/s it rises 0.28 m, and without `keep_jump_impulse` 4 m/s rise 0.78 m too since P53 (0.27 m
+with `GXDKRaycastBody.compensate_gravity` off, as before). Walking
 three seconds against a wall, the body stays 0.30 m from its face and the camera 0.20 m: they do
 not go through. **Pending validation on the headset:** the comfort of the speeds and the turn,
 jumping with the GXDK body and how stopping dead feels. On 2026-12-02: a 3 m/s knockback with the
@@ -515,7 +516,8 @@ numbers above), so the eyes are higher too, and feet, footstep checks and anythi
 the old resting height move with them. `compensate_gravity = false` gives the old behaviour back.
 
 Tested with `tests/test_floor_rest` (2026-12-24, without a headset): dropped from 0.5 m on a flat
-floor, the body rests within 1 mm of it at 60, 72, 90 and 120 Hz; also with `Engine.time_scale = 4`.
+floor, the body rests within 1 mm of it at 60, 72, 90 and 120 Hz, and within 2.5 mm with
+`Engine.time_scale = 4`.
 `test_walk_movement` (steps, slopes, jump, crouch), `test_gravity_direction` (any direction and
 zero g), `test_mantle` and the rest of the bench pass. **Pending on the headset:** the eye height
 felt at 72, 90 and 120 Hz.

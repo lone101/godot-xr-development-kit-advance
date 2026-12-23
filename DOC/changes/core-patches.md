@@ -1361,7 +1361,9 @@ makes that pull need both hands for a big piece.
 - **File:** `player/movement_providers/gxdk_raycast_body.gd` (export `compensate_gravity`, constants
   `REST_BAND` and `RISING_SPEED`, new `_ready()`; `_process_locomotion()`).
 - **Change:** the PID's output alone held the body up against gravity → while the floor ray holds
-  the body (from `REST_BAND`, 2 cm, above the floor down), the body cancels the gravity the
+  the body (from `REST_BAND`, 2 cm, above the floor down, or from what gravity drops the body
+  in one physics step when that is more: 4.4 cm at 60 Hz with `Engine.time_scale` 4), the body
+  cancels the gravity the
   `GXDKLocomotionHandler` adds after it (feed-forward along the body's up), the floor stops a body
   that sinks into it (its velocity into the floor is dropped), and the PID only corrects the
   height error, two-sided in that band; a body rising faster than `RISING_SPEED` (0.5 m/s: a jump,
@@ -1378,7 +1380,9 @@ makes that pull need both hands for a big piece.
   in this repository, and raising it would only move the error into a slower wind-up. A first
   version with the feed-forward alone rested within 1 cm but jittered 6 mm (the body fell freely
   as soon as it was above the floor) and kept a woken box awake next to the hand
-  (`tests/test_physics_sleep`); the band and the stop into the floor settle it within 1 mm.
+  (`tests/test_physics_sleep`); the band and the stop into the floor settle it within 1 mm. With
+  a fixed 2 cm band a long step (`Engine.time_scale` 4) still bounced between −8 and +2 cm: one
+  step of free fall from the band's top went past the floor, so the band grows with the step.
 - **Visible change:** the player's eyes are higher than before by that error: about **16 cm on a
   Quest 3 at 72 Hz** (19 cm at 60 Hz, 12 cm at 90 Hz; calculated, not measured on the headset).
   Jumps are no longer braked by the PID, so `GXDKWalkMovement.keep_jump_impulse` only matters with
@@ -1386,10 +1390,10 @@ makes that pull need both hands for a big piece.
 - **Origin:** fork issue [#97](https://github.com/lone101/godot-xr-development-kit-advance/issues/97),
   2026-12-23.
 - **Checked (without a headset):** new `tests/test_floor_rest`: dropped from 0.5 m on a flat floor,
-  the body rests between −0.5 mm and +0.6 mm at 60, 72, 90 and 120 Hz and within 3 mm with
-  `Engine.time_scale` 4 (it failed before the fix with the numbers above). `tests/test_walk_movement`
-  (4 m/s jump: 0.78 m with and without `keep_jump_impulse`; braked to 0.1–0.45 m with
-  `compensate_gravity` off), `test_gravity_direction`, `test_body_slope_and_turn`, `test_mantle`,
+  the body rests between +0.2 mm and +0.9 mm above it at 60, 72, 90 and 120 Hz and between
+  +1.9 mm and +2.5 mm with `Engine.time_scale` 4 (it failed before the fix with the numbers above). `tests/test_walk_movement`
+  (4 m/s jump: 0.78 m with and without `keep_jump_impulse`; braked to 0.27 m without it and
+  with `compensate_gravity` off, as before), `test_gravity_direction`, `test_body_slope_and_turn`, `test_mantle`,
   `test_world_pull`, `test_finger_grab` and `test_physics_sleep` pass, and the whole bench.
 - **State in this repository:** applied (2026-12-23).
 - **Upstream:** not sent (KIT-20).

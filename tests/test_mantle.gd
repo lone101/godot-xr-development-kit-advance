@@ -127,7 +127,7 @@ func _check_mantle(mode: GXDKMantleMovement.Mode, label: String) -> void:
 		pos.y, pos.z, _pickup.has_picked_up(), _handler.get_active_provider()])
 	if _events != ["started", "finished"]:
 		_failures.append("%s: the mantle gives %s, not started and finished" % [label, _events])
-	# GXDKRaycastBody holds the body a bit below any floor: compare with how it rests on the ground.
+	# Compare with how GXDKRaycastBody rests the body on the ground (on it since P53).
 	if absf(pos.y - (LEDGE_TOP + _rest_y)) > FEET_TOLERANCE:
 		_failures.append("%s: the body ends at %.3f m, not resting on the top (%.3f)" % [label,
 			pos.y, LEDGE_TOP + _rest_y])
@@ -168,6 +168,8 @@ func _check_excluded() -> void:
 	print("excluded: events %s" % [_events])
 	if not _events.is_empty():
 		_failures.append("a handhold in gxdk_no_mantle gives %s" % [_events])
+	# Let go first: the head is above the ledge, so the same hold would mantle once it may.
+	await _reset_player()
 	_ledge.remove_from_group(&"gxdk_no_mantle")
 
 
@@ -221,9 +223,6 @@ func _climb_and_push(each_frame := Callable()) -> void:
 		t.origin.y -= 0.01 * (i + 1)
 		_sim.set_hand_transform(RIGHT, t)
 		await _physics(1)
-		print("DEBUG push %d: body %s head %.3f active %s climbing %s mantling %s ledge %s" % [i,
-			_player.global_position, _mantle._head_position().y, _handler.get_active_provider(),
-			_pickup.is_climbing(), _mantle.is_mantling(), _mantle.find_ledge(_pickup)])
 		if each_frame.is_valid():
 			each_frame.call()
 		if _mantle.is_mantling():
