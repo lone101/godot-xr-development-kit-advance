@@ -5,7 +5,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 
 | File | Capability |
 |---|---|
-| [locomotion.md](locomotion.md) | Stick movement, two-stick walking (snap turn, jump, crouch), teleport and custom providers; climbing up over a ledge (`GXDKMantleMovement`); moving by pulling the world with the hands (`GXDKWorldPullMovement`); gravity in any direction (walls, ceilings, planets); one movement at a time (priorities, climbing and teleport take control, stopping all locomotion); comfort values and the comfort vignette. |
+| [locomotion.md](locomotion.md) | Stick movement, two-stick walking (snap turn, jump, crouch), teleport and custom providers; climbing up over a ledge (`GXDKMantleMovement`); moving by pulling the world with the hands (`GXDKWorldPullMovement`); gravity in any direction (walls, ceilings, planets); one movement at a time (priorities, climbing and teleport take control, stopping all locomotion); resting on the floor; holding the body; seating or placing the player (`GXDKSeatAnchor`); comfort values and the comfort vignette. |
 | [grab-and-snap.md](grab-and-snap.md) | Grabbing objects, grab points, finger poses, the trigger on what is held (`GXDKHeldAction`), taking objects from afar (`GXDKLongReach`, `GXDKReachable`), axis locks, two-hand scale, throw tuning and throw help towards targets (`GXDKGrabBehaviour`), snap points and zones. |
 | [grab-pose-manual.md](grab-pose-manual.md) | User manual of the "GXDK Grab Pose" dock, step by step with screenshots: the edit mode, Pick point, the pick point and finger handles, Apply and Reset, Mirror, and common problems. |
 | [finger-pose-manual.md](finger-pose-manual.md) | The "GXDK Finger Poses" editor dock (user manual and how it works): the controller finger poses of one hand model seen with the game's code, the final poses (rest, fist, trigger, grip, thumb, holding), the proposal, sliders and handles, Apply per pose, Reset, the check; the `GXDKHandProfile` it saves (poses, per-phalanx roll, the thumb's twist, copy from rest for hooked thumbs, thumb up). |
@@ -37,6 +37,8 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | To climb up over a ledge after climbing a wall | `GXDKMantleMovement` ([locomotion](locomotion.md#gxdkmantlemovement-gxdkmovementprovider)) |
 | To walk on walls, ceilings or planets (gravity in any direction) | An `Area3D` that changes gravity; `GXDKLocomotionHandler` and the providers follow it ([locomotion](locomotion.md#gravity-in-any-direction-fork-issue-35-patch-p27)) |
 | To move (or float, or fly) by pulling the world with the grip, turning or scaling the world with two hands | `GXDKWorldPullMovement` ([locomotion](locomotion.md#gxdkworldpullmovement-gxdkmovementprovider)) |
+| To seat the player (a chair, a bed), or place them on a spot facing a direction with a given eye height | `GXDKSeatAnchor` ([locomotion](locomotion.md#seating-or-placing-the-player-gxdkseatanchor-patch-p54)) |
+| That the body stays exactly where the game puts it (a seat, a cutscene), with the head still free | `GXDKLocomotionHandler.body_locked` or `hold_body()` ([locomotion](locomotion.md#holding-the-body-patch-p55)) |
 | That walking pauses while climbing, teleporting or in a cutscene, or to stop all locomotion for a menu | `GXDKLocomotionHandler`: `request_control()`, priorities, `locomotion_enabled` ([locomotion](locomotion.md#one-movement-at-a-time-patch-p20)) |
 | Teleport | `GXDKTeleport` |
 | Fixed teleport spots with a facing, no-go areas, a straight line instead of an arc | `GXDKTeleportSpot`, and `GXDKTeleport`'s "Spots and areas" ([locomotion](locomotion.md#teleport-targets-spots-and-no-go-areas-fork-issue-28-patch-p22)) |
@@ -89,7 +91,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 `GXDKLocomotionHandler`, `GXDKLogger`, `GXDKMantleMovement`, `GXDKMovementProvider`, `GXDKPhysicalMovementHandler`,
 `GXDKPassthrough`, `GXDKPhysicsLayers`, `GXDKPhysicsMonitor`, `GXDKPickup`, `GXDKPointer`, `GXDKPressButton`,
 `GXDKRaycastBody`, `GXDKSimulatedHand`, `GXDKReachable`, `GXDKRigidBodyBehaviour`, `GXDKRoom`,
-`GXDKRoomAnchor`, `GXDKRoomPlane`, `GXDKSnapPoint`, `GXDKSnapZone`, `GXDKStageBase`,
+`GXDKRoomAnchor`, `GXDKRoomPlane`, `GXDKSeatAnchor`, `GXDKSnapPoint`, `GXDKSnapZone`, `GXDKStageBase`,
 `GXDKStaging`, `GXDKStartXR`, `GXDKStaticPlayerRig`, `GXDKStabilizedCamera`, `GXDKTeleport`,
 `GXDKTeleportSpot`, `GXDKTrackedHandInput`,
 `GXDKUI2Din3D`, `GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`, `GXDKWalkMovement`, `GXDKWorldPullMovement`,

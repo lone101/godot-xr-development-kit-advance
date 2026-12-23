@@ -110,9 +110,10 @@ log is uploaded as the `test-bench-logs` artifact. gdlint runs in another workfl
 **Static checks**, and the documentation check (`check_docs.py`, with PyYAML) in **Docs checks**
 (`.github/workflows/docs_checks.yml`), on every push and pull request. To move to another Godot version, change `GODOT_VERSION` and `GODOT_RELEASE`.
 
-Without a headset there are two `ERROR: GXDK: Couldn't locate head tracker!` per player, from
-`GXDKPhysicalMovementHandler`, and one `ERROR: OpenXR: Failed to initialize` per `GXDKStartXR`
-(the staging): they come from the core and do not count as failures. A `SCRIPT ERROR` does.
+Without a headset and without the simulator, `GXDKPhysicalMovementHandler` warns once per run
+(`WARNING: GXDK: no head tracker and XR is not running ...`, P60; with XR running it stays the
+`Couldn't locate head tracker!` error), and there is one `ERROR: OpenXR: Failed to initialize` per
+`GXDKStartXR` (the staging): it comes from the core and does not count as a failure. A `SCRIPT ERROR` does.
 
 ## Files
 

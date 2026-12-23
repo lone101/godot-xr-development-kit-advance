@@ -1,6 +1,6 @@
 ---
 name: gxdk-no-headset
-description: Test a game made with GXDK Advance without a VR headset — the GXDKDesktopSimulator desktop simulator (autoload; head and controllers with keyboard and mouse, analog trigger and grip, touches and proximity, simulated hand tracking with pinch and hand shapes, free camera, screenshots), launching Godot without OpenXR, and setting up the game's own test bench that runs headless and prints OK or FAIL. Use it to play or debug on the PC without the Quest, automate a grab, locomotion or UI test, take screenshots, or when "Couldn't locate head tracker" or the headset-not-connected warning shows up.
+description: Test a game made with GXDK Advance without a VR headset — the GXDKDesktopSimulator desktop simulator (autoload; head and controllers with keyboard and mouse, analog trigger and grip, touches and proximity, simulated hand tracking with pinch and hand shapes, free camera, screenshots), launching Godot without OpenXR, and setting up the game's own test bench that runs headless and prints OK or FAIL. Use it to play or debug on the PC without the Quest, automate a grab, locomotion or UI test, take screenshots, or when "Couldn't locate head tracker", "no head tracker and XR is not running" or the headset-not-connected warning shows up.
 ---
 
 # Testing without a headset
@@ -75,8 +75,15 @@ a model (`<kit>/DOC/testing/test-bench.md`) and make the game's in its own folde
 
 ## Usual mistakes
 
-- **"GXDK: Couldn't locate head tracker!"** without a headset: normal if the simulator is created
-  after the player. As an autoload it does not happen.
+- **"GXDK: no head tracker and XR is not running"** (a single warning per run since RC13): normal
+  without a headset if the simulator is created after the player or is off; as an autoload it does
+  not happen. With XR running it is still the `Couldn't locate head tracker!` error, and that one
+  is a real problem.
+- **The simulator turns on in a tool scene or a test** that drives the trackers itself: set
+  `disabled_path_prefixes` (for example `["res://tests/"]`) or the static
+  `GXDKDesktopSimulator.activation_filter` (a `Callable(path) -> bool`, set before it enters the
+  tree). Both decide in `_ready()`, before any tracker is registered; the scene mark
+  `gxdk_no_desktop_simulator` still works.
 - **With `ALWAYS` and the headset on**, headset and simulator fight. Use it only for debugging.
 - **A desktop UI of the game that consumes the event** has priority: the simulator reads in
   `_unhandled_input()`.

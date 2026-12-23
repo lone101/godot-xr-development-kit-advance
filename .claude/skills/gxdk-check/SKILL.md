@@ -50,8 +50,8 @@ What it does, in order:
    ([simulated time](../../../DOC/testing/test-bench.md#simulated-time)). A test fails if it does
    not exit with 0, does not print `OK <name>` or there is a `SCRIPT ERROR`; each one's log stays in
    `<output>/<scene>.tscn.log` and its line shows how long it took, with the total at the end.
-   Up to `--jobs` scenes run at once, each in its own process; the lines come out in name order. The `ERROR: GXDK: Couldn't locate head tracker!` lines are normal
-   without a headset. Then each `tests/editor/<name>/` (a test plugin) is enabled in the host and
+   Up to `--jobs` scenes run at once, each in its own process; the lines come out in name order. The single `WARNING: GXDK: no head tracker and XR is not running`
+   line is normal without a headset (P60). Then each `tests/editor/<name>/` (a test plugin) is enabled in the host and
    the editor is opened headless, one at a time; the plugin prints `OK` or `FAIL` and closes it (log in
    `<output>/editor_<name>.log`, see [editor tests](../../../DOC/testing/test-bench.md#editor-tests)).
 

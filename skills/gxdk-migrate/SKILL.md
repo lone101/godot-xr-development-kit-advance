@@ -25,6 +25,46 @@ Expand-Archive "$env:USERPROFILE\Downloads\gxdk-advance-<tag>.zip" -DestinationP
 If the game has the kit as a git submodule instead (the alternative), check out the new tag in
 `addons/gxdk_advance` and commit the submodule.
 
+## To `1.0.0-RC13-advance.8` (the player rests on the floor, seats, holding the body)
+
+Same Godot 4.8; replace `addons/gxdk_advance/` as usual. No API changed or removed. **One change
+in behaviour:** `GXDKRaycastBody` now rests the body on the floor (P53). Before, it rested below
+it by `g · delta` over the PID gain: 0.192 m at 60 Hz, about 0.158 m at 72 Hz, 0.124 m at 90 Hz,
+0.090 m at 120 Hz and 0.674 m with `Engine.time_scale = 4`. So **the player's eyes are higher than
+before, about 16 cm at 72 Hz** (calculated, not measured on the headset), and the same at every
+physics rate. Review what the game placed against the old height: an offset added to the floor,
+the camera or the `XROrigin3D`, colliders or triggers at head or hand height, eye-level signs, a
+test that expected the old height. `GXDKRaycastBody.compensate_gravity = false` gives the old
+behaviour back. Everything else keeps today's behaviour with its defaults; what each new piece can
+replace in a game:
+
+- **Seating or placing the player at a marker** (P54): `GXDKSeatAnchor` (`seat()`, `release()`,
+  `eye_height`, `hold_body`, `stop_locomotion`, signals `seated`/`released`) replaces a game's own
+  recentring code (waiting for the head pose, turning the origin, setting the eye height), often
+  repeated in every stage.
+- **Holding the body still** (P55): `GXDKLocomotionHandler.body_locked`, `hold_body(who)`,
+  `release_body(who)`, `is_body_held()`, signal `body_held_changed(held)`. Replaces turning off
+  `GXDKRaycastBody`, `GXDKPhysicalMovementHandler` or the handler by node name, and setting the
+  velocity to zero every frame. Note that `locomotion_enabled = false` alone still applies gravity,
+  drag and `move_and_slide()`, as before.
+- **Teleport and `locomotion_enabled`** (P56): `GXDKTeleport.follow_locomotion_enabled = true`
+  replaces turning every teleport off by hand when the game stops locomotion; a held body never
+  aims. `GXDKLocomotionHandler.get_locomotion_handler(node)` accepts any node below the body,
+  replacing a walk up the parents.
+- **Which handhold the mantle climbed from** (P57): `GXDKMantleMovement.get_last_handhold()`
+  (and `mantle_to(target, handhold)`) replaces remembering the last grabbed ledge in the game.
+- **Stroking or rubbing gestures** (P58): `GXDKHandZone.min_speed` and `get_hand_speed()` replace a
+  game's own speed measurement around a hand zone.
+- **Deciding before the desktop simulator turns on** (P59):
+  `GXDKDesktopSimulator.disabled_path_prefixes` or the static `activation_filter` (a
+  `Callable(path) -> bool`, set before it enters the tree) replace an autoload that turned the
+  simulator off after it had already started.
+- **"Couldn't locate head tracker!"** (P60): without XR running it is now one warning per run
+  (`GXDK: no head tracker and XR is not running ...`); with XR it stays an error. A log filter or
+  test that ignored that error can go; a test that counted it must count the warning.
+
+From before RC12, also follow the RC12 section.
+
 ## To `1.0.0-RC12-advance.8` (pull to release with both hands)
 
 Same Godot 4.8; replace `addons/gxdk_advance/` as usual. No API changed or removed; snap zones with

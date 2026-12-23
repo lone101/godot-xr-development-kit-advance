@@ -186,8 +186,9 @@ full (non-pre-release) one, `1.0.0-RC7-advance.8` the first for Godot 4.8 (KIT-4
 stage load that hung with a GPU (#91), `1.0.0-RC10-advance.8` added what happens when the head
 goes into a wall: push back, or a fade with an arrow, to black or to the real world (#92), and
 `1.0.0-RC11-advance.8` a player rolled or upside down in zero g (#94) and pieces torn off by
-hand out of a snap zone (pull to release, #95), and `1.0.0-RC12-advance.8`, the latest, big
-pieces that need both hands to come off (#96)
+hand out of a snap zone (pull to release, #95), `1.0.0-RC12-advance.8` big pieces that need
+both hands to come off (#96), and `1.0.0-RC13-advance.8`, the latest, the player resting on the
+floor (eyes about 16 cm higher at 72 Hz), seats and holding the body (#97-#104)
 ([releases](https://github.com/lone101/godot-xr-development-kit-advance/releases),
 [notes](DOC/changes/releases.md)). The P1, P2 and P6 fixes are proposed to GodotVR in
 [#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136); nothing else is sent to the

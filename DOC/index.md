@@ -105,3 +105,9 @@ we are taking it. It is organised so that an AI loads only the context of its ta
 - 2026-12-19: release candidate `1.0.0-RC12-advance.8` (KIT-33): a snap zone can require both
   hands to pull a big piece free, and tells a lone hand so (#96, P52, KIT-58)
   ([releases](changes/releases.md)).
+- 2026-12-24: release candidate `1.0.0-RC13-advance.8` (KIT-33): the player rests on the floor at
+  every physics rate, so the eyes are about 16 cm higher at 72 Hz (#97, P53); seats and spots
+  (`GXDKSeatAnchor`, #98), holding the body still (#99), the teleport following
+  `locomotion_enabled` (#100), the mantle's handhold (#101), `GXDKHandZone.min_speed` (#102), the
+  desktop simulator decided before it turns on (#103) and a single head tracker warning without
+  XR (#104) ([releases](changes/releases.md)).

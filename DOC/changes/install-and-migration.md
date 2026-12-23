@@ -71,6 +71,34 @@ Two ways to run it:
 
 Then delete the game's `.godot/` (the import and class caches) and reopen the editor.
 
+## Updating a game to `1.0.0-RC13-advance.8` (resting on the floor, seats, holding the body, #97-#104)
+
+Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder
+first) and commit it alone.
+
+1. **Renamed or removed API:** none.
+2. **Changed behaviour:** the player now rests **on** the floor (P53). Before, `GXDKRaycastBody`
+   rested the body 0.192 m below it at 60 Hz, about 0.158 m at 72 Hz, 0.124 m at 90 Hz and
+   0.090 m at 120 Hz, so **the eyes are about 16 cm higher at 72 Hz** (calculated; not measured on
+   the headset). Review offsets, colliders, triggers and tests placed against the old height;
+   `GXDKRaycastBody.compensate_gravity = false` gives the old behaviour back. Without XR running,
+   `Couldn't locate head tracker!` is now one warning per run (P60): a test that counted that
+   error must count the warning.
+3. **New, optional** (defaults keep RC12's behaviour), with what each can replace in a game:
+   `GXDKSeatAnchor` (a game's own recentring at a marker,
+   [seats](../features/locomotion.md#seating-or-placing-the-player-gxdkseatanchor-patch-p54));
+   `GXDKLocomotionHandler.body_locked` / `hold_body()` (turning `GXDKRaycastBody` and
+   `GXDKPhysicalMovementHandler` off by name,
+   [holding the body](../features/locomotion.md#holding-the-body-patch-p55));
+   `GXDKTeleport.follow_locomotion_enabled` (turning the teleports off by hand with locomotion)
+   and `get_locomotion_handler()` from any node below the body (walking up the parents);
+   `GXDKMantleMovement.get_last_handhold()` (remembering the last grabbed ledge);
+   `GXDKHandZone.min_speed` (measuring the hand's speed around a zone,
+   [hand zone](../features/hand-zone.md)); `GXDKDesktopSimulator.disabled_path_prefixes` and
+   `activation_filter` (turning it off after it already started,
+   [desktop simulator](../features/desktop-simulator.md)).
+4. Coming from an earlier release, also follow the RC12 steps below.
+
 ## Updating a game to `1.0.0-RC12-advance.8` (pull to release with both hands, #96)
 
 Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder

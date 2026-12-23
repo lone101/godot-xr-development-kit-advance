@@ -15,7 +15,8 @@ controller trackers (`left_hand`, `right_hand`) and moves them with keyboard and
 in GXDK that reads trackers works as with a headset: the `XRCamera3D`, the `XRController3D`s, the
 `GXDKCollisionHand`s, `GXDKPickup`, `GXDKPointer`, `GXDKDirectMovement`, `GXDKTeleport`, the
 loading screen's hold button and the height of `GXDKPhysicalMovementHandler` (without the
-`Couldn't locate head tracker!` error).
+`Couldn't locate head tracker!` error; without the simulator and without XR running it is a
+single warning, fork issue #104).
 
 Also:
 - Every frame it makes the `XRCamera3D` of the current `XROrigin3D` current. Without it, with no XR
@@ -53,6 +54,16 @@ use the arguments or a `.tscn` with the node configured.
 (or is in that group; constant `DISABLE_MARK`) turns the simulator off while it is the current
 scene, and the next scene without the mark turns it on again. For tests that move the
 `XRCamera3D` or the controllers by hand. `activate()` called inside a marked scene stays on.
+
+**Off by path, decided before it activates** (fork issue #103): `disabled_path_prefixes` (for
+example `["res://tests/", "res://tools/"]`) keeps it off in every scene whose path starts with one
+of them, and the static `GXDKDesktopSimulator.activation_filter` (a `Callable` that receives the
+scene's path and returns `false` to keep it off) decides in code. Both are checked in `_ready()`,
+before the trackers are registered, against the scene that is starting: the current scene or, when
+the simulator is an autoload and the scene is not loaded yet, the first `.tscn`/`.scn` on the
+command line or `application/run/main_scene`. Set `activation_filter` before the simulator enters
+the tree (from another autoload above it, for example). Both are empty by default; a scene change
+checks them again, like the mark. The helpers live in `debug/gxdk_desktop_simulator_scenes.gd`.
 
 **Projections (Godot 4.8):** while active it registers a tracking-only `XRInterface` named
 `GXDKDesktopSimulator` (`debug/gxdk_desktop_simulator_interface.gd`, never the primary interface)

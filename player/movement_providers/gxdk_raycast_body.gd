@@ -283,10 +283,14 @@ func _process_locomotion(delta : float) -> void:
 		collision_height = (character_transform_inverse * collision.position).y
 		var collision_normal : Vector3 = character_transform_inverse.basis * collision.normal
 		# GXDK Advance (P53): with compensate_gravity the body rests on the floor itself, so the
-		# floor also holds it a little above (REST_BAND): there the PID pulls it down gently
-		# instead of letting it fall and bounce, unless it moves up fast (a jump, a climb).
-		var band : float = REST_BAND if compensate_gravity else 0.0
+		# floor also holds it a little above (REST_BAND, or what gravity drops it in one step
+		# when that is more, with a long step): there the PID pulls it down gently instead of
+		# letting it fall and bounce, unless it moves up fast (a jump, a climb).
 		var body_up : Vector3 = _character_body.global_basis.y.normalized()
+		var band : float = 0.0
+		if compensate_gravity:
+			var fall : float = absf(_character_body.get_gravity().dot(body_up)) * delta * delta
+			band = maxf(REST_BAND, fall)
 		var rising : bool = collision_height < 0.0 \
 			and _character_body.velocity.dot(body_up) > RISING_SPEED
 		if collision_height < -band:
