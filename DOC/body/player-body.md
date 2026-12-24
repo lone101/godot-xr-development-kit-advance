@@ -58,7 +58,10 @@ switches with one property, and saved scenes keep loading.
   remembers. When the editor reloads the avatar's script (saving `gxdk_player_avatar.gd` or a
   script that extends it), the new script instance has forgotten its model, and the setters the
   editor restores build a new one: before, the old one stayed next to it, orphaned (fork issue
-  #78).
+  #78). If nothing builds it (a reload of other kit scripts, or setters that do not run), the
+  avatar notices in its next editor frame that its new instance has built nothing and builds
+  the model again (fork issue #107): before RC15 it stayed without a skeleton until the scene was
+  opened again, and the "GXDK Finger Poses" dock fell back to the GXDK hands.
 
 Configuration warnings of `GXDKPlayerAvatar` (the yellow triangle in the scene dock):
 
@@ -154,6 +157,7 @@ arms. `get_hand_scale()` gives the active one ([hand size](full-body.md#hand-siz
 | `get_forearm_frame(side)` | Forearm frame in the world: origin at the wrist, −Z from the elbow to the wrist, +Y towards the back of the hand. |
 | `get_hand_frame(side)` | Frame of the avatar's palm with the gestures (origin at the centre, Y towards the fingers, X towards the index). |
 | `get_hand_scale()` | `body_hand_scale` in `FULL_BODY`, `arms_hand_scale` in `IK_ARMS`, 1 with the GXDK hands. |
+| `rebuild()` | Builds the model again on the next frame, as a change of `mode` or of its scene does (the finger pose dock's **Rebuild model**). |
 | `get_fingertip(side, finger = 1)` | Tip of a finger of the avatar (0 thumb, 1 index … 4 little) in the world, after the IK and the fingers: origin at the tip, basis of the last phalanx. Null without arms or that finger. `GXDKFingertipTouch` follows the index. |
 | `get_elbow(side)` | Elbow of the last IK, or null. |
 | `get_forearm_radius(side, up_to, percentile)` | Forearm thickness measured on the mesh at rest. |

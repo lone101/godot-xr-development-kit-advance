@@ -25,6 +25,25 @@ Expand-Archive "$env:USERPROFILE\Downloads\gxdk-advance-<tag>.zip" -DestinationP
 If the game has the kit as a git submodule instead (the alternative), check out the new tag in
 `addons/gxdk_advance` and commit the submodule.
 
+## To `1.0.0-RC15-advance.8` (finger poses per controller state)
+
+Same Godot 4.8; replace `addons/gxdk_advance/` as usual. No API removed; in game nothing changes
+for the game's current hand profiles.
+
+- **A finger that should differ in one controller state only** (the index curled with the thumb
+  up): in the "GXDK Finger Poses" dock, edit it in that final pose. Since RC15 it is set apart
+  there (`GXDKHandProfile.state_poses`) and the pose it inherited from does not change; before,
+  it edited that pose (the index of *Thumb up* was *Hand at rest*'s).
+- **A profile file the dock overwrote before RC15** (applying the generic hand into it left only
+  that pose): make it again or take it from the game's history. Now the dock keeps the other
+  poses and leaves a `<file>.<date>.bak` copy; ignore or delete `*.bak` in the game.
+- `GXDKControllerFingersModifier3D.compute_closures()` returns one more key, `"inputs"`: skip it
+  if the game walks the keys as fingers.
+- `GXDKPlayerAvatar.rebuild()` is new; the avatar also rebuilds its model by itself in the editor
+  after a script reload.
+
+From before RC14, also follow the RC14 section.
+
 ## To `1.0.0-RC14-advance.8` (hand size, 3D inventory view)
 
 Same Godot 4.8; replace `addons/gxdk_advance/` as usual. Nothing new is on by default; no

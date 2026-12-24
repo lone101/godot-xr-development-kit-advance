@@ -71,6 +71,31 @@ Two ways to run it:
 
 Then delete the game's `.godot/` (the import and class caches) and reopen the editor.
 
+## Updating a game to `1.0.0-RC15-advance.8` (finger poses per controller state, #105-#108)
+
+Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder
+first) and commit it alone.
+
+1. **Renamed or removed API:** none.
+2. **Changed behaviour:** in game, none for the profiles the game has (a profile without
+   `state_poses` poses the fingers as before). In the "GXDK Finger Poses" dock, editing a finger
+   that is not of the final pose now sets it apart in that controller state only (before, it
+   edited the pose it came from: the index of *Thumb up* was *Hand at rest*'s); applying into an
+   existing `GXDKHandProfile` file keeps its other poses and leaves a `<file>.<date>.bak` copy
+   next to it (add `*.bak` to the game's `.gitignore` or delete them); selecting the player's root
+   proposes its avatar. `GXDKControllerFingersModifier3D.compute_closures()` returns one more key,
+   `"inputs"`: a game that walks its keys as fingers must skip it.
+3. **New, optional:** `GXDKHandProfile.state_poses` (with `get_state_pose()`,
+   `has_state_finger()`, `STATE_NAMES`), `GXDKControllerFingersModifier3D.state_poses`,
+   `STATES` and `get_finger_values()`
+   ([fingers](../body/fingers-and-grab.md#6--a-profile-per-hand-model-gxdkhandprofile),
+   [manual](../features/finger-pose-manual.md#the-fingers-of-another-pose)), and
+   `GXDKPlayerAvatar.rebuild()`.
+4. **Worth doing:** a hand profile overwritten by the dock before RC15 (it lost its other poses)
+   has to be made again or taken from the game's history; then fix the fingers that should differ
+   in one state only (in *Thumb up*, the index) in that final pose.
+5. Coming from an earlier release, also follow the RC14 steps below.
+
 ## Updating a game to `1.0.0-RC14-advance.8` (hand size, 3D inventory view, #70, #62)
 
 Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder

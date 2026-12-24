@@ -92,18 +92,32 @@ var final_pose: Dictionary:
 ## Where each finger (0 thumb … 4 little) takes its values from in the edited final pose, so
 ## that every finger is editable in every final pose: per finger, the rig's
 ## [code]finger_source()[/code] ([code]final[/code], [code]pose[/code], [code]weight[/code]) and
-## [code]edited[/code], the draft's pose that holds it. A finger that is not of the final pose
-## edits the pose it shows there; it is applied with that final pose (or "Apply all"). Empty
+## [code]edited[/code], the draft's pose that holds it. In a final pose that is a controller state
+## (the rig's [code]state_of()[/code]) a finger that is not of it is either [code]own[/code] (set
+## apart in that state: [code]edited[/code] is the draft's state pose) or [code]inherited[/code]
+## (it shows the pose its closure is at, from [code]final[/code]): editing it sets it apart in this
+## state only (the dock's [code]own_finger()[/code]; its [code]inherit_finger()[/code] makes it
+## inherit again); both have [code]state[/code]. In "Thumb at rest" the other fingers are those
+## of "Hand at rest" (the same controller state): editing them edits that one. Empty
 ## dictionaries outside the edit mode.
 var finger_sources: Array:
 	get:
 		var out := []
+		var state: String = load(RIG).state_of(final_pose)
 		for f in 5:
 			var src: Dictionary = {}
 			if _rig and _editing and _draft:
-				src = _rig.finger_source(final_pose, f).duplicate()
-				if not src.is_empty():
-					src["edited"] = _draft.get_pose(src["pose"])
+				if state != "" and not f in final_pose["fingers"] \
+						and _draft.has_state_finger(state, f):
+					src = {"final": final_pose, "pose": final_pose["pose"], "weight": 1.0,
+						"edited": _draft.get_state_pose(state), "state": state, "own": true}
+				else:
+					src = _rig.finger_source(final_pose, f).duplicate()
+					if not src.is_empty():
+						src["edited"] = _draft.get_pose(src["pose"])
+						if state != "" and not f in final_pose["fingers"]:
+							src["state"] = state
+							src["inherited"] = true
 			out.append(src)
 		return out
 ## The draft's pose that holds the final pose being edited.
@@ -198,6 +212,7 @@ var _report_text := ""
 var _proposal_notes: Array[String] = []
 var _report_bbcode := ""
 var _dialog: EditorFileDialog
+var _merge_backup := ""               # copy made by save_profile() with merge, for the next status
 #endregion
 
 
@@ -250,6 +265,11 @@ func set_state(state: int) -> void:
 ## finger's copy from rest, [constant GXDKHandProfile.REST_RELATIVE_PROPERTIES]) is set on the
 ## draft.
 func set_pose_value(property: String, value: Variant) -> void:
+	var finger := _finger_of_property(property)
+	if finger >= 0 and not property in GXDKHandProfile.REST_RELATIVE_PROPERTIES \
+			and (finger_sources[finger] as Dictionary).get("inherited", false):
+		_own(finger, {property: value}, "GXDK: Finger pose " + property)
+		return
 	var edited: Object = _draft if property in GXDKHandProfile.REST_RELATIVE_PROPERTIES \
 		else _pose_of_property(property)
 	if edited == null or edited.get(property) == value:
@@ -340,8 +360,10 @@ func apply_pose(final_name := "") -> Error:
 	_copy_into_profile([fp])
 	var err := _commit()
 	if err == OK:
-		_set_status("Applied: %s (saved in %s%s)." % [fp["label"], _profile.resource_path,
-			_owner_text(", used by ")], false)
+		var backup := _take_merge_backup()
+		_set_status("Applied: %s (saved in %s%s).%s" % [fp["label"], _profile.resource_path,
+			_owner_text(", used by "), (" Its other poses were kept; the file before: %s."
+			% backup) if backup != "" else ""], false)
 	_sync()
 	return err
 
@@ -360,6 +382,11 @@ func apply() -> Error:
 		if fp["pose"] != "thumb_up" or (_profile and _profile.thumb_up_pose) \
 				or rig_script.final_differs(fp, _draft, GXDKHandProfile.new()):
 			finals.append(fp)
+	var replaced: Array[String] = []
+	if _merge_backup != "":
+		for fp: Dictionary in finals:
+			if rig_script.final_differs(fp, _draft, _profile):
+				replaced.append(fp["label"])
 	_copy_into_profile(finals)
 	var err := _commit()
 	if err != OK:
@@ -367,25 +394,54 @@ func apply() -> Error:
 		return err
 	_closed_target = _target
 	_end_session()
-	_set_status("Applied: %s is saved%s. Press 'Edit' to change it again." % [
-		_profile.resource_path, _owner_text(" and used by ")], false)
+	var backup := _take_merge_backup()
+	var note := (" It was already a hand profile; replaced in it: %s (the file before: %s)."
+		% [", ".join(replaced) if not replaced.is_empty() else "nothing", backup]) \
+		if backup != "" else ""
+	_set_status("Applied: %s is saved%s. Press 'Edit' to change it again.%s" % [
+		_profile.resource_path, _owner_text(" and used by "), note], false)
 	_sync()
 	return OK
 
 
 ## Saves the profile as [param path] (a [code].tres[/code]; not in the kit's folder): the poses
-## without a file of their own go inside it. What is applied is saved; the draft is not.
-func save_profile(path: String) -> Error:
+## without a file of their own go inside it. What is applied is saved; the draft is not.[br]
+## A file that is already another [GXDKHandProfile] is first copied as
+## [code]<path>.<date>.bak[/code] (rename it back to recover it). With [param merge] (applying a
+## profile that has no file yet) that profile is not overwritten: it becomes the one edited, and
+## applying changes only what is applied in it (the rest of its poses stay). A file that is
+## another kind of resource is refused.
+func save_profile(path: String, merge := false) -> Error:
 	if path.begins_with(KIT_FOLDER):
 		_set_status("The kit's folder is not written: choose a folder of the game.", true)
 		return ERR_FILE_NO_PERMISSION
+	var existing: Resource = ResourceLoader.load(path) if ResourceLoader.exists(path) else null
+	if existing != null and not existing is GXDKHandProfile:
+		_set_status("%s is a %s, not a GXDKHandProfile: choose another file." % [path,
+			existing.get_class()], true)
+		return ERR_INVALID_DATA
+	var backup := ""
+	if existing != null and existing != _profile:
+		backup = _backup(path)
+		if backup == "":
+			return ERR_CANT_CREATE
+		if merge:
+			_profile = existing as GXDKHandProfile
+			_last_profile = _profile
+			_merge_backup = backup
+			_set_status(("%s is already a hand profile: it is edited from now on, and applying "
+				+ "changes only what is applied in it (the file before: %s).") % [path, backup],
+				false)
+			_sync()
+			return OK
 	if _profile == null:
 		_profile = GXDKHandProfile.new()
 	var err := ResourceSaver.save(_profile, path)
 	if err == OK:
 		_profile.take_over_path(path)
 		_last_profile = _profile
-		_set_status("Profile saved: " + path, false)
+		_set_status("Profile saved: " + path + ((" (the file before: %s)" % backup)
+			if backup != "" else ""), false)
 	else:
 		_set_status("The profile could not be saved (error %d)." % err, true)
 	_sync()
@@ -646,6 +702,31 @@ func _use_profile(p: GXDKHandProfile) -> void:
 	_sync()
 
 
+# Copies [param path] as [code]<path>.<date>.bak[/code] (Godot does not import it): the path of
+# the copy, or "" (with the status) if it could not be made.
+func _backup(path: String) -> String:
+	var stamp := Time.get_datetime_string_from_system(false).replace("-", "").replace(":", "")
+	var backup := "%s.%s.bak" % [path, stamp]
+	var n := 1
+	while FileAccess.file_exists(backup):
+		n += 1
+		backup = "%s.%s-%d.bak" % [path, stamp, n]
+	var err := DirAccess.copy_absolute(ProjectSettings.globalize_path(path),
+		ProjectSettings.globalize_path(backup))
+	if err != OK:
+		_set_status("%s could not be copied before writing it (error %d): nothing was saved."
+			% [path, err], true)
+		return ""
+	return backup
+
+
+# The copy of the profile file just taken over (save_profile() with merge), once.
+func _take_merge_backup() -> String:
+	var backup := _merge_backup
+	_merge_backup = ""
+	return backup
+
+
 func _applied_or_new() -> GXDKHandProfile:
 	return _profile if _profile else GXDKHandProfile.new()
 
@@ -659,7 +740,7 @@ func _needs_file(then: Callable) -> bool:
 	if _has_file(_profile):
 		return false
 	_ask_path(true, "Save the hand profile", func(path: String) -> void:
-		if save_profile(path) == OK:
+		if save_profile(path, true) == OK:
 			then.call())
 	return true
 
@@ -671,6 +752,38 @@ func _copy_into_draft(from: GXDKHandProfile, finals: Array, action: String) -> v
 	var undo := _plugin.get_undo_redo()
 	undo.create_action(action, UndoRedo.MERGE_DISABLE, _draft)
 	_add_copy(undo, from, _draft, finals)
+	undo.commit_action()
+	_changed()
+	_sync()
+
+
+# Finger (0 thumb … 4 little) whose pose property is [param property], or -1.
+static func _finger_of_property(property: String) -> int:
+	var rig_script: GDScript = load(RIG)
+	for f in 5:
+		if property in rig_script.finger_properties(f):
+			return f
+	return -1
+
+
+# Sets inherited finger [param f] apart in the edited final pose, starting from the values it
+# shows now and then [param values] (property -> value), in one undo step [param action].
+func _own(f: int, values: Dictionary, action: String) -> void:
+	var state: String = load(RIG).state_of(final_pose)
+	var p := _draft.get_state_pose(state)
+	if p == null:
+		return
+	var props: Array[String] = load(RIG).finger_properties(f)
+	var c: Array = _rig.final_closures(final_pose)
+	_rig.controller.use_profile(_draft)
+	var shown: PackedFloat32Array = _rig.controller.get_finger_values(f, c[0], c[1])
+	var undo := _plugin.get_undo_redo()
+	undo.create_action(action, UndoRedo.MERGE_DISABLE, _draft)
+	for i in props.size():
+		var v: Variant = true if i == 0 else shown[i - 1]
+		v = values.get(props[i], v)
+		undo.add_do_property(p, props[i], v)
+		undo.add_undo_property(p, props[i], p.get(props[i]))
 	undo.commit_action()
 	_changed()
 	_sync()
@@ -707,6 +820,7 @@ func _copy_into_profile(finals: Array) -> void:
 				mine.set(p, src.get(p))
 			for r: String in rig_script.profile_properties(f):
 				_profile.set(r, _draft.get(r))
+		rig_script.copy_state(fp, _draft, _profile)
 	_changed()
 
 
@@ -725,6 +839,12 @@ func _add_copy(undo: EditorUndoRedoManager, from: GXDKHandProfile, to: GXDKHandP
 				if to.get(r) != from.get(r):
 					undo.add_do_property(to, r, from.get(r))
 					undo.add_undo_property(to, r, to.get(r))
+		var dst_state := to.get_state_pose(rig_script.state_of(fp))
+		if dst_state:
+			var values: Dictionary = rig_script.state_values(fp, from, dst_state)
+			for p: String in values:
+				undo.add_do_property(dst_state, p, values[p])
+				undo.add_undo_property(dst_state, p, dst_state.get(p))
 
 
 # Saves the profile's pose files (not the kit's) and the profile, and gives it to the avatar or
