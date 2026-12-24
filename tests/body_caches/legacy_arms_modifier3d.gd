@@ -204,9 +204,9 @@ var shapes_given := [[], []]   # per side: [palm, palm_size, phalanges] of the l
 var _configured := false
 var _bones := {}                               # role -> bone index
 var _length: Array[Vector2] = [Vector2(), Vector2()]
-var _hand_offset: Array[Transform3D] = [Transform3D(), Transform3D()]
 # Hand bone in its palm frame.
 var _hand_in_frame: Array[Transform3D] = [Transform3D(), Transform3D()]
+var _references: Array[Transform3D] = [Transform3D(), Transform3D()]
 # Closing axis of the fingers, in the space of the hand bone.
 var _curl_axis: Array[Vector3] = [Vector3.RIGHT, Vector3.RIGHT]
 var _palm_refs := [[], []]       # per side: middle, index and little (bone or point in the hand)
@@ -297,9 +297,9 @@ func configure(skel: Skeleton3D, bones: Dictionary, references: Array[Transform3
 		var frame := GXDKAvatarCollisionHand.palm_frame(wrist.origin, _palm_point(skel, s, 0, true),
 			_palm_point(skel, s, 1, true), _palm_point(skel, s, 2, true))
 		# When the avatar's anatomical frame is put on the GXDK hand's, the hand bone lands at
-		# _hand_offset (in the GXDK hand's space).
+		# references * _hand_in_frame (the offset in metres, in the GXDK hand's space).
 		_hand_in_frame[s] = frame.affine_inverse() * wrist
-		_hand_offset[s] = references[s] * _hand_in_frame[s]
+		_references[s] = references[s]
 		# Closing axis: turns the fingers (frame Y) towards the palm. On a right hand the palm
 		# faces X × Y; on the left one, the other way.
 		var palm := frame.basis.z * (1.0 if s == 1 else -1.0)
@@ -549,6 +549,7 @@ func _process_modification() -> void:
 	if not _configured or not skel:
 		return
 	var inv := skel.global_transform.affine_inverse()
+	var world_scale := 1.0 / maxf(inv.basis.x.length(), 1e-6)
 	for s in 2:
 		var hand := hands[s]
 		if not _sides[s] or not hand or not hand.is_inside_tree():
@@ -560,11 +561,13 @@ func _process_modification() -> void:
 		var suffix := "_l" if s == 0 else "_r"
 		# With hand tracking, the real palm (from the joints) rules over the GXDK hand's rest
 		# palm.
-		var offset := _hand_offset[s]
+		# As the current modifier since RC14: the hand bone's offset from the palm in metres.
+		var hif := Transform3D(_hand_in_frame[s].basis, _hand_in_frame[s].origin * world_scale)
+		var offset := _references[s] * hif
 		if hand.has_method("get_live_palm_frame"):
 			var live: Variant = hand.get_live_palm_frame()
 			if live is Transform3D:
-				offset = (live as Transform3D) * _hand_in_frame[s]
+				offset = (live as Transform3D) * hif
 		var target: Transform3D = inv * hand.global_transform * offset
 		var weight := _gesture_weight(s, get_process_delta_time())
 		if weight > 0.0:

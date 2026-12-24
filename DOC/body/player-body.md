@@ -1,8 +1,9 @@
 # `GXDKPlayerAvatar`: modes, set-up and scale
 
 > **When to read:** you put the avatar in a scene, change its mode or adjust its size.
-> **Sources:** `body/gxdk_player_avatar.gd` (1000 lines), `body/gxdk_avatar_measure.gd` (155: arm and
-> hand lengths, the forearm's radius and the model's skeleton, measured at rest); KIT-41 and patch
+> **Sources:** `body/gxdk_player_avatar.gd` (989 lines), `body/gxdk_avatar_measure.gd` (249: arm and
+> hand lengths and their split into hand size and lengthening, the palm's references, the
+> forearm's radius and the model's skeleton, measured at rest); KIT-41 and patch
 > P36 for the one representation; P50 and KIT-56 for a rolled player.
 
 ## Modes
@@ -102,8 +103,10 @@ children change (fork issue #85, `GXDKAvatarMeasure.player_nodes()` and `movemen
 | | `player_hand_length` | 0 | Wrist→middle finger tip (m); 0 = `hand_ratio` × arm. |
 | | `hand_ratio` | 0.30 | Hand/arm of an adult; less leaves the hand thinner. 0 = scale the whole model. |
 | | `max_arm_lengthen` | 1.6 | Cap of the arm and forearm lengthening. |
+| | `arms_hand_scale` | 1.0 | Uniform scale of the hands on top of the arms model's (0.5-2.0), about the palm's centre; changes live (fork issue #70). |
 | | `yaw_follow_speed` | 6.0 | 1/s. |
-| Full body | `match_eye_height` | true | The avatar's eyes at the player's (scale 0.8–1.3). |
+| Full body | `body_hand_scale` | 1.0 | Uniform scale of the full body's hands, palm and fingers (0.5-2.0), for models with oversized or undersized hands; the palm stays on the grab, without shear ([hand size](full-body.md#hand-size-fork-issue-70)). |
+| | `match_eye_height` | true | The avatar's eyes at the player's (scale 0.8–1.3). |
 | | `player_eye_height` | 0 | 0 = the one of `GXDKPhysicalMovementHandler`, or the highest measured. |
 | | `torso_turn_threshold`, `torso_recenter_speed` | 40°, 0.6 | |
 | | `hide_head` | true | Splits the head into a separate mesh that is not drawn ([KIT-13](full-body.md#hidden-head-kit-13)). |
@@ -137,6 +140,10 @@ The calibrated arm is measured by `GXDKBodyCalibration` and passed here with `ap
 
 `get_arms_scale()` gives the total scale; `get_model_scale()`, the model's in any mode.
 
+On top of that, `arms_hand_scale` (and `body_hand_scale` in `FULL_BODY`) scales only the hands,
+uniformly and about the palm's centre: for a model whose hands are out of proportion with its own
+arms. `get_hand_scale()` gives the active one ([hand size](full-body.md#hand-size-fork-issue-70)).
+
 ## Public API
 
 | Method or signal | Returns |
@@ -146,6 +153,7 @@ The calibrated arm is measured by `GXDKBodyCalibration` and passed here with `ap
 | `gesture(side, &"recoil" \| &"press", strength)` | Recoil with the open palm, or palm pressed. |
 | `get_forearm_frame(side)` | Forearm frame in the world: origin at the wrist, −Z from the elbow to the wrist, +Y towards the back of the hand. |
 | `get_hand_frame(side)` | Frame of the avatar's palm with the gestures (origin at the centre, Y towards the fingers, X towards the index). |
+| `get_hand_scale()` | `body_hand_scale` in `FULL_BODY`, `arms_hand_scale` in `IK_ARMS`, 1 with the GXDK hands. |
 | `get_fingertip(side, finger = 1)` | Tip of a finger of the avatar (0 thumb, 1 index … 4 little) in the world, after the IK and the fingers: origin at the tip, basis of the last phalanx. Null without arms or that finger. `GXDKFingertipTouch` follows the index. |
 | `get_elbow(side)` | Elbow of the last IK, or null. |
 | `get_forearm_radius(side, up_to, percentile)` | Forearm thickness measured on the mesh at rest. |

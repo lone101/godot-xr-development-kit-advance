@@ -111,3 +111,7 @@ we are taking it. It is organised so that an AI loads only the context of its ta
   `locomotion_enabled` (#100), the mantle's handhold (#101), `GXDKHandZone.min_speed` (#102), the
   desktop simulator decided before it turns on (#103) and a single head tracker warning without
   XR (#104) ([releases](changes/releases.md)).
+- 2026-12-24: release candidate `1.0.0-RC14-advance.8` (KIT-33): the hands' size of the full body
+  and the IK arms (`body_hand_scale`, `arms_hand_scale`, #70), uniform about the palm, and a 3D
+  inventory view with the items in miniature (`GXDKInventoryView3D`, #62)
+  ([releases](changes/releases.md)).

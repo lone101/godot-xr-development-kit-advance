@@ -90,8 +90,18 @@ static var _all: Array[GXDKBodyInventory] = []
 		update_configuration_warnings()
 
 ## The view opened when a slot holds more than one item (optional; without it, a slot with more
-## than one item gives its first one).
-@export var view: GXDKInventoryView
+## than one item gives its first one): a [GXDKInventoryView] (the 2D panel, the default scene's) or
+## a [GXDKInventoryView3D] (3D tiles). It can change at run time: an open view is closed first.
+@export var view: GXDKInventoryView:
+	set(value):
+		if value == view:
+			return
+		if is_instance_valid(view):
+			close_view(false)
+			if view.chosen.is_connected(_on_view_chosen):
+				view.chosen.disconnect(_on_view_chosen)
+		view = value
+		_connect_view()
 
 ## Standing eye height (m) used by the estimated torso. 0: the avatar's
 ## [member GXDKPlayerAvatar.player_eye_height], else the [GXDKPhysicalMovementHandler]'s target,
@@ -308,8 +318,7 @@ func _ready() -> void:
 				_camera = child
 			elif child is GXDKPlayerAvatar and not _avatar:
 				_avatar = child
-	if view:
-		view.chosen.connect(_on_view_chosen)
+	_connect_view()
 
 
 func _get_configuration_warnings() -> PackedStringArray:
@@ -434,6 +443,13 @@ func _on_skeleton_updated() -> void:
 	var g := _skeleton.global_transform
 	for role: String in _bones:
 		_bone_positions[role] = g * _skeleton.get_bone_global_pose(_bones[role]).origin
+
+
+func _connect_view() -> void:
+	if Engine.is_editor_hint() or not is_instance_valid(view):
+		return
+	if not view.chosen.is_connected(_on_view_chosen):
+		view.chosen.connect(_on_view_chosen)
 
 
 func _on_view_chosen(section: StringName, index: int, hand: GXDKCollisionHand) -> void:

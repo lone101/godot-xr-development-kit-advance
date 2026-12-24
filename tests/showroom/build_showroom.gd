@@ -47,6 +47,7 @@ const PLAYER_SCENE := KIT + "body/gxdk_avatar_character_body_3d.tscn"
 const ENVIRONMENT := KIT + "staging/base_stages/gxdk_default_environment.tres"
 const INVENTORY := KIT + "samples/showroom/inventory/"
 const INVENTORY_VIEW := KIT + "components/inventory/gxdk_inventory_view.tscn"
+const INVENTORY_VIEW_3D := KIT + "components/inventory/gxdk_inventory_view_3d.tscn"
 const Items := preload("build_showroom_items.gd")
 
 const GRABBABLE_LAYERS := GXDKPhysicsLayers.WORLD | GXDKPhysicsLayers.PICKABLE
@@ -649,8 +650,7 @@ func _build_inventory_items() -> Error:
 			body.add_to_group(StringName(d[6]), true)
 		var item_node := _add(body, GXDKInventoryItem.new(), "GXDKInventoryItem") as GXDKInventoryItem
 		item_node.item_id = d[0]
-		var cues := _add(body, GXDKCues.new(), "Cues") as GXDKCues
-		cues.held_highlight = _highlight
+		(_add(body, GXDKCues.new(), "Cues") as GXDKCues).held_highlight = _highlight
 		for child in body.get_children():
 			child.owner = body
 		var scene_path := INVENTORY + "%s.tscn" % d[0]
@@ -658,23 +658,15 @@ func _build_inventory_items() -> Error:
 		body.free()
 		if error != OK:
 			return error
-		var item := GXDKItemDefinition.new()
-		item.id = d[0]
-		item.display_name = d[1]
-		item.tags.assign(d[2])
-		item.stackable = d[3]
-		item.max_stack = 5 if d[3] else 1
-		item.icon = Items.icon(d[5])
-		item.scene = load(scene_path)
 		var item_path := INVENTORY + "%s.tres" % d[0]
-		error = Items.save(_write_uids, item, item_path)
+		error = Items.save(_write_uids, Items.definition(d, load(scene_path)), item_path)
 		if error != OK:
 			return error
 		_items[d[0]] = load(item_path)
 	return OK
 
 
-## The player's inventory: a hip and the back, three sections, the kit's view.
+## The player's inventory: a hip and the back, three sections, the kit's 2D and 3D views.
 func _build_body_inventory(origin: Node) -> void:
 	var body := _unique_node(_add(origin, GXDKBodyInventory.new(), "BodyInventory")) \
 		as GXDKBodyInventory
@@ -715,6 +707,9 @@ func _build_body_inventory(origin: Node) -> void:
 	var view := (load(INVENTORY_VIEW) as PackedScene).instantiate(
 		PackedScene.GEN_EDIT_STATE_INSTANCE) as GXDKInventoryView
 	_add(body, view, "GXDKInventoryView")
+	_unique_node(_add(body, (load(INVENTORY_VIEW_3D) as PackedScene).instantiate(
+		PackedScene.GEN_EDIT_STATE_INSTANCE), "GXDKInventoryView3D"))
+	_unique_node(view)
 	body.inventory = inventory
 	body.view = view
 
@@ -724,7 +719,8 @@ func _build_inventory() -> void:
 		"Let go of a wrench at your right hip to keep it; bolts and keys go\n"
 		+ "over the shoulder, on your back. Grip at the hip or the back and pull:\n"
 		+ "one item comes out, more open the view (take a tile with the other\n"
-		+ "hand, or press it). A key cannot be dropped: put it in the lock.")
+		+ "hand, or press it). A key cannot be dropped: put it in the lock.\n"
+		+ "The button switches the view between the 2D panel and 3D tiles.")
 	_table(s, Vector3(1.4, TABLE_TOP, 0.6))
 	var spots := {&"wrench": [Vector3(-0.5, 0, -0.3), Vector3(-0.5, 0, -0.5)],
 		&"bolt": [Vector3(-0.15, 0, -0.3), Vector3(-0.05, 0, -0.3), Vector3(-0.15, 0, -0.45),
@@ -750,6 +746,9 @@ func _build_inventory() -> void:
 	lock.recapture_delay = 0.6
 	lock.show_preview = true
 	_unique_node(_label(s, "InventoryLabel", "", Vector3(0, 1.2, -0.65), 30))
+	_press_button(s, "InventoryViewButton", Vector3(-0.5, TABLE_TOP + 0.03, -0.1)).toggle_mode = true
+	_unique_node(_label(s, "InventoryViewLabel", "View: 2D panel",
+		Vector3(-0.5, TABLE_TOP + 0.12, -0.1), 24))
 
 
 #endregion

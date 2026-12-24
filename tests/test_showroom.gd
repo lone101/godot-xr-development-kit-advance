@@ -287,6 +287,16 @@ func _check_inventory() -> void:
 		_failures.append("the inventory label gives '%s'" % label)
 	if not color.is_equal_approx(green):
 		_failures.append("the inventory lock is not green with a key (%s)" % color)
+	# The view button: the 3D tiles and back to the 2D panel (fork issue #62).
+	var view_button := _showroom.get_node("%InventoryViewButton") as GXDKPressButton
+	view_button.press()
+	var is_3d := body.view is GXDKInventoryView3D
+	view_button.press()
+	var back_2d := body.view != null and not body.view is GXDKInventoryView3D
+	print("inventory view: 3D %s, back to 2D %s" % [is_3d, back_2d])
+	if not is_3d or not back_2d:
+		_failures.append("the view button does not switch the view (3D %s, 2D %s)" % [is_3d,
+			back_2d])
 
 
 func _check_buttons_and_ui() -> void:

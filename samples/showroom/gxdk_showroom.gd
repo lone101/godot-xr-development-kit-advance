@@ -146,6 +146,8 @@ func _ready() -> void:
 	# (keys come back to the inventory when let go anywhere else).
 	(%BodyInventory as GXDKBodyInventory).get_inventory().changed.connect(_update_inventory_label)
 	_update_inventory_label()
+	# The view of the body inventory: the 2D panel or the 3D tiles (fork issue #62).
+	(%InventoryViewButton as GXDKPressButton).toggled.connect(_on_inventory_view_toggled)
 	# Pull to release: the button cuts the weld; the label follows the pull.
 	(%WeldButton as GXDKPressButton).toggled.connect(_on_weld_toggled)
 	_on_weld_toggled((%WeldButton as GXDKPressButton).button_pressed)
@@ -223,6 +225,13 @@ func _update_inventory_label() -> void:
 		parts.append("%s %d / %d" % [section.display_name, inventory.get_used(section.id),
 			section.capacity])
 	(%InventoryLabel as Label3D).text = " · ".join(parts)
+
+
+## Shows the body inventory with the 3D tiles ([param three_d]) or the 2D panel.
+func _on_inventory_view_toggled(three_d: bool) -> void:
+	var body := %BodyInventory as GXDKBodyInventory
+	body.view = (%GXDKInventoryView3D if three_d else %GXDKInventoryView) as GXDKInventoryView
+	(%InventoryViewLabel as Label3D).text = "View: 3D tiles" if three_d else "View: 2D panel"
 
 
 ## Cuts the weld of the pull station's panel ([param cut]) or welds it again.

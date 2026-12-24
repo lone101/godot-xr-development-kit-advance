@@ -48,6 +48,11 @@ extends Resource
 ## Icon shown in the tiles of the inventory view.
 @export var icon: Texture2D
 
+## Mesh (with its own materials) of the item's miniature in [GXDKInventoryView3D]. Empty = the
+## meshes of [member scene], read once per definition; set it to a light mesh to keep the view's
+## draw calls low, or so that opening the view does not load a [member scene_path].
+@export var miniature_mesh: Mesh
+
 ## Scene instantiated in the hand when the item is taken out. Its root should be a grabbable
 ## [RigidBody3D] with a [GXDKInventoryItem] child (so it can be stored again). It is loaded with
 ## the definition: prefer [member scene_path] (this one wins if both are set).

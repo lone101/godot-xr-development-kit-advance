@@ -153,6 +153,13 @@ var model_profile: GXDKHandProfile:
 		model_profile = value
 		_apply_finger_profile()
 
+## Size of the hand the avatar draws against its model ([GXDKPlayerAvatar] sets it from
+## [member GXDKPlayerAvatar.body_hand_scale] or [member GXDKPlayerAvatar.arms_hand_scale]; 1
+## with the GXDK hand). The distances from the palm's centre to a surface grow with it
+## ([member palm_clearance], the [code]clearance[/code] of [method get_palm_pose_on], so of
+## [GXDKShapeGrabPoint]s and handles): a bigger palm is thicker and must not sink.
+var palm_scale := 1.0
+
 ## Forearm with collision of this hand; assigned by itself ([GXDKForearmCollision]).
 var forearm: GXDKForearmCollision
 #endregion
@@ -350,6 +357,7 @@ static func nearest_face_normal(body: CollisionObject3D, point: Vector3) -> Vect
 
 ## Global pose of this hand (not of the palm frame) with the palm on a handle; see
 ## [method attach_palm_to]. [code]Transform3D()[/code] if there is no GXDK hand yet.
+## [param clearance] is multiplied by [member palm_scale].
 func get_palm_pose_on(center: Vector3, normal: Vector3, axis := Vector3.ZERO,
 		clearance := 0.03) -> Transform3D:
 	var frame := get_palm_frame()
@@ -367,7 +375,7 @@ func get_palm_pose_on(center: Vector3, normal: Vector3, axis := Vector3.ZERO,
 		x = -x
 	# Palm frame: the right palm faces X × Y, the left one the other way.
 	var z := -n if hand == 1 else n
-	var palm := Transform3D(Basis(x, z.cross(x), z), center + n * clearance)
+	var palm := Transform3D(Basis(x, z.cross(x), z), center + n * clearance * palm_scale)
 	return palm * frame.affine_inverse()
 
 
@@ -632,7 +640,7 @@ func _on_picked_up(by: GXDKPickup, what: PhysicsBody3D) -> void:
 		if not get_world_3d().direct_space_state.intersect_ray_into(ray, r):
 			return
 		if r.collider == what:
-			var shift := n * n.dot(r.position - n * palm_clearance - palm.origin)
+			var shift := n * n.dot(r.position - n * palm_clearance * palm_scale - palm.origin)
 			target.origin += shift
 			add_target_override(what, 1, what.global_transform.affine_inverse() * target)
 			return

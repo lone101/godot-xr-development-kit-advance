@@ -3,17 +3,18 @@
 > **When to read:** the player keeps items on the body (a hip, the back, the chest, a shoulder) and
 > takes them out with the hand; an inventory split into sections, full sections, items that must be
 > placed somewhere and cannot be dropped, saving the contents.
-> **Sources:** `components/inventory/`, `tests/test_inventory.gd`, `tests/test_rolled_player.gd`, `tests/test_desktop_simulator.gd`
-> (key `B`), the showroom's `Inventory` station; fork issue
-> [#63](https://github.com/lone101/godot-xr-development-kit-advance/issues/63) (2026-12-05), a 3D
-> view later in [#62](https://github.com/lone101/godot-xr-development-kit-advance/issues/62);
+> **Sources:** `components/inventory/`, `tests/test_inventory.gd`, `tests/test_inventory_view_3d.gd`,
+> `tests/test_rolled_player.gd`, `tests/test_desktop_simulator.gd` (key `B`), the showroom's
+> `Inventory` station; fork issue
+> [#63](https://github.com/lone101/godot-xr-development-kit-advance/issues/63) (2026-12-05), the 3D
+> view in [#62](https://github.com/lone101/godot-xr-development-kit-advance/issues/62);
 > decision [KIT-34](../changes/decisions.md#the-forks-own-decisions-kit-n).
 
 ## The pieces
 
 | Piece | Type | What it is |
 |---|---|---|
-| `GXDKItemDefinition` | `Resource` | A kind of item: `id`, `display_name`, `icon`, `scene` or `scene_path` (taken out to the hand; the path loads it only then), `stackable` and `max_stack`, `tags`, `default_section`. |
+| `GXDKItemDefinition` | `Resource` | A kind of item: `id`, `display_name`, `icon`, `miniature_mesh` (the 3D view's), `scene` or `scene_path` (taken out to the hand; the path loads it only then), `stackable` and `max_stack`, `tags`, `default_section`. |
 | `GXDKInventorySection` | `Resource` | A section: `id`, `display_name`, `icon`, `capacity` (tiles), `accept_tags`, `accept_groups`, `keep_until_placed`. |
 | `GXDKInventory` | `Node` | The contents and the API. Works on its own (a chest, a shop, a test). |
 | `GXDKInventoryItem` | `Node` | Child of a grabbable body: which definition it is (`item`, or `item_id` in the item's own scene). Without it, a body is not stored. |
@@ -21,6 +22,7 @@
 | `GXDKBodyInventory` | `Node3D` | Child of the `XROrigin3D`: moves its slots with the body, has the inventory and the view, stores and takes out. |
 | `GXDKInventoryHand` | `Node3D` | One per `GXDKCollisionHand`: the gesture, as a game function of `GXDKHandFocus` (`CUSTOM`). |
 | `GXDKInventoryView` | `Node3D` | The view in VR: a `GXDKUI2Din3D` panel with the sections' tabs and tiles. |
+| `GXDKInventoryView3D` | `GXDKInventoryView` | The alternative view: 3D tiles in rings around the hand or in rows, the items in miniature ([3D view](#the-3d-view-gxdkinventoryview3d)). |
 | `GXDKInventoryViewUI`, `GXDKInventoryTab`, `GXDKInventoryTile` | `Control`s | The view's 2D interface, its tabs and its tiles (replaceable scenes). |
 | `GXDKInventoryViewStyle` | `Resource` | The look of the view: the background of each part, fonts, sizes. |
 
@@ -28,7 +30,8 @@ Scenes, all editable and nothing created at run time:
 `components/inventory/gxdk_body_inventory.tscn` (a ready body inventory: left hip, right hip and
 back, one section each, with their `GXDKCues`, and the view),
 `gxdk_inventory_view.tscn`, `gxdk_inventory_view_ui.tscn`, `gxdk_inventory_tab.tscn`,
-`gxdk_inventory_tile.tscn` and the style `gxdk_inventory_view_style_default.tres`.
+`gxdk_inventory_tile.tscn`, the style `gxdk_inventory_view_style_default.tres` and the 3D view
+`gxdk_inventory_view_3d.tscn`.
 
 ## Setting it up in a game
 
@@ -123,7 +126,8 @@ taken out). Such an item never stacks.
 
 ## Definitions and sections
 
-`GXDKItemDefinition`: `id`, `display_name`, `icon`, `scene`, `scene_path` (`""`), `stackable`
+`GXDKItemDefinition`: `id`, `display_name`, `icon`, `miniature_mesh` (null: the
+[3D view](#the-3d-view-gxdkinventoryview3d) uses the meshes of `scene`), `scene`, `scene_path` (`""`), `stackable`
 (false), `max_stack` (1; only with `stackable`), `tags`, `default_section`. `get_scene()` (the
 `scene`, or `scene_path` loaded now), `has_scene()` (without loading), `get_stack_size()`,
 `get_scene_groups()` (the groups of the scene's root, read without instancing it).
@@ -226,7 +230,8 @@ The view keeps the **player's up**, the `XROrigin3D`'s, not the world's: on a wa
 | `ui`, `panel`, `viewport` | the scene's | |
 
 API: `open(body, ids, hand)`, `close()`, `is_open()`, `flash_section(id)`,
-`get_tile_near(point, reach) -> Dictionary` (`{section, index, tile}`), `get_tile_position(tile)`.
+`get_tile_near(point, reach) -> Dictionary` (`{section, index, tile}`), `get_tile_position(tile)`
+(a `Node` since RC14), `get_tiles()` (the tiles with an item, while open).
 Signal `chosen(section, index, hand)` (a pressed tile; `hand` null means the opener).
 
 **Readability on Quest 3:** with the default panel, 24 px text is about 12 mm tall on a panel
@@ -255,14 +260,61 @@ Null leaves the theme's default.
 Duplicate `gxdk_inventory_view_style_default.tres`, change it and set it on the view's `style`.
 For a different layout, copy `gxdk_inventory_tab.tscn` or `gxdk_inventory_tile.tscn` keeping the
 node names their scripts read (`Row/Icon`, `Row/Title`, `Row/Counter/Count`; `Icon`,
-`Badge/Count`) and set them on the UI's `tab_scene` / `tile_scene`. The 3D view as an alternative
-is [#62](https://github.com/lone101/godot-xr-development-kit-advance/issues/62).
+`Badge/Count`) and set them on the UI's `tab_scene` / `tile_scene`. Or use the 3D view below.
+
+### The 3D view (`GXDKInventoryView3D`)
+
+`gxdk_inventory_view_3d.tscn` (fork issue #62): instead of a panel, **3D tiles** with the items in
+miniature, all the slot's sections at once. Set it on `GXDKBodyInventory.view` (an instance of the
+scene, under the body inventory) instead of the 2D one; the 2D view stays the default. `view` can
+also change at run time (an open view closes first): the showroom's `Inventory` station has a
+button that switches between the two.
+
+It has the same interface as `GXDKInventoryView` (it extends it): `anchor`, `hand_offset`,
+`chest_offset`, `style` and the API above, so `GXDKBodyInventory` and `GXDKInventoryHand` work with
+either. `get_tile_near()` gives a `GXDKInventoryView3D.Tile` (a `Node3D` at the centre of the
+tile's face, with `section`, `index`, `item` and `count`), which `get_tile_position()` takes;
+`get_tiles()` lists the tiles with an item.
+
+- **Layout** (`layout`): `RINGS` (default), each section a ring around the view's centre
+  (`ring_radius` 0.1 m for the first, at least `ring_spacing` 0.07 m between rings; a ring grows
+  if its tiles do not fit), its name above it; `ROWS`, each section a row (`columns` 6 per row)
+  with its name on the left. Each name carries the "n / max" counter and turns the style's
+  `full_color` when the section is full.
+- **Tiles**: `tile_size` 0.05 m, `tile_gap` 0.012 m, `tile_depth` 0.01 m, at most `max_tiles` 12
+  per section, the free ones shown with `show_empty`. The miniature fills `miniature_fill` (0.75)
+  of the tile and turns at `hover_spin` (90°/s) while a hand is on it. A stack shows its number on
+  a badge.
+- **Colours** (`tile_color`, `empty_color`, `hover_color`, `full_tile_color`, `rejected_color`
+  for `flash_section()`, `plate_color` for the badges and the plates behind the names) and
+  `label_pixel_size` (0.0006 m; the font sizes are the style's `font_size` and
+  `count_font_size`).
+- `hand_offset` (0, 0.04, 0.1): the tiles' plane 10 cm towards the head from the opening hand, so
+  that hand's own fingertip does not press them.
+
+**Choosing.** The other hand grips in front of a tile, as in the 2D view. The fingertip
+(`GXDKFingertipTouch`) and the laser (`GXDKPointer`) press a tile on a flat `Area3D` in front of
+the tiles' faces (`gxdk_inventory_view_3d_area.gd`, which looks like a panel to them): pressed and
+released on the same tile, its item goes to the hand that opened the view.
+
+**The miniature.** `GXDKItemDefinition.miniature_mesh` if set (a low-poly mesh made for it), else
+the `MeshInstance3D`s of the item's scene with their materials, read once per definition (the
+scene is instanced once and freed; with `scene_path` this loads the scene). Give heavy items a
+`miniature_mesh`.
+
+**For the Quest.** Nothing is created at run time but nodes: the tiles, the badges and the plates
+are instances of one `MultiMesh` of the scene with an unshaded, opaque material that takes each
+one's colour (**one draw call** for all of them); each miniature costs its meshes' draw calls,
+with the item's own materials; the names and counters are `Label3D`s with an alpha cut (no
+blending, one draw call each). Closed, the view is hidden, its processing is off and its area
+leaves the physics. A slot with three sections of six single-mesh items costs about 1 (tiles) +
+18 (miniatures) + 3 (names) draw calls, plus one per stack counter.
 
 ## Without a headset
 
 With the [desktop simulator](desktop-simulator.md), **`B`** sends the active hand to the next body
 slot (in tree order, then back to rest); with `G` (locked grip) the whole gesture works from the
-keyboard: `B` to a slot, `G`, `B` again to the next slot pulls the item out.
+keyboard: `B` to a slot, `G`, `B` again to the next slot pulls the item out. It works the same with the 3D view.
 
 ## Performance on the Quest
 
@@ -285,10 +337,19 @@ tile goes to the opener); a key placed in a `GXDKSnapZone`, another returned, a 
 grabbable of the world within reach winning over the slot; `to_dict()` → `from_dict()` through
 JSON; the estimated torso (hips below and to the side, still with a 20° turn, following a 90° one);
 and the slots following the full-body avatar's bones. `tests/test_desktop_simulator`: `B` and `G`
-take an item out. `tests/test_showroom`: the `Inventory` station. The view's look was checked in a
-screenshot on the PC.
+take an item out, also with the 3D view. `tests/test_showroom`: the `Inventory` station and its
+view button. The view's look was checked in a screenshot on the PC.
+
+`tests/test_inventory_view_3d` (2026-12-24, Godot 4.8, headless): the 3D view opens with the
+slot's two sections (5 tiles: a stack of 5 and one of 2, a free one, two keys), no tile over
+another, facing the head, with the counters, the item's mesh and material in each miniature, the
+colours, a full section's name in `full_color`, the instances of the `MultiMesh` and its opaque
+material; it closes when the hand lets go (area off); the other hand's grip, the fingertip and the
+laser take a tile; `flash_section()`; the `ROWS` layout.
 
 **Pending validation in VR:** the default positions of the hips and the back on real bodies (and
 whether reaching over the shoulder for the back feels natural), the pull distance, the haptic
 amplitudes, where the view opens and its readability, choosing a tile with the other hand, and the
-estimated torso with the head turning and the player crouching or sitting.
+estimated torso with the head turning and the player crouching or sitting; for the 3D view,
+its size and distance, how readable the names and counters are, the rings with the hand moving,
+and the draw calls with real item models.

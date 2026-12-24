@@ -194,10 +194,22 @@ const MODEL_META := &"_gxdk_avatar_model"
 	set(value):
 		max_arm_lengthen = value
 		_request_rebuild()
+## Uniform scale of the hands on top of the arms model's (after [member hand_ratio] or
+## [member player_hand_length]), as [member body_hand_scale] does for the full body.
+@export_range(0.5, 2.0, 0.01) var arms_hand_scale := 1.0:
+	set(value):
+		arms_hand_scale = value
+		_apply_hand_profile()
 ## How fast the virtual torso follows the head's yaw (1/s).
 @export var yaw_follow_speed := 6.0
 
 @export_group("Full body")
+## Uniform scale of the full body's hands (1 = the model's) about the palm's centre, which stays
+## on the grab; the fingers do not shear, and the fingertip, contact and hand shapes follow it.
+@export_range(0.5, 2.0, 0.01) var body_hand_scale := 1.0:
+	set(value):
+		body_hand_scale = value
+		_apply_hand_profile()
 ## Scales the avatar so its eyes are at the player's eye height.
 @export var match_eye_height := true
 ## The player's eye height (m). 0 = the one GXDK forces or the highest measured in game.
@@ -394,14 +406,8 @@ func get_forearm_radius(side: int, up_to := 1.0, percentile := 0.9) -> float:
 		for suffix in ["_l", "_r"]:
 			_forearm_radii.append(GXDKAvatarMeasure.forearm_points(_skeleton, _model, _bones,
 				suffix, _meter))
-	var radii: Array[float] = []
-	for v in (_forearm_radii[side] as PackedVector2Array):
-		if v.x >= 0.0 and v.x <= up_to:
-			radii.append(v.y)
-	if radii.is_empty():
-		return 0.0
-	radii.sort()
-	return radii[clampi(int(radii.size() * percentile), 0, radii.size() - 1)] * get_model_scale()
+	return GXDKAvatarMeasure.radius_within(_forearm_radii[side], up_to, percentile) \
+		* get_model_scale()
 
 
 ## Scale the model is seen with in the world (in [code]IK_ARMS[/code] the hands'; in
@@ -429,6 +435,12 @@ func is_seated() -> bool:
 ## [method get_arms_scale] is upper arm and forearm lengthening.
 func get_hands_scale() -> float:
 	return _hands_scale
+
+
+## The active mode's hand scale ([member body_hand_scale], [member arms_hand_scale] or 1).
+func get_hand_scale() -> float:
+	return arms_hand_scale if _active_mode == Mode.IK_ARMS \
+		else (body_hand_scale if _active_mode == Mode.FULL_BODY else 1.0)
 #endregion
 
 
@@ -620,8 +632,10 @@ func _rebuild() -> void:
 		if model_length > 0.0:
 			_arms_scale = clampf(player_arm_length / model_length, 0.5, 2.0)
 	_hands_scale = _arms_scale
-	if _active_mode == Mode.IK_ARMS:
-		_split_scale(bones, meter)
+	if _active_mode == Mode.IK_ARMS:   # hands' size and arm lengthening (GXDKAvatarMeasure)
+		_hands_scale = GXDKAvatarMeasure.hands_scale(_skeleton, bones, meter, _arms_scale,
+			hand_ratio, player_hand_length, max_arm_lengthen)
+		_lengthen = _arms_scale / _hands_scale
 	var to_skeleton := rel.basis.inverse()
 	var forward_s := (to_skeleton * forward).normalized()
 	var up_s := (to_skeleton * Vector3.UP).normalized()
@@ -662,6 +676,7 @@ func _rebuild() -> void:
 	_arms_mod.name = "GXDKArmsModifier3D"
 	_arms_mod.hands = _hands
 	_arms_mod.lengthen = _lengthen if _active_mode == Mode.IK_ARMS else 1.0
+	_arms_mod.hand_scale = get_hand_scale()
 	# The IK offsets are in world metres: with scaled arms, a world metre is less skeleton
 	# space.
 	var arms_meter := meter / _hands_scale if _active_mode == Mode.IK_ARMS else meter
@@ -679,15 +694,15 @@ func _place(delta: float) -> void:
 		return
 	var frame := _player_frame()   # the CharacterBody3D's, also rolled or upside down (zero g)
 	var cam := frame.affine_inverse() * _camera.global_transform
-	var head_yaw := _yaw_of(cam.basis, Vector3.UP)
+	var head_yaw := GXDKArmPose.yaw_of(cam.basis, Vector3.UP)
 	var follow := _yaw_started and delta != 0.0
 	if not follow:
 		_yaw = head_yaw
 		_yaw_started = true
 	if _active_mode == Mode.IK_ARMS:
 		if follow:   # from the last torso, kept in the world: the body turns under the head
-			_yaw = lerp_angle(_yaw_of(frame.basis.inverse() * _arms_torso, Vector3.UP), head_yaw,
-				1.0 - exp(-yaw_follow_speed * delta))
+			_yaw = lerp_angle(GXDKArmPose.yaw_of(frame.basis.inverse() * _arms_torso, Vector3.UP),
+				head_yaw, 1.0 - exp(-yaw_follow_speed * delta))
 		var torso := frame.basis * Basis(Vector3.UP, _yaw)
 		_arms_torso = torso
 		var base := (torso * Basis(Vector3.UP, PI - _model_angle)).scaled(Vector3.ONE * _hands_scale)
@@ -802,35 +817,6 @@ func _apply_shadows() -> void:
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-## Splits [code]_arms_scale[/code] between the model's scale (which sets the hands' size) and a
-## lengthening along the upper arm and forearm, so big hands in the model, or a long calibrated
-## arm, do not leave giant hands.
-func _split_scale(bones: Dictionary, meter: float) -> void:
-	if hand_ratio <= 0.0 and player_hand_length <= 0.0:
-		return
-	var model_hand := GXDKAvatarMeasure.hand_length(_skeleton, bones) / meter
-	var model_arm := GXDKAvatarMeasure.arm_length(_skeleton, bones) / meter
-	if model_hand <= 0.0 or model_arm <= 0.0:
-		return
-	var target := player_hand_length
-	if target <= 0.0:
-		target = model_arm * _arms_scale * hand_ratio
-	_hands_scale = clampf(target / model_hand, _arms_scale / maxf(max_arm_lengthen, 1.0),
-		_arms_scale)
-	_lengthen = _arms_scale / _hands_scale
-
-
-## Yaw of a basis (where -Z faces) around [param up], as an angle of
-## [code]Basis(UP, a)[/code].
-func _yaw_of(b: Basis, up: Vector3) -> float:
-	var f := -b.z
-	f -= up * up.dot(f)
-	if f.length_squared() < 1e-6:
-		f = b.y if b.y.dot(up) < 0.0 else -b.y   # facing up or down: the crown is used
-		f -= up * up.dot(f)
-	return atan2(-f.x, -f.z)
-
-
 ## Eye height [GXDKPhysicalMovementHandler] forces (0 if it leaves the physical height).
 func _gxdk_eye_height() -> float:
 	if not _eye_handler_found and get_parent():
@@ -894,11 +880,14 @@ func _apply_hand_profile() -> void:
 	if Engine.is_editor_hint():
 		return
 	var profile := get_hand_profile()
+	var palm_scale := get_hand_scale() if is_instance_valid(_arms_mod) else 1.0
 	for h in _hands:
 		if is_instance_valid(h) and h is GXDKAvatarCollisionHand:
 			(h as GXDKAvatarCollisionHand).model_profile = profile
+			(h as GXDKAvatarCollisionHand).palm_scale = palm_scale
 	if _arms_mod != null and is_instance_valid(_arms_mod):
 		_arms_mod.hand_profile = profile
+		_arms_mod.hand_scale = palm_scale   # changes live, without building the model again
 
 
 # Who draws the hands (KIT-41): this avatar's model ([param by_avatar]) or the hands themselves.

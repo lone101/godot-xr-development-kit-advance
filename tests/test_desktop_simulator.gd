@@ -33,7 +33,8 @@ extends Node3D
 ## box from a table with [kbd]G[/kbd], lifts it and drops it, that [kbd]S[/kbd] walks backwards with
 ## [GXDKDirectMovement], that [member GXDKDesktopSimulator.action_aliases] publishes the inputs
 ## under a game's own action names, that [kbd]B[/kbd] takes the hand to the body slots of a
-## [GXDKBodyInventory] (with [kbd]G[/kbd], the whole inventory gesture from the keyboard), that
+## [GXDKBodyInventory] (with [kbd]G[/kbd], the whole inventory gesture from the keyboard) and,
+## with two items in the slot and a [GXDKInventoryView3D] as the view, opens the 3D view, that
 ## [kbd]Q[/kbd] held tilts the head (roll) and [kbd]X[/kbd] levels it, and that [kbd]F2[/kbd]
 ## switches to the free camera and back.
 ## The keys and the mouse are sent with [method Input.parse_input_event], as if they were pressed.
@@ -95,6 +96,7 @@ func _ready() -> void:
 	await _check_walk()
 	await _check_aliases()
 	await _check_body_slots()
+	await _check_body_view_3d()
 	await _check_head_roll()
 	await _check_linked_hands()
 	await _check_free_camera()
@@ -278,6 +280,48 @@ func _check_body_slots() -> void:
 		_failures.append("B to the next slot does not pull the item out: %s" % [taken])
 	if is_instance_valid(held):
 		held.queue_free()
+
+
+# B and G with two items in the slot and the 3D view (fork issue #62): the view opens.
+func _check_body_view_3d() -> void:
+	var body := GXDKBodyInventory.get_for(_player.get_node("XROrigin3D/RightCollisionHand"))
+	var hand: GXDKInventoryHand = _player.get_node("XROrigin3D/RightCollisionHand").get_node(
+		"GXDKInventoryHand")
+	var view := (load("res://addons/gxdk_advance/components/inventory/gxdk_inventory_view_3d.tscn")
+		as PackedScene).instantiate() as GXDKInventoryView3D
+	body.add_child(view)
+	var view_2d := body.view
+	body.view = view
+	var item := GXDKItemDefinition.new()
+	item.id = &"cube3d"
+	item.scene = _cube_scene(item)
+	body.get_inventory().clear()
+	body.get_inventory().add(item, 2, &"left_hip")
+	_sim.active_hand = GXDKDesktopSimulator.RIGHT
+	# B goes on from the slot the last check left; up to the left hip.
+	for i in 5:
+		_press_key(KEY_B)
+		await _physics(10)
+		var slot := body.get_slot_of(hand.get_hand())
+		if slot and slot.name == &"HipLeft":
+			break
+	_press_key(KEY_G)
+	await _physics(5)
+	_press_key(KEY_B)
+	await _physics(15)
+	var opened := [view.is_open(), hand.get_state(), view.get_tiles().size()]
+	_press_key(KEY_G)
+	_press_key(KEY_R)
+	await _physics(10)
+	var closed := view.is_open()
+	print("body view 3D: B, G, B -> [open, state, tiles] %s; G -> open %s" % [opened, closed])
+	if opened != [true, GXDKInventoryHand.State.VIEW, 2]:
+		_failures.append("B and G do not open the 3D view: %s" % [opened])
+	if closed:
+		_failures.append("letting go with G does not close the 3D view")
+	body.get_inventory().clear()
+	body.view = view_2d
+	view.queue_free()
 
 
 func _cube_scene(item: GXDKItemDefinition) -> PackedScene:

@@ -132,4 +132,15 @@ static func share_twist(skel: Skeleton3D, lower_arm: int, hand_bone: int, hand_b
 	# On the non-orthonormalised basis: the lengthening goes along `axis` and is kept.
 	skel.set_bone_global_pose(lower_arm, Transform3D(Basis(axis, turn) * g.basis, g.origin))
 	return twist
+
+
+## Yaw of a basis (where -Z faces) around [param up], as an angle of
+## [code]Basis(UP, a)[/code].
+static func yaw_of(b: Basis, up: Vector3) -> float:
+	var f := -b.z
+	f -= up * up.dot(f)
+	if f.length_squared() < 1e-6:
+		f = b.y if b.y.dot(up) < 0.0 else -b.y   # facing up or down: the crown is used
+		f -= up * up.dot(f)
+	return atan2(-f.x, -f.z)
 #endregion

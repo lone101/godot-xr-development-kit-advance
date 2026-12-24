@@ -1,0 +1,47 @@
+[gd_scene format=3 uid="uid://cn85ffovvfmo1"]
+
+[ext_resource type="Script" uid="uid://cc8xt2twvdg25" path="res://addons/gxdk_advance/components/inventory/gxdk_inventory_view_3d.gd" id="1_v3d"]
+[ext_resource type="Resource" uid="uid://um6ys3h1n0lh" path="res://addons/gxdk_advance/components/inventory/gxdk_inventory_view_style_default.tres" id="2_style"]
+[ext_resource type="Script" uid="uid://bjoqkkob1vua6" path="res://addons/gxdk_advance/components/inventory/gxdk_inventory_view_3d_area.gd" id="3_area"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tile"]
+shading_mode = 0
+vertex_color_use_as_albedo = true
+disable_receive_shadows = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_tile"]
+material = SubResource("StandardMaterial3D_tile")
+
+[sub_resource type="MultiMesh" id="MultiMesh_tiles"]
+resource_local_to_scene = true
+transform_format = 1
+use_colors = true
+mesh = SubResource("BoxMesh_tile")
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_area"]
+resource_local_to_scene = true
+size = Vector3(0.3, 0.3, 0.01)
+
+[node name="GXDKInventoryView3D" type="Node3D" node_paths=PackedStringArray("tiles", "area", "area_shape", "content")]
+script = ExtResource("1_v3d")
+tiles = NodePath("Content/Tiles")
+area = NodePath("Content/Area")
+area_shape = NodePath("Content/Area/Shape")
+content = NodePath("Content")
+hand_offset = Vector3(0, 0.04, 0.1)
+style = ExtResource("2_style")
+
+[node name="Content" type="Node3D" parent="."]
+
+[node name="Tiles" type="MultiMeshInstance3D" parent="Content"]
+cast_shadow = 0
+gi_mode = 0
+multimesh = SubResource("MultiMesh_tiles")
+
+[node name="Area" type="Area3D" parent="Content"]
+monitoring = false
+script = ExtResource("3_area")
+
+[node name="Shape" type="CollisionShape3D" parent="Content/Area"]
+shape = SubResource("BoxShape3D_area")
+disabled = true

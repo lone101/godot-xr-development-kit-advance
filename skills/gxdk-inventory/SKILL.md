@@ -1,6 +1,6 @@
 ---
 name: gxdk-inventory
-description: "Give the player an inventory on the body in a game with GXDK Advance — sections (GXDKInventory, GXDKInventorySection, GXDKItemDefinition), slots on the hips, back, chest or shoulders that follow the full-body avatar or a torso estimated from the head (GXDKBodySlot, GXDKBodyInventory), the gesture of gripping at a slot and pulling the item out (GXDKInventoryHand with GXDKHandFocus), the view to choose a tile with the other hand, the fingertip or the laser (GXDKInventoryView) and its look (GXDKInventoryViewStyle: the background of the panel, tabs, counters and tiles), full sections, items placed in a GXDKSnapZone or that cannot be dropped (keep_until_placed), cues, saving with to_dict/from_dict and testing it with the desktop simulator's B key. Use it when adding or changing an inventory, holsters or a backpack, items kept on the body, or when an item is not stored, does not come out, the view does not open or reads badly."
+description: "Give the player an inventory on the body in a game with GXDK Advance — sections (GXDKInventory, GXDKInventorySection, GXDKItemDefinition), slots on the hips, back, chest or shoulders that follow the full-body avatar or a torso estimated from the head (GXDKBodySlot, GXDKBodyInventory), the gesture of gripping at a slot and pulling the item out (GXDKInventoryHand with GXDKHandFocus), the view to choose a tile with the other hand, the fingertip or the laser (GXDKInventoryView, or the 3D view GXDKInventoryView3D with the items in miniature) and its look (GXDKInventoryViewStyle: the background of the panel, tabs, counters and tiles), full sections, items placed in a GXDKSnapZone or that cannot be dropped (keep_until_placed), cues, saving with to_dict/from_dict and testing it with the desktop simulator's B key. Use it when adding or changing an inventory, holsters or a backpack, items kept on the body, or when an item is not stored, does not come out, the view does not open or reads badly."
 ---
 
 # Body inventory with GXDK Advance
@@ -84,6 +84,15 @@ Save before changing stage: the bodies taken out are not in `to_dict()`.
   and the tiles (`tile_normal`, `tile_hover`, `tile_pressed`, `tile_empty`, `tile_rejected`); plus
   `font`, sizes, colours, `columns` and `tile_size`. Keep `font_size` at 22 px or more. The panel
   is opaque: a transparent background shows black.
+- **The 3D view instead of the panel:** instance `<kit>/components/inventory/gxdk_inventory_view_3d.tscn`
+  under the body inventory and set it on `GXDKBodyInventory.view` (it can change at run time; an
+  open view closes first). Tiles in rings around the hand (`layout = RINGS`) or in rows (`ROWS`),
+  each section's name with "n / max"; the item in miniature from `GXDKItemDefinition.miniature_mesh`
+  or, if empty, the meshes of its scene (give heavy items a low-poly `miniature_mesh`). Sizes
+  (`tile_size`, `ring_radius`, `columns`, `max_tiles`) and colours are on the view; the font sizes
+  are the style's. One draw call for all the tiles, plus each miniature's meshes and one per text;
+  no transparency. The other hand, the fingertip, the laser and the `B` key work as with the panel
+  (`inventory.md`, "The 3D view").
 - **Where it opens:** the view's `anchor` (`HAND` above the hand, or `CHEST`), `hand_offset`,
   `chest_offset`. It keeps the player's up, also on a wall or rolled in zero g (P50).
 - **The torso without a full body:** `GXDKBodyInventory.eye_height` (0: the calibrated one),
@@ -94,7 +103,8 @@ Save before changing stage: the bodies taken out are not in `to_dict()`.
 With the desktop simulator (skill `gxdk-no-headset`): **`B`** sends the active hand to the next
 body slot, **`G`** locks the grip, `B` again pulls it to the next slot and the item comes out; `G`
 again lets go. From a test: `GXDKDesktopSimulator.next_body_slot(hand)`. The kit's own test is
-`<kit>/tests/test_inventory.gd`, and the showroom has an `Inventory` station. The positions of the
+`<kit>/tests/test_inventory.gd` (and `test_inventory_view_3d.gd` for the 3D view), and the
+showroom has an `Inventory` station with a button that switches between the two views. The positions of the
 slots, the pull and the view's readability are only checked on the headset.
 
 ## When something fails
