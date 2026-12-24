@@ -76,9 +76,12 @@ Then delete the game's `.godot/` (the import and class caches) and reopen the ed
 Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder
 first) and commit it alone.
 
-1. **Renamed or removed API:** none. `GXDKInventoryView.get_tile_position(tile)` now takes a
-   `Node` instead of a `Control`: a game's script that extends `GXDKInventoryView` and overrides it
-   must change its parameter's type to `Node`.
+> **Signature change: `GXDKInventoryView.get_tile_position(tile: Node)`** (it was
+> `tile: Control`). A game script that extends `GXDKInventoryView` and overrides
+> `get_tile_position()` no longer parses until its parameter's type is `Node`. Callers need no
+> change (a `Control` is a `Node`).
+
+1. **Renamed or removed API:** none; the one signature change is the one above.
 2. **Changed behaviour:** none with the defaults. Setting `GXDKBodyInventory.view` while the
    game runs now closes the open view and connects the new one (before, the new view's
    `chosen` was not connected).
