@@ -211,7 +211,6 @@ var _upper_arm := PackedInt32Array([-1, -1])
 var _lower_arm := PackedInt32Array([-1, -1])
 var _hand_bone := PackedInt32Array([-1, -1])
 var _length: Array[Vector2] = [Vector2(), Vector2()]
-var _hand_offset: Array[Transform3D] = [Transform3D(), Transform3D()]
 # Hand bone in its palm frame, with hand_scale; at rest, and the GXDK palm of each side.
 var _hand_in_frame: Array[Transform3D] = [Transform3D(), Transform3D()]
 var _rest_hand_in_frame: Array[Transform3D] = [Transform3D(), Transform3D()]
@@ -320,7 +319,7 @@ func configure(skel: Skeleton3D, bones: Dictionary, references: Array[Transform3
 		var frame := GXDKAvatarCollisionHand.palm_frame(wrist.origin, _palm_point(skel, s, 0, true),
 			_palm_point(skel, s, 1, true), _palm_point(skel, s, 2, true))
 		# When the avatar's anatomical frame is put on the GXDK hand's, the hand bone lands at
-		# _hand_offset (in the GXDK hand's space).
+		# references * _hand_in_frame (the offset in metres, in the GXDK hand's space).
 		_rest_hand_in_frame[s] = frame.affine_inverse() * wrist
 		_references[s] = references[s]
 		# Closing axis: turns the fingers (frame Y) towards the palm. On a right hand the palm
@@ -452,7 +451,6 @@ func _scale_hand_frames() -> void:
 		var h := _rest_hand_in_frame[s]
 		_hand_in_frame[s] = Transform3D(h.basis.scaled(Vector3.ONE * hand_scale),
 			h.origin * hand_scale)
-		_hand_offset[s] = _references[s] * _hand_in_frame[s]
 
 
 ## 0..1: how much the gesture weighs now (rises in 40 ms, holds and lets go).
