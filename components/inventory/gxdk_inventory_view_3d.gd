@@ -55,12 +55,20 @@ extends GXDKInventoryView
 
 ## How the tiles are laid out.
 enum Layout {
-	RINGS, ## Each section is a ring around the view's centre, the first one the innermost, with its name at the top.
-	ROWS, ## Each section is a row (or several, past [member columns]), one under the other, with its name above.
+	## Each section is a ring around the view's centre, the first one the innermost, with its name
+	## at the top.
+	RINGS,
+	## Each section is a row (or several, past [member columns]), one under the other, with its
+	## name above.
+	ROWS,
 }
 
 const _TILT := Vector3(-0.45, 0.6, 0.0)   # how a miniature is turned (radians, XYZ)
 const _AREA_DEPTH := 0.01
+
+# Per definition: [parts, aabb] of its miniature, parts = [[mesh, transform, surface materials,
+# material override], ...]. Read once.
+static var _miniatures: Dictionary = {}
 
 ## How the tiles are laid out.
 @export var layout: Layout = Layout.RINGS:
@@ -128,7 +136,8 @@ const _AREA_DEPTH := 0.01
 @export var empty_color: Color = Color(0.08, 0.09, 0.11)
 ## The tile a hand, the fingertip or the laser is on.
 @export var hover_color: Color = Color(0.22, 0.5, 0.85)
-## The tiles of a full section (its name takes the style's [member GXDKInventoryViewStyle.full_color]).
+## The tiles of a full section (its name takes the style's
+## [member GXDKInventoryViewStyle.full_color]).
 @export var full_tile_color: Color = Color(0.42, 0.27, 0.14)
 ## The tiles of a section that just rejected an item ([method flash_section]).
 @export var rejected_color: Color = Color(0.75, 0.16, 0.12)
@@ -151,6 +160,20 @@ const _AREA_DEPTH := 0.01
 @export var content: Node3D
 
 
+var _ids: Array[StringName] = []
+var _pool: Array[Tile] = []
+var _shown: int = 0
+var _labels: Array[Label3D] = []
+var _label_plates: Array[int] = []      # per label shown, its plate's instance
+var _label_sections: Array[StringName] = []
+var _transforms: Array[Transform3D] = []
+var _colors: Array[Color] = []
+var _hand_hover: Tile
+var _pointer_hover: Dictionary = {}     # GXDKPointer -> Tile (or null)
+var _pointer_pressed: Dictionary = {}   # GXDKPointer -> Tile (or null)
+var _flash: Dictionary = {}             # section -> seconds left
+
+
 ## One tile of the 3D view: what [method get_tile_near] gives as [code]tile[/code] and
 ## [method get_tile_position] takes. Its origin is the centre of its face.
 class Tile extends Node3D:
@@ -171,24 +194,6 @@ class Tile extends Node3D:
 	var shown_item: GXDKItemDefinition
 	var counter: Label3D
 	var spin: float = 0.0
-
-
-# Per definition: [parts, aabb] of its miniature, parts = [[mesh, transform, surface materials,
-# material override], ...]. Read once.
-static var _miniatures: Dictionary = {}
-
-var _ids: Array[StringName] = []
-var _pool: Array[Tile] = []
-var _shown: int = 0
-var _labels: Array[Label3D] = []
-var _label_plates: Array[int] = []      # per label shown, its plate's instance
-var _label_sections: Array[StringName] = []
-var _transforms: Array[Transform3D] = []
-var _colors: Array[Color] = []
-var _hand_hover: Tile
-var _pointer_hover: Dictionary = {}     # GXDKPointer -> Tile (or null)
-var _pointer_pressed: Dictionary = {}   # GXDKPointer -> Tile (or null)
-var _flash: Dictionary = {}             # section -> seconds left
 
 
 func _ready() -> void:

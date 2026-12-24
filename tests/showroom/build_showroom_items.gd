@@ -58,6 +58,20 @@ static func icon(color: Color) -> GradientTexture2D:
 	return texture
 
 
+## The item definition of a row [param d] of the showroom's items
+## ([code][id, name, tags, stackable, size, colour, group][/code]) with its [param scene].
+static func definition(d: Array, scene: PackedScene) -> GXDKItemDefinition:
+	var item := GXDKItemDefinition.new()
+	item.id = d[0]
+	item.display_name = d[1]
+	item.tags.assign(d[2])
+	item.stackable = d[3]
+	item.max_stack = 5 if d[3] else 1
+	item.icon = icon(d[5])
+	item.scene = scene
+	return item
+
+
 ## [param root_node] packed in a scene.
 static func pack(root_node: Node) -> PackedScene:
 	var packed := PackedScene.new()

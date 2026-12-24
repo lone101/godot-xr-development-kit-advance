@@ -650,8 +650,7 @@ func _build_inventory_items() -> Error:
 			body.add_to_group(StringName(d[6]), true)
 		var item_node := _add(body, GXDKInventoryItem.new(), "GXDKInventoryItem") as GXDKInventoryItem
 		item_node.item_id = d[0]
-		var cues := _add(body, GXDKCues.new(), "Cues") as GXDKCues
-		cues.held_highlight = _highlight
+		(_add(body, GXDKCues.new(), "Cues") as GXDKCues).held_highlight = _highlight
 		for child in body.get_children():
 			child.owner = body
 		var scene_path := INVENTORY + "%s.tscn" % d[0]
@@ -659,24 +658,15 @@ func _build_inventory_items() -> Error:
 		body.free()
 		if error != OK:
 			return error
-		var item := GXDKItemDefinition.new()
-		item.id = d[0]
-		item.display_name = d[1]
-		item.tags.assign(d[2])
-		item.stackable = d[3]
-		item.max_stack = 5 if d[3] else 1
-		item.icon = Items.icon(d[5])
-		item.scene = load(scene_path)
 		var item_path := INVENTORY + "%s.tres" % d[0]
-		error = Items.save(_write_uids, item, item_path)
+		error = Items.save(_write_uids, Items.definition(d, load(scene_path)), item_path)
 		if error != OK:
 			return error
 		_items[d[0]] = load(item_path)
 	return OK
 
 
-## The player's inventory: a hip and the back, three sections, the kit's 2D view and its 3D one
-## (the station's button chooses).
+## The player's inventory: a hip and the back, three sections, the kit's 2D and 3D views.
 func _build_body_inventory(origin: Node) -> void:
 	var body := _unique_node(_add(origin, GXDKBodyInventory.new(), "BodyInventory")) \
 		as GXDKBodyInventory
@@ -717,9 +707,8 @@ func _build_body_inventory(origin: Node) -> void:
 	var view := (load(INVENTORY_VIEW) as PackedScene).instantiate(
 		PackedScene.GEN_EDIT_STATE_INSTANCE) as GXDKInventoryView
 	_add(body, view, "GXDKInventoryView")
-	var view_3d := (load(INVENTORY_VIEW_3D) as PackedScene).instantiate(
-		PackedScene.GEN_EDIT_STATE_INSTANCE) as GXDKInventoryView3D
-	_unique_node(_add(body, view_3d, "GXDKInventoryView3D"))
+	_unique_node(_add(body, (load(INVENTORY_VIEW_3D) as PackedScene).instantiate(
+		PackedScene.GEN_EDIT_STATE_INSTANCE), "GXDKInventoryView3D"))
 	_unique_node(view)
 	body.inventory = inventory
 	body.view = view

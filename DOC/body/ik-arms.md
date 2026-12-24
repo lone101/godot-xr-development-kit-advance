@@ -1,7 +1,7 @@
 # IK arms: `GXDKArmsModifier3D` and `GXDKTwoBoneIK`
 
 > **When to read:** the avatar's elbows, shoulders, wrists or fingers come out misplaced.
-> **Sources:** `body/gxdk_arms_modifier3d.gd` (999 lines), `body/gxdk_arm_pose.gd` (135),
+> **Sources:** `body/gxdk_arms_modifier3d.gd` (983 lines), `body/gxdk_arm_pose.gd` (146),
 > `body/gxdk_two_bone_ik.gd` (128), `body/gxdk_bone_stretch.gd` (318); KIT-42 and KIT-50 in
 > [decisions.md](../changes/decisions.md#the-forks-own-decisions-kit-n).
 

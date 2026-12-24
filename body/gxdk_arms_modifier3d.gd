@@ -64,8 +64,6 @@ extends SkeletonModifier3D
 ##    or shrinking lengthwise ([member guided_stretch]).[br]
 ## 8. If a piece wraps the forearm ([member GXDKAvatarCollisionHand.forearm_thickness] < 1: a
 ##    sleeve), narrows it around its axis so the skin does not go through it.[br]
-## With [member hand_scale] the hand bone gets a uniform scale (palm and fingers, never sheared)
-## about the palm's centre, which stays on the GXDK hand's palm.[br]
 ## The bones come from [GXDKBoneProfile], so it works for VRM, Mixamo or Godot's humanoid.
 ## [member hand_profile] rolls the copied phalanges for models whose fingers rest rolled otherwise,
 ## and can copy a finger as a turn from its own rest instead of a direction (thumbs that rest far
@@ -189,11 +187,8 @@ var hands: Array[Node3D] = [null, null]
 ## hand: that way an avatar with hands to scale reaches the player's arm length. Set
 ## before [method configure].
 var lengthen := 1.0
-## Uniform scale of each hand (palm and fingers) against the model, for models whose hands are
-## too big or too small. It scales the hand bone about the palm's centre, which stays on the GXDK
-## hand's palm: the wrist moves, the grab does not. A uniform scale passes on to the fingers
-## without shearing them, and the fingertips, the contact and the shapes given to the hand follow
-## it.
+## Uniform scale of each hand bone (palm and fingers, never sheared) about the palm's centre,
+## which stays on the GXDK hand's palm; the fingertips, contact and hand shapes follow it.
 var hand_scale := 1.0:
 	set(value):
 		hand_scale = maxf(value, 0.01)
@@ -303,7 +298,7 @@ func configure(skel: Skeleton3D, bones: Dictionary, references: Array[Transform3
 	for s in 2:
 		var suffix := "_l" if s == 0 else "_r"
 		# Upper arm, forearm and hand are enough: a mitten (a single index) lacks middle and
-		# little, and the palm points are filled in (_palm_references).
+		# little, and the palm points are filled in (GXDKAvatarMeasure.palm_references).
 		var missing := ["upper_arm", "lower_arm", "hand"].filter(
 			func(p: String) -> bool: return not _bones.has(p + suffix))
 		if not missing.is_empty():
@@ -320,7 +315,7 @@ func configure(skel: Skeleton3D, bones: Dictionary, references: Array[Transform3
 		_lower_arm[s] = lower_arm
 		_hand_bone[s] = hand_bone
 		_length[s] = GXDKTwoBoneIK.lengths(skel, upper_arm, lower_arm, hand_bone) * lengthen
-		_palm_refs[s] = _palm_references(skel, s)
+		_palm_refs[s] = GXDKAvatarMeasure.palm_references(skel, _bones, s, _forward)
 		var wrist := skel.get_bone_global_rest(hand_bone)
 		var frame := GXDKAvatarCollisionHand.palm_frame(wrist.origin, _palm_point(skel, s, 0, true),
 			_palm_point(skel, s, 1, true), _palm_point(skel, s, 2, true))
@@ -451,14 +446,12 @@ func get_hand_shapes(skel: Skeleton3D, side: int) -> Dictionary:
 
 
 #region Private functions
-# The hand bone in its palm frame with hand_scale: a hand scaled k times about the wrist has its
-# palm's centre k times further, so the wrist goes k times further from the palm, and the bone's
-# basis carries the scale.
+# The hand bone in its palm frame scaled by hand_scale about the palm's centre.
 func _scale_hand_frames() -> void:
 	for s in 2:
 		var h := _rest_hand_in_frame[s]
-		_hand_in_frame[s] = h if hand_scale == 1.0 \
-			else Transform3D(h.basis.scaled(Vector3.ONE * hand_scale), h.origin * hand_scale)
+		_hand_in_frame[s] = Transform3D(h.basis.scaled(Vector3.ONE * hand_scale),
+			h.origin * hand_scale)
 		_hand_offset[s] = _references[s] * _hand_in_frame[s]
 
 
@@ -525,42 +518,6 @@ func _configure_fingers(skel: Skeleton3D, s: int, palm: Vector3) -> void:
 		rotations.resize(chain.size())
 		_open_poses[s].append(rotations)
 		_closed_poses[s].append(rotations.duplicate())
-
-
-## Middle, index and little of the palm of side [param s]: the index of their first bone or, if
-## the model does not have it, a fixed point in the hand bone's space. Without a middle finger,
-## the knuckles land on the first finger there is (without fingers, at 0.4 of the forearm beyond
-## the wrist); without index or little, both go to each side of the knuckles, with the index
-## forwards (the palm down in the T pose) and a width of 0.75 of the palm's length.
-func _palm_references(skel: Skeleton3D, s: int) -> Array:
-	var suffix := "_l" if s == 0 else "_r"
-	var r := []
-	for finger in ["middle", "index", "little"]:
-		r.append(_bones.get(finger + suffix + "1", -1))
-	if r[0] >= 0 and r[1] >= 0 and r[2] >= 0:
-		return r
-	var wrist := skel.get_bone_global_rest(_bones["hand" + suffix])
-	var knuckles := Vector3.INF
-	for finger in ["middle", "ring", "index", "little"]:
-		if _bones.has(finger + suffix + "1"):
-			knuckles = skel.get_bone_global_rest(_bones[finger + suffix + "1"]).origin
-			break
-	if knuckles == Vector3.INF:
-		knuckles = wrist.origin + (wrist.origin
-			- skel.get_bone_global_rest(_bones["lower_arm" + suffix]).origin) * 0.4
-	var palm_length := knuckles - wrist.origin
-	var axis := palm_length.normalized()
-	var to_index := _forward
-	if r[1] >= 0 and r[2] >= 0:
-		to_index = skel.get_bone_global_rest(r[1]).origin - skel.get_bone_global_rest(r[2]).origin
-	to_index = (to_index - axis * to_index.dot(axis)).normalized() * palm_length.length() * 0.375
-	var points := [knuckles, knuckles + to_index, knuckles - to_index]
-	var to_hand := wrist.affine_inverse()
-	var fill := [r[0] < 0, r[1] < 0 or r[2] < 0, r[1] < 0 or r[2] < 0]
-	for k in 3:
-		if fill[k]:
-			r[k] = to_hand * (points[k] as Vector3)
-	return r
 
 
 ## Point [param k] of the palm of side [param s] (0 middle, 1 index, 2 little) in skeleton space,
@@ -630,8 +587,7 @@ func _process_modification() -> void:
 			_twist[s] = GXDKArmPose.share_twist(skel, lower_arm, hb, bas, _twist[s], twist_share,
 				forearm_twist_limit)
 		_narrow_forearm(skel, lower_arm, hb, hand)
-		var hand_pose := Transform3D(bas, target.origin) if hand_scale == 1.0 \
-			else Transform3D(bas.scaled(Vector3.ONE * hand_scale), target.origin)
+		var hand_pose := Transform3D(bas.scaled(Vector3.ONE * hand_scale), target.origin)
 		skel.set_bone_global_pose(hb, hand_pose)
 		_update_palm(skel, s)
 		_place_fingers(skel, s, hand, bas, weight)

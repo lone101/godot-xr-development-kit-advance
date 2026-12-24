@@ -1,7 +1,7 @@
 # `GXDKAvatarCollisionHand`
 
 > **When to read:** you touch the physical hand, make a custom grab or the palm comes out turned.
-> **Sources:** `body/gxdk_avatar_collision_hand.gd` (586 lines), `extends GXDKCollisionHand`.
+> **Sources:** `body/gxdk_avatar_collision_hand.gd` (706 lines), `extends GXDKCollisionHand`.
 
 It is a complete `GXDKCollisionHand` (physics, grabbing, pointer, signals) that can give up its
 look to an avatar.

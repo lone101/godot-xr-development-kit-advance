@@ -1,8 +1,9 @@
 # `GXDKPlayerAvatar`: modes, set-up and scale
 
 > **When to read:** you put the avatar in a scene, change its mode or adjust its size.
-> **Sources:** `body/gxdk_player_avatar.gd` (1000 lines), `body/gxdk_avatar_measure.gd` (155: arm and
-> hand lengths, the forearm's radius and the model's skeleton, measured at rest); KIT-41 and patch
+> **Sources:** `body/gxdk_player_avatar.gd` (989 lines), `body/gxdk_avatar_measure.gd` (249: arm and
+> hand lengths and their split into hand size and lengthening, the palm's references, the
+> forearm's radius and the model's skeleton, measured at rest); KIT-41 and patch
 > P36 for the one representation; P50 and KIT-56 for a rolled player.
 
 ## Modes
