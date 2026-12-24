@@ -230,7 +230,8 @@ The view keeps the **player's up**, the `XROrigin3D`'s, not the world's: on a wa
 | `ui`, `panel`, `viewport` | the scene's | |
 
 API: `open(body, ids, hand)`, `close()`, `is_open()`, `flash_section(id)`,
-`get_tile_near(point, reach) -> Dictionary` (`{section, index, tile}`), `get_tile_position(tile)`.
+`get_tile_near(point, reach) -> Dictionary` (`{section, index, tile}`), `get_tile_position(tile)`
+(a `Node` since RC14), `get_tiles()` (the tiles with an item, while open).
 Signal `chosen(section, index, hand)` (a pressed tile; `hand` null means the opener).
 
 **Readability on Quest 3:** with the default panel, 24 px text is about 12 mm tall on a panel
