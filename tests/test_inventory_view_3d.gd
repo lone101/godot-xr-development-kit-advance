@@ -263,7 +263,7 @@ func _test_laser() -> void:
 	query.collision_mask = _view.area.collision_layer
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	var at: Vector3 = hit.get("position", Vector3.INF)
-	var on_face := hit.get("collider") == _view.area and at.distance_to(face) < 0.02
+	var on_face: bool = hit.get("collider") == _view.area and at.distance_to(face) < 0.02
 	var pointer := GXDKPointer.new()
 	for event: GXDKPointer.PointerEvent in [GXDKPointer.GainedFocusEvent.new(),
 			GXDKPointer.PressedEvent.new(), GXDKPointer.ReleasedEvent.new()]:

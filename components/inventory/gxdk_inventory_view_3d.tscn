@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cn85ffovvfmo1"]
 
-[ext_resource type="Script" path="res://addons/gxdk_advance/components/inventory/gxdk_inventory_view_3d.gd" id="1_v3d"]
+[ext_resource type="Script" uid="uid://cc8xt2twvdg25" path="res://addons/gxdk_advance/components/inventory/gxdk_inventory_view_3d.gd" id="1_v3d"]
 [ext_resource type="Resource" uid="uid://um6ys3h1n0lh" path="res://addons/gxdk_advance/components/inventory/gxdk_inventory_view_style_default.tres" id="2_style"]
-[ext_resource type="Script" path="res://addons/gxdk_advance/components/inventory/gxdk_inventory_view_3d_area.gd" id="3_area"]
+[ext_resource type="Script" uid="uid://bjoqkkob1vua6" path="res://addons/gxdk_advance/components/inventory/gxdk_inventory_view_3d_area.gd" id="3_area"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tile"]
 shading_mode = 0
