@@ -64,6 +64,8 @@ extends SkeletonModifier3D
 ##    or shrinking lengthwise ([member guided_stretch]).[br]
 ## 8. If a piece wraps the forearm ([member GXDKAvatarCollisionHand.forearm_thickness] < 1: a
 ##    sleeve), narrows it around its axis so the skin does not go through it.[br]
+## With [member hand_scale] the hand bone gets a uniform scale (palm and fingers, never sheared)
+## about the palm's centre, which stays on the GXDK hand's palm.[br]
 ## The bones come from [GXDKBoneProfile], so it works for VRM, Mixamo or Godot's humanoid.
 ## [member hand_profile] rolls the copied phalanges for models whose fingers rest rolled otherwise,
 ## and can copy a finger as a turn from its own rest instead of a direction (thumbs that rest far
@@ -187,6 +189,16 @@ var hands: Array[Node3D] = [null, null]
 ## hand: that way an avatar with hands to scale reaches the player's arm length. Set
 ## before [method configure].
 var lengthen := 1.0
+## Uniform scale of each hand (palm and fingers) against the model, for models whose hands are
+## too big or too small. It scales the hand bone about the palm's centre, which stays on the GXDK
+## hand's palm: the wrist moves, the grab does not. A uniform scale passes on to the fingers
+## without shearing them, and the fingertips, the contact and the shapes given to the hand follow
+## it.
+var hand_scale := 1.0:
+	set(value):
+		hand_scale = maxf(value, 0.01)
+		if _configured:
+			_scale_hand_frames()
 ## Microseconds the last finger contact of each hand took (to measure its cost).
 var contact_cost_us: Array[int] = [0, 0]
 ## The model's hand profile: each finger is copied by direction or from its rest
@@ -205,8 +217,10 @@ var _lower_arm := PackedInt32Array([-1, -1])
 var _hand_bone := PackedInt32Array([-1, -1])
 var _length: Array[Vector2] = [Vector2(), Vector2()]
 var _hand_offset: Array[Transform3D] = [Transform3D(), Transform3D()]
-# Hand bone in its palm frame.
+# Hand bone in its palm frame, with hand_scale; at rest, and the GXDK palm of each side.
 var _hand_in_frame: Array[Transform3D] = [Transform3D(), Transform3D()]
+var _rest_hand_in_frame: Array[Transform3D] = [Transform3D(), Transform3D()]
+var _references: Array[Transform3D] = [Transform3D(), Transform3D()]
 # Closing axis of the fingers, in the space of the hand bone.
 var _curl_axis: Array[Vector3] = [Vector3.RIGHT, Vector3.RIGHT]
 var _palm_refs := [[], []]       # per side: middle, index and little (bone or point in the hand)
@@ -312,8 +326,8 @@ func configure(skel: Skeleton3D, bones: Dictionary, references: Array[Transform3
 			_palm_point(skel, s, 1, true), _palm_point(skel, s, 2, true))
 		# When the avatar's anatomical frame is put on the GXDK hand's, the hand bone lands at
 		# _hand_offset (in the GXDK hand's space).
-		_hand_in_frame[s] = frame.affine_inverse() * wrist
-		_hand_offset[s] = references[s] * _hand_in_frame[s]
+		_rest_hand_in_frame[s] = frame.affine_inverse() * wrist
+		_references[s] = references[s]
 		# Closing axis: turns the fingers (frame Y) towards the palm. On a right hand the palm
 		# faces X × Y; on the left one, the other way.
 		var palm := frame.basis.z * (1.0 if s == 1 else -1.0)
@@ -323,6 +337,7 @@ func configure(skel: Skeleton3D, bones: Dictionary, references: Array[Transform3
 		_configure_fingers(skel, s, palm)
 		_rest_palm[s] = _avatar_rest_palm(skel, s)
 		_gxdk_skel[s] = null
+	_scale_hand_frames()
 	_configured = true
 
 
@@ -436,6 +451,17 @@ func get_hand_shapes(skel: Skeleton3D, side: int) -> Dictionary:
 
 
 #region Private functions
+# The hand bone in its palm frame with hand_scale: a hand scaled k times about the wrist has its
+# palm's centre k times further, so the wrist goes k times further from the palm, and the bone's
+# basis carries the scale.
+func _scale_hand_frames() -> void:
+	for s in 2:
+		var h := _rest_hand_in_frame[s]
+		_hand_in_frame[s] = h if hand_scale == 1.0 \
+			else Transform3D(h.basis.scaled(Vector3.ONE * hand_scale), h.origin * hand_scale)
+		_hand_offset[s] = _references[s] * _hand_in_frame[s]
+
+
 ## 0..1: how much the gesture weighs now (rises in 40 ms, holds and lets go).
 func _gesture_weight(s: int, delta: float) -> float:
 	if _gesture_type[s] == &"":
@@ -604,11 +630,13 @@ func _process_modification() -> void:
 			_twist[s] = GXDKArmPose.share_twist(skel, lower_arm, hb, bas, _twist[s], twist_share,
 				forearm_twist_limit)
 		_narrow_forearm(skel, lower_arm, hb, hand)
-		skel.set_bone_global_pose(hb, Transform3D(bas, target.origin))
+		var hand_pose := Transform3D(bas, target.origin) if hand_scale == 1.0 \
+			else Transform3D(bas.scaled(Vector3.ONE * hand_scale), target.origin)
+		skel.set_bone_global_pose(hb, hand_pose)
 		_update_palm(skel, s)
 		_place_fingers(skel, s, hand, bas, weight)
 		_store_forearm_frame(skel, s, lower_arm, hb)
-		_hand_frame[s] = Transform3D(bas, target.origin) * _hand_in_frame[s].affine_inverse()
+		_hand_frame[s] = hand_pose * _hand_in_frame[s].affine_inverse()
 		_pass_shapes(skel, s, hand)
 		_store_tips(skel, s)
 		if hand.get(&"hand_covered") == true:

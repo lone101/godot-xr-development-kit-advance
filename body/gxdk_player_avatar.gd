@@ -194,10 +194,26 @@ const MODEL_META := &"_gxdk_avatar_model"
 	set(value):
 		max_arm_lengthen = value
 		_request_rebuild()
+## Uniform scale of the hands (palm and fingers) on top of the arms model's, for models whose
+## hands are out of proportion; with [member hand_ratio] or [member player_hand_length] the hand
+## first gets that size. See [member body_hand_scale].
+@export_range(0.5, 2.0, 0.01) var arms_hand_scale := 1.0:
+	set(value):
+		arms_hand_scale = value
+		_apply_hand_scale()
 ## How fast the virtual torso follows the head's yaw (1/s).
 @export var yaw_follow_speed := 6.0
 
 @export_group("Full body")
+## Uniform scale of the full body's hands (palm and fingers) against the model, for models with
+## oversized or undersized hands. The hand bone is scaled about the palm's centre, which stays on
+## the GXDK hand's palm (the grab and the grab points do not move); the fingers inherit it without
+## shearing, and the fingertip ([GXDKFingertipTouch]), the finger contact and the shapes of the
+## physical hand follow it. 1 = the model's hands.
+@export_range(0.5, 2.0, 0.01) var body_hand_scale := 1.0:
+	set(value):
+		body_hand_scale = value
+		_apply_hand_scale()
 ## Scales the avatar so its eyes are at the player's eye height.
 @export var match_eye_height := true
 ## The player's eye height (m). 0 = the one GXDK forces or the highest measured in game.
@@ -429,6 +445,17 @@ func is_seated() -> bool:
 ## [method get_arms_scale] is upper arm and forearm lengthening.
 func get_hands_scale() -> float:
 	return _hands_scale
+
+
+## The hand scale that applies to the active mode: [member body_hand_scale] in
+## [code]FULL_BODY[/code], [member arms_hand_scale] in [code]IK_ARMS[/code], 1 with the GXDK
+## hands. It is on top of [method get_model_scale].
+func get_hand_scale() -> float:
+	if _active_mode == Mode.IK_ARMS:
+		return arms_hand_scale
+	if _active_mode == Mode.FULL_BODY:
+		return body_hand_scale
+	return 1.0
 #endregion
 
 
@@ -662,6 +689,7 @@ func _rebuild() -> void:
 	_arms_mod.name = "GXDKArmsModifier3D"
 	_arms_mod.hands = _hands
 	_arms_mod.lengthen = _lengthen if _active_mode == Mode.IK_ARMS else 1.0
+	_arms_mod.hand_scale = get_hand_scale()
 	# The IK offsets are in world metres: with scaled arms, a world metre is less skeleton
 	# space.
 	var arms_meter := meter / _hands_scale if _active_mode == Mode.IK_ARMS else meter
@@ -894,11 +922,21 @@ func _apply_hand_profile() -> void:
 	if Engine.is_editor_hint():
 		return
 	var profile := get_hand_profile()
+	var palm_scale := get_hand_scale() if _arms_mod != null and is_instance_valid(_arms_mod) \
+		else 1.0
 	for h in _hands:
 		if is_instance_valid(h) and h is GXDKAvatarCollisionHand:
 			(h as GXDKAvatarCollisionHand).model_profile = profile
+			(h as GXDKAvatarCollisionHand).palm_scale = palm_scale
 	if _arms_mod != null and is_instance_valid(_arms_mod):
 		_arms_mod.hand_profile = profile
+
+
+# A new hand scale reaches the arms and the hands without building the model again.
+func _apply_hand_scale() -> void:
+	if _arms_mod != null and is_instance_valid(_arms_mod):
+		_arms_mod.hand_scale = get_hand_scale()
+	_apply_hand_profile()
 
 
 # Who draws the hands (KIT-41): this avatar's model ([param by_avatar]) or the hands themselves.
