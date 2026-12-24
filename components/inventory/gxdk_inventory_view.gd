@@ -38,7 +38,9 @@ extends Node3D
 ## other hand takes a tile by gripping in front of it ([method get_tile_near]).[br][br]
 ## While closed it is hidden and its process is off (also the viewport's), so it costs nothing.
 ## Its look is a [GXDKInventoryViewStyle] ([member style]): the background of the panel, the tab
-## bar, the tile area, each tab, counter, tile and count badge.
+## bar, the tile area, each tab, counter, tile and count badge.[br][br]
+## [GXDKInventoryView3D] is the alternative with 3D tiles and the same interface: a
+## [GXDKBodyInventory] uses whichever its [member GXDKBodyInventory.view] points at.
 
 ## Emitted when a tile is pressed with the fingertip or the laser ([param hand] is null: the
 ## item goes to the hand that opened the view).
@@ -148,10 +150,22 @@ func get_tile_near(point: Vector3, reach: float) -> Dictionary:
 	return best
 
 
-## Centre of [param tile] in the world.
-func get_tile_position(tile: Control) -> Vector3:
+## The tiles with an item shown now ([GXDKInventoryTile]s here; the 3D view's own tiles in
+## [GXDKInventoryView3D]): what [method get_tile_position] takes.
+func get_tiles() -> Array[Node]:
+	var out: Array[Node] = []
+	if ui and _open:
+		out.assign(ui.get_item_tiles())
+	return out
+
+
+## Centre of [param tile] (one of [method get_tiles]) in the world.
+func get_tile_position(tile: Node) -> Vector3:
+	var control := tile as Control
+	if not control or not panel:
+		return global_position
 	var vp := Vector2(viewport.size) if viewport else Vector2.ONE
-	var c := tile.get_global_rect().get_center() / vp
+	var c := control.get_global_rect().get_center() / vp
 	var local := Vector3((c.x - 0.5) * panel.display_size.x, (0.5 - c.y) * panel.display_size.y,
 		0.0)
 	return panel.global_transform * local
