@@ -54,6 +54,8 @@ const MAX_RATIO_ERROR := 0.03
 const MAX_PALM_SHIFT := 0.003
 ## How far the fingertip may be from the avatar's index tip (m).
 const MAX_TIP_GAP := 0.001
+## The arms modifier's default [member GXDKArmsModifier3D.min_finger_radius] (m).
+const MIN_FINGER_RADIUS := 0.006
 ## Box on the table: centre of its base and size.
 const BOX_AT := Vector3(0.2, 0.75, -0.45)
 const BOX_SIZE := Vector3(0.08, 0.2, 0.08)
@@ -200,8 +202,10 @@ func _check(label: String, k: float, m: Dictionary, base: Dictionary) -> void:
 		_failures.append("%s: the avatar's palm moves %.4f m off the GXDK palm" % [tag, shift])
 	if tip_gap > MAX_TIP_GAP:
 		_failures.append("%s: the fingertip is %.4f m from the index tip" % [tag, tip_gap])
+	# The phalanges never go below the physical hand's minimum radius (GXDKArmsModifier3D).
+	var expected := Vector3(k, k, maxf(k, MIN_FINGER_RADIUS / maxf(base["radius"], 1e-6)))
 	for i in 3:
-		if absf(ratios[i] - k) > MAX_RATIO_ERROR * k:
+		if absf(ratios[i] - expected[i]) > MAX_RATIO_ERROR * expected[i]:
 			_failures.append("%s: %s scales x%.3f" % [tag,
 				["palm→tip", "the palm's length", "the phalanges' radius"][i], ratios[i]])
 

@@ -271,6 +271,14 @@ func get_tile_position(tile: Node) -> Vector3:
 	return t.global_position if t else global_position
 
 
+## The colour [param tile] is drawn with now (with the hovers and the flashes), as given to the
+## [MultiMesh].
+func get_tile_color(tile: Node) -> Color:
+	var t := tile as Tile
+	return _colors[t.instance] if t and t.instance >= 0 and t.instance < _colors.size() \
+		else Color.BLACK
+
+
 ## The tile under [param point] (in the world, projected on the tiles' plane), free ones
 ## included, or null.
 func get_tile_at(point: Vector3) -> Node3D:

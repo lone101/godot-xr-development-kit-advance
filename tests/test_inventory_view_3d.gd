@@ -174,7 +174,7 @@ func _test_open() -> void:
 				_failures.append("open: the miniature of %s is not the item's mesh" % tile.item.id)
 		var expected := _view.empty_color if tile.index < 0 else (_view.full_tile_color \
 			if tile.section == &"keys" else _view.tile_color)
-		var c := _view.tiles.multimesh.get_instance_color(tile.instance)
+		var c := _view.get_tile_color(tile)
 		if not c.is_equal_approx(expected):
 			_failures.append("open: tile %s:%d colour %s, expected %s" % [tile.section, tile.index,
 				c, expected])
@@ -213,7 +213,7 @@ func _test_other_hand() -> void:
 		return
 	var tile := items[3] as GXDKInventoryView3D.Tile
 	await _grab_point_to(0, _view.get_tile_position(tile))
-	var hovered := _view.tiles.multimesh.get_instance_color(tile.instance) \
+	var hovered := _view.get_tile_color(tile) \
 		.is_equal_approx(_view.hover_color)
 	var choose := _inv_hands[0].get_state()
 	_input[0][1] = 1.0
@@ -290,11 +290,11 @@ func _test_flash() -> void:
 		if (t as GXDKInventoryView3D.Tile).section == &"keys":
 			keys.append(t)
 	var lit := keys.all(func(t: GXDKInventoryView3D.Tile) -> bool:
-		return _view.tiles.multimesh.get_instance_color(t.instance).is_equal_approx(
+		return _view.get_tile_color(t).is_equal_approx(
 			_view.rejected_color))
 	await _frames(Bench.seconds_to_frames(_view.style.reject_flash_time) + 5)
 	var back := keys.all(func(t: GXDKInventoryView3D.Tile) -> bool:
-		return _view.tiles.multimesh.get_instance_color(t.instance).is_equal_approx(
+		return _view.get_tile_color(t).is_equal_approx(
 			_view.full_tile_color))
 	print("flash: lit %s, back %s" % [lit, back])
 	if keys.size() != 2 or not lit or not back:

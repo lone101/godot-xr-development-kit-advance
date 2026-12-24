@@ -545,6 +545,7 @@ func _process_modification() -> void:
 	if not _configured or not skel:
 		return
 	var inv := skel.global_transform.affine_inverse()
+	var world_scale := 1.0 / maxf(inv.basis.x.length(), 1e-6)
 	for s in 2:
 		var hand := hands[s]
 		if not _sides[s] or not hand or not hand.is_inside_tree():
@@ -554,11 +555,13 @@ func _process_modification() -> void:
 			continue
 		# With hand tracking, the real palm (from the joints) rules over the GXDK hand's rest
 		# palm.
-		var offset := _hand_offset[s]
+		# The hand bone's offset from the palm is in skeleton units: in metres, times the scale.
+		var hif := Transform3D(_hand_in_frame[s].basis, _hand_in_frame[s].origin * world_scale)
+		var offset := _references[s] * hif
 		if hand.has_method("get_live_palm_frame"):
 			var live: Variant = hand.get_live_palm_frame()
 			if live is Transform3D:
-				offset = (live as Transform3D) * _hand_in_frame[s]
+				offset = (live as Transform3D) * hif
 		var target: Transform3D = inv * hand.global_transform * offset
 		var weight := _gesture_weight(s, get_process_delta_time())
 		if weight > 0.0:

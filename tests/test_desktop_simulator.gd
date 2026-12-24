@@ -298,8 +298,13 @@ func _check_body_view_3d() -> void:
 	body.get_inventory().clear()
 	body.get_inventory().add(item, 2, &"left_hip")
 	_sim.active_hand = GXDKDesktopSimulator.RIGHT
-	_press_key(KEY_B)
-	await _physics(10)
+	# B goes on from the slot the last check left; up to the left hip.
+	for i in 5:
+		_press_key(KEY_B)
+		await _physics(10)
+		var slot := body.get_slot_of(hand.get_hand())
+		if slot and slot.name == &"HipLeft":
+			break
 	_press_key(KEY_G)
 	await _physics(5)
 	_press_key(KEY_B)
