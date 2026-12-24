@@ -660,7 +660,10 @@ func _test_pose_fingers() -> void:
 				[1.0, 1.0, 1.0, 0.0, 1.0], [0.2, 0.9, 0.6, 0.3, 0.5]]:
 			var a: Dictionary = current.compute_closures(c[0], c[1], c[2], c[3], c[4])
 			var b: Dictionary = legacy.call("compute_closures", c[0], c[1], c[2], c[3], c[4])
-			_check("compute_closures %s" % [c], a, b)
+			# "inputs" is new (fork issue #105, the states of state_poses): the rest must match.
+			var same := a.duplicate()
+			same.erase("inputs")
+			_check("compute_closures %s" % [c], same, b)
 			for held in [0.0, 0.6]:
 				current.pose_fingers(skels[0], side, a, held)
 				legacy.call("pose_fingers", skels[1], side, b, held)
