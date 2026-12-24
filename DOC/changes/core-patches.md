@@ -1527,6 +1527,11 @@ makes that pull need both hands for a big piece.
   `res://tests/` gets `res://tests/test_body_hold.tscn` and keeps it off, so does the prefix
   `res://tests/test_body_hold`, neither emits `activated`; a default one activates.
   `tests/test_desktop_simulator` and `tests/test_simulator_scenes` pass.
+- **Follow-up (fork issue #109, 2026-12-25):** `activate()` from the `_ready()` of a scene that
+  keeps it off was undone by the next `_process()` (`_check_scene()` saw a new scene) →
+  `activate()` and `deactivate()` record the current scene, so an explicit call stays until the
+  next scene change; the log says which rule matched (`Scenes.off_reason()`: the mark, the prefix
+  or `activation_filter`). `tests/test_simulator_scenes` checks both calls and the next change.
 - **State in this repository:** applied (2026-12-23).
 - **Upstream:** not sent (KIT-20).
 
@@ -1544,6 +1549,26 @@ makes that pull need both hands for a big piece.
   simulator log no error and one warning (a `Logger` captures them). With XR running it is not
   tested here.
 - **State in this repository:** applied (2026-12-23).
+- **Upstream:** not sent (KIT-20).
+
+## P61 · `GXDKEffectFade` covers the view wherever its node is
+
+- **File:** `effects/fade/gxdk_fade.gd` (`_ready()`, `_process()`, new `_view_node()` and
+  `_message_was_hidden`).
+- **Change:** the full-screen quad (2 x 2 m, drawn over the whole screen by its shader) had no
+  `extra_cull_margin`, so Godot culled it by where it sat in the world: with the effect under a
+  stage's root (not under the camera) and that spot out of the camera's view, nothing was faded →
+  `extra_cull_margin = 16384.0`, as `GXDKComfortVignette`'s quad. The message (and the P49 arrow
+  on it) followed the node's forward → under a `Camera3D` as before; elsewhere in front of the
+  viewport's current camera, placed at once when it shows (then followed as before).
+- **Reason:** fork issue #111, found by a game whose fade hangs from the stage's root.
+- **Origin:** fork issue [#111](https://github.com/lone101/godot-xr-development-kit-advance/issues/111),
+  2026-12-25.
+- **Checked (without a headset):** `tests/gpu/test_gpu_fade_off_camera.gd` (window and GPU, the
+  four renderer and driver pairs): the effect 3 m behind the camera, fade 1 is black looking away
+  from it and towards it, and the message is 1 m in front of the camera. Without the margin it
+  fails on all four (red: nothing faded). `test_gpu_passthrough_fade` passes.
+- **State in this repository:** applied (2026-12-25).
 - **Upstream:** not sent (KIT-20).
 
 ## Re-saved by Godot 4.8 (KIT-43)

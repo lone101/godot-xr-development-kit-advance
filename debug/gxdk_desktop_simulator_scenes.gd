@@ -54,6 +54,27 @@ static func starting_scene_path() -> String:
 	return main
 
 
+# Why [param scene] keeps the simulator off, "" if it does not: its root marked with
+# [param mark] (metadata or group), a prefix of its path in [param prefixes], or [param filter]
+# (if valid) returning false for its path. Null is the starting scene, known by its path only.
+static func off_reason(scene: Node, mark: StringName, prefixes: PackedStringArray,
+		filter: Callable) -> String:
+	if marked(scene, mark):
+		return String(mark)
+	var path := scene.scene_file_path if scene else starting_scene_path()
+	for prefix in prefixes:
+		if not prefix.is_empty() and path.begins_with(prefix):
+			return "disabled_path_prefixes: %s" % prefix
+	if filter.is_valid() and not bool(filter.call(path)):
+		return "activation_filter"
+	return ""
+
+
+# True if the root [param scene] has [param mark] set to true as metadata, or is in that group.
+static func marked(scene: Node, mark: StringName) -> bool:
+	return scene != null and (scene.is_in_group(mark) or bool(scene.get_meta(mark, false)))
+
+
 # True if the scene at [param path] keeps the simulator off: it starts with one of
 # [param prefixes], or [param filter] (if valid) returns false for it.
 static func path_disabled(path: String, prefixes: PackedStringArray, filter: Callable) -> bool:

@@ -39,8 +39,7 @@ extends "res://addons/gxdk_advance/editor/finger_pose/gxdk_finger_pose_session.g
 ## model with the profile's copy from rest and roll.[br]
 ## The dock edits [b]final poses[/b] (hand at rest, fist, index on the trigger, trigger pressed,
 ## fingers on the grip, grip pressed, thumb at rest, thumb on the buttons, holding, thumb up):
-## each one is
-## what the game shows in one controller state, and is a slice of one of the profile's poses
+## each one is what the game shows in one controller state, a slice of one of the profile's poses
 ## (the rig's [code]FINAL_POSES[/code]). Changes go to a [b]draft[/b]; each final pose has its
 ## own [b]Apply[/b], which moves it to the profile and saves it, and [b]Apply all[/b] does every
 ## one and leaves the edit mode. A profile without a file starts with a [b]proposal[/b] for this
@@ -770,9 +769,10 @@ func _build_finger(f: int) -> void:
 	row.add_child(l)
 	var inherit := _button(row, "Inherit", "This finger takes again, in this pose, the pose its "
 		+ "closure is at (as before it was edited here)", func() -> void: inherit_finger(f))
-	var controls := {"label": l, "row": row, "inherit": inherit, "params": [], "roll": []}
-	var props := _param_properties(f)
 	var labels: Array = PARAM_LABELS[0 if f == 0 else 1]
+	var controls := {"label": l, "row": row, "inherit": inherit, "params": [], "roll": [],
+		"names": labels}
+	var props := _param_properties(f)
 	for i in props.size():
 		var limits: Vector2 = PARAM_RANGES[i] if i < 4 else TWIST_RANGE
 		var s := _slider(_content, labels[i], limits.x, limits.y, 0, "°")
@@ -907,8 +907,7 @@ func _sync_fingers() -> void:
 	var sources := finger_sources
 	for f in 5:
 		var controls: Dictionary = _finger_controls[f]
-		# Every finger is editable in every final pose: one that is not of this final pose edits
-		# the pose it shows here (finger_sources).
+		# A finger not of this final pose shows its source (finger_sources), also on each slider.
 		var src: Dictionary = sources[f]
 		var shown := not src.is_empty()
 		var finger_pose: GXDKFingerPoses = src["edited"] if shown else edited
@@ -920,15 +919,21 @@ func _sync_fingers() -> void:
 		l.tooltip_text = ""
 		var share := (" (%d%% of it)" % roundi(src["weight"] * 100.0)) \
 			if shown and src["weight"] < 0.995 else ""
+		var tag := ""  # The source next to each slider too (fork issue #110).
 		if src.get("own", false):
 			l.text += "  · its own in this pose"
+			tag = "  · this pose"
 		elif src.get("inherited", false):
 			l.text += "  · inherited from \"%s\"%s" % [src["final"]["label"], share]
 			l.tooltip_text = "Edit it to give it its own value in this pose only."
+			tag = "  ← inherited from %s" % src["final"]["label"]
 		elif shown and src["final"]["name"] != final_pose["name"]:
 			l.text += "  · from \"%s\"%s, applied with it" % [src["final"]["label"], share]
+			tag = "  ← edits %s" % src["final"]["label"]
 		for i in props.size():
 			var slider := controls["params"][i] as EditorSpinSlider
+			slider.label = controls["names"][i] + tag
+			slider.tooltip_text = l.tooltip_text
 			slider.set_value_no_signal(rad_to_deg(finger_pose.get(props[i])))
 			slider.visible = shown
 		var roll: Vector3 = _draft.get(GXDKHandProfile.ROLL_PROPERTIES[f])

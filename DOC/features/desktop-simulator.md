@@ -53,7 +53,10 @@ use the arguments or a `.tscn` with the node configured.
 **Off for one scene:** a scene whose root has the metadata `gxdk_no_desktop_simulator` = `true`
 (or is in that group; constant `DISABLE_MARK`) turns the simulator off while it is the current
 scene, and the next scene without the mark turns it on again. For tests that move the
-`XRCamera3D` or the controllers by hand. `activate()` called inside a marked scene stays on.
+`XRCamera3D` or the controllers by hand. `activate()` called inside a scene that keeps it off
+stays on until the next scene change, also from that scene's `_ready()`; `deactivate()` from a
+scene that does not stays off the same way (fork issue #109). The log line says which rule
+matched: the mark, a prefix or `activation_filter`.
 
 **Off by path, decided before it activates** (fork issue #103): `disabled_path_prefixes` (for
 example `["res://tests/", "res://tools/"]`) keeps it off in every scene whose path starts with one

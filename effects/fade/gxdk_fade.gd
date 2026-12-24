@@ -33,6 +33,9 @@ extends Node3D
 ## The fade effect can be used to black out the screen and show a message
 ## to the player.
 ## This can be used for transitions or to block the view of the user.
+## GXDK Advance (P61): it covers the view wherever the node is. Under the camera (the usual
+## place) the message faces the node's forward; elsewhere (under a stage's root, for example) it
+## faces the viewport's current camera.
 
 #region Export variables
 ## Fade to black, 0.0 is visible, 1.0 is black.
@@ -98,6 +101,10 @@ var _arrow : MeshInstance3D
 var _arrow_outline : MeshInstance3D
 var _arrow_material : StandardMaterial3D
 var _arrow_outline_material : StandardMaterial3D
+
+# GXDK Advance (P61): the message was hidden last frame (placed at once when it shows again away
+# from the camera).
+var _message_was_hidden : bool = true
 #endregion
 
 #region Private functions
@@ -234,6 +241,9 @@ func _ready() -> void:
 	_screen_quad.mesh = mesh
 	_screen_quad.material_override = _screen_material
 	_screen_quad.transform.origin = Vector3(0.0, 0.0, -0.5)
+	# GXDK Advance (P61): drawn over the whole screen by its shader, so never culled by where the
+	# node is (like GXDKComfortVignette's quad).
+	_screen_quad.extra_cull_margin = 16384.0
 	_screen_quad.visible = false
 	add_child(_screen_quad, false, Node.INTERNAL_MODE_BACK)
 
@@ -282,14 +292,17 @@ func _process(delta):
 		return
 
 	if not _message.visible:
+		_message_was_hidden = true
 		set_process(false)
 		return
 
-	var t : Transform3D = global_transform
+	# GXDK Advance (P61): in front of the camera that sees it when the node is not under one.
+	var view : Node3D = _view_node()
+	var t : Transform3D = view.global_transform
 	var forward : Vector3 = -t.basis.z
 	# GXDK Advance (P50): flat on the player's up (the XR origin's), so a rolled or upside-down
 	# player sees the message straight.
-	var origin := GXDK.get_xr_origin(self)
+	var origin := GXDK.get_xr_origin(view)
 	var up : Vector3 = origin.global_basis.y.normalized() if origin else Vector3.UP
 	forward -= up * up.dot(forward)
 	forward = forward.normalized()
@@ -297,6 +310,10 @@ func _process(delta):
 	t.origin += forward * message_distance
 	t = t.looking_at(t.origin + forward, up)
 
+	# GXDK Advance (P61): away from the camera it shows where it should at once.
+	if _message_was_hidden and view != self:
+		_message.transform = t
+	_message_was_hidden = false
 	_message.transform.basis = _message.transform.basis.slerp(t.basis, delta)
 	_message.transform.origin = _message.transform.origin.lerp(t.origin, delta)
 
@@ -304,6 +321,18 @@ func _process(delta):
 	if _arrow.visible:
 		var local : Vector3 = _message.global_basis.inverse() * arrow_direction
 		_arrow.rotation = Vector3(0.0, 0.0, atan2(-local.x, -local.z))
+
+
+# GXDK Advance (P61): the node the message faces: this one under a camera, otherwise the
+# viewport's current camera (this one if there is none).
+func _view_node() -> Node3D:
+	var node : Node = self
+	while node:
+		if node is Camera3D:
+			return self
+		node = node.get_parent()
+	var camera : Camera3D = get_viewport().get_camera_3d() if get_viewport() else null
+	return camera if camera else self
 
 
 # GXDK Advance (P49): give back the passthrough state this effect changed.

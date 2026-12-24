@@ -307,7 +307,15 @@ func _run() -> void:
 	# was.
 	dock.select_final_pose("thumb_up")
 	var rest_index: float = draft.relaxed_pose.index_proximal_curl
+	# Fork issue #110: the source is also next to each slider.
+	var index_sliders: Array = dock._finger_controls[1]["params"]
+	_check(index_sliders.all(func(sl: EditorSpinSlider) -> bool:
+			return sl.label.contains("inherited from Hand at rest")),
+		"'Thumb up': each index slider says it is inherited from 'Hand at rest' (#110)")
 	dock.set_pose_value("index_proximal_curl", deg_to_rad(80.0))
+	_check(index_sliders.all(func(sl: EditorSpinSlider) -> bool:
+			return sl.label.contains("this pose") and not sl.label.contains("inherited")),
+		"'Thumb up': after an edit each index slider says it is of this pose (#110)")
 	var up_index: Dictionary = dock.finger_sources[1]
 	_check(up_index.get("own", false) and draft.has_state_finger("thumb_up", 1)
 		and is_equal_approx(draft.relaxed_pose.index_proximal_curl, rest_index)
@@ -744,6 +752,22 @@ func _test_focus_view(dock: Control, avatar: GXDKPlayerAvatar) -> void:
 		_check(dock.editing and dock.target == avatar
 			and selection.get_selected_nodes() == ([avatar] as Array[Node]),
 			"... and the avatar is still selected and edited")
+		# On the avatar's own hands, not the GXDK ones (a game's report on #70).
+		var skel := avatar.get_skeleton()
+		var hand_bones := PackedInt32Array([-1, -1])
+		for b in skel.get_bone_count():
+			var bn := skel.get_bone_name(b).to_lower()
+			if bn.ends_with("hand") and hand_bones[0 if bn.contains("left") else 1] < 0:
+				hand_bones[0 if bn.contains("left") else 1] = b
+		var far := 0.0
+		for s2: int in ([side] if side < 2 else [0, 1]):
+			var bone := hand_bones[s2]
+			var wrist := skel.global_transform * skel.get_bone_global_pose(bone).origin \
+				if bone >= 0 else Vector3(INF, INF, INF)
+			far = maxf(far, box.get_center().distance_to(wrist) if side < 2 \
+				else (0.0 if box.grow(0.1).has_point(wrist) else INF))
+		_check(far < 0.25, "... on the avatar's own hands (%.2f m from its wrist; %s)" % [far,
+			hand_bones])
 	var sizes: Array[float] = []
 	for side: int in [1, 2]:
 		dock.set_side(side)

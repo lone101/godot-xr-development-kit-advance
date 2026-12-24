@@ -278,8 +278,7 @@ static func capture_viewport(viewport: Viewport, path: String) -> Error:
 ## [code]true[/code] if [param scene] turns the simulator off: its root has the metadata
 ## [constant DISABLE_MARK] set to [code]true[/code] or is in that group.
 static func is_disabled_in(scene: Node) -> bool:
-	return scene != null and (scene.is_in_group(DISABLE_MARK) or bool(scene.get_meta(DISABLE_MARK,
-		false)))
+	return Scenes.marked(scene, DISABLE_MARK)
 
 
 ## [code]true[/code] if the simulator is active.
@@ -288,8 +287,10 @@ func is_active() -> bool:
 
 
 ## Activates the simulator now, without looking at [member activation] (if an XR interface is
-## running, like [constant ALWAYS]).
+## running, like [constant ALWAYS]). Called in a scene that keeps it off (also from its
+## [code]_ready()[/code]), it stays on until the next scene change; [method deactivate], off.
 func activate() -> void:
+	_scene = get_tree().current_scene if is_inside_tree() else _scene
 	if _active or not is_inside_tree():
 		return
 	if Scenes.xr_running():
@@ -318,6 +319,7 @@ func activate() -> void:
 
 ## Deactivates the simulator: removes its trackers and gives back those it replaced.
 func deactivate() -> void:
+	_scene = get_tree().current_scene if is_inside_tree() else _scene
 	if not _active:
 		return
 	_active = false
@@ -517,8 +519,9 @@ func _ready() -> void:
 	if _mode == Activation.AUTO and Scenes.xr_running():
 		print_verbose("GXDKDesktopSimulator: an XR interface is running, not activating")
 		return
-	if _scene_disables(_scene):
-		print("GXDKDesktopSimulator: off in this scene (%s)" % DISABLE_MARK)
+	var reason := Scenes.off_reason(_scene, DISABLE_MARK, disabled_path_prefixes, activation_filter)
+	if not reason.is_empty():
+		print("GXDKDesktopSimulator: off in this scene (%s)" % reason)
 		return
 	activate()
 
@@ -557,11 +560,6 @@ func _requested_activation() -> Activation:
 	var args := OS.get_cmdline_args() + OS.get_cmdline_user_args()
 	return Activation.NEVER if ARG_DISABLE in args else Activation.ALWAYS if ARG_FORCE in args \
 		else activation
-
-
-func _scene_disables(scene: Node) -> bool:
-	return is_disabled_in(scene) or Scenes.path_disabled(scene.scene_file_path if scene \
-		else Scenes.starting_scene_path(), disabled_path_prefixes, activation_filter)
 
 
 func _create_trackers() -> void:
@@ -677,8 +675,9 @@ func _process(delta: float) -> void:
 	_update(delta)
 
 
-# When the current scene changes, applies its DISABLE_MARK: off in a marked scene, on again in the
-# next one (unless an XR interface runs with AUTO). A call to activate() in a marked scene stays.
+# When the current scene changes, applies its rule (Scenes.off_reason()): off in such a scene, on
+# again in the next one (unless an XR interface runs with AUTO). activate() and deactivate()
+# record their scene, so a call from a new scene's _ready() stays (fork issue #109).
 func _check_scene() -> void:
 	var scene := get_tree().current_scene
 	if scene == _scene:
@@ -686,9 +685,10 @@ func _check_scene() -> void:
 	_scene = scene
 	if not scene:
 		return
-	if _scene_disables(scene):
+	var reason := Scenes.off_reason(scene, DISABLE_MARK, disabled_path_prefixes, activation_filter)
+	if not reason.is_empty():
 		if _active:
-			print("GXDKDesktopSimulator: off in this scene (%s)" % DISABLE_MARK)
+			print("GXDKDesktopSimulator: off in this scene (%s)" % reason)
 			deactivate()
 	elif not _active and _mode != Activation.NEVER \
 			and not (_mode == Activation.AUTO and Scenes.xr_running()):

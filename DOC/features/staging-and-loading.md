@@ -70,7 +70,9 @@ scripts compiled during the load (a game's first launch), while headless it work
 ## `GXDKEffectFade` (`Node3D`)
 
 `fade` (0..1), `message`, `message_distance`, `layers` (render layer 2). Used by the staging and
-by `GXDKPhysicalMovementHandler` (head inside an obstacle).
+by `GXDKPhysicalMovementHandler` (head inside an obstacle). It covers the view wherever the node
+is (P61, fork issue #111): under the camera the message faces the node's forward; elsewhere (under
+a stage's root) it faces the viewport's current camera.
 
 ## Environments
 
