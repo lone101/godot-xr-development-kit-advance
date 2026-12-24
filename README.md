@@ -142,6 +142,14 @@ do not, so they have to be rewritten. More in
 | P50 | A player body rolled around the gaze or upside down (zero g): `GXDKPlayerAvatar`'s `IK_ARMS` torso, `GXDKInventoryView` and the fade's message follow the body's up instead of the world's; the desktop simulator rolls the head with `Q`/`E` (fork issue #94, KIT-56). |
 | P51 | Pull to release: `GXDKSnapZone.grab_locked` keeps a grabbed captured body in place (a welded panel) and `pull_release_distance` makes the hand pull it that far before it comes free into the same hand; `GXDKPickup` holds it meanwhile without climbing it (fork issue #95, KIT-57). |
 | P52 | Pull to release with both hands: `GXDKSnapZone.pull_hands_required = 2` counts the pull only while both hands hold the body (the smaller of their pulls), tells a lone hand with `pull_needs_more_hands` and a `GXDKCues` double pulse, and lets the body go into both hands (fork issue #96, KIT-58). |
+| P53 | The player rests on the floor: `GXDKRaycastBody.compensate_gravity` (on) cancels gravity while the floor holds the body, so the PID no longer rests it 0.19 m below the floor at 60 Hz (0.16 m at 72 Hz); **the eyes are that much higher than before** (fork issue #97). |
+| P54 | `GXDKSeatAnchor`: seats or places the player at a marker, facing its −Z with the eyes at `eye_height`, after a steady head pose; `release()` gives it back (fork issue #98). |
+| P55 | `GXDKLocomotionHandler.body_locked` / `hold_body()`: the body stays where the game puts it (no gravity, drag, providers, raycast body or physical movement) (fork issue #99). |
+| P56 | `GXDKTeleport.follow_locomotion_enabled` (off by default) and never while the body is held; `GXDKLocomotionHandler.get_locomotion_handler()` accepts any node below the body (fork issue #100). |
+| P57 | `GXDKMantleMovement.get_last_handhold()`: the handhold the last mantle climbed from (fork issue #101). |
+| P58 | `GXDKHandZone.min_speed`: only the time the hand moves counts (stroking, rubbing); `get_hand_speed()` (fork issue #102). |
+| P59 | `GXDKDesktopSimulator.disabled_path_prefixes` and `activation_filter`: decide before it activates, with the starting scene's path (fork issue #103). |
+| P60 | "Couldn't locate head tracker!" is an error only while XR runs; without XR, one warning (fork issue #104). |
 
 **New components** (English API with the `GXDK` prefix):
 
@@ -154,6 +162,7 @@ do not, so they have to be rewritten. More in
 | `hands/` | Tracked hands: pinch to grab or press with hysteresis, an aim ray for the pointer and the teleport, and signals for hand poses defined as resources (`GXDKTrackedHandInput`, `GXDKHandPoseSignals`, `GXDKHandShape`). |
 | `components/ui/` | A panel on the wrist that shows when the palm faces the head (`GXDKWristPanel`). |
 | `components/handles/` | Handles, knobs and pulls for doors, drawers and levers (`GXDKHandle`, `GXDKHandleJoint`), with a lever that turns, a trigger toggle and an optional handhold when locked. |
+| `player/components/` | A marker that seats or places the player, facing it with a given eye height, and holds the body there (`GXDKSeatAnchor`). |
 | `player/movement_providers/` | Walking (`GXDKWalkMovement`), climbing up over a ledge (`GXDKMantleMovement`) and moving by pulling the world with the hands, turning and scaling it with two (`GXDKWorldPullMovement`). |
 | `player/interaction_functions/` | The trigger reaches what the hand holds: a gun, a torch, a spray (`GXDKHeldAction`). |
 | `components/decorators/` | How a held object moves: position and rotation locks, scaling with two hands, throw tuning and throw help towards marked targets (`GXDKGrabBehaviour`). |
@@ -177,8 +186,9 @@ full (non-pre-release) one, `1.0.0-RC7-advance.8` the first for Godot 4.8 (KIT-4
 stage load that hung with a GPU (#91), `1.0.0-RC10-advance.8` added what happens when the head
 goes into a wall: push back, or a fade with an arrow, to black or to the real world (#92), and
 `1.0.0-RC11-advance.8` a player rolled or upside down in zero g (#94) and pieces torn off by
-hand out of a snap zone (pull to release, #95), and `1.0.0-RC12-advance.8`, the latest, big
-pieces that need both hands to come off (#96)
+hand out of a snap zone (pull to release, #95), `1.0.0-RC12-advance.8` big pieces that need
+both hands to come off (#96), and `1.0.0-RC13-advance.8`, the latest, the player resting on the
+floor (eyes about 16 cm higher at 72 Hz), seats and holding the body (#97-#104)
 ([releases](https://github.com/lone101/godot-xr-development-kit-advance/releases),
 [notes](DOC/changes/releases.md)). The P1, P2 and P6 fixes are proposed to GodotVR in
 [#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136); nothing else is sent to the

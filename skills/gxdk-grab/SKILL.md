@@ -78,8 +78,8 @@ through `GXDKHighlight.add(self, mesh, material)` and `GXDKHighlight.remove_all(
 writing `material_overlay`, so it does not wipe or restore the kit's highlights.
 
 A spot that reacts to a hand coming close, resting or holding there (a palm reader, a scanner):
-`GXDKHandZone` (`radius`, `hold_time`, `max_speed`; signals `hand_entered`, `hand_held`,
-`hand_exited`). Details: `DOC/features/hand-zone.md` of the kit.
+`GXDKHandZone` (`radius`, `hold_time`, `max_speed`, `min_speed` for a stroke or a rub; signals
+`hand_entered`, `hand_held`, `hand_exited`). Details: `DOC/features/hand-zone.md` of the kit.
 
 ## Snap zones (receivers, sockets, key and lock)
 

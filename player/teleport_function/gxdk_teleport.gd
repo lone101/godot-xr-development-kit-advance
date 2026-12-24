@@ -70,6 +70,11 @@ enum AimMode {
 ## or do we toggle it?
 @export_enum("Toggle", "Hold") var teleport_action_mode: int = 0
 
+## GXDK Advance (P56): if on, the teleport does not aim while
+## [member GXDKLocomotionHandler.locomotion_enabled] is off (an aim in progress is cancelled).
+## While the handler holds the body ([method GXDKLocomotionHandler.is_body_held]) it never aims.
+@export var follow_locomotion_enabled: bool = false
+
 ## Action map input for rotating our target
 @export var rotate_action: String = "primary.x":
 	set(value):
@@ -150,6 +155,8 @@ static var _on_teleport: Array[Callable]
 var _xr_origin: XROrigin3D
 var _xr_controller: XRController3D
 var _character_body: CharacterBody3D
+# GXDK Advance (P56): the body's locomotion handler, looked up when needed.
+var _locomotion_handler: GXDKLocomotionHandler
 var _fade_effect: GXDKEffectFade
 var _tween: Tween
 var _raycast: RayCast3D
@@ -295,6 +302,16 @@ func _set_aimed_spot(spot: GXDKTeleportSpot) -> void:
 	_aimed_spot = spot
 	if spot:
 		spot._set_aimed_by(self, true)
+
+
+# GXDK Advance (P56): true if the handler holds the body, or locomotion is off and we follow it.
+func _is_locomotion_blocked() -> bool:
+	if not _locomotion_handler and _character_body:
+		_locomotion_handler = GXDKLocomotionHandler.get_locomotion_handler(_character_body)
+	if not _locomotion_handler:
+		return false
+	return _locomotion_handler.is_body_held() \
+		or (follow_locomotion_enabled and not _locomotion_handler.locomotion_enabled)
 
 
 # Reanable movement providers we previously disabled.
@@ -545,6 +562,7 @@ func _exit_tree():
 		_xr_controller = null
 
 	_character_body = null
+	_locomotion_handler = null # GXDK Advance (P56)
 	_xr_origin = null
 	_set_aimed_spot(null) # GXDK Advance (P22)
 
@@ -564,6 +582,11 @@ func _physics_process(delta):
 		# slerp() needs two rotations ("Basis must be normalized") and the ray would be scaled.
 		_raycast.basis = _raycast.basis.orthonormalized().slerp(target_basis.orthonormalized(), 0.25)
 		_raycast.position = lerp(_raycast.position, global_position, 0.25)
+
+	# GXDK Advance (P56): locomotion off (if followed) or the body held cancels the aim.
+	if _teleport_activate_pressed and not _fading and _is_locomotion_blocked():
+		_teleport_activate_pressed = false
+		_teleport_cancel()
 
 	if not enabled or not _raycast:
 		return
@@ -642,6 +665,8 @@ func _get_rotate_input() -> float:
 func _on_button_pressed(action_name):
 	if not enabled:
 		return # GXDK Advance (P17): presses while disabled do not count.
+	if action_name == teleport_action and _is_locomotion_blocked():
+		return # GXDK Advance (P56): nor while locomotion is off (if followed) or the body held.
 	if action_name == teleport_action and _fading:
 		# GXDK Advance (P31): a press during the fade would start an aim that the end of the fade
 		# breaks (movement and the hand given back); it and its release do not count.
@@ -656,6 +681,8 @@ func _on_button_pressed(action_name):
 func _on_button_released(action_name):
 	if not enabled:
 		return # GXDK Advance (P17): see _on_button_pressed().
+	if action_name == teleport_action and _is_locomotion_blocked():
+		return # GXDK Advance (P56): see _on_button_pressed().
 	if action_name == teleport_action and (_fading or _ignore_release):
 		_ignore_release = false # GXDK Advance (P31): see _on_button_pressed().
 		return

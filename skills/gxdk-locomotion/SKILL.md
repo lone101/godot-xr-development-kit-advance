@@ -1,6 +1,6 @@
 ---
 name: gxdk-locomotion
-description: "Move the player in a game with GXDK Advance — two-stick walking (GXDKWalkMovement: speeds, snap or smooth turn, jump, crouch, comfort), one stick (GXDKDirectMovement), teleport (GXDKTeleport), the comfort vignette (GXDKComfortVignette), climbing up over a ledge (GXDKMantleMovement), pulling the world with the hands (GXDKWorldPullMovement), custom movement providers (GXDKMovementProvider) and GXDKLocomotionHandler (one movement at a time, stopping all locomotion). Use it when adding or tuning the player's movement, turning, jumping, crouching or mantling, if the player does not move with the stick or moves the wrong way, or to decide comfortable values for the Quest."
+description: "Move the player in a game with GXDK Advance — two-stick walking (GXDKWalkMovement: speeds, snap or smooth turn, jump, crouch, comfort), one stick (GXDKDirectMovement), teleport (GXDKTeleport), the comfort vignette (GXDKComfortVignette), climbing up over a ledge (GXDKMantleMovement), pulling the world with the hands (GXDKWorldPullMovement), custom movement providers (GXDKMovementProvider), GXDKLocomotionHandler (one movement at a time, stopping all locomotion, holding the body still), seating or placing the player (GXDKSeatAnchor) and the player's resting height on the floor (GXDKRaycastBody.compensate_gravity). Use it when adding or tuning the player's movement, turning, jumping, crouching or mantling, if the player does not move with the stick or moves the wrong way, or to decide comfortable values for the Quest."
 ---
 
 # Locomotion with GXDK Advance
@@ -39,7 +39,9 @@ Before changing the comfort values, read why they are what they are:
   `get_last_spot()` says where the player arrived. Details: `DOC/features/locomotion.md` of the
   kit.
   While `enabled` is false its button does nothing. A `GXDKHandFocus` on the hand turns it off
-  while that hand holds something (skill `gxdk-grab`).
+  while that hand holds something (skill `gxdk-grab`). With `follow_locomotion_enabled = true` it
+  also stops aiming while the handler's `locomotion_enabled` is off (a menu), so the game does not
+  have to turn every teleport off by hand; while the body is held it never aims.
 - **Comfort vignette:** a `GXDKComfortVignette` as a child of the `XRCamera3D`. No wiring needed:
   it measures how the `XROrigin3D` moves. `enabled` for the menu option; `max_intensity`,
   `speed_full` and `turn_full` to tune it.
@@ -62,7 +64,8 @@ Before changing the comfort values, read why they are what they are:
   `GXDKRaycastBody`. While a hand climbs and the head is pushed 0.3 m above a walkable top, it puts
   the player on top (`mode` `FADE` or `SMOOTH`). Handholds in the `gxdk_no_mantle` group never
   mantle. Pausing it mid-way (`locomotion_enabled` off for a menu) finishes it at once, fade
-  cleared. Read `<kit>/DOC/features/locomotion.md#gxdkmantlemovement-gxdkmovementprovider`.
+  cleared. `get_last_handhold()` says which node the hand held when the last mantle started (in
+  `mantle_started`, to know which ledge was climbed); `mantle_to(target, handhold)` from the game. Read `<kit>/DOC/features/locomotion.md#gxdkmantlemovement-gxdkmovementprovider`.
 - **Pulling the world with the hands** (zero gravity, swimming, flying): add a
   `GXDKWorldPullMovement` to the `CharacterBody3D`. Holding the grip with an empty hand and moving
   it moves the player the other way; two hands also turn the player (`two_hand_turn`) and, with
@@ -85,6 +88,18 @@ Before changing the comfort values, read why they are what they are:
   `<kit>/DOC/features/locomotion.md#a-body-rolled-or-upside-down-in-free-flight-fork-issue-94-patch-p50`.
 - **A menu:** `handler.locomotion_enabled = false` pauses every provider at once (not `enabled`
   one by one). Gravity and the body keep working, and a hand on a handhold keeps holding on.
+- **The body must stay put** (a seat, a bed, a cutscene) **with the head free:**
+  `handler.body_locked = true`, or `handler.hold_body(self)` / `release_body(self)` from each node
+  that needs it (a freed node lets go). Nothing moves the body then: no gravity, providers,
+  `GXDKRaycastBody`, physical movement or teleport. `body_held_changed(held)` tells when.
+  `GXDKLocomotionHandler.get_locomotion_handler(node)` finds the handler from any node below the
+  body.
+- **Seating or placing the player:** a `GXDKSeatAnchor` (`Marker3D`, −Z where the player looks)
+  and `await seat.seat(player)`: it waits for a steady head pose, faces the marker's −Z and puts
+  the eyes `eye_height` above it; `hold_body` and `stop_locomotion` (both true) keep the player
+  seated until `release()`. With both off the player stands on the marker with that eye height.
+  Without XR it returns at once. Read
+  `<kit>/DOC/features/locomotion.md#seating-or-placing-the-player-gxdkseatanchor-patch-p54`.
 - Signal `active_provider_changed(provider)` (null when nobody has control); on a provider,
   `is_paused()` and `has_control()`.
 
@@ -98,7 +113,12 @@ Before changing the comfort values, read why they are what they are:
 - **The jump does not go up:** `jump_enabled` is off by default.
 - **The jump is too high or too low:** `jump_velocity` gives the physical height v² / 2g (4 m/s ≈
   0.8 m, 2.4 m/s ≈ 0.3 m; v = √(2gh)). A jump tuned when the raycast body still braked it (about
-  0.27 m at 4 m/s) can get that back with `keep_jump_impulse = false`.
+  0.27 m at 4 m/s) gets that back only with `keep_jump_impulse = false` and
+  `GXDKRaycastBody.compensate_gravity = false` (since RC13 the raycast body no longer brakes it).
+- **The player stands about 16 cm higher than before RC13** (at 72 Hz): since P53
+  `GXDKRaycastBody` rests the body on the floor instead of below it, at any physics rate. Remove a
+  game offset that compensated it; `compensate_gravity = false` gives the old height back
+  (`<kit>/DOC/features/locomotion.md#resting-on-the-floor-patch-p53-fork-issue-97`).
 - **Crouching does not lower the camera:** that is on purpose. The headset gives the camera
   height; crouching only lowers the speed (`crouch_speed_factor`).
 - Pending validation on the Quest: whether 2.5 m/s and 30° steps are comfortable

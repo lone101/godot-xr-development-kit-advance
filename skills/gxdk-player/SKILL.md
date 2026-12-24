@@ -30,7 +30,10 @@ To see every component wired in one scene before building your own, open
 4. **Player:** one instance per stage of
    `res://addons/gxdk_advance/prefabs/gxdk_character_body_3d.tscn` (GXDK hands), or of
    `res://addons/gxdk_advance/body/gxdk_avatar_character_body_3d.tscn` if you want arms
-   or a body (skill `gxdk-avatar`).
+   or a body (skill `gxdk-avatar`). To start a stage with the player on a spot, a seat or a bed,
+   facing a direction with a given eye height, use a `GXDKSeatAnchor` (`await seat.seat(player)`,
+   skill `gxdk-locomotion`) instead of moving the origin by hand. Since RC13 the body rests on the
+   floor (about 16 cm higher at 72 Hz than before).
 5. **Touching with the finger** (optional): a `GXDKFingertipTouch` child of each
    `GXDKCollisionHand` lets the index tip press `GXDKPressButton`s (physical buttons, signals
    `pressed`, `released`, `toggled`) and touch `GXDKUI2Din3D` panels like a mouse. The panels' area
@@ -145,6 +148,7 @@ sub-threads froze the game on D3D12 and never finished on Vulkan, while headless
 - **`GXDKPickup` grabs nothing:** its default `collision_mask` is 1. Give it
   `GXDKPhysicsLayers.PICKUP_MASK` and leave the grabbables on layer 2 (and the handles on 19).
 - **The player bumps into the handles in a doorway:** handles go on 19, outside 1-8.
-- **Without a headset "Couldn't locate head tracker!" shows up:** it is normal. To play without a
-  headset, skill `gxdk-no-headset`.
+- **Without a headset "GXDK: no head tracker and XR is not running" shows up once:** it is normal.
+  To play without a headset, skill `gxdk-no-headset`. The `Couldn't locate head tracker!` error
+  only shows with XR running, and then it is real.
 - **`GXDKStaticPlayerRig` is deprecated** (recentring problems): use the `CharacterBody3D`.

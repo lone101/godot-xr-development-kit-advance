@@ -36,7 +36,8 @@ extends Node3D
 ## ([signal GXDKMantleMovement.mantle_blocked]) and that a handhold in the
 ## [code]gxdk_no_mantle[/code] group never mantles; and that turning
 ## [member GXDKLocomotionHandler.locomotion_enabled] off in the middle of the fade finishes the
-## mantle at once (on top, the fade cleared) instead of leaving the screen half dark.
+## mantle at once (on top, the fade cleared) instead of leaving the screen half dark; and that
+## [method GXDKMantleMovement.get_last_handhold] gives the block (fork issue #101).
 ## Usage: [code]res://tests/test_mantle.tscn -- [folder][/code] (with a folder and without
 ## [code]--headless[/code], it saves a screenshot on top of the block).
 
@@ -126,7 +127,7 @@ func _check_mantle(mode: GXDKMantleMovement.Mode, label: String) -> void:
 		pos.y, pos.z, _pickup.has_picked_up(), _handler.get_active_provider()])
 	if _events != ["started", "finished"]:
 		_failures.append("%s: the mantle gives %s, not started and finished" % [label, _events])
-	# GXDKRaycastBody holds the body a bit below any floor: compare with how it rests on the ground.
+	# Compare with how GXDKRaycastBody rests the body on the ground (on it since P53).
 	if absf(pos.y - (LEDGE_TOP + _rest_y)) > FEET_TOLERANCE:
 		_failures.append("%s: the body ends at %.3f m, not resting on the top (%.3f)" % [label,
 			pos.y, LEDGE_TOP + _rest_y])
@@ -136,6 +137,10 @@ func _check_mantle(mode: GXDKMantleMovement.Mode, label: String) -> void:
 		_failures.append("%s: the hand still holds the ledge" % label)
 	if _handler.get_active_provider() != null or _mantle.is_mantling():
 		_failures.append("%s: the mantle keeps control" % label)
+	# Fork issue #101: it tells which handhold it climbed from.
+	if _mantle.get_last_handhold() != _ledge:
+		_failures.append("%s: get_last_handhold() gives %s, not the ledge" % [label,
+			_mantle.get_last_handhold()])
 
 
 ## A ceiling 1.2 m over the ledge: there is no room, it does not mantle and reports it once.
@@ -163,6 +168,8 @@ func _check_excluded() -> void:
 	print("excluded: events %s" % [_events])
 	if not _events.is_empty():
 		_failures.append("a handhold in gxdk_no_mantle gives %s" % [_events])
+	# Let go first: the head is above the ledge, so the same hold would mantle once it may.
+	await _reset_player()
 	_ledge.remove_from_group(&"gxdk_no_mantle")
 
 

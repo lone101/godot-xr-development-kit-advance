@@ -121,10 +121,16 @@ const CONTROLLER_POSES: Array[StringName] = [&"default", &"aim", &"grip"]
 const REST_POSITIONS: Array[Vector3] = [Vector3(-0.18, -0.3, -0.45), Vector3(0.18, -0.3, -0.45)]
 ## Help text ([kbd]F1[/kbd]), one line per entry (in [code]gxdk_desktop_simulator_help.gd[/code]).
 const HELP: Array[String] = preload("gxdk_desktop_simulator_help.gd").LINES
+const Scenes := preload("gxdk_desktop_simulator_scenes.gd")
+## Set before it enters the tree: called with the scene's path, [code]false[/code] keeps it off.
+static var activation_filter: Callable = Callable()
 
 #region Export variables
 ## When it activates. The command line wins over this.
 @export var activation: Activation = Activation.AUTO
+
+## Scene path prefixes ([code]res://tests/[/code]) that keep it off, decided before it activates.
+@export var disabled_path_prefixes: PackedStringArray = []
 
 ## Eye height above the [XROrigin3D], standing.
 @export_range(0.5, 2.5, 0.01, "suffix:m") var head_height: float = 1.7
@@ -286,7 +292,7 @@ func is_active() -> bool:
 func activate() -> void:
 	if _active or not is_inside_tree():
 		return
-	if _xr_running():
+	if Scenes.xr_running():
 		_mode = Activation.ALWAYS
 	_active = true
 	_viewport_was_xr = get_viewport().use_xr
@@ -508,10 +514,10 @@ func _ready() -> void:
 	# Godot starts OpenXR before the scripts (if enabled in the project), so here it is already
 	# known. As an autoload, this happens before the scene: the player finds the trackers in its
 	# _ready(). If an interface starts later (GXDKStartXR), _process() turns it off.
-	if _mode == Activation.AUTO and _xr_running():
+	if _mode == Activation.AUTO and Scenes.xr_running():
 		print_verbose("GXDKDesktopSimulator: an XR interface is running, not activating")
 		return
-	if is_disabled_in(_scene):
+	if _scene_disables(_scene):
 		print("GXDKDesktopSimulator: off in this scene (%s)" % DISABLE_MARK)
 		return
 	activate()
@@ -549,19 +555,13 @@ func _warp_to_hand(hand: int) -> void:
 
 func _requested_activation() -> Activation:
 	var args := OS.get_cmdline_args() + OS.get_cmdline_user_args()
-	if ARG_DISABLE in args:
-		return Activation.NEVER
-	if ARG_FORCE in args:
-		return Activation.ALWAYS
-	return activation
+	return Activation.NEVER if ARG_DISABLE in args else Activation.ALWAYS if ARG_FORCE in args \
+		else activation
 
 
-func _xr_running() -> bool:
-	var openxr := XRServer.find_interface("OpenXR")
-	if openxr and openxr.is_initialized():
-		return true
-	var primary := XRServer.primary_interface
-	return primary != null and primary.is_initialized()
+func _scene_disables(scene: Node) -> bool:
+	return is_disabled_in(scene) or Scenes.path_disabled(scene.scene_file_path if scene \
+		else Scenes.starting_scene_path(), disabled_path_prefixes, activation_filter)
 
 
 func _create_trackers() -> void:
@@ -668,7 +668,7 @@ func _process(delta: float) -> void:
 	_check_scene()
 	if not _active:
 		return
-	if _mode == Activation.AUTO and _xr_running():
+	if _mode == Activation.AUTO and Scenes.xr_running():
 		print("GXDKDesktopSimulator: an XR interface started, deactivating")
 		deactivate()
 		return
@@ -686,12 +686,12 @@ func _check_scene() -> void:
 	_scene = scene
 	if not scene:
 		return
-	if is_disabled_in(scene):
+	if _scene_disables(scene):
 		if _active:
 			print("GXDKDesktopSimulator: off in this scene (%s)" % DISABLE_MARK)
 			deactivate()
 	elif not _active and _mode != Activation.NEVER \
-			and not (_mode == Activation.AUTO and _xr_running()):
+			and not (_mode == Activation.AUTO and Scenes.xr_running()):
 		activate()
 
 

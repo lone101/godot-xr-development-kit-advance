@@ -6,6 +6,8 @@
 > (patch P22), `effects/vignette/`, `tests/test_teleport_targets.gd`, `tests/test_walk_movement.gd`,
 > `tests/test_comfort_vignette.gd`, `tests/test_locomotion_control.gd`, `tests/test_mantle.gd`,
 > `tests/test_world_pull.gd`, `tests/test_gravity_direction.gd`, `tests/test_body_slope_and_turn.gd`,
+> `player/components/gxdk_seat_anchor.gd`, `tests/test_floor_rest.gd`, `tests/test_body_hold.gd`
+> (patches P53 to P57),
 > `player/components/gxdk_physical_movement_handler.gd`, `effects/fade/` and `tests/test_head_in_wall.gd`
 > (patch [P49](../changes/core-patches.md#p49--head-in-a-wall-push-back-or-a-fade-with-an-arrow-to-black-or-to-the-real-world)); patches
 > [P20](../changes/core-patches.md#p20--gxdklocomotionhandler-one-movement-at-a-time) and
@@ -83,7 +85,7 @@ it works without `XRController3D` nodes and with the [desktop simulator](desktop
 | | `smooth_turn_speed` | 90°/s | Only with `SMOOTH`, with the stick fully pushed. |
 | Jump and crouch | `jump_enabled` | false | |
 | | `jump_velocity` | 4 m/s | Height v² / 2g: about 0.8 m with Earth gravity (0.78 m measured with the prefab); 3.1 m/s ≈ 0.5 m, 2.4 m/s ≈ 0.3 m (0.28 measured). For a height h, v = √(2gh). |
-| | `keep_jump_impulse` | true | Keeps the impulse while `GXDKRaycastBody` still reports the floor (see below). Off, the raycast body brakes the jump: 4 m/s rise only 0.27 m. |
+| | `keep_jump_impulse` | true | Keeps the impulse while `GXDKRaycastBody` still reports the floor (see below). Since P53 the raycast body no longer brakes the jump, so off changes nothing (4 m/s rise 0.78 m either way); with the raycast body's `compensate_gravity` off it brakes it again and off gives 0.27 m, as before RC13. |
 | | `crouch_enabled` | false | Turning it off stands the player up. |
 | | `crouch_speed_factor` | 0.5 | |
 
@@ -94,8 +96,8 @@ asks for, in world space, without applying it. Configuration warnings if both st
 or `release_threshold` is not lower than `press_threshold`.
 
 **Jumping and `GXDKRaycastBody`.** The PID with which `GXDKRaycastBody` holds the body to the floor
-rests it a few centimetres below and brakes the rise while the body is still in that band (the
-handler still reports "on floor"): with the impulse alone, 4 m/s rose 0.27 m. `GXDKWalkMovement`
+brakes the rise while the body is still near the floor (the handler still reports "on floor"):
+before P53, with the impulse alone, 4 m/s rose 0.27 m. `GXDKWalkMovement`
 keeps the jump velocity without braking (ballistic, subtracting gravity) until the handler stops
 reporting floor or there is a ceiling. For that it must go **after** `GXDKRaycastBody` among the
 body's children; in the prefab, any added node already is. With `keep_jump_impulse` off it does
@@ -133,7 +135,8 @@ the `gxdk_character_body_3d.tscn` prefab): with the simulator keys, in half a se
 (2 mm) and stops within a couple of frames on release; crouched, 0.60 m (0.625). The held right
 arrow gives a single −30° step and the left one undoes it; smooth turning turns 90.0° in one
 second. The jump rises 0.78 m only once with the arrow held and comes back to the floor; at
-2.4 m/s it rises 0.28 m, and without `keep_jump_impulse` 4 m/s rise 0.27 m. Walking
+2.4 m/s it rises 0.28 m, and without `keep_jump_impulse` 4 m/s rise 0.78 m too since P53 (0.27 m
+with `GXDKRaycastBody.compensate_gravity` off, as before). Walking
 three seconds against a wall, the body stays 0.30 m from its face and the camera 0.20 m: they do
 not go through. **Pending validation on the headset:** the comfort of the speeds and the turn,
 jumping with the GXDK body and how stopping dead feels. On 2026-12-02: a 3 m/s knockback with the
@@ -166,7 +169,7 @@ How it finds the ledge: from the climbing hand, `ledge_depth` further from the b
 down from `max_ledge_above_hand` above the hand to `max_ledge_below_hand` below it; it has to hit
 a surface no steeper than the body's `floor_max_angle`. If the ray starts inside the wall (the
 wall goes on up), there is no ledge. The body lands on that point and then rests on it the way
-`GXDKRaycastBody` holds it on any floor (about 0.2 m below the surface with the prefab).
+`GXDKRaycastBody` holds it on any floor (on the surface since P53; 0.2 m below it before RC13).
 
 | Group | Property | Default | Note |
 |---|---|---|---|
@@ -185,16 +188,19 @@ wall goes on up), there is no ledge. The body lands on that point and then rests
 Signals `mantle_started(target)`, `mantle_finished(target)` and `mantle_blocked(target)` (once per
 attempt when there is a ledge but the body does not fit; `target` is where the feet would go).
 Methods: `is_mantling()`, `find_ledge(pickup)` (the landing point next to that climbing hand, or
-null) and `mantle_to(target)` (from the game, for example with a button; false if it does not
-fit).
+null), `mantle_to(target, handhold = null)` (from the game, for example with a button; false if it
+does not fit) and `get_last_handhold()` (fork issue #101, patch P57): the node the hand held when
+the last mantle started (the climbing pickup's `get_picked_up()`, or the `handhold` given to
+`mantle_to()`; null if none), so the game knows which ledge or object the player climbed from. It
+is set before `mantle_started` and kept after `mantle_finished`.
 
 Tested with `tests/test_mantle` (2026-12-01, without a headset, with the simulator): the right hand
 grabs the top edge of a 1.5 m block and goes down 40 cm, which pushes the body up while climbing.
 With `FADE` and with `SMOOTH` the mantle starts once, the body ends on the block 0.4 m past the
-edge resting as on the ground (1.308 m, the ground's −0.197 m plus 1.5), the hand has let go and
+edge resting as on the ground (1.500 m since P53; 1.308 m before), `get_last_handhold()` is the block, the hand has let go and
 nobody keeps control. With a ceiling 1.2 m above the ledge it reports `mantle_blocked` once and does
 not move; a block in `gxdk_no_mantle` does not mantle. Turning `locomotion_enabled` off during the
-fade (at 0.11) clears it and puts the player on the block (1.308 m) with `started` and `finished`
+fade (at 0.11) clears it and puts the player on the block with `started` and `finished`
 (2026-12-02; before, the fade stayed at 0.11 and the player fell). **Pending on the headset:** whether pushing
 the head 0.3 m above the edge feels natural, the comfort of `SMOOTH`, and the settling of the body
 on the ledge at the end of the fade.
@@ -313,6 +319,10 @@ Quest: whether the defaults are comfortable.
   `forbid_group`, `forbid_mask`, and `get_aimed_spot()`, `get_last_spot()`,
   `get_target_transform()`, `can_teleport()`. See
   [teleport targets](#teleport-targets-spots-and-no-go-areas-fork-issue-28-patch-p22).
+- **Locomotion off (patch P56, fork issue #100):** with `follow_locomotion_enabled` (default false,
+  as before) it does not aim while `GXDKLocomotionHandler.locomotion_enabled` is off, and an aim
+  in progress is cancelled when it goes off. While the handler holds the body
+  ([holding the body](#holding-the-body-patch-p55)) it never aims, whatever that property says.
 - **Patch P17:** while `enabled` is false the button does nothing, and disabling it during a
   teleport cancels it for good (before, a click while disabled was remembered and the teleport
   started when it was enabled again). [`GXDKHandFocus`](hand-focus.md) turns it off while the hand
@@ -484,6 +494,74 @@ the passthrough cut through the OpenXR compositor, the arrow's size and readabil
 Callbacks to avoid polling every frame: `register_on_floor_callback()` (landing, taking off) and
 `register_floor_friction_callback()` (surface change). Useful for footsteps or stealth.
 
+`GXDKLocomotionHandler.get_locomotion_handler(node)` (static) finds the handler of the body that
+contains `node`: since P56 any node below the `CharacterBody3D` works (a hand, a pickup, the
+camera), not only the body itself.
+
+## Resting on the floor (patch P53, fork issue #97)
+
+Before RC13 `GXDKRaycastBody` held the body against gravity with its height PID alone, so the PID
+needed a height error to cancel `g · delta` every step: the body rested 0.192 m below the floor at
+60 Hz, 0.158 m at 72 Hz, 0.124 m at 90 Hz, 0.090 m at 120 Hz and 0.674 m with
+`Engine.time_scale = 4` (measured), and the eyes went down with it. With `compensate_gravity`
+(default **true**) the floor holds the body up against gravity itself, and the PID only corrects
+the error. The body also counts as on the floor a little above it (2 cm, or what gravity drops it
+in one physics step when that is more), where the PID pulls it down instead of letting it fall and
+bounce, unless it moves up faster than 0.5 m/s (a jump, a climb); and a body that sinks into the
+floor stops there instead of springing back. Its `pid_controller` is duplicated per body (unless it
+is already local to the scene), so two players do not share the integral.
+
+**What changes for a game:** the player stands about 16 cm higher at 72 Hz (calculated from the
+numbers above), so the eyes are higher too, and feet, footstep checks and anything placed against
+the old resting height move with them. `compensate_gravity = false` gives the old behaviour back.
+
+Tested with `tests/test_floor_rest` (2026-12-24, without a headset): dropped from 0.5 m on a flat
+floor, the body rests within 1 mm of it at 60, 72, 90 and 120 Hz, and within 2.5 mm with
+`Engine.time_scale = 4`.
+`test_walk_movement` (steps, slopes, jump, crouch), `test_gravity_direction` (any direction and
+zero g), `test_mantle` and the rest of the bench pass. **Pending on the headset:** the eye height
+felt at 72, 90 and 120 Hz.
+
+## Holding the body (patch P55)
+
+Fork issue #99. For a seat, a bed, a ladder animation or a cutscene the game sometimes needs the
+body to stay exactly where it puts it. With `GXDKLocomotionHandler.body_locked = true`, or while
+any node holds it with `hold_body(who)` (until `release_body(who)`; a freed node lets go), the
+handler leaves the body alone: no drag, gravity, alignment, providers (not even
+`GXDKRaycastBody`) or `move_and_slide()`, its velocity is zero, `GXDKPhysicalMovementHandler`
+does not move or turn it under the head and `GXDKTeleport` does not aim. The head still moves
+freely around it, and `is_provider_paused()` is true for every provider.
+`is_body_held()` tells whether it is held and `body_held_changed(held)` is emitted when that
+changes. Defaults: nothing holds it, as before.
+
+## Seating or placing the player: `GXDKSeatAnchor` (patch P54)
+
+Fork issue #98. `player/components/gxdk_seat_anchor.gd`, a `Marker3D`: put it where the player
+should be (a seat, a bed, a spawn point, the start of a cutscene), upright, with its −Z where the
+player must look.
+
+- `seat(player = null) -> bool` (coroutine): places the `CharacterBody3D` on the marker, waits for
+  a valid and steady head pose (with XR: `steady_frames` frames within `steady_distance`, at most
+  `max_wait_frames`, then the last valid pose), turns the `XROrigin3D` so the view faces the
+  marker's −Z and sets the eyes `eye_height` above the marker. Without XR it does not wait: it uses
+  the head as it is (the desktop simulator's or the camera's) and returns at once. False if there
+  is no player or another `seat()`/`release()` came meanwhile.
+- `hold_body` (true): the handler holds the body there (see above). `stop_locomotion` (true): it
+  turns `locomotion_enabled` off. Off both, the player **stands** on the marker: the neck goes over
+  it, `GXDKPhysicalMovementHandler` keeps the body under the head and `eye_height` (if above 0)
+  becomes its `player_target_eye_height` until the release.
+- `release()`: lets the body go, gives `locomotion_enabled` and the eye height back and cancels a
+  `seat()` still waiting. Leaving the tree releases too.
+- Also `player` (if empty: the first `XROrigin3D` whose parent is a `CharacterBody3D`),
+  `seat_on_ready`, `is_seated()`, `get_seated_player()`, signals `seated(player)` and
+  `released(player)`.
+
+Tested with `tests/test_body_hold` (2026-12-24, without a headset): seated on a marker at
+(2, 0.45, −1) turned 90° with `eye_height` 0.8 the eyes end on the marker's spot at 1.25 m looking
+along its −Z, the body stays while held and gravity is on, and the release gives everything back;
+standing on a marker the eyes end at the handler's calibrated height. **Pending on the headset:**
+waiting for the head pose after the headset is put on or the view recentred.
+
 ## One movement at a time (patch P20)
 
 Fork issue [#30](https://github.com/lone101/godot-xr-development-kit-advance/issues/30)
@@ -498,13 +576,15 @@ pause**:
 
 Climbing and teleporting take control by themselves, so walking stops while a hand holds a
 handhold or the teleport arc is aiming. Gravity, drag, `move_and_slide()` and `GXDKRaycastBody`
-(`pauses_for_others = false`) always run, so the body stays on the floor. A hand holding a
+(`pauses_for_others = false`) always run, so the body stays on the floor, unless the handler
+[holds the body](#holding-the-body-patch-p55). A hand holding a
 handhold keeps holding the player with `locomotion_enabled` off: opening a menu while climbing does
 not drop the player.
 
 | `GXDKLocomotionHandler` | Default | Use |
 |---|---|---|
 | `locomotion_enabled` | true | Off, no provider moves the player. Emits `locomotion_enabled_changed(enabled)`. |
+| `body_locked` | false | On, the handler holds the body (P55, see above). |
 | Control › `climb_takes_control` | true | Holding a static handhold with a `GXDKPickup` (`is_climbing()`) takes control. |
 | Control › `climb_priority` | 10 | Also pauses climbing under a higher priority (a mantle). |
 | Control › `teleport_takes_control` | true | A `GXDKTeleport` takes control from `teleport_started` to `teleport_cancelled` or `teleport_done`. |

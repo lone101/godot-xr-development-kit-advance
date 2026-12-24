@@ -127,6 +127,8 @@ var _xr_origin : XROrigin3D
 var _xr_camera : XRCamera3D
 var _character_body : CharacterBody3D
 var _debug_info : Label3D
+# GXDK Advance (P55): our body's locomotion handler, to know if it holds the body.
+var _locomotion_handler : GXDKLocomotionHandler
 #endregion
 
 #region Private functions
@@ -138,7 +140,7 @@ func _calibrate_height() -> void:
 	# XRCamera3D node may not be updated yet, so go straight to the source!
 	var head_tracker : XRPositionalTracker = XRServer.get_tracker("head")
 	if not head_tracker:
-		push_error("GXDK: Couldn't locate head tracker!")
+		_report_no_head_tracker() # GXDK Advance (P60)
 		return
 
 	var pose : XRPose = head_tracker.get_pose("default")
@@ -196,6 +198,8 @@ func _ready() -> void:
 		_character_body = _xr_origin.get_parent()
 		if _character_body:
 			_starting_transform = _character_body.transform
+			# GXDK Advance (P55)
+			_locomotion_handler = GXDKLocomotionHandler.get_locomotion_handler(_character_body)
 
 			# Setup our shape query for head collisions
 			var shape : SphereShape3D = SphereShape3D.new()
@@ -260,7 +264,7 @@ func _process(delta) -> void:
 
 		var head_tracker : XRPositionalTracker = XRServer.get_tracker("head")
 		if not head_tracker:
-			push_error("GXDK: Couldn't locate head tracker!")
+			_report_no_head_tracker() # GXDK Advance (P60)
 			return
 
 		var pose : XRPose = head_tracker.get_pose("default")
@@ -301,6 +305,11 @@ func _physics_process(delta) -> void:
 
 	if not _xr_camera:
 		set_physics_process(false)
+		return
+
+	# GXDK Advance (P55): the handler holds the body: it stays where the game put it, and the
+	# origin where the game left it (a seat sets the eye height there).
+	if _locomotion_handler and _locomotion_handler.is_body_held():
 		return
 
 	# Start by rotating the player to face the same way our real player is
@@ -387,6 +396,18 @@ func _physics_process(delta) -> void:
 				_set_fade_arrow(-blocked)
 
 
+# GXDK Advance (P60): without a head tracker, an error while XR runs; without XR (no headset and
+# no desktop simulator) a single warning, since there is no head to track.
+static func _report_no_head_tracker() -> void:
+	var xr : XRInterface = XRServer.primary_interface
+	if xr and xr.is_initialized():
+		push_error("GXDK: Couldn't locate head tracker!")
+	elif not Engine.has_meta(&"gxdk_warned_no_head_tracker"):
+		Engine.set_meta(&"gxdk_warned_no_head_tracker", true)
+		push_warning("GXDK: no head tracker and XR is not running: the player's height is not "
+			+ "calibrated.")
+
+
 # GXDK Advance (P49): the fade's arrow points along [param direction] (world space), if shown.
 func _set_fade_arrow(direction : Vector3) -> void:
 	_xr_fade_effect.arrow_direction = direction if fade_show_arrow else Vector3.ZERO
@@ -421,7 +442,7 @@ func _on_pose_recentered() -> void:
 	# XRCamera3D node may not be updated yet, so go straight to the source!
 	var head_tracker : XRPositionalTracker = XRServer.get_tracker("head")
 	if not head_tracker:
-		push_error("GXDK: Couldn't locate head tracker!")
+		_report_no_head_tracker() # GXDK Advance (P60)
 		return
 
 	var pose : XRPose = head_tracker.get_pose("default")

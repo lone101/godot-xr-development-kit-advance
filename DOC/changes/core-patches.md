@@ -1356,6 +1356,196 @@ makes that pull need both hands for a big piece.
 - **State in this repository:** applied (2026-12-19).
 - **Upstream:** not sent (KIT-20).
 
+## P53 · `GXDKRaycastBody`: the player rests on the floor, not 0.19 m below it
+
+- **File:** `player/movement_providers/gxdk_raycast_body.gd` (export `compensate_gravity`, constants
+  `REST_BAND` and `RISING_SPEED`, new `_ready()`; `_process_locomotion()`).
+- **Change:** the PID's output alone held the body up against gravity → while the floor ray holds
+  the body (from `REST_BAND`, 2 cm, above the floor down, or from what gravity drops the body
+  in one physics step when that is more: 4.4 cm at 60 Hz with `Engine.time_scale` 4), the body
+  cancels the gravity the
+  `GXDKLocomotionHandler` adds after it (feed-forward along the body's up), the floor stops a body
+  that sinks into it (its velocity into the floor is dropped), and the PID only corrects the
+  height error, two-sided in that band; a body rising faster than `RISING_SPEED` (0.5 m/s: a jump,
+  a climb) is left alone in the band. Each raycast body gets its own copy of the PID resource (the
+  default one is preloaded and was shared with its stored integral and last error by every
+  player). `compensate_gravity` off gives the old behaviour exactly.
+- **Reason:** fork issue #97: at rest the PID's output must cancel `g · delta`; with
+  `default_raycast_pid_controller.tres` (proportional 0.8, integral 0.1 saturated at 0.1, so the
+  integral gives at most 0.01) the rest comes from a height error of `(g · delta − 0.01) / 0.8`:
+  the body, the origin and the camera rested **0.192 m below the floor at 60 Hz, 0.158 m at 72 Hz,
+  0.124 m at 90 Hz and 0.090 m at 120 Hz** (`GXDKStartXR` sets the physics rate from the headset's
+  refresh rate), and 0.674 m (the end of the ray) with `Engine.time_scale` 4. The integral's
+  saturation has been 0.1 since upstream added the raycast body (`3273e9f`): it was not lowered
+  in this repository, and raising it would only move the error into a slower wind-up. A first
+  version with the feed-forward alone rested within 1 cm but jittered 6 mm (the body fell freely
+  as soon as it was above the floor) and kept a woken box awake next to the hand
+  (`tests/test_physics_sleep`); the band and the stop into the floor settle it within 1 mm. With
+  a fixed 2 cm band a long step (`Engine.time_scale` 4) still bounced between −8 and +2 cm: one
+  step of free fall from the band's top went past the floor, so the band grows with the step.
+- **Visible change:** the player's eyes are higher than before by that error: about **16 cm on a
+  Quest 3 at 72 Hz** (19 cm at 60 Hz, 12 cm at 90 Hz; calculated, not measured on the headset).
+  Jumps are no longer braked by the PID, so `GXDKWalkMovement.keep_jump_impulse` only matters with
+  `compensate_gravity` off. A landing no longer sinks into the floor and springs back.
+- **Origin:** fork issue [#97](https://github.com/lone101/godot-xr-development-kit-advance/issues/97),
+  2026-12-23.
+- **Checked (without a headset):** new `tests/test_floor_rest`: dropped from 0.5 m on a flat floor,
+  the body rests between +0.2 mm and +0.9 mm above it at 60, 72, 90 and 120 Hz and between
+  +1.9 mm and +2.5 mm with `Engine.time_scale` 4 (it failed before the fix with the numbers above). `tests/test_walk_movement`
+  (4 m/s jump: 0.78 m with and without `keep_jump_impulse`; braked to 0.27 m without it and
+  with `compensate_gravity` off, as before), `test_gravity_direction`, `test_body_slope_and_turn`, `test_mantle`,
+  `test_world_pull`, `test_finger_grab` and `test_physics_sleep` pass, and the whole bench.
+- **State in this repository:** applied (2026-12-23).
+- **Upstream:** not sent (KIT-20).
+
+## P54 · `GXDKSeatAnchor`: seat or place the player at a marker (new node)
+
+- **Files:** new `player/components/gxdk_seat_anchor.gd`; it uses P55's body hold.
+- **Change:** none in existing code. A `Marker3D` with `seat(player)` (a coroutine), `release()`,
+  `is_seated()`, `get_seated_player()`, signals `seated(player)` and `released(player)`, and
+  exports `eye_height` (1.2 m), `hold_body` (true), `stop_locomotion` (true), `player`,
+  `seat_on_ready` (false), `max_wait_frames` (120), `steady_frames` (8) and `steady_distance`
+  (0.01 m). `seat()` puts the body on the marker, waits for a valid and steady head pose (with XR),
+  turns the `XROrigin3D` so the view faces the marker's −Z and puts the eyes `eye_height` above
+  it; held, the eyes are above the marker; standing (`hold_body` off), the neck, and `eye_height`
+  becomes the `GXDKPhysicalMovementHandler`'s `player_target_eye_height` until `release()`.
+  Without XR it does not wait (the simulator's head or the camera's pose).
+- **Reason:** fork issue #98: games repeated the same recentring code in every stage that seats
+  the player or starts it at a spawn point.
+- **Origin:** fork issue [#98](https://github.com/lone101/godot-xr-development-kit-advance/issues/98),
+  2026-12-23.
+- **Checked (without a headset):** `tests/test_body_hold`, part 6: with the simulator's head
+  turned 40°, `seat()` on a marker turned 90° returns at once (0 frames), the body is on the marker
+  (0 mm), the eyes 0.8 m above it (within 1 cm) and the view faces its −Z (0.0°); locomotion off
+  and the body held; `release()` gives both back; `seated` and `released` once. Standing, on a
+  marker turned −30° with the head turned −70°: the view faces its −Z, the body stays on it and
+  the eyes keep the calibrated height. **Pending on the headset:** the wait for a steady pose and
+  how the recentre feels.
+- **State in this repository:** applied (2026-12-23).
+- **Upstream:** not sent (KIT-20).
+
+## P55 · `GXDKLocomotionHandler` can hold the body (`body_locked`, `hold_body()`)
+
+- **Files:** `player/components/gxdk_locomotion_handler.gd` (export `body_locked`, signal
+  `body_held_changed`, `hold_body()`, `release_body()`, `is_body_held()`, `is_provider_paused()`,
+  `_physics_process()`, new `_notify_body_held()`) and
+  `player/components/gxdk_physical_movement_handler.gd` (`_ready()`, `_physics_process()`).
+- **Change:** with `locomotion_enabled` off the handler still applied drag, gravity, alignment,
+  `GXDKRaycastBody` and `move_and_slide()`, and `GXDKPhysicalMovementHandler` moved the body under
+  the head and reset the origin's height (confirmed by reading the code: it was documented as the
+  purpose of `locomotion_enabled`) → while the body is held (`body_locked`, or any node that called
+  `hold_body(who)` until `release_body(who)` or until it leaves the tree) the handler zeroes the
+  velocity and does nothing else, every provider pauses (also `GXDKRaycastBody`, whose
+  `pauses_for_others` is false), and the physical movement handler leaves the body and the origin
+  where the game put them. The head still moves freely. Off by default.
+- **Reason:** fork issue #99: a seated player inside a bed's collider was lifted onto it (0.37 m in
+  3 s), and games disabled `GXDKLocomotionHandler`, `GXDKRaycastBody` and
+  `GXDKPhysicalMovementHandler` by node path to keep the body still.
+- **Origin:** fork issue [#99](https://github.com/lone101/godot-xr-development-kit-advance/issues/99),
+  2026-12-23.
+- **Checked (without a headset):** `tests/test_body_hold`, part 5: inside a 0.4 m box the body is
+  lifted on top of it without holding; with `body_locked` it stays in place (0 mm) for 2 s, turning
+  the head 60° does not turn it, it stays in the air at 1 m, and the teleport does not aim;
+  `hold_body()` holds it the same until `release_body()`, after which it falls to the floor;
+  `body_held_changed` gives `[true, false, true, false]`.
+- **State in this repository:** applied (2026-12-23).
+- **Upstream:** not sent (KIT-20).
+
+## P56 · `GXDKTeleport` can follow `locomotion_enabled`; `get_locomotion_handler()` from any node
+
+- **Files:** `player/teleport_function/gxdk_teleport.gd` (export `follow_locomotion_enabled`,
+  `_physics_process()`, `_on_button_pressed()`, `_on_button_released()`, `_exit_tree()`, new
+  `_is_locomotion_blocked()`) and `player/components/gxdk_locomotion_handler.gd`
+  (`get_locomotion_handler()`).
+- **Change:** the teleport aimed and teleported with `locomotion_enabled` off → with
+  `follow_locomotion_enabled` (off by default, so nothing changes) it ignores its button while
+  locomotion is off and cancels an aim in progress; while the handler holds the body (P55) it
+  never aims. `get_locomotion_handler(node)` returned null unless given the `CharacterBody3D` →
+  any node below the body finds its handler (its parameter is now a `Node`).
+- **Reason:** fork issue #100: a game that turns locomotion off for a menu or a seat had to disable
+  the teleport by name too.
+- **Origin:** fork issue [#100](https://github.com/lone101/godot-xr-development-kit-advance/issues/100),
+  2026-12-23.
+- **Checked (without a headset):** `tests/test_body_hold`, parts 3 and 4: the handler is found from
+  the camera, the teleport and the body, and null from a node outside; with locomotion off the
+  teleport aims by default (`started`), does not with `follow_locomotion_enabled`, and an aim in
+  progress is cancelled when locomotion goes off (`started`, `cancelled`).
+- **State in this repository:** applied (2026-12-23).
+- **Upstream:** not sent (KIT-20).
+
+## P57 · `GXDKMantleMovement.get_last_handhold()`
+
+- **File:** `player/movement_providers/gxdk_mantle_movement.gd` (the fork's own: `mantle_to()`
+  gains an optional `handhold`, `_check_climbing()`, new `get_last_handhold()`).
+- **Change:** the signals said where the player landed but not which handhold it climbed from,
+  and the hands have let go by then → `get_last_handhold()` returns the body the climbing hand
+  held when the mantle started (kept until the next one). The signals keep their arguments, so
+  existing connections still work.
+- **Reason:** fork issue #101 (a game that reacts to the ledge climbed: a window, a roof).
+- **Origin:** fork issue [#101](https://github.com/lone101/godot-xr-development-kit-advance/issues/101),
+  2026-12-23.
+- **Checked (without a headset):** `tests/test_mantle`: after a `FADE` and a `SMOOTH` mantle,
+  `get_last_handhold()` is the block.
+- **State in this repository:** applied (2026-12-23).
+- **Upstream:** not sent (KIT-20).
+
+## P58 · `GXDKHandZone.min_speed` for stroking and rubbing gestures
+
+- **File:** `components/hand_zone/gxdk_hand_zone.gd` (the fork's own: export `min_speed`, new
+  `get_hand_speed()`, `_check_hand()`, `_physics_process()`, `_clear()`).
+- **Change:** only `max_speed` (the hand must rest) → with `min_speed` above 0 only the time the
+  hand moves at least that fast counts towards `hold_time`; a slower hand pauses the hold, it does
+  not start it again. `get_hand_speed(hand)` gives the hand's speed inside the zone. 0 by default.
+- **Reason:** fork issue #102: stroking an animal, rubbing or polishing a surface.
+- **Origin:** fork issue [#102](https://github.com/lone101/godot-xr-development-kit-advance/issues/102),
+  2026-12-23.
+- **Checked (without a headset):** `tests/test_hand_zone`, part 2b: with `min_speed` 0.3 m/s and
+  `hold_time` 0.4 s, a resting hand adds nothing in 30 frames; stroking 12 frames gives a partial
+  progress and a speed above 0.3 m/s; resting again keeps that progress; stroking 30 more frames
+  emits `hand_held` once.
+- **State in this repository:** applied (2026-12-23).
+- **Upstream:** not sent (KIT-20).
+
+## P59 · `GXDKDesktopSimulator`: decide before it activates (`disabled_path_prefixes`, `activation_filter`)
+
+- **Files:** `debug/gxdk_desktop_simulator.gd` (the fork's own: export `disabled_path_prefixes`,
+  static `activation_filter`, `_ready()`, `_check_scene()`, new `_scene_disables()`) and new
+  `debug/gxdk_desktop_simulator_scenes.gd` (the starting scene's path, the prefix and filter check,
+  and `_xr_running()` moved there to keep the simulator under gdlint's 1000 lines; it does not
+  name the simulator's class, since a preload cycle stalled the editor's threaded load).
+- **Change:** the scene mark `gxdk_no_desktop_simulator` is read on the current scene, which an
+  autoload does not have yet: it activated and turned off only once the scene was current → a
+  scene whose path starts with one of `disabled_path_prefixes`, or for which
+  `GXDKDesktopSimulator.activation_filter` (a static `Callable` set by an earlier autoload) returns
+  false, keeps it off, checked with the starting scene's path (the command line's scene or the
+  project's main scene) before it activates and with each new scene. Empty by default.
+- **Reason:** fork issue #103: test scenes that move the camera or the trackers by hand were
+  trampled before the mark was read, and games added a child node that sets `activation = NEVER`.
+- **Origin:** fork issue [#103](https://github.com/lone101/godot-xr-development-kit-advance/issues/103),
+  2026-12-23.
+- **Checked (without a headset):** `tests/test_body_hold`, part 2: a filter that refuses
+  `res://tests/` gets `res://tests/test_body_hold.tscn` and keeps it off, so does the prefix
+  `res://tests/test_body_hold`, neither emits `activated`; a default one activates.
+  `tests/test_desktop_simulator` and `tests/test_simulator_scenes` pass.
+- **State in this repository:** applied (2026-12-23).
+- **Upstream:** not sent (KIT-20).
+
+## P60 · `GXDKPhysicalMovementHandler`: no head tracker without XR is one warning, not an error
+
+- **File:** `player/components/gxdk_physical_movement_handler.gd` (`_calibrate_height()`,
+  `_process()`, `_on_pose_recentered()`, new `_report_no_head_tracker()`).
+- **Change:** `push_error("GXDK: Couldn't locate head tracker!")` on every player and recentre →
+  the same error while an XR interface is initialised; without XR (no headset and no desktop
+  simulator) a single `push_warning` per run (an `Engine` metadata flag).
+- **Reason:** fork issue #104: games' test logs counted the error on every headless run.
+- **Origin:** fork issue [#104](https://github.com/lone101/godot-xr-development-kit-advance/issues/104),
+  2026-12-23.
+- **Checked (without a headset):** `tests/test_body_hold`, part 1: two players without the
+  simulator log no error and one warning (a `Logger` captures them). With XR running it is not
+  tested here.
+- **State in this repository:** applied (2026-12-23).
+- **Upstream:** not sent (KIT-20).
+
 ## Re-saved by Godot 4.8 (KIT-43)
 
 Since `1.0.0-RC7-advance.8` the kit's scenes and resources are in the format the Godot 4.8 editor

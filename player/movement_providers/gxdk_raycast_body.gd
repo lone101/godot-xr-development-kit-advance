@@ -84,6 +84,12 @@ extends GXDKMovementProvider
 @export var pid_controller : GXDKLinearPIDController = \
 	preload("res://addons/gxdk_advance/player/movement_providers/default_raycast_pid_controller.tres")
 
+## GXDK Advance (P53): while the floor holds the body, cancel the gravity the
+## [GXDKLocomotionHandler] adds, so the PID only corrects the height error and the
+## body rests on the floor. Off, the PID holds gravity with a height error and the
+## body rests below the floor (0.19 m at 60 Hz, 0.16 m at 72 Hz), as before.
+@export var compensate_gravity : bool = true
+
 @export_group("Debug")
 
 ## Show our debug shape.
@@ -100,6 +106,11 @@ extends GXDKMovementProvider
 #endregion
 
 #region Private variables
+# GXDK Advance (P53): how far above the floor it still holds the body (m), and the speed up from
+# which a body in that band is left alone (m/s).
+const REST_BAND : float = 0.02
+const RISING_SPEED : float = 0.5
+
 # Default eye level we use, should be nice to source this from GXDKPhysicalMovementHandler
 # but this is for editor purposes only...
 var _default_eye_level : float = 1.6
@@ -140,6 +151,13 @@ func get_floor_friction() -> float:
 # The body support keeps working while another provider has control (GXDK Advance).
 func _init() -> void:
 	pauses_for_others = false
+
+
+# GXDK Advance (P53): the default PID is a preloaded resource, shared by every raycast body, and
+# it stores the integral and the last error: each body gets its own copy.
+func _ready() -> void:
+	if not Engine.is_editor_hint() and pid_controller and not pid_controller.resource_local_to_scene:
+		pid_controller = pid_controller.duplicate()
 
 
 # Verifies if we have a valid configuration.
@@ -264,7 +282,18 @@ func _process_locomotion(delta : float) -> void:
 		var collision_object = collision.collider
 		collision_height = (character_transform_inverse * collision.position).y
 		var collision_normal : Vector3 = character_transform_inverse.basis * collision.normal
-		if collision_height < 0.0:
+		# GXDK Advance (P53): with compensate_gravity the body rests on the floor itself, so the
+		# floor also holds it a little above (REST_BAND, or what gravity drops it in one step
+		# when that is more, with a long step): there the PID pulls it down gently instead of
+		# letting it fall and bounce, unless it moves up fast (a jump, a climb).
+		var body_up : Vector3 = _character_body.global_basis.y.normalized()
+		var band : float = 0.0
+		if compensate_gravity:
+			var fall : float = absf(_character_body.get_gravity().dot(body_up)) * delta * delta
+			band = maxf(REST_BAND, fall)
+		var rising : bool = collision_height < 0.0 \
+			and _character_body.velocity.dot(body_up) > RISING_SPEED
+		if collision_height < -band:
 			_is_on_floor = false
 		else:
 			# GXDK Advance (P27): the normal is in the body's space: compare it with its local up.
@@ -284,9 +313,23 @@ func _process_locomotion(delta : float) -> void:
 					var push : Vector3 = gravity.bounce(collision.normal) * delta
 					_character_body.velocity += push.slide(-gravity.normalized())
 
-			# Use a PID controller to control our height.
-			var pid_factor : float = pid_controller.calculate(delta, collision_height, 0.0)
-			_character_body.velocity -= _character_body.global_basis.y * pid_factor
+			if not rising:
+				# GXDK Advance (P53): the floor holds the body up against gravity (the handler adds
+				# it after us), so the PID only corrects the error instead of holding gravity with
+				# it.
+				# The floor also stops a body that sinks into it, instead of a spring that bounces
+				# it and winds the PID's integral up.
+				if compensate_gravity:
+					var gravity_up : float = _character_body.get_gravity().dot(body_up)
+					if gravity_up < 0.0:
+						_character_body.velocity -= body_up * gravity_up * delta
+					var sinking : float = _character_body.velocity.dot(body_up)
+					if collision_height > 0.0 and sinking < 0.0:
+						_character_body.velocity -= body_up * sinking
+
+				# Use a PID controller to control our height.
+				var pid_factor : float = pid_controller.calculate(delta, collision_height, 0.0)
+				_character_body.velocity -= _character_body.global_basis.y * pid_factor
 
 		_floor_friction = 0.0
 		if _is_on_floor:
