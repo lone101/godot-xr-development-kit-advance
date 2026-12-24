@@ -104,7 +104,7 @@ children change (fork issue #85, `GXDKAvatarMeasure.player_nodes()` and `movemen
 | | `max_arm_lengthen` | 1.6 | Cap of the arm and forearm lengthening. |
 | | `arms_hand_scale` | 1.0 | Uniform scale of the hands on top of the arms model's (0.5-2.0), about the palm's centre; changes live (fork issue #70). |
 | | `yaw_follow_speed` | 6.0 | 1/s. |
-| Full body | `body_hand_scale` | 1.0 | Uniform scale of the full body's hands, palm and fingers (0.5-2.0), for models with oversized or undersized hands; the palm stays on the grab, without shear ([hand size](full-body.md#hand-size-body_hand_scale-fork-issue-70)). |
+| Full body | `body_hand_scale` | 1.0 | Uniform scale of the full body's hands, palm and fingers (0.5-2.0), for models with oversized or undersized hands; the palm stays on the grab, without shear ([hand size](full-body.md#hand-size-fork-issue-70)). |
 | | `match_eye_height` | true | The avatar's eyes at the player's (scale 0.8–1.3). |
 | | `player_eye_height` | 0 | 0 = the one of `GXDKPhysicalMovementHandler`, or the highest measured. |
 | | `torso_turn_threshold`, `torso_recenter_speed` | 40°, 0.6 | |
@@ -141,7 +141,7 @@ The calibrated arm is measured by `GXDKBodyCalibration` and passed here with `ap
 
 On top of that, `arms_hand_scale` (and `body_hand_scale` in `FULL_BODY`) scales only the hands,
 uniformly and about the palm's centre: for a model whose hands are out of proportion with its own
-arms. `get_hand_scale()` gives the active one ([hand size](full-body.md#hand-size-body_hand_scale-fork-issue-70)).
+arms. `get_hand_scale()` gives the active one ([hand size](full-body.md#hand-size-fork-issue-70)).
 
 ## Public API
 

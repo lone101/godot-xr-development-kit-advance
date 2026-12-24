@@ -41,7 +41,7 @@ The avatar prefab, `body/gxdk_avatar_character_body_3d.tscn`, in `GXDK_HANDS` mo
 |---|---|
 | Body | `GXDKWalkMovement`, `GXDKMantleMovement` (after `GXDKRaycastBody`), `GXDKWorldPullMovement` (off until its station's button: a grip in the air would make the player float), `GXDKHeldAction` (serves both hands). |
 | `XRCamera3D` | `GXDKComfortVignette`, `GXDKGazePointer` (off until its station's button turns it on). |
-| `XROrigin3D` | `GXDKRoom` with `show_planes`; `BodyInventory` (`GXDKBodyInventory`): right hip with tools, back with parts and keys, and the kit's view ([inventory](inventory.md)). |
+| `XROrigin3D` | `GXDKRoom` with `show_planes`; `BodyInventory` (`GXDKBodyInventory`): right hip with tools, back with parts and keys, the kit's 2D view and its 3D view (`GXDKInventoryView3D`) ([inventory](inventory.md)). |
 | Each hand | `GXDKPickup` (`collision_mask = PICKUP_MASK`), `GXDKPointer`, `GXDKFingertipTouch`, `GXDKLongReach`, `GXDKTrackedHandInput`, `GXDKHandPoseSignals`, `GXDKInventoryHand`, `GXDKHandFocus` (last). |
 | Right hand | `GXDKTeleport` (click the right stick). |
 | Left hand | `GXDKWristPanel` with a `GXDKUI2Din3D` menu: reset the showroom, comfort vignette, hand inspector overlay. |
@@ -72,7 +72,7 @@ nodes the script uses are scene-unique (`%LampButton`, `%LockZone`…).
 | `HandInspector` | South-east wall | A `GXDKHandInspector` (debugger tab always; the overlay with the wall button). | [debugging](debug-and-spectator.md#what-the-hands-do-gxdkhandinspector) |
 | `MixedReality` | South-east wall | A wall button that toggles passthrough (the staging's, or `GXDKPassthrough` with F6) and hides the room's own floor and walls meanwhile; "not supported here" without a headset. | [mixed reality](mixed-reality.md) |
 | `PhysicsMonitor` | South-east wall | A `GXDKPhysicsMonitor` and a readout of awake and sleeping bodies. | [debugging](debug-and-spectator.md#awake-bodies-gxdkphysicsmonitor) |
-| `Inventory` | South-west | Two wrenches, four bolts and two keys (scenes and definitions in `samples/showroom/inventory/`) to keep at the right hip (tools) and on the back (parts, keys); a lock (`GXDKSnapZone`) that turns green with a key; keys cannot be dropped (`keep_until_placed`); a sign with each section's "n / max". | [inventory](inventory.md) |
+| `Inventory` | South-west | Two wrenches, four bolts and two keys (scenes and definitions in `samples/showroom/inventory/`) to keep at the right hip (tools) and on the back (parts, keys); a lock (`GXDKSnapZone`) that turns green with a key; keys cannot be dropped (`keep_until_placed`); a sign with each section's "n / max"; a button that switches the view between the 2D panel and the 3D tiles. | [inventory](inventory.md) |
 | `AlwaysOnTop` | South, behind `Handles` | A `GXDKUI2Din3D` menu (`%OnTopPanel`) behind a wall: the pointer still clicks it (it does not collide with bodies) but nothing shows; a toggle press button calls `set_menu_on_top()`, which sets the panel's `always_on_top` and every pointer's `laser_on_top` (patch P40). | [always on top](ui-and-pointer.md#always-on-top-fork-issue-79) |
 | `TrackedHands` | South-east wall | A readout of the poses each hand holds (`GXDKHandPoseSignals`); with controllers down, pinch grabs and presses. | [tracked hands](tracked-hands.md) |
 
@@ -114,7 +114,8 @@ hand resting on it, the door opening and closing, the long reach modes, the gaze
 area, the climbable ledge, the button facing out of the wall, the wall, wrist and station switches (world pull included), the
 player standing on the gravity wall (P27; added 2026-12-02 with fork issue #35),
 passthrough without XR, the physics and pose readouts and the inventory (two slots, three
-sections, a wrench stored, the label and the lock with a key), and the always-on-top button
+sections, a wrench stored, the label and the lock with a key, the view button switching to the 3D
+view and back), and the always-on-top button
 setting the panel and every pointer on and off, with a click on the menu behind the wall, and the
 pull panel starting welded in its zone, the button cutting the weld and welding it again, and its
 wide panel captured by a zone that needs both hands and whose label answers a lone hand (the

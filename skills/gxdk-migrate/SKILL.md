@@ -25,6 +25,25 @@ Expand-Archive "$env:USERPROFILE\Downloads\gxdk-advance-<tag>.zip" -DestinationP
 If the game has the kit as a git submodule instead (the alternative), check out the new tag in
 `addons/gxdk_advance` and commit the submodule.
 
+## To `1.0.0-RC14-advance.8` (hand size, 3D inventory view)
+
+Same Godot 4.8; replace `addons/gxdk_advance/` as usual. Nothing changes with the defaults; no
+API removed. One signature widened: `GXDKInventoryView.get_tile_position(tile)` takes a `Node`
+(was `Control`); a game's subclass that overrides it must change the type. Setting
+`GXDKBodyInventory.view` at run time now closes the open view and connects the new one. What
+each new piece can replace in a game:
+
+- **Hands too big or too small** (#70): `GXDKPlayerAvatar.body_hand_scale` (`FULL_BODY`) and
+  `arms_hand_scale` (`IK_ARMS`) replace scaling the hand bones from the game (which sheared the
+  fingers or moved the grab): the hand scales uniformly about the palm's centre, and the
+  fingertip, the hand's shapes and the grab clearances follow.
+- **A 3D inventory** (#62): `GXDKInventoryView3D` (instance
+  `<kit>/components/inventory/gxdk_inventory_view_3d.tscn` under the body inventory and set it on
+  `GXDKBodyInventory.view`) replaces a game's own 3D tiles; `GXDKItemDefinition.miniature_mesh`
+  gives an item a light model for its tile. Skill `gxdk-inventory`.
+
+From before RC13, also follow the RC13 section.
+
 ## To `1.0.0-RC13-advance.8` (the player rests on the floor, seats, holding the body)
 
 Same Godot 4.8; replace `addons/gxdk_advance/` as usual. No API changed or removed. **One change

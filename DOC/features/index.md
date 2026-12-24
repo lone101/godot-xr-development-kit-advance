@@ -15,7 +15,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | [tracked-hands.md](tracked-hands.md) | Hand tracking without controllers: pinch to grab or press, an aim ray for the pointer and the teleport, and signals for hand poses (`GXDKTrackedHandInput`, `GXDKHandPoseSignals`, `GXDKHandShape`). |
 | [cues.md](cues.md) | Haptics, sound and highlight on pointing, grabbing, the held action, snapping, handle limits and detents, buttons, hand zones and the game's own named cues (`GXDKCues`, `GXDKCue`). |
 | [hand-zone.md](hand-zone.md) | A spot that reacts to a hand coming close, resting or holding there, and leaving (`GXDKHandZone`). |
-| [inventory.md](inventory.md) | An inventory on the player's body split into sections: slots on the hips, back, chest or shoulders, the pull gesture, a view to choose with the other hand, the fingertip or the laser, full sections, items that must be placed, saving (`GXDKInventory`, `GXDKBodyInventory`, `GXDKBodySlot`, `GXDKInventoryHand`, `GXDKInventoryView`). |
+| [inventory.md](inventory.md) | An inventory on the player's body split into sections: slots on the hips, back, chest or shoulders, the pull gesture, a view to choose with the other hand, the fingertip or the laser, full sections, items that must be placed, saving (`GXDKInventory`, `GXDKBodyInventory`, `GXDKBodySlot`, `GXDKInventoryHand`, `GXDKInventoryView`, the 3D view `GXDKInventoryView3D`). |
 | [ui-and-pointer.md](ui-and-pointer.md) | Laser pointer, selecting by looking (dwell, `GXDKGazePointer`), 2D UI in 3D, virtual keyboard and number pad (`GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`), hold button, fingertip touch on panels and physical press buttons (`GXDKFingertipTouch`, `GXDKPressButton`), a panel on the wrist (`GXDKWristPanel`), a menu and laser drawn over the geometry (always on top). |
 | [staging-and-loading.md](staging-and-loading.md) | Start-up, scene switching, loading screen, fade. |
 | [mixed-reality.md](mixed-reality.md) | Passthrough from the staging (`start_in_passthrough`, `GXDKPassthrough`) and the real room: planes, mesh, spatial anchors and colliders (`GXDKRoom`, `GXDKRoomPlane`, `GXDKRoomAnchor`). |
@@ -87,7 +87,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 `GXDKHeldAction`, `GXDKHighlight`, `GXDKHoldButton`, `GXDKLinearPIDController`, `GXDKLoadingScreen`,
 `GXDKLongReach`, `GXDKBodyInventory`, `GXDKBodySlot`, `GXDKInventory`, `GXDKInventoryHand`,
 `GXDKInventoryItem`, `GXDKInventorySection`, `GXDKInventoryTab`, `GXDKInventoryTile`,
-`GXDKInventoryView`, `GXDKInventoryViewStyle`, `GXDKInventoryViewUI`, `GXDKItemDefinition`,
+`GXDKInventoryView`, `GXDKInventoryView3D`, `GXDKInventoryViewStyle`, `GXDKInventoryViewUI`, `GXDKItemDefinition`,
 `GXDKLocomotionHandler`, `GXDKLogger`, `GXDKMantleMovement`, `GXDKMovementProvider`, `GXDKPhysicalMovementHandler`,
 `GXDKPassthrough`, `GXDKPhysicsLayers`, `GXDKPhysicsMonitor`, `GXDKPickup`, `GXDKPointer`, `GXDKPressButton`,
 `GXDKRaycastBody`, `GXDKSimulatedHand`, `GXDKReachable`, `GXDKRigidBodyBehaviour`, `GXDKRoom`,

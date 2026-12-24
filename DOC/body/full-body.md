@@ -56,7 +56,7 @@ crouching, leaning), before → after #76:
 The chest does not follow the hands: reaching 0.5 m further in front stretches the arms to about
 twice their length. Pending.
 
-## Hand size (`body_hand_scale`, fork issue #70)
+## Hand size (fork issue #70)
 
 In `FULL_BODY` the whole body is one model, scaled to the eye height: a model with oversized (or
 undersized) hands could not be corrected from the game. `GXDKPlayerAvatar.body_hand_scale`
