@@ -158,6 +158,16 @@ and how much of it is shown).
   *Thumb up*. *Hand at rest*, *Hand closed* and *Holding* own all five fingers. *Thumb at rest* is
   the same controller state as *Hand at rest*: its other fingers are that pose's ("from "Hand at
   rest", applied with it") and editing them edits it.
+- In game, **the finger's own input wins**: a finger set apart in one state goes, without a jump,
+  to what its own trigger, grip or thumb asks for as soon as that input moves. The index curled
+  in *Thumb up* goes to the trigger when the player touches or presses it, and to the fist when
+  the grip and the trigger are pressed. The index straight in *Grip fully pressed* (pointing)
+  shows with the grip pressed and the trigger untouched, and goes back to *Hand at rest*'s when
+  the grip is released. A thumb set apart goes to the controller when it rests on it.
+- **Holding something** does not change: *Holding something*, and the finger poses of what is
+  held, stay above the fingers set apart.
+- What is set apart in *Thumb up* shows only on controllers whose thumb proximity sensor has
+  given a signal, as the thumb up itself.
 - The **roll** and **Copy from rest** of a finger are the same in every pose.
 - Before RC15 editing a finger of another pose changed the pose it came from: curling the index in
   *Thumb up* also curled it in *Hand at rest*.
@@ -408,7 +418,10 @@ Measured on the test bench (`tests/test_hand_skin`, Godot 4.7.2):
   away, the index on the trigger and the thumb on the controller in 1 % steps it never jumps
   (under 0.05 rad a step); a state cannot set the fingers it moves, nor the thumb up without a
   thumb up pose; a profile without states saves nothing new; and in game with the simulator the
-  index curls with the thumb up and goes to the trigger when it touches it.
+  index curls with the thumb up and goes to the trigger when it touches it. It also checks that
+  the finger's own input wins (the thumb up's index on the trigger and in the fist; *Grip fully
+  pressed* pointing, and *Hand at rest*'s index with the grip released), that holding is the
+  grab pose as before, and that the thumb up's index waits for the thumb sensor's first signal.
 - `tests/editor/gxdk_test_finger_pose`: the dock inside the headless editor on a
   `GXDKPlayerAvatar` and on an empty node: the edit mode, the proposal, the final poses, a slider
   with undo, a handle drag, the handles of each *Handles* option on both hands, a phalanx drag

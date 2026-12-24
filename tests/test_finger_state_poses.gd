@@ -37,8 +37,14 @@ extends Node3D
 ##   is not used without a thumb up pose;[br]
 ## - a profile without states saves no new property (existing files look the same), and one with
 ##   them keeps them;[br]
+## - when another state moves a finger set apart, that finger's own input wins: the thumb up's
+##   index goes to the trigger when it is touched or pressed, and to the fist with the grip;[br]
+## - "Grip fully pressed" with the index straight (pointing) and its own thumb shows them with the
+##   grip pressed and the trigger untouched, and the hand at rest's when the grip is released;[br]
+## - with something held the grab pose is the same as without states;[br]
 ## - in game ([GXDKDesktopSimulator]) the index curls with the thumb up and goes to the trigger
-##   when it touches it.
+##   when it touches it, and the thumb up's index is not used before the thumb proximity sensor
+##   has given a signal.
 
 const Bench := preload("res://tests/gxdk_test_bench.gd")
 const Rig := preload("res://addons/gxdk_advance/editor/finger_pose/gxdk_finger_pose_rig.gd")
@@ -56,6 +62,7 @@ func _ready() -> void:
 	_test_exact()
 	_test_smooth()
 	_test_ignored()
+	_test_who_wins()
 	_test_save()
 	await _test_in_game()
 	Bench.finish(get_tree(), "finger_state_poses", _failures)
@@ -78,6 +85,20 @@ static func _profile() -> GXDKHandProfile:
 	up.index_distal_curl = deg_to_rad(60.0)
 	p.state_poses["thumb_up"] = up
 	return p
+
+
+# "Grip fully pressed" with the index straight (pointing) and its own thumb.
+static func _point() -> GXDKFingerPoses:
+	var point := GXDKFingerPoses.new()
+	point.index_enabled = true
+	point.index_spread = 0.0
+	point.index_proximal_curl = 0.0
+	point.index_intermediate_curl = 0.0
+	point.index_distal_curl = 0.0
+	point.thumb_enabled = true
+	point.thumb_proximal_curl = deg_to_rad(5.0)
+	point.thumb_distal_curl = deg_to_rad(5.0)
+	return point
 
 
 static func _values(mod: GXDKControllerFingersModifier3D, f: int, c: Array) -> PackedFloat32Array:
@@ -160,7 +181,9 @@ func _test_exact() -> void:
 ## No jumps: grip, thumb away, thumb on and index on the trigger swept in 1 % steps.
 func _test_smooth() -> void:
 	var mod := GXDKControllerFingersModifier3D.new()
-	mod.use_profile(_profile())
+	var profile := _profile()
+	profile.state_poses["grip_pressed"] = _point()
+	mod.use_profile(profile)
 	# [trigger, grip, index on, thumb on, away] from -> to.
 	var sweeps: Array = [
 		[[0.0, 0.0, 0.0, 0.0, 1.0], [0.0, 1.0, 0.0, 0.0, 1.0]],
@@ -168,6 +191,12 @@ func _test_smooth() -> void:
 		[[0.0, 1.0, 0.0, 0.0, 1.0], [0.0, 1.0, 1.0, 0.0, 1.0]],
 		[[0.0, 1.0, 1.0, 0.0, 1.0], [1.0, 1.0, 1.0, 0.0, 1.0]],
 		[[0.0, 1.0, 0.0, 0.0, 1.0], [0.0, 1.0, 0.0, 1.0, 0.0]],
+		# "Grip fully pressed" pointing: grip pressed and released, the trigger pressed into a
+		# fist, the thumb put on the controller and lifted into a thumb up.
+		[[0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0, 0.0]],
+		[[0.0, 1.0, 0.0, 0.0, 0.0], [1.0, 1.0, 1.0, 0.0, 0.0]],
+		[[0.0, 1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 1.0, 0.0]],
+		[[0.0, 1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0, 1.0]],
 	]
 	var worst := 0.0
 	for sw: Array in sweeps:
@@ -215,6 +244,55 @@ func _test_ignored() -> void:
 	ref.free()
 
 
+## The finger's own input wins over the state that set it apart; held, the grab pose rules.
+func _test_who_wins() -> void:
+	var profile := _profile()
+	var point := _point()
+	profile.state_poses["grip_pressed"] = point
+	var plain := GXDKHandProfile.new()
+	plain.thumb_up_pose = profile.thumb_up_pose
+	var mod := GXDKControllerFingersModifier3D.new()
+	var ref := GXDKControllerFingersModifier3D.new()
+	mod.use_profile(profile)
+	ref.use_profile(plain)
+	var straight := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0])
+	# [what, inputs [trigger, grip, index on, thumb on, away], finger, expected (empty: as
+	# without states)].
+	var cases: Array = [
+		["thumb up, trigger touched", [0.0, 1.0, 1.0, 0.0, 1.0], 1, []],
+		["thumb up, trigger pressed", [1.0, 1.0, 1.0, 0.0, 1.0], 1, []],
+		["fist (grip and trigger)", [1.0, 1.0, 1.0, 0.0, 0.0], 1, []],
+		["fist, its thumb on the controller", [1.0, 1.0, 1.0, 1.0, 0.0], 0, []],
+		["grip pressed, trigger untouched", [0.0, 1.0, 0.0, 0.0, 0.0], 1, straight],
+		["grip released", [0.0, 0.0, 0.0, 0.0, 0.0], 1, []],
+		["grip released, its thumb", [0.0, 0.0, 0.0, 0.0, 0.0], 0, []],
+		["grip pressed, thumb on the buttons", [0.0, 1.0, 0.0, 1.0, 0.0], 0, []],
+	]
+	for k: Array in cases:
+		var i: Array = k[1]
+		var c := mod.compute_closures(i[0], i[1], i[2], i[3], i[4])
+		var got := mod.get_finger_values(k[2], c, 0.0)
+		var want: PackedFloat32Array = ref.get_finger_values(k[2], c, 0.0) \
+			if (k[3] as Array).is_empty() else PackedFloat32Array(k[3])
+		var d := _differ(got.slice(0, 4), want.slice(0, 4))
+		if d > 1e-5:
+			_fail("%s: finger %d is %.5f rad off" % [k[0], k[2], d])
+	# The thumb set apart in "Grip fully pressed".
+	var c := mod.compute_closures(0.0, 1.0, 0.0, 0.0, 0.0)
+	var thumb := mod.get_finger_values(0, c, 0.0)
+	if absf(thumb[2] - point.thumb_proximal_curl) > 1e-5:
+		_fail("grip pressed: the thumb set apart is not shown (%.4f)" % thumb[2])
+	# Held: the grab pose, whatever the state.
+	for i: Array in [[0.0, 1.0, 0.0, 0.0, 1.0], [0.0, 1.0, 0.0, 0.0, 0.0]]:
+		c = mod.compute_closures(i[0], i[1], i[2], i[3], i[4])
+		for f in 5:
+			if _differ(mod.get_finger_values(f, c, 1.0), ref.get_finger_values(f, c, 1.0)) \
+					> 1e-5:
+				_fail("held: finger %d is not the grab pose's with %s" % [f, i])
+	mod.free()
+	ref.free()
+
+
 ## A profile without states saves nothing new; one with them keeps them.
 func _test_save() -> void:
 	var plain := GXDKHandProfile.new()
@@ -254,16 +332,22 @@ func _test_in_game() -> void:
 	sim.set_hand_input(RIGHT, &"trigger_touch", true)
 	await get_tree().create_timer(0.2).timeout
 	sim.set_hand_input(RIGHT, &"trigger_touch", false)
-	sim.set_hand_input(RIGHT, &"thumb_proximity", true)
-	await get_tree().create_timer(0.2).timeout
-	sim.set_hand_input(RIGHT, &"thumb_proximity", false)
 	await get_tree().create_timer(1.0).timeout
 	var skel := hand.get_hand_skeleton()
 	var mod := hand.get_controller_fingers_modifier()
 	var i := skel.find_bone("RightIndexIntermediate")
 	var rest := skel.get_bone_rest(i).basis
 	var want := rest.rotated(Vector3(1.0, 0.0, 0.0), deg_to_rad(CURL)).get_rotation_quaternion()
+	# Before the thumb sensor's first signal there is no thumb up, nor its index.
 	var gap := _quat_gap(skel.get_bone_pose_rotation(i), want)
+	print("in game, before the thumb sensor: index middle %.4f from the thumb up's" % gap)
+	if gap < 0.3:
+		_fail("in game: the thumb up's index is used before the thumb sensor (%.4f)" % gap)
+	sim.set_hand_input(RIGHT, &"thumb_proximity", true)
+	await get_tree().create_timer(0.2).timeout
+	sim.set_hand_input(RIGHT, &"thumb_proximity", false)
+	await get_tree().create_timer(1.0).timeout
+	gap = _quat_gap(skel.get_bone_pose_rotation(i), want)
 	print("in game, thumb up: index middle %.4f from the one set (closures and inputs %s)"
 		% [gap, mod.get("_closure")])
 	if gap > 0.01:
