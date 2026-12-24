@@ -80,6 +80,10 @@ How it works (`GXDKArmsModifier3D.hand_scale`, set by the avatar):
   `GXDKShapeGrabPoint` and `GXDKHandle`) grow with it, because a bigger palm is thicker and would
   sink into what it holds.
 - It changes live, without building the model again.
+- Since RC14 the avatar's palm lands on the GXDK palm whatever the model's scale (before, the
+  hand bone's offset from the palm was taken in skeleton units as if they were metres: 1.4 mm off
+  in `FULL_BODY` and 10.4 mm in `IK_ARMS` with the mannequin; [IK arms](ik-arms.md#the-8-steps-per-side-and-frame),
+  step 1). Without that, scaling the hand would have scaled the error too.
 
 In `IK_ARMS` the same thing is `arms_hand_scale` ([player body](player-body.md#arm-scale)), on top
 of `hand_ratio` / `player_hand_length`, which already size the arms model's hand.
@@ -89,9 +93,10 @@ and `hand_covered` (the covered hand shrinks to `covered_hand_scale` whatever th
 
 Tested without a headset in `tests/test_hand_scale` with the mannequin, in `FULL_BODY` and
 `IK_ARMS`, at 1, 1.4 and 0.7: the hand bone's scale within 1 % on its three axes, no shear in the
-hand or the fingers (|cos| < 0.005), the avatar's palm within 3 mm of where it was at scale 1, the
+hand or the fingers (|cos| < 0.005), the avatar's palm on the GXDK palm (within 1 mm; measured
+0.0 mm) and within 3 mm of where it was at scale 1, the
 fingertip node on the index tip, and the palm→tip distance, the palm's length and the phalanges'
-radius scaling with it (3 %); a box grabbed with a `GXDKShapeGrabPoint` is held and follows the
+radius scaling with it (3 %; the phalanges stop at the 6 mm `min_finger_radius`); a box grabbed with a `GXDKShapeGrabPoint` is held and follows the
 hand, with the palm `clearance × scale` from its face. **Pending on the Quest:** how big hands look
 and feel while grabbing.
 

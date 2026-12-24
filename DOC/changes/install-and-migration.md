@@ -82,8 +82,11 @@ first) and commit it alone.
 > change (a `Control` is a `Node`).
 
 1. **Renamed or removed API:** none; the one signature change is the one above.
-2. **Changed behaviour:** none with the defaults. Setting `GXDKBodyInventory.view` while the
-   game runs now closes the open view and connects the new one (before, the new view's
+2. **Changed behaviour:** the avatar's palm (IK arms and full body) now lands on the GXDK palm
+   with a scaled model; before, it was off by the hand bone's offset times the scale's error
+   (10.4 mm in `IK_ARMS` and 1.4 mm in `FULL_BODY` with the mannequin). Review grab poses or
+   offsets the game tuned by eye against the old position. Setting `GXDKBodyInventory.view` while
+   the game runs now closes the open view and connects the new one (before, the new view's
    `chosen` was not connected).
 3. **New, optional:** `GXDKPlayerAvatar.body_hand_scale` and `arms_hand_scale` (a model whose
    hands look too big or too small; replaces scaling the hand bones from the game,

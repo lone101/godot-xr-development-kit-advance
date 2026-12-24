@@ -33,7 +33,8 @@ extends Node3D
 ## wrist bent, on the pose after the modifiers it checks that:[br]
 ## - the hand bone has the scale asked for against its rest, the same on its three axes;[br]
 ## - neither the hand nor any finger bone is sheared (largest |cos| between two axes);[br]
-## - the avatar's palm stays on the GXDK hand's palm (the wrist moves, the palm does not);[br]
+## - the avatar's palm stays on the GXDK hand's palm, within 1 mm (the wrist moves, the palm does
+##   not; up to RC13 a scaled model put it 1 to 10 mm off);[br]
 ## - the fingertip ([GXDKFingertipTouch]) is on the avatar's index tip, and its distance to the
 ##   palm, the palm's length and the phalanges' radius given to the physical hand scale with it;[br]
 ## - grabbing a box with a [GXDKShapeGrabPoint] from the front, it is held, the palm's centre ends
@@ -52,6 +53,8 @@ const MAX_SCALE_ERROR := 0.01
 const MAX_RATIO_ERROR := 0.03
 ## How far the avatar's palm may move from where it was with scale 1 (m).
 const MAX_PALM_SHIFT := 0.003
+## How far the avatar's palm may be from the GXDK hand's (m): the hand bone's offset is in metres.
+const MAX_PALM_GAP := 0.001
 ## How far the fingertip may be from the avatar's index tip (m).
 const MAX_TIP_GAP := 0.001
 ## The arms modifier's default [member GXDKArmsModifier3D.min_finger_radius] (m).
@@ -200,6 +203,9 @@ func _check(label: String, k: float, m: Dictionary, base: Dictionary) -> void:
 			m["finger_shear"]])
 	if shift > MAX_PALM_SHIFT:
 		_failures.append("%s: the avatar's palm moves %.4f m off the GXDK palm" % [tag, shift])
+	var gap := avatar_palm.origin.distance_to(palm.origin)
+	if gap > MAX_PALM_GAP:
+		_failures.append("%s: the avatar's palm is %.4f m from the GXDK palm" % [tag, gap])
 	if tip_gap > MAX_TIP_GAP:
 		_failures.append("%s: the fingertip is %.4f m from the index tip" % [tag, tip_gap])
 	# The phalanges never go below the physical hand's minimum radius (GXDKArmsModifier3D).

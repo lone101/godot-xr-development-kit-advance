@@ -13,7 +13,12 @@ avatar's skeleton. **It is not in the inspector**: reach it with
 ## The 8 steps per side and frame
 
 1. **Hand:** the hand bone goes to the pose of its `GXDKCollisionHand`, with the palm aligned with
-   the GXDK one. That is why collision, grabbing and pointer still work.
+   the GXDK one. That is why collision, grabbing and pointer still work. The hand bone's offset
+   from the palm is measured in skeleton units and turned into metres with the skeleton's scale
+   every frame: up to RC13 it was taken as metres, so with a scaled model (`IK_ARMS` scales it by
+   the arms' size, `FULL_BODY` by the eye height) the avatar's palm landed off the GXDK palm by
+   that offset times the scale's error (measured with the mannequin: 10.4 mm in `IK_ARMS`,
+   1.4 mm in `FULL_BODY`; now under 0.1 mm, checked in `tests/test_hand_scale`). `hand_scale` (fork issue #70) scales that offset and the bone.
 2. **Elbow:** `GXDKTwoBoneIK`, with the arm's pose from `GXDKArmPose` ([below](#elbow-shoulder-and-forearm-twist-kit-42)).
    The shoulder (the model's clavicle if the upper arm hangs from it) rises up to
    `shoulder_raise` (4 cm) with the hand overhead and goes up to `shoulder_reach` (3 cm) towards

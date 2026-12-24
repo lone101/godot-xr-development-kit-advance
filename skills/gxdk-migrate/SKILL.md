@@ -27,12 +27,17 @@ If the game has the kit as a git submodule instead (the alternative), check out 
 
 ## To `1.0.0-RC14-advance.8` (hand size, 3D inventory view)
 
-Same Godot 4.8; replace `addons/gxdk_advance/` as usual. Nothing changes with the defaults; no
+Same Godot 4.8; replace `addons/gxdk_advance/` as usual. Nothing new is on by default; no
 API removed.
 
 **Signature change: `GXDKInventoryView.get_tile_position(tile: Node)`** (was `tile: Control`).
 Search the game for `get_tile_position`: a script that extends `GXDKInventoryView` and overrides
-it does not parse until the parameter is `Node`; callers need no change. Setting
+it does not parse until the parameter is `Node`; callers need no change.
+
+**One change in behaviour:** with a scaled model the avatar's palm now lands on the GXDK palm
+(it was off by the hand bone's offset times the scale's error: 10.4 mm in `IK_ARMS`, 1.4 mm in
+`FULL_BODY` with the mannequin). Hand poses or offsets the game tuned by eye against the old
+position may need a look. Setting
 `GXDKBodyInventory.view` at run time now closes the open view and connects the new one. What
 each new piece can replace in a game:
 
