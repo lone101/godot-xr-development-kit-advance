@@ -77,6 +77,10 @@ with `phalanges_into()`, which writes the same phalanges into an array the arms 
   palm on a handle, knob or pull (target override) and the hand follows `anchor` if the piece
   moves. `axis` is the bar the index runs along; zero on a knob.
 - `get_palm_pose_on(center, normal, axis, clearance)`: the global pose it would use.
+- `palm_scale` (1): the avatar's hand scale (`GXDKPlayerAvatar.body_hand_scale` or
+  `arms_hand_scale`, set by the avatar; fork issue #70). `palm_clearance` and the `clearance` of
+  `get_palm_pose_on()` (so of `attach_palm_to()`, `GXDKShapeGrabPoint` and `GXDKHandle`) are
+  multiplied by it.
 - `attach_pickup_palm(pickup, body, clearance)` (static): for bodies with
   `_xr_custom_pickup_handler` whose `GXDKGrabPoint` has no per-hand rotation.
   `nearest_face_normal(body, point)` gives the closest face.

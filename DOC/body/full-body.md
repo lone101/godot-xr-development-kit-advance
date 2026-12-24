@@ -2,7 +2,8 @@
 
 > **When to read:** you touch `FULL_BODY` (head, torso, legs, steps).
 > **Sources:** `body/gxdk_full_body_modifier3d.gd` (457 lines), `body/gxdk_head_mesh_splitter.gd`
-> and `GXDKPlayerAvatar._hide_head()`; KIT-13.
+> and `GXDKPlayerAvatar._hide_head()`; KIT-13; `GXDKPlayerAvatar.body_hand_scale` and
+> `GXDKArmsModifier3D.hand_scale` (fork issue #70).
 
 `GXDKPlayerAvatar` creates it in `FULL_BODY`, before `GXDKArmsModifier3D`. `GXDKPlayerAvatar` puts
 the model's root on the real floor under the head (ray with `floor_mask`), with the torso's yaw
@@ -54,6 +55,45 @@ crouching, leaning), before → after #76:
 
 The chest does not follow the hands: reaching 0.5 m further in front stretches the arms to about
 twice their length. Pending.
+
+## Hand size (`body_hand_scale`, fork issue #70)
+
+In `FULL_BODY` the whole body is one model, scaled to the eye height: a model with oversized (or
+undersized) hands could not be corrected from the game. `GXDKPlayerAvatar.body_hand_scale`
+(default 1.0, range 0.5-2.0) scales the hands of the full body, palm and fingers, on top of the
+model's scale. `get_hand_scale()` gives the one that applies to the active mode.
+
+How it works (`GXDKArmsModifier3D.hand_scale`, set by the avatar):
+
+- The **hand bone gets a uniform scale**. A uniform scale passes on to the fingers without
+  shearing them, whatever the wrist's bend: the shear of fork issue #69 came from a non-uniform
+  scale (an arm lengthened) inherited by a turned child, and nothing here is non-uniform.
+- The hand is scaled **about the palm's centre**, which stays on the GXDK hand's palm: the wrist
+  moves back (or forward) along the palm, the grab does not. The bone's frame in its palm frame
+  is scaled once, when the value changes; nothing is computed again per frame.
+- What reads the hand's pose follows by itself: the fingertip (`get_fingertip()`, so
+  `GXDKFingertipTouch`), the finger contact rays and the palm and phalanx shapes given to the
+  physical hand (`set_avatar_shapes()`), the copy of the GXDK fingers (it copies directions, not
+  lengths) and the `GXDKHandProfile` poses and rolls (rotations).
+- The physical hand gets `GXDKAvatarCollisionHand.palm_scale` with the same value: the distances
+  from the palm's centre to a surface (`palm_clearance`, `get_palm_pose_on()`'s `clearance`, so
+  `GXDKShapeGrabPoint` and `GXDKHandle`) grow with it, because a bigger palm is thicker and would
+  sink into what it holds.
+- It changes live, without building the model again.
+
+In `IK_ARMS` the same thing is `arms_hand_scale` ([player body](player-body.md#arm-scale)), on top
+of `hand_ratio` / `player_hand_length`, which already size the arms model's hand.
+
+Not covered: the editor's preview of the model (it shows the rest pose, without the arms modifier)
+and `hand_covered` (the covered hand shrinks to `covered_hand_scale` whatever the hand scale).
+
+Tested without a headset in `tests/test_hand_scale` with the mannequin, in `FULL_BODY` and
+`IK_ARMS`, at 1, 1.4 and 0.7: the hand bone's scale within 1 % on its three axes, no shear in the
+hand or the fingers (|cos| < 0.005), the avatar's palm within 3 mm of where it was at scale 1, the
+fingertip node on the index tip, and the palm→tip distance, the palm's length and the phalanges'
+radius scaling with it (3 %); a box grabbed with a `GXDKShapeGrabPoint` is held and follows the
+hand, with the palm `clearance × scale` from its face. **Pending on the Quest:** how big hands look
+and feel while grabbing.
 
 ## Seated (KIT-14)
 
