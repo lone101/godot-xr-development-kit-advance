@@ -403,7 +403,7 @@ func _rebuild() -> void:
 			row_y -= title_h + tile_gap
 			for i in n:
 				points.append(Vector3((i % cols) * pitch, row_y - tile_size * 0.5
-					- (i / cols) * pitch, 0.0))
+					- floori(float(i) / cols) * pitch, 0.0))
 			row_y -= ceili(float(n) / cols) * pitch + tile_gap
 		label.position = title_at + Vector3(0.0, 0.0, 0.003)
 		label.modulate = (style.full_color if style else Color(1.0, 0.62, 0.35)) if full \
