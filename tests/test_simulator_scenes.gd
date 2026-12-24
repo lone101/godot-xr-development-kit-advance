@@ -31,7 +31,11 @@ extends Node
 ## leaves a scene's own [Camera3D] current (#43), its status line hides while another camera is
 ## current (#44), it turns off in a scene marked with [constant GXDKDesktopSimulator.DISABLE_MARK]
 ## and on again in the next one (#45), and a stage run on its own changes and reloads scenes with
-## [method GXDKStageBase.load_scene] and [method GXDKStageBase.reset_scene] (#46).
+## [method GXDKStageBase.load_scene] and [method GXDKStageBase.reset_scene] (#46). An explicit
+## [method GXDKDesktopSimulator.activate] from a new scene that keeps it off (its path in
+## [member GXDKDesktopSimulator.disabled_path_prefixes]) stays, so does a
+## [method GXDKDesktopSimulator.deactivate] from one that does not, and the next scene change
+## applies its rule again (#109).
 ## A driver hangs from the root (like an autoload) so it survives the scene changes.
 ## Usage: [code]res://tests/test_simulator_scenes.tscn[/code]
 
@@ -62,6 +66,7 @@ class Driver:
 			_failures.append("it does not activate as an autoload without XR")
 		await _check_cameras()
 		await _check_unstaged_and_marked()
+		await _check_explicit()
 		Bench.finish(get_tree(), "simulator_scenes", _failures)
 
 	func _check_cameras() -> void:
@@ -125,3 +130,28 @@ class Driver:
 		print("back on an unmarked stage; simulator active: %s" % _sim.is_active())
 		if not _sim.is_active():
 			_failures.append("the simulator does not turn on again in an unmarked scene")
+
+	# Changes to [param path] calling [param call] on the simulator as the new scene's _ready()
+	# would: after it is added and before the simulator's next _process().
+	func _change_calling(path: String, call: StringName) -> void:
+		if not call.is_empty():
+			get_tree().scene_changed.connect(Callable(_sim, call), CONNECT_ONE_SHOT)
+		get_tree().change_scene_to_file(path)
+		await Bench.process_frames(get_tree(), 5)
+
+	func _check_explicit() -> void:
+		_sim.disabled_path_prefixes = PackedStringArray([STAGE])
+		await _change_calling(STAGE, &"activate")
+		print("activate() from a disabled scene's _ready(): active %s" % _sim.is_active())
+		if not _sim.is_active():
+			_failures.append("activate() from a disabled scene's _ready() is undone")
+		_sim.disabled_path_prefixes = PackedStringArray()
+		await _change_calling(STAGE, &"deactivate")
+		print("deactivate() from an enabled scene's _ready(): active %s" % _sim.is_active())
+		if _sim.is_active():
+			_failures.append("deactivate() from an enabled scene's _ready() is undone")
+		await _change_calling(MARKED_STAGE, &"")
+		await _change_calling(STAGE, &"")
+		print("the next scene changes apply their rules: active %s" % _sim.is_active())
+		if not _sim.is_active():
+			_failures.append("after an explicit call, the next scene change does not apply its rule")

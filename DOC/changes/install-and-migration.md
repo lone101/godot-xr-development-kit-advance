@@ -71,6 +71,23 @@ Two ways to run it:
 
 Then delete the game's `.godot/` (the import and class caches) and reopen the editor.
 
+## Updating a game to `1.0.0-RC16-advance.8` (fade away from the camera, simulator, dock, #109-#111)
+
+Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder
+first) and commit it alone.
+
+1. **Renamed or removed API:** none.
+2. **Changed behaviour:** a `GXDKEffectFade` that is not under a camera now covers the view
+   (before, it was culled when its spot was out of view) and its message faces the current
+   camera: remove any workaround the game added for it (a fade moved under the camera, its own
+   `extra_cull_margin`). `GXDKDesktopSimulator.activate()` from a scene that keeps it off now
+   stays until the next scene change, and `deactivate()` from one that does not stays off: remove
+   any deferred or repeated call added to get round it. The simulator's "off in this scene" line
+   now names the rule (`gxdk_no_desktop_simulator`, `disabled_path_prefixes: <prefix>` or
+   `activation_filter`).
+3. **New, optional:** nothing; the finger pose dock shows the source of every slider.
+4. Coming from an earlier release, also follow the RC15 steps below.
+
 ## Updating a game to `1.0.0-RC15-advance.8` (finger poses per controller state, #105-#108)
 
 Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder

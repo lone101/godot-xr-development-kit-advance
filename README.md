@@ -189,9 +189,11 @@ goes into a wall: push back, or a fade with an arrow, to black or to the real wo
 hand out of a snap zone (pull to release, #95), `1.0.0-RC12-advance.8` big pieces that need
 both hands to come off (#96), `1.0.0-RC13-advance.8` the player resting on the floor (eyes about
 16 cm higher at 72 Hz), seats and holding the body (#97-#104), `1.0.0-RC14-advance.8` the
-hands' size of the full body and the IK arms (#70) and a 3D inventory view (#62), and
-`1.0.0-RC15-advance.8`, the latest, finger poses of their own in each controller state and
-fixes of the finger pose dock (#105-#108)
+hands' size of the full body and the IK arms (#70) and a 3D inventory view (#62),
+`1.0.0-RC15-advance.8` finger poses of their own in each controller state and
+fixes of the finger pose dock (#105-#108), and `1.0.0-RC16-advance.8`, the latest, a fade that
+covers the view away from the camera, an explicit simulator `activate()` that stays and each
+finger's source next to its sliders (#109-#111)
 ([releases](https://github.com/lone101/godot-xr-development-kit-advance/releases),
 [notes](DOC/changes/releases.md)). The P1, P2 and P6 fixes are proposed to GodotVR in
 [#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136); nothing else is sent to the

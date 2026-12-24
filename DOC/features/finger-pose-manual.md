@@ -150,6 +150,8 @@ and how much of it is shown).
   what it showed: the title says **"its own in this pose"** and "Hand at rest" does not change.
   In game it shows when the controller is in that state (fork issue #105). Example: in *Thumb up*,
   curl the index; *Hand at rest* keeps its index, in the dock and in game.
+- **Each slider says it too** (fork issue #110): "Base  ← inherited from Hand at rest" until it is
+  edited, "Base  · this pose" after; in *Thumb at rest*, "← edits Hand at rest".
 - **Inherit** (next to its title) makes it inherit again. Undo also does.
 - It is applied with this final pose (**Apply pose**, **Apply all**), and **Revert** and **Kit's**
   act on it too.

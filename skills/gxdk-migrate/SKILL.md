@@ -25,6 +25,21 @@ Expand-Archive "$env:USERPROFILE\Downloads\gxdk-advance-<tag>.zip" -DestinationP
 If the game has the kit as a git submodule instead (the alternative), check out the new tag in
 `addons/gxdk_advance` and commit the submodule.
 
+## To `1.0.0-RC16-advance.8` (fade away from the camera, simulator, dock)
+
+Same Godot 4.8; replace `addons/gxdk_advance/` as usual. No API removed or renamed.
+
+- **A `GXDKEffectFade` that is not under the camera** (under a stage's root, for example) now
+  covers the view and shows its message in front of the camera. Remove the game's workaround (a
+  fade moved under the camera, its own `extra_cull_margin` on the quad).
+- **`GXDKDesktopSimulator.activate()` from a scene that keeps it off** (also from its
+  `_ready()`) now stays on until the next scene change; `deactivate()` likewise stays off.
+  Remove deferred or repeated calls added to get round it.
+- The "GXDK Finger Poses" dock shows next to every slider where its finger comes from
+  ("← inherited from Hand at rest", "· this pose").
+
+From before RC15, also follow the RC15 section.
+
 ## To `1.0.0-RC15-advance.8` (finger poses per controller state)
 
 Same Godot 4.8; replace `addons/gxdk_advance/` as usual. No API removed; in game nothing changes

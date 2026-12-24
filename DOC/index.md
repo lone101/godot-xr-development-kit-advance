@@ -121,3 +121,7 @@ we are taking it. It is organised so that an AI loads only the context of its ta
   poses and a backup (#106); an avatar that lost its model builds it again and the dock never
   falls back to the GXDK hands (#107); a parent of the avatar proposes it (#108)
   ([releases](changes/releases.md)).
+- 2026-12-25: release candidate `1.0.0-RC16-advance.8` (KIT-33): `GXDKEffectFade` covers the
+  view wherever its node is (P61, #111), an explicit `GXDKDesktopSimulator.activate()` stays in a
+  scene that keeps it off (#109), and the finger pose dock shows each finger's source next to its
+  sliders (#110) ([releases](changes/releases.md)).
