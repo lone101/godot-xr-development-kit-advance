@@ -280,6 +280,7 @@ var _seated_time := 0.0
 var _seat_anchor := Vector3()
 var _seat_anchored := false
 var _rebuild_pending := false
+var _built := false               # false after a script reload too: the editor builds it again
 var _hand_missing := false        # a hand path finds nothing yet: looked for every frame
 var _model_problem := ""          # why the model of the chosen mode cannot be used
 var _bones := {}                  # roles of the current model (GXDKBoneProfile)
@@ -437,6 +438,12 @@ func get_hands_scale() -> float:
 	return _hands_scale
 
 
+## Builds the model again (next frame), as a change of [member mode] or of its scene does. The
+## editor also does it by itself when the kit's scripts reload (fork issue #107).
+func rebuild() -> void:
+	_request_rebuild()
+
+
 ## The active mode's hand scale ([member body_hand_scale], [member arms_hand_scale] or 1).
 func get_hand_scale() -> float:
 	return arms_hand_scale if _active_mode == Mode.IK_ARMS \
@@ -475,8 +482,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_forget_freed_hands()
 	if Engine.is_editor_hint():
-		# A hand whose script reloads forgets who draws it and builds its mesh again.
+		# A hand whose script reloads forgets who draws it and builds its mesh again; so does
+		# this avatar its model (its private variables start again, _ready does not run).
 		_draw_hands(_active_mode != Mode.GXDK_HANDS)
+		if not _built:
+			_request_rebuild()
 	if _hand_missing and _hand_arrived():
 		_request_rebuild()
 	if _model and _camera:
@@ -535,6 +545,7 @@ func _rebuild() -> void:
 	_rebuild_pending = false
 	if not is_inside_tree():
 		return
+	_built = true
 	# Every model built before, not only _model: after a script reload it is null but the model
 	# is still a child.
 	for child in get_children():

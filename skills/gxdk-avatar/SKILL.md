@@ -83,5 +83,13 @@ All the pages in the table are in `<kit>/DOC/body/`.
 - **A thumbs up with the grip pressed:** give the profile a `thumb_up_pose` (the dock's "Thumb up"
   final pose, applied). It only lifts on controllers with a thumb proximity sensor
   (`thumb_proximity` in the action map).
+- **A finger different in one controller state only** (the index curled with the thumb up, the
+  middle lifted with the index on the trigger): edit that finger in that final pose of the dock;
+  it is set apart there (`GXDKHandProfile.state_poses`, since RC15) and the pose it inherited
+  from does not change. **Inherit** puts it back. Before RC15 it edited the pose it came from.
+- **The dock edits the GXDK hands instead of the model, or "has a model but has not built it":**
+  press **Rebuild model** (or `avatar.rebuild()`); selecting the player's root proposes
+  **Edit <avatar>**. When applying into an existing profile file, only the applied pose changes
+  in it and a `<file>.<date>.bak` copy is kept.
 - Symptoms and causes: `<kit>/DOC/body/testing-and-debugging.md`. What has only been tested without
   a headset is in `<kit>/DOC/changes/decisions.md#pending-validation-on-the-headset`.

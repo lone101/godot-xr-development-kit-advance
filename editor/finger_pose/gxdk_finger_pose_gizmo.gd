@@ -229,9 +229,16 @@ static func handle_name(id: int) -> String:
 	return "%s%s %s (%s)" % [side, finger, phalanges[k], what]
 
 
-## A handle drag starts: the preview shows the edited final pose as the game does.
+## A handle drag starts: the preview shows the edited final pose as the game does. A finger
+## inherited in a controller state is set apart in it first (the session's
+## [code]own_finger()[/code], its own undo step), unless the handle is a roll one (the roll is
+## the same in every pose).
 func begin_drag(id: int) -> void:
 	_dock.select_final_pose(_dock.final_pose["name"])
+	var kind := handle_kind(id)
+	if kind != THUMB_ROLL and kind < ROLL \
+			and (_dock.finger_sources[id % 10] as Dictionary).get("inherited", false):
+		_dock.own_finger(id % 10)
 	var values := {}
 	var pose: GXDKFingerPoses = _edited_pose(id % 10)
 	if pose == null:

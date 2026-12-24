@@ -49,6 +49,11 @@ extends Resource
 ## ([member GXDKFingerPoses.thumb_metacarpal_twist]) reaches the avatar either way.[br]
 ## [member thumb_up_pose], if set, lifts the thumb while the grip is pressed and the thumb is
 ## away from the controller (controllers with a thumb proximity sensor).[br]
+## Each closure pose gives the fingers that the controller moves; in one controller state the
+## fingers it does not move take the pose their own closure is at (with the index on the trigger,
+## the others are at rest). [member state_poses] sets those fingers apart in one state (with the
+## thumb up, the index curled): only there, blended in and out with the controller's inputs
+## ([constant GXDKControllerFingersModifier3D.STATES]).[br]
 ## [GXDKPlayerAvatar] takes one per model ([member GXDKPlayerAvatar.arms_hand_profile],
 ## [member GXDKPlayerAvatar.body_hand_profile]) and passes it to the hands and the arms;
 ## [member GXDKAvatarCollisionHand.finger_profile] is the one of the GXDK hand.
@@ -72,6 +77,10 @@ const DEFAULT_POSES := {
 ## Roll properties, in the order of [constant GXDKBoneProfile.FINGERS].
 const ROLL_PROPERTIES: Array[String] = [
 	"thumb_roll", "index_roll", "middle_roll", "ring_roll", "little_roll"]
+## The controller states [member state_poses] can set fingers in, in the order of
+## [constant GXDKControllerFingersModifier3D.STATES].
+const STATE_NAMES: Array[String] = ["trigger_touch", "trigger_pressed", "grip_touch",
+	"grip_pressed", "thumb_buttons", "thumb_up"]
 ## Rest-relative copy property of each finger, in the order of [constant GXDKBoneProfile.FINGERS].
 const REST_RELATIVE_PROPERTIES: Array[String] = [
 	"thumb_rest_relative", "fingers_rest_relative", "fingers_rest_relative",
@@ -92,6 +101,13 @@ const REST_RELATIVE_PROPERTIES: Array[String] = [
 ## Only its thumb is used: the thumb lifted (a thumbs up) while the grip is pressed and the thumb
 ## is away from the controller. Empty = no thumb up (the thumb rests on the controller's side).
 @export var thumb_up_pose: GXDKFingerPoses
+
+## Fingers set apart in one controller state: state name (one of [constant STATE_NAMES]) -> a
+## pose whose enabled fingers ([member GXDKFingerPoses.index_enabled]…) the game shows in that
+## state instead of the ones they would take there. Only the fingers that state does not move
+## are used (the index is not used in "trigger_touch": its index is [member controller_pose]'s).
+## Empty = every finger takes its closure's pose, as before.
+@export var state_poses: Dictionary[String, GXDKFingerPoses] = {}
 
 @export_group("Roll")
 ## Roll of the thumb's metacarpal, proximal and distal about their own axis (right hand; the
@@ -139,6 +155,19 @@ func get_pose_or_default(pose_name: String) -> GXDKFingerPoses:
 ## Sets the pose [param pose_name] (null = the kit's).
 func set_pose(pose_name: String, poses: GXDKFingerPoses) -> void:
 	set(pose_name + "_pose", poses)
+
+
+## The pose of controller state [param state_name] (one of [constant STATE_NAMES]) in
+## [member state_poses], or null.
+func get_state_pose(state_name: String) -> GXDKFingerPoses:
+	return state_poses.get(state_name) as GXDKFingerPoses
+
+
+## true if finger [param finger] (index in [constant GXDKBoneProfile.FINGERS]) is set apart in
+## controller state [param state_name] ([member state_poses]).
+func has_state_finger(state_name: String, finger: int) -> bool:
+	var p := get_state_pose(state_name)
+	return p != null and bool(p.get(GXDKFingerPoseSolver.ENABLED_PROPERTIES[finger]))
 
 
 ## Roll of finger [param finger] (index in [constant GXDKBoneProfile.FINGERS]) for side

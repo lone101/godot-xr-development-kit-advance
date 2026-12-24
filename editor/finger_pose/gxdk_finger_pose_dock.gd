@@ -58,6 +58,7 @@ extends "res://addons/gxdk_advance/editor/finger_pose/gxdk_finger_pose_session.g
 
 #region Constants
 const GIZMO := "res://addons/gxdk_advance/editor/finger_pose/gxdk_finger_pose_gizmo.gd"
+const VIEW := "res://addons/gxdk_advance/editor/finger_pose/gxdk_finger_pose_view.gd"
 ## Name of each finger slider: spread and the three curls, and the thumb's twist (thumb, other
 ## fingers).
 const PARAM_LABELS: Array = [
@@ -96,6 +97,17 @@ var hand_skin: GXDKHandSkin:
 var skin_preview: bool:
 	get:
 		return _skin_preview
+## Outside the edit mode: the avatar inside the selected node, to edit instead of it
+## ([method edit_suggested]; fork issue #108), or null.
+var suggested: GXDKPlayerAvatar:
+	get:
+		return _suggested if is_instance_valid(_suggested) else null
+## Outside the edit mode: the selected avatar, which has a model for its mode but has not built
+## it (its skeleton is missing), to build again ([method rebuild_avatar]; fork issue #107), or
+## null.
+var rebuild_target: GXDKPlayerAvatar:
+	get:
+		return _rebuild_target if is_instance_valid(_rebuild_target) else null
 #endregion
 
 
@@ -105,6 +117,9 @@ var _handle_detail := 1
 var _focusing := false                # the selection is the focus helper for a moment
 var _skin: GXDKHandSkin
 var _skin_preview := false
+var _suggested: GXDKPlayerAvatar
+var _rebuild_target: GXDKPlayerAvatar
+var _rebuild_keep: GXDKHandProfile    # the draft to go on with once it is rebuilt
 var _skin_box: Control
 var _skin_label: Label
 var _skin_check: CheckBox
@@ -116,6 +131,8 @@ var _edit_button: Button
 var _apply_button: Button
 var _reset_button: Button
 var _message: RichTextLabel
+var _suggest_button: Button
+var _rebuild_button: Button
 var _content: Control
 var _side_option: OptionButton
 var _handle_option: OptionButton
@@ -251,6 +268,68 @@ func remove_skin() -> Error:
 	return err
 
 
+## Sets finger [param finger] (0 thumb … 4 little) apart in the edited final pose, with the
+## values it shows now, with undo: from then on only this controller state shows its values
+## ([member GXDKHandProfile.state_poses]). Returns the draft's state pose that holds it (null if
+## the finger is not inherited in a controller state, see [member finger_sources]).
+func own_finger(finger: int) -> GXDKFingerPoses:
+	var src: Dictionary = finger_sources[finger]
+	if src.get("own", false):
+		return src["edited"]
+	if not src.get("inherited", false):
+		return null
+	_own(finger, {}, "GXDK: Own finger in " + final_pose["label"])
+	return _draft.get_state_pose(src["state"])
+
+
+## Finger [param finger] (0 thumb … 4 little), set apart in the edited final pose, inherits again
+## the pose its closure is at, with undo.
+func inherit_finger(finger: int) -> void:
+	var src: Dictionary = finger_sources[finger]
+	if not src.get("own", false):
+		return
+	var p: GXDKFingerPoses = src["edited"]
+	var prop: String = GXDKFingerPoseSolver.ENABLED_PROPERTIES[finger]
+	var undo := _plugin.get_undo_redo()
+	undo.create_action("GXDK: Inherit finger in " + final_pose["label"], UndoRedo.MERGE_DISABLE,
+		_draft)
+	undo.add_do_property(p, prop, false)
+	undo.add_undo_property(p, prop, true)
+	undo.commit_action()
+	_changed()
+	_sync()
+
+
+## Selects [member suggested] in the editor, which edits its hands.
+func edit_suggested() -> void:
+	var avatar := suggested
+	if avatar == null:
+		return
+	var selection := EditorInterface.get_selection()
+	selection.clear()
+	selection.add_node(avatar)
+
+
+## Builds [member rebuild_target]'s model again and, once built, edits its hands. Call it with
+## [code]await[/code]; false if it still has no skeleton.
+func rebuild_avatar() -> bool:
+	var avatar := rebuild_target
+	if avatar == null:
+		return false
+	avatar.rebuild()
+	for i in 2:
+		await get_tree().process_frame
+	if not is_instance_valid(avatar) or avatar.get_skeleton() == null:
+		_set_status("%s still has no model skeleton: look at its warnings in the Scene dock."
+			% (avatar.name if is_instance_valid(avatar) else "The avatar"), true)
+		_sync()
+		return false
+	if not _editing:
+		_begin_session(avatar, _rebuild_keep)
+	_sync()
+	return _editing
+
+
 ## How far (m) from the centre of [param box] the 3D view is left by [method focus_view].
 static func focus_distance(box: AABB) -> float:
 	return maxf(box.size.length() * FOCUS_DISTANCE, 0.3)
@@ -288,7 +367,7 @@ func get_hands_bounds() -> AABB:
 ## [code]await[/code]; false if there is no hand or the editor's entry is not found.
 func focus_view() -> bool:
 	var box := get_hands_bounds()
-	var entries := _focus_entries()
+	var entries: Array = load(VIEW).focus_entries()
 	if _focusing or not box.has_volume() or entries.is_empty():
 		if not _focusing:
 			_set_status("The 3D view could not be centred on the hand.", true)
@@ -326,7 +405,7 @@ func focus_view() -> bool:
 	if _editing and is_instance_valid(_target):
 		_target.update_gizmos()
 	for entry: Array in entries:
-		await _zoom_view(entry[2], center, focus_distance(box))
+		await load(VIEW).zoom_view(get_tree(), entry[2], center, focus_distance(box))
 	_set_status("3D view centred on %s." % ("both hands" if sides.size() > 1 else "the %s hand"
 		% SIDE_NAMES[sides[0]].to_lower()), false)
 	return true
@@ -334,31 +413,51 @@ func focus_view() -> bool:
 
 
 #region Private functions
-# The editor's "Focus Selection" entry of each 3D viewport in sight (of the first one if none
-# is): [code][popup, id, viewport][/code]. The editor has no function for it; the entry is
-# found by its shortcut's name, which is not translated.
-static func _focus_entries() -> Array:
-	var all := []
-	var in_sight := []
-	for i in 4:
-		var view: Node = EditorInterface.get_editor_viewport_3d(i)
-		while view != null and view.get_class() != "Node3DEditorViewport":
-			view = view.get_parent()
-		if view == null:
-			continue
-		for button: MenuButton in view.find_children("*", "MenuButton", true, false):
-			var popup := button.get_popup()
-			for item in popup.item_count:
-				var shortcut := popup.get_item_shortcut(item)
-				if shortcut != null and shortcut.resource_name == "Focus Selection":
-					var entry := [popup, popup.get_item_id(item), view]
-					all.append(entry)
-					if (view as Control).is_visible_in_tree():
-						in_sight.append(entry)
-	return in_sight if not in_sight.is_empty() else all.slice(0, 1)
+# true if the edit mode does not start on [param node], with the reason in the status: an avatar
+# that has a model for its mode but no skeleton (it is never shown with the GXDK hands instead),
+# or a node with an avatar inside (that avatar is proposed).
+func _stops_at(node: Node3D) -> bool:
+	var avatar := node as GXDKPlayerAvatar
+	if avatar:
+		var scene: PackedScene = avatar.arms_scene if avatar.mode == GXDKPlayerAvatar.Mode.IK_ARMS \
+			else (avatar.body_scene if avatar.mode == GXDKPlayerAvatar.Mode.FULL_BODY else null)
+		if scene == null or avatar.get_skeleton() != null:
+			return false
+		_end_session()
+		_rebuild_target = avatar
+		_set_status(("%s has a model (%s) but has not built it, so there is no hand to edit "
+			+ "(it happens when the kit's scripts reload): rebuild it.") % [avatar.name,
+			scene.resource_path.get_file()], true)
+		return true
+	if node is GXDKAvatarCollisionHand or node is Skeleton3D:
+		return false
+	var inner := _find_avatar(node)
+	if inner == null:
+		return false
+	_end_session()
+	_suggested = inner
+	_set_status("%s holds the avatar %s: edit its hands instead." % [node.name,
+		_suggested.name], true)
+	return true
+
+
+# The first GXDKPlayerAvatar below [param n] (not [param n] itself), or null.
+static func _find_avatar(n: Node) -> GXDKPlayerAvatar:
+	for c in n.get_children():
+		if c is GXDKPlayerAvatar:
+			return c
+		var a := _find_avatar(c)
+		if a:
+			return a
+	return null
 
 
 func _begin_session(node: Node3D, keep: GXDKHandProfile = null) -> void:
+	_suggested = null
+	_rebuild_target = null
+	_rebuild_keep = keep
+	if _stops_at(node):
+		return
 	var kept := _skin if keep != null else null
 	var previewed := _skin_preview and keep != null
 	super(node, keep)
@@ -410,38 +509,12 @@ func _show_skin() -> void:
 		shown.apply(skel)
 
 
-# Brings the editor 3D viewport [param view], once it has centred on [param center], to
-# [param distance] from it. The editor only lets the view's distance be scaled, with a pinch
-# gesture on the viewport's input surface: the distance is read from its camera when it stops.
-func _zoom_view(view: Control, center: Vector3, distance: float) -> void:
-	var sub := view.find_children("*", "SubViewport", true, false)
-	var camera: Camera3D = (sub[0] as SubViewport).get_camera_3d() if not sub.is_empty() else null
-	var surface: Control = null
-	for c in view.get_children():
-		if c.get_class() == "Control" and c.has_signal("gui_input"):
-			surface = c
-			break
-	if camera == null or surface == null:
-		return
-	var last := camera.global_position
-	var still := 0
-	for i in 90:
-		await get_tree().process_frame
-		if not is_instance_valid(camera) or not is_instance_valid(surface):
-			return
-		still = still + 1 if camera.global_position.distance_to(last) < 1e-4 else 0
-		last = camera.global_position
-		if still >= 3 and i >= 5:
-			break
-	var current := last.distance_to(center)
-	if current < 1e-3 or absf(current - distance) < distance * 0.02:
-		return
-	var pinch := InputEventMagnifyGesture.new()
-	pinch.factor = current / distance
-	surface.gui_input.emit(pinch)
-
-
 func _process(delta: float) -> void:
+	if not _editing and rebuild_target != null and rebuild_target.get_skeleton() != null:
+		# The avatar built its model again by itself (after a script reload): edit it, keeping
+		# the draft.
+		_begin_session(rebuild_target, _rebuild_keep)
+		_sync()
 	if not _editing:
 		return
 	if _rig == null or not _rig.is_valid() or not is_instance_valid(_target):
@@ -555,6 +628,12 @@ func _build() -> void:
 	_button(row, "Propose", "Make a proposal for every pose of this hand again", func() -> void:
 		propose())
 	_message = _rich_text(box)
+	row = HBoxContainer.new()
+	box.add_child(row)
+	_suggest_button = _button(row, "Edit", "Select the avatar inside the selected node and edit "
+		+ "its hands", edit_suggested)
+	_rebuild_button = _button(row, "Rebuild model", "Build the avatar's model again and edit its "
+		+ "hands", func() -> void: rebuild_avatar())
 	_content = VBoxContainer.new()
 	box.add_child(_content)
 
@@ -681,11 +760,17 @@ func _build() -> void:
 
 
 func _build_finger(f: int) -> void:
+	var row := HBoxContainer.new()
+	_content.add_child(row)
 	var l := Label.new()
 	l.text = FINGER_LABELS[f]
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.add_theme_color_override("font_color", get_theme_color("accent_color", "Editor"))
-	_content.add_child(l)
-	var controls := {"label": l, "params": [], "roll": []}
+	row.add_child(l)
+	var inherit := _button(row, "Inherit", "This finger takes again, in this pose, the pose its "
+		+ "closure is at (as before it was edited here)", func() -> void: inherit_finger(f))
+	var controls := {"label": l, "row": row, "inherit": inherit, "params": [], "roll": []}
 	var props := _param_properties(f)
 	var labels: Array = PARAM_LABELS[0 if f == 0 else 1]
 	for i in props.size():
@@ -741,6 +826,10 @@ func _sync() -> void:
 			+ "hands) with this tab open."
 	_edit_button.visible = not _editing and _closed_target != null \
 		and is_instance_valid(_closed_target)
+	_suggest_button.visible = suggested != null
+	if suggested:
+		_suggest_button.text = "Edit %s" % suggested.name
+	_rebuild_button.visible = rebuild_target != null
 	_apply_button.disabled = not _editing
 	_reset_button.disabled = not _editing
 	_content.visible = _editing
@@ -825,11 +914,19 @@ func _sync_fingers() -> void:
 		var finger_pose: GXDKFingerPoses = src["edited"] if shown else edited
 		var props := _param_properties(f)
 		var l := controls["label"] as Label
-		l.visible = shown
+		(controls["row"] as Control).visible = shown
+		(controls["inherit"] as Control).visible = src.get("own", false)
 		l.text = FINGER_LABELS[f]
-		if shown and src["final"]["name"] != final_pose["name"]:
-			l.text += "  · from \"%s\"%s, applied with it" % [src["final"]["label"],
-				(" (%d%% of it)" % roundi(src["weight"] * 100.0)) if src["weight"] < 0.995 else ""]
+		l.tooltip_text = ""
+		var share := (" (%d%% of it)" % roundi(src["weight"] * 100.0)) \
+			if shown and src["weight"] < 0.995 else ""
+		if src.get("own", false):
+			l.text += "  · its own in this pose"
+		elif src.get("inherited", false):
+			l.text += "  · inherited from \"%s\"%s" % [src["final"]["label"], share]
+			l.tooltip_text = "Edit it to give it its own value in this pose only."
+		elif shown and src["final"]["name"] != final_pose["name"]:
+			l.text += "  · from \"%s\"%s, applied with it" % [src["final"]["label"], share]
 		for i in props.size():
 			var slider := controls["params"][i] as EditorSpinSlider
 			slider.set_value_no_signal(rad_to_deg(finger_pose.get(props[i])))

@@ -34,7 +34,11 @@ extends EditorPlugin
 # rest, the per-pose Apply (the profile saved and given to the avatar), "Thumb up" off until it is
 # applied, Reset, the check, the GXDK hands on an empty node and that nothing of the preview is
 # saved in the scene. On the avatar and on the GXDK hands it checks that the preview evaluates
-# the rig only after a change and writes nothing while nothing changes (fork issue #90). With a
+# the rig only after a change and writes nothing while nothing changes (fork issue #90). Also:
+# a finger of another pose is set apart in a controller state and applied with it (fork issue
+# #105), applying into an existing profile file keeps its other poses and a backup (#106), an
+# avatar that lost its model builds it again and the dock never edits the GXDK hands instead
+# (#107), and a parent of the avatar proposes it (#108). With a
 # window and GXDK_CAPTURE=<folder> it also saves the pictures of the user manual. It prints OK
 # or FAIL and closes the editor.
 
@@ -184,19 +188,32 @@ func _run() -> void:
 	var src: Dictionary = dock.finger_sources[2]
 	var middle_label := dock._finger_controls[2]["label"] as Label
 	_check(src.get("pose") == "relaxed" and src["final"]["name"] == "rest"
-		and dock.finger_sources[1]["final"]["name"] == "trigger_touch" and middle_label.visible
+		and src.get("inherited", false)
+		and dock.finger_sources[1]["final"]["name"] == "trigger_touch"
+		and middle_label.is_visible_in_tree() and middle_label.text.contains("inherited from")
 		and middle_label.text.contains("Hand at rest"),
-		"on 'Index on the trigger' the middle is shown, from 'Hand at rest'")
+		"on 'Index on the trigger' the middle is shown, inherited from 'Hand at rest'")
 	var relaxed: GXDKFingerPoses = draft.get_pose("relaxed")
 	var middle_before: float = relaxed.middle_proximal_curl
-	var controller_middle: float = draft.controller_pose.middle_proximal_curl
+	var state_pose: GXDKFingerPoses = draft.get_state_pose("trigger_touch")
 	dock.set_pose_value("middle_proximal_curl", deg_to_rad(40.0))
-	_check(is_equal_approx(relaxed.middle_proximal_curl, deg_to_rad(40.0))
-		and is_equal_approx(draft.controller_pose.middle_proximal_curl, controller_middle)
-		and "rest" in dock.unapplied and src["edited"] == relaxed,
-		"its slider edits the hand at rest's middle")
-	undo.get_history_undo_redo(undo.get_object_history_id(relaxed)).undo()
-	_check(is_equal_approx(relaxed.middle_proximal_curl, middle_before), "borrowed finger: undo")
+	src = dock.finger_sources[2]
+	_check(is_equal_approx(relaxed.middle_proximal_curl, middle_before)
+		and draft.has_state_finger("trigger_touch", 2)
+		and is_equal_approx(state_pose.middle_proximal_curl, deg_to_rad(40.0))
+		and src.get("own", false) and src["edited"] == state_pose
+		and "trigger_touch" in dock.unapplied
+		and (dock._finger_controls[2]["inherit"] as Control).visible,
+		"its slider sets the middle apart in 'Index on the trigger' only (#105)")
+	undo.get_history_undo_redo(undo.get_object_history_id(draft)).undo()
+	_check(not draft.has_state_finger("trigger_touch", 2)
+		and (dock.finger_sources[2] as Dictionary).get("inherited", false),
+		"setting a finger apart: undo")
+	dock.select_final_pose("thumb_rest")
+	src = dock.finger_sources[1]
+	_check(not src.get("inherited", false) and src["edited"] == relaxed,
+		"'Thumb at rest' shows the other fingers of 'Hand at rest' (the same state)")
+	dock.select_final_pose("trigger_touch")
 
 	# Handles: on both sides, for every finger, and dragging the index's tip closes it.
 	var handles: Dictionary = dock.gizmo.get_handles()
@@ -286,6 +303,25 @@ func _run() -> void:
 		and is_equal_approx(draft.controller_pose.thumb_metacarpal_twist, 0.0),
 		"Reset brings the draft back to the profile")
 
+	# Fork issue #105, its acceptance case: in "Thumb up" the index curled, "Hand at rest" as it
+	# was.
+	dock.select_final_pose("thumb_up")
+	var rest_index: float = draft.relaxed_pose.index_proximal_curl
+	dock.set_pose_value("index_proximal_curl", deg_to_rad(80.0))
+	var up_index: Dictionary = dock.finger_sources[1]
+	_check(up_index.get("own", false) and draft.has_state_finger("thumb_up", 1)
+		and is_equal_approx(draft.relaxed_pose.index_proximal_curl, rest_index)
+		and (dock._finger_controls[1]["label"] as Label).text.contains("its own"),
+		"'Thumb up': the index is curled in it only")
+	dock.select_final_pose("rest")
+	_check(dock.finger_sources[1]["edited"] == draft.relaxed_pose
+		and is_equal_approx(draft.relaxed_pose.index_proximal_curl, rest_index)
+		and not "rest" in dock.unapplied, "'Hand at rest' keeps its index")
+	var c_up: Array = rig.final_closures(rig.find_final_pose("thumb_up"))
+	rig.controller.use_profile(draft)
+	_check(is_equal_approx(rig.controller.get_finger_values(1, c_up[0], c_up[1])[1],
+		deg_to_rad(80.0)), "the game's blend shows it in 'Thumb up'")
+
 	# "Thumb up" is off in game until it is applied.
 	dock.select_final_pose("thumb_up")
 	_check(profile.thumb_up_pose == null and is_equal_approx(dock.preview[0]["thumb_up"], 1.0),
@@ -293,7 +329,23 @@ func _run() -> void:
 	_check(dock.apply_pose("thumb_up") == OK and profile.thumb_up_pose != null
 		and not profile.thumb_up_pose.resource_path.begins_with("res://addons/"),
 		"applying 'Thumb up' gives the profile its own thumb up")
+	var saved_up := ResourceLoader.load(PROFILE, "", ResourceLoader.CACHE_MODE_IGNORE) \
+		as GXDKHandProfile
+	_check(profile.has_state_finger("thumb_up", 1) and saved_up.has_state_finger("thumb_up", 1)
+		and is_equal_approx(saved_up.get_state_pose("thumb_up").index_proximal_curl,
+			deg_to_rad(80.0))
+		and is_equal_approx(saved_up.relaxed_pose.index_proximal_curl if saved_up.relaxed_pose
+			else GXDKHandProfile.get_default_pose("relaxed").index_proximal_curl, rest_index),
+		"'Apply pose' saves the index set apart in 'Thumb up', not in 'Hand at rest'")
+	dock.inherit_finger(1)
+	_check(not draft.has_state_finger("thumb_up", 1) and "thumb_up" in dock.unapplied,
+		"'Inherit' makes the index inherit again (not applied yet)")
+	dock.revert_pose()
+	_check(draft.has_state_finger("thumb_up", 1) and not "thumb_up" in dock.unapplied,
+		"Revert brings the applied index back")
 	await _test_skin(dock, avatar, profile)
+	await _test_avatar_lost(dock, scene, avatar)
+	await _test_merge(dock, scene, avatar, profile)
 
 
 	# An empty node: the GXDK hands, only while editing.
@@ -637,7 +689,8 @@ func _test_joint_handles(dock: Control, avatar: GXDKPlayerAvatar, cam: Camera3D)
 	pose_history.undo()
 	_check(draft.index_roll.is_equal_approx(roll_before), "roll drag: undo")
 
-	# A finger that is not of this final pose: its handles edit the pose it comes from.
+	# A finger that is not of this final pose: its handles set it apart in this one (fork issue
+	# #105), the pose it comes from does not change.
 	var src: Dictionary = dock.finger_sources[2]
 	var borrowed: GXDKFingerPoses = src["edited"]
 	var middle_before := borrowed.middle_intermediate_curl
@@ -650,13 +703,18 @@ func _test_joint_handles(dock: Control, avatar: GXDKPlayerAvatar, cam: Camera3D)
 	gizmo.begin_drag(handle)
 	gizmo.drag(handle, cam, cam.unproject_position(goal))
 	gizmo.end_drag(handle, false)
-	_check(borrowed != pose and src["final"]["name"] != "trigger_touch"
-		and borrowed.middle_intermediate_curl > middle_before + deg_to_rad(5.0),
-		"a phalanx handle of a finger from another pose edits that pose (\"%s\", %+.1f°)" % [
-		src["final"]["label"], rad_to_deg(borrowed.middle_intermediate_curl - middle_before)])
-	undo.get_history_undo_redo(undo.get_object_history_id(draft)).undo()
-	_check(is_equal_approx(borrowed.middle_intermediate_curl, middle_before),
-		"borrowed phalanx drag: undo")
+	var state: String = dock.final_pose["name"]
+	var own: GXDKFingerPoses = draft.get_state_pose(state)
+	_check(src.get("inherited", false) and draft.has_state_finger(state, 2)
+		and own.middle_intermediate_curl > middle_before + deg_to_rad(5.0)
+		and is_equal_approx(borrowed.middle_intermediate_curl, middle_before),
+		"a phalanx handle of a finger from another pose sets it apart in \"%s\" (%+.1f°), "
+		% [dock.final_pose["label"], rad_to_deg(own.middle_intermediate_curl - middle_before),
+		] + "not in \"%s\"" % src["final"]["label"])
+	var draft_undo := undo.get_history_undo_redo(undo.get_object_history_id(draft))
+	draft_undo.undo()
+	draft_undo.undo()
+	_check(not draft.has_state_finger(state, 2), "borrowed phalanx drag: undo")
 
 	# The GXDK hand has no roll: no roll handles on it (checked on the empty node below).
 	dock.set_handle_detail(gizmo.JOINT_HANDLES)
@@ -735,6 +793,86 @@ func _test_skin(dock: Control, avatar: GXDKPlayerAvatar, profile: GXDKHandProfil
 		and not FileAccess.get_file_as_string(PROFILE).contains(SKIN.get_file()),
 		"'Remove' brings the model's own weights back and the profile forgets the hand skin")
 	_check(dock.editing and dock.target == avatar, "the avatar is still edited")
+
+
+# Fork issues #107 and #108: an avatar that forgets its model (as after a script reload) builds
+# it again by itself; one that does not is never edited with the GXDK hands, and "Rebuild"
+# brings it back; a parent of the avatar proposes it.
+func _test_avatar_lost(dock: Control, scene: Node, avatar: GXDKPlayerAvatar) -> void:
+	var sel := EditorInterface.get_selection()
+	var kept: GXDKHandProfile = dock.draft
+	avatar.set("_model", null)
+	avatar.set("_skeleton", null)
+	avatar.set("_built", false)
+	await _frames(6)
+	_check(avatar.get_skeleton() != null, "an avatar that forgot its model builds it again (#107)")
+	_check(dock.editing and dock.target == avatar and dock.rig.kind == dock.rig.AVATAR
+		and dock.draft == kept, "the dock goes on editing its model, with the same draft")
+	sel.clear()
+	await _frames(2)
+	avatar.set("_skeleton", null)
+	sel.add_node(avatar)
+	await _frames(3)
+	var previews := avatar.get_children(true).filter(func(n: Node) -> bool:
+		return n.name.begins_with("GXDKFingerPosePreview"))
+	_check(not dock.editing and dock.rebuild_target == avatar and previews.is_empty()
+		and (dock.get("_rebuild_button") as Control).visible,
+		"an avatar with a model and no skeleton is not edited with the GXDK hands: 'Rebuild'")
+	_check(await dock.rebuild_avatar() and dock.editing and dock.target == avatar
+		and dock.rig.kind == dock.rig.AVATAR, "'Rebuild model' builds it and edits its hands")
+	sel.clear()
+	sel.add_node(scene)
+	await _frames(3)
+	_check(not dock.editing and dock.suggested == avatar
+		and (dock.get("_suggest_button") as Button).visible
+		and (dock.get("_suggest_button") as Button).text.contains(avatar.name),
+		"selecting the avatar's parent proposes the avatar (#108)")
+	dock.edit_suggested()
+	await _frames(3)
+	_check(dock.editing and dock.target == avatar, "'Edit Avatar' edits the avatar's hands")
+
+
+# Fork issue #106: applying a profile that has no file into an existing profile file changes
+# only what is applied there and keeps a copy of the file before; another kind of file is
+# refused.
+func _test_merge(dock: Control, scene: Node, avatar: GXDKPlayerAvatar,
+		profile: GXDKHandProfile) -> void:
+	var sel := EditorInterface.get_selection()
+	sel.clear()
+	sel.add_node(scene.get_node("Spot"))
+	await _frames(3)
+	dock.new_profile()
+	_check(dock.editing and dock.profile == null, "a new profile without a file on the GXDK hands")
+	var other := "res://finger_pose_test_pose.tres"
+	ResourceSaver.save(GXDKFingerPoses.new(), other)
+	_check(dock.save_profile(other, true) == ERR_INVALID_DATA,
+		"a file that is not a profile is refused")
+	var before_text := FileAccess.get_file_as_string(PROFILE)
+	var controller_before := profile.controller_pose.index_distal_curl
+	dock.select_final_pose("fist")
+	dock.set_pose_value("middle_distal_curl", deg_to_rad(33.0))
+	_check(dock.save_profile(PROFILE, true) == OK and dock.profile == profile,
+		"choosing the existing profile file edits that profile")
+	_check(dock.apply_pose("fist") == OK, "'Apply pose' into it")
+	var saved := ResourceLoader.load(PROFILE, "", ResourceLoader.CACHE_MODE_IGNORE) \
+		as GXDKHandProfile
+	_check(saved.controller_pose != null and is_equal_approx(saved.controller_pose.index_distal_curl,
+		controller_before) and saved.thumb_up_pose != null
+		and saved.has_state_finger("thumb_up", 1) and saved.closed_pose != null
+		and is_equal_approx(saved.closed_pose.middle_distal_curl, deg_to_rad(33.0)),
+		"only the applied pose changed in it; its other poses are kept")
+	var backups := Array(DirAccess.get_files_at("res://")).filter(func(f: String) -> bool:
+		return f.begins_with(PROFILE.get_file() + ".") and f.ends_with(".bak"))
+	_check(backups.size() == 1 and FileAccess.get_file_as_string("res://" + backups[0])
+		== before_text, "a copy of the file before is kept (%s)" % [backups])
+	_check((dock.get("_message") as RichTextLabel).text.contains(".bak"),
+		"the status names the copy")
+	for f: String in backups:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("res://" + f))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(other))
+	sel.clear()
+	sel.add_node(avatar)
+	await _frames(3)
 
 
 func _finish() -> void:

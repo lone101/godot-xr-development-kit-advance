@@ -115,3 +115,9 @@ we are taking it. It is organised so that an AI loads only the context of its ta
   and the IK arms (`body_hand_scale`, `arms_hand_scale`, #70), uniform about the palm, and a 3D
   inventory view with the items in miniature (`GXDKInventoryView3D`, #62)
   ([releases](changes/releases.md)).
+- 2026-12-24: release candidate `1.0.0-RC15-advance.8` (KIT-33): each final pose of the "GXDK
+  Finger Poses" dock owns its five fingers, set apart per controller state
+  (`GXDKHandProfile.state_poses`, #105); applying into an existing profile file keeps its other
+  poses and a backup (#106); an avatar that lost its model builds it again and the dock never
+  falls back to the GXDK hands (#107); a parent of the avatar proposes it (#108)
+  ([releases](changes/releases.md)).

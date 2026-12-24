@@ -66,7 +66,10 @@ const FINGER_TOLERANCE := 0.5
 ## [method GXDKControllerFingersModifier3D.compute_closures] takes them), with every finger at
 ## [code]closure[/code] or with the grab pose at [code]held[/code]. Final poses that share a
 ## pose and a finger share its values (the closed index is that of both the fist and the pressed
-## trigger).
+## trigger). In the final poses of [constant GXDKControllerFingersModifier3D.STATES] (same names)
+## the other fingers can be set apart ([member GXDKHandProfile.state_poses]); "Hand at rest",
+## "Hand closed (fist)" and "Holding" have all five, and "Thumb at rest" is the same controller
+## state as "Hand at rest".
 const FINAL_POSES: Array = [
 	{"name": "rest", "label": "Hand at rest", "pose": "relaxed",
 		"fingers": [0, 1, 2, 3, 4], "inputs": [0.0, 0.0, 0.0, 0.0]},
@@ -391,6 +394,75 @@ func finger_source(final_pose: Dictionary, f: int) -> Dictionary:
 	return {}
 
 
+## The controller state of [constant GXDKHandProfile.STATE_NAMES] the final pose
+## [param final_pose] is, where its other fingers can be set apart; empty if none.
+static func state_of(final_pose: Dictionary) -> String:
+	var n: String = final_pose.get("name", "")
+	return n if n in GXDKHandProfile.STATE_NAMES else ""
+
+
+## true if finger [param f] is set apart in state [param state_name] in [param a] and not in
+## [param b] or the other way round, or with other values.
+static func state_finger_differs(state_name: String, f: int, a: GXDKHandProfile,
+		b: GXDKHandProfile) -> bool:
+	var on := a.has_state_finger(state_name, f)
+	if on != b.has_state_finger(state_name, f):
+		return true
+	if not on:
+		return false
+	var pa := a.get_state_pose(state_name)
+	var pb := b.get_state_pose(state_name)
+	for p in finger_properties(f):
+		if not is_equal_approx(float(pa.get(p)), float(pb.get(p))):
+			return true
+	return false
+
+
+## The values (property -> value) that make the fingers set apart in final pose
+## [param final_pose] (a controller state) of [param pose], a state pose, those of
+## [param from]: only the ones that change; a finger [param from] does not set apart is only
+## disabled.
+static func state_values(final_pose: Dictionary, from: GXDKHandProfile,
+		pose: GXDKFingerPoses) -> Dictionary:
+	var out := {}
+	var state := state_of(final_pose)
+	if state == "":
+		return out
+	for f in FINGERS.size():
+		if f in final_pose["fingers"]:
+			continue
+		var props := finger_properties(f)
+		var on := from.has_state_finger(state, f)
+		for p in props:
+			var v: Variant = on if p == props[0] \
+				else (from.get_state_pose(state).get(p) if on else pose.get(p))
+			if pose.get(p) != v:
+				out[p] = v
+	return out
+
+
+## The fingers set apart in final pose [param final_pose] (a controller state) from
+## [param from] (the draft) into [param to] (the applied profile): a state pose of its own
+## (inside the profile's file, a copy if it had one with a file), dropped when it has no finger
+## left.
+static func copy_state(final_pose: Dictionary, from: GXDKHandProfile, to: GXDKHandProfile) -> void:
+	var state := state_of(final_pose)
+	if state == "":
+		return
+	var mine := to.get_state_pose(state)
+	if mine == null or (not mine.resource_path.is_empty() and not "::" in mine.resource_path):
+		mine = mine.duplicate() as GXDKFingerPoses if mine else GXDKFingerPoses.new()
+	var values := state_values(final_pose, from, mine)
+	for p: String in values:
+		mine.set(p, values[p])
+	for f in FINGERS.size():
+		if not f in final_pose["fingers"] \
+				and bool(mine.get(GXDKFingerPoseSolver.ENABLED_PROPERTIES[f])):
+			to.state_poses[state] = mine
+			return
+	to.state_poses.erase(state)
+
+
 ## The final pose called [param final_name], or an empty dictionary.
 static func find_final_pose(final_name: String) -> Dictionary:
 	for fp: Dictionary in FINAL_POSES:
@@ -418,8 +490,13 @@ static func profile_properties(f: int) -> Array[String]:
 
 
 ## true if the final pose [param final_pose] is not the same in [param a] and [param b] (its
-## fingers in its pose, their roll and copy from rest).
+## fingers in its pose, their roll and copy from rest, and the other fingers set apart in it).
 static func final_differs(final_pose: Dictionary, a: GXDKHandProfile, b: GXDKHandProfile) -> bool:
+	var state := state_of(final_pose)
+	if state != "":
+		for f in FINGERS.size():
+			if not f in final_pose["fingers"] and state_finger_differs(state, f, a, b):
+				return true
 	var pa := a.get_pose_or_default(final_pose["pose"])
 	var pb := b.get_pose_or_default(final_pose["pose"])
 	for f: int in final_pose["fingers"]:
@@ -435,12 +512,17 @@ static func final_differs(final_pose: Dictionary, a: GXDKHandProfile, b: GXDKHan
 
 
 ## A profile whose poses are copies (of [param from]'s or the kit's) and with its roll and copy
-## from rest: the draft the dock edits before applying.
+## from rest: the draft the dock edits before applying. It has a pose for every state of
+## [member GXDKHandProfile.state_poses] (a copy of [param from]'s, or one with no finger
+## enabled).
 static func draft_of(from: GXDKHandProfile) -> GXDKHandProfile:
 	var d := GXDKHandProfile.new()
 	for pose_name: String in GXDKHandProfile.POSE_NAMES:
 		d.set_pose(pose_name, (from.get_pose_or_default(pose_name) if from
 			else GXDKHandProfile.get_default_pose(pose_name)).duplicate() as GXDKFingerPoses)
+	for state: String in GXDKHandProfile.STATE_NAMES:
+		var p := from.get_state_pose(state) if from else null
+		d.state_poses[state] = p.duplicate() as GXDKFingerPoses if p else GXDKFingerPoses.new()
 	for f in FINGERS.size():
 		for r: String in profile_properties(f):
 			d.set(r, from.get(r) if from else GXDKHandProfile.new().get(r))

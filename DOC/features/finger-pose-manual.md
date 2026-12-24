@@ -37,6 +37,15 @@ Open the scene, select one of these and open the **GXDK Finger Poses** tab (next
 | A `GXDKAvatarCollisionHand` | Its side only | `finger_profile` |
 | An imported model with a humanoid skeleton, or a skeleton with the GXDK hand's bones | Its hands | Nowhere: save the profile and assign it yourself |
 | Any other 3D node | The GXDK hands, put under it only while editing | Nowhere, as above |
+| A node that holds a `GXDKPlayerAvatar` (the player's root, its `XROrigin3D`…) | Nothing: the dock says so and **Edit <avatar>** selects the avatar | — |
+
+- **An avatar with a model but no skeleton** (its model is not built: before RC15 it happened when
+  the kit's scripts were reloaded with the editor open) is never edited with the GXDK hands: the
+  dock says so and **Rebuild model** builds it again and edits its hands. Since RC15 the avatar
+  also builds it again by itself after a script reload, and the dock goes on with the same draft
+  (fork issue #107). If it stays without a skeleton, its warnings in the Scene dock say why.
+- Before RC15, selecting a parent of the avatar edited the first skeleton found below it (the
+  left GXDK hand), with the hand selector disabled (fork issue #108).
 
 ![The dock in the edit mode on the mannequin](images/finger-pose-dock.png)
 
@@ -76,12 +85,14 @@ The proposal is a starting point: look at each pose on the model before applying
 
 ## 3. Final poses
 
-A **final pose** is what the game shows in one controller state. Each one is a slice of one of the
-profile's four poses: some fingers of `relaxed`, `controller`, `closed` or `grab`.
+A **final pose** is what the game shows in one controller state. Its own fingers (the ones that
+state moves) are a slice of one of the profile's poses: some fingers of `relaxed`, `controller`,
+`closed`, `grab` or `thumb_up`. The other fingers can also have values of their own in that state
+only (see [the fingers of another pose](#the-fingers-of-another-pose)).
 
 ![Some final poses of the mannequin, as the dock shows them](images/finger-pose-final-poses.png)
 
-| Final pose | Controller state | Profile pose · fingers |
+| Final pose | Controller state | Profile pose · own fingers |
 |---|---|---|
 | Hand at rest | Nothing touched | `relaxed` · all |
 | Hand closed (fist) | Every finger fully closed | `closed` · all |
@@ -112,18 +123,15 @@ profile's four poses: some fingers of `relaxed`, `controller`, `closed` or `grab
 ## 4. Edit the fingers
 
 Every finger is shown and editable in every final pose. The fingers of the final pose hold its
-own values. Any other finger shows, as the game does, the pose its closure is nearest to, and its
-title says which final pose that is ("Middle · from "Hand at rest", applied with it"; between
-two poses, the nearer one and how much of it is shown). Editing it changes that final pose, which
-gets its `•`: apply it there or with **Apply all**. **Apply pose**, **Revert** and **Kit's** only
-act on the final pose's own fingers.
+own values; for the others, see [the fingers of another pose](#the-fingers-of-another-pose).
 
 - **Sliders** (degrees, as in `GXDKFingerPoses`): spread and three curls (base, middle, tip); for
   the thumb, flex, towards the fingers, base, tip and **Twist (opposition)** (see
   [twist](#twist)). On an avatar, three **roll** sliders per finger turn each phalanx about itself
   (see [roll](#roll)), and **Copy from rest** (0 to 1; the index, middle, ring and little share
   one) chooses how the finger is copied (see [copy from rest](#copy-from-rest)).
-- **Handles** in the 3D view, on every finger (a borrowed one edits the pose it comes from). The
+- **Handles** in the 3D view, on every finger (an inherited one is set apart in this pose first,
+  as with its sliders). The
   **Handles** option of the dock chooses how many show (see the table below). Each drag searches
   the values that bring the handle closest to the mouse, within the sliders' limits, and is one
   undo step; Escape cancels it.
@@ -131,6 +139,28 @@ act on the final pose's own fingers.
 - **Revert** drops this pose's unapplied changes; **Kit's** puts the kit's values on its fingers.
 - **Load…** / **Save as…** under the pose: take the values of a `GXDKFingerPoses` file, or save the
   pose that holds this one as a file of its own, which other profiles can use.
+
+### The fingers of another pose
+
+A finger that is not of the final pose shows, as the game does, the pose its closure is at, and
+its title says so: **"Index · inherited from "Hand at rest""** (between two poses, the nearer one
+and how much of it is shown).
+
+- **Editing it** (slider or handle) gives it **its own value in this pose only**, starting from
+  what it showed: the title says **"its own in this pose"** and "Hand at rest" does not change.
+  In game it shows when the controller is in that state (fork issue #105). Example: in *Thumb up*,
+  curl the index; *Hand at rest* keeps its index, in the dock and in game.
+- **Inherit** (next to its title) makes it inherit again. Undo also does.
+- It is applied with this final pose (**Apply pose**, **Apply all**), and **Revert** and **Kit's**
+  act on it too.
+- This works in the final poses that are a controller state of their own: *Index on the trigger*,
+  *Trigger fully pressed*, *Fingers on the grip*, *Grip fully pressed*, *Thumb on the buttons* and
+  *Thumb up*. *Hand at rest*, *Hand closed* and *Holding* own all five fingers. *Thumb at rest* is
+  the same controller state as *Hand at rest*: its other fingers are that pose's ("from "Hand at
+  rest", applied with it") and editing them edits it.
+- The **roll** and **Copy from rest** of a finger are the same in every pose.
+- Before RC15 editing a finger of another pose changed the pose it came from: curling the index in
+  *Thumb up* also curled it in *Hand at rest*.
 
 ### Handles
 
@@ -197,6 +227,14 @@ same as `GXDKAvatarCollisionHand` gets), fuller than the skin, so it allows some
   the draft to the profile and saves it. A profile without a file asks where to save it first (never inside
   `addons/gxdk_advance/`). The profile is given to the avatar or hand it came from, and the scene
   is saved.
+- **Applying into an existing profile file:** if the file chosen is already a `GXDKHandProfile`
+  (for example the one of another model), it is not overwritten: that profile becomes the one
+  edited and only what is applied changes in it, its other poses stay. **Apply all** lists in the
+  status line the final poses it replaced there. Before writing it, the file is copied as
+  `<file>.<date>.bak` (Godot does not import it; rename it back to `.tres` to recover it). A file
+  that is another kind of resource is refused. **Save as…** of the profile also keeps that copy
+  when it writes over another profile (fork issue #106; before RC15 the file was replaced by a
+  profile with only the applied pose).
 - **Apply all** applies every final pose and leaves the edit mode.
 - Applying saves files: it has **no undo**. To change what is applied, edit and apply again.
 - A pose the profile does not have, or one of the kit's files, becomes the profile's own copy when
@@ -278,7 +316,19 @@ Measured on the test bench (`tests/test_hand_skin`, Godot 4.7.2):
 - **`GXDKHandProfile`** (`body/gxdk_hand_profile.gd`, a `Resource`): the four poses
   (`relaxed_pose`, `controller_pose`, `closed_pose`, `grab_pose`; empty = the kit's), the optional
   `thumb_up_pose` (empty = no thumb up), the roll of each finger's three phalanges (`Vector3`,
-  radians, right hand) and the copy from rest (`thumb_rest_relative`, `fingers_rest_relative`).
+  radians, right hand), the copy from rest (`thumb_rest_relative`, `fingers_rest_relative`) and
+  `state_poses` (state name -> `GXDKFingerPoses`: the fingers set apart in one controller state,
+  the enabled ones; empty in a profile from before RC15, which is not saved, so old files do not
+  change).
+- **The fingers set apart** are blended in by `GXDKControllerFingersModifier3D` after the closure
+  poses and the thumb up and before the grab. Each state of its `STATES` table weighs from the
+  controller's inputs (trigger, grip, index on the trigger, thumb on the controller, thumb away),
+  smoothed as the closures are: 1 at that state's inputs, 0 at every other final pose's, falling
+  linearly in each input it depends on (those that tell the state apart and those that move the
+  finger), so it never jumps. Several states at once are averaged. The values are read once into
+  arrays (nothing is allocated per frame) and posed by the same code as the poses, so both hands
+  are mirrored the same way. `get_finger_values()` gives a finger's blended values (the dock
+  starts a finger set apart from them).
   See [avatar fingers](../body/fingers-and-grab.md#6--a-profile-per-hand-model-gxdkhandprofile).
 - **The copy** onto an avatar is `GXDKFingerCopy` (`body/gxdk_finger_copy.gd`), which
   `GXDKArmsModifier3D` calls; `GXDKArmsModifier3D.get_rest_offset()` measures how far a finger's
@@ -322,6 +372,11 @@ Measured on the test bench (`tests/test_hand_skin`, Godot 4.7.2):
 - **"has no hand to pose":** the node is not a `GXDKPlayerAvatar` with a model, a humanoid model or
   a 3D node. A `GXDKPlayerAvatar` in `GXDK_HANDS` has no model: switch it to `IK_ARMS` or
   `FULL_BODY`.
+- **"has a model but has not built it":** press **Rebuild model**. If it still has no skeleton,
+  the model scene has no `Skeleton3D` (see the avatar's warnings).
+- **A finger changes in another pose too:** it is a finger of that pose too (the closed index is
+  the fist's and the pressed trigger's), or the pose is *Thumb at rest* (the same state as *Hand
+  at rest*). In the other controller states it is set apart only there.
 - **The avatar does not use the profile in game:** it is in the mode whose property was not set
   (`arms_hand_profile` for `IK_ARMS`, `body_hand_profile` for `FULL_BODY`). In `GXDK_HANDS` the kit's
   poses are used.
@@ -347,6 +402,13 @@ Measured on the test bench (`tests/test_hand_skin`, Godot 4.7.2):
   profile) and in game with the simulator (the profile reaches the hands and the arms; the GXDK hand is posed exactly as the rig
   poses it; the avatar's fingertips within 4 mm of the rig's, a known gap of about 4° on the base
   phalanges whose cause is not found yet; without a profile, the kit's poses).
+- `tests/test_finger_state_poses`: the fingers set apart in a controller state (fork issue #105):
+  in *Thumb up* an index curled shows exactly its values, posed and mirrored on both hands as a
+  pose's; in every other final pose and at rest nothing changes; sweeping the grip, the thumb
+  away, the index on the trigger and the thumb on the controller in 1 % steps it never jumps
+  (under 0.05 rad a step); a state cannot set the fingers it moves, nor the thumb up without a
+  thumb up pose; a profile without states saves nothing new; and in game with the simulator the
+  index curls with the thumb up and goes to the trigger when it touches it.
 - `tests/editor/gxdk_test_finger_pose`: the dock inside the headless editor on a
   `GXDKPlayerAvatar` and on an empty node: the edit mode, the proposal, the final poses, a slider
   with undo, a handle drag, the handles of each *Handles* option on both hands, a phalanx drag
@@ -357,7 +419,12 @@ Measured on the test bench (`tests/test_hand_skin`, Godot 4.7.2):
   until applied, the Skin section (Recompute, Preview on and off, the kit's folder refused, Save
   as, the profile's file pointing at it, Remove), Reset, the check, the GXDK hands only while
   editing (with phalanx handles, no roll ones and no skin) and nothing of the preview in the
-  saved scene. On the avatar and on the GXDK hands, the preview evaluates the rig once per side
+  saved scene; a finger of another pose set apart in it (undo, Inherit, Revert, Apply pose and the
+  saved file: the acceptance case of fork issue #105), *Thumb at rest* sharing *Hand at rest*'s,
+  applying into an existing profile file (only that pose changes, the other poses stay, a `.bak`
+  copy, another kind of file refused), an avatar that forgets its model building it again with
+  the same draft, one without a skeleton never edited with the GXDK hands (**Rebuild model**),
+  and a parent of the avatar proposing it. On the avatar and on the GXDK hands, the preview evaluates the rig once per side
   after a change, not at all in 20 still frames, writes nothing then (no skin update), and after
   a change of the skeleton's own pose shows the same fingers without evaluating (fork issue #90).
 - `tests/test_hand_skin`: `GXDKHandSkin` on the mannequin (one finger per vertex but the skin

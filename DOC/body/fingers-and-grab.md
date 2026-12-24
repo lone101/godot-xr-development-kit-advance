@@ -217,7 +217,21 @@ has it: on some models the thumb ends up twisted or its pad facing away. A `GXDK
   the next one is aimed: the finger points the same way, only its pad turns;
 - `thumb_rest_relative`, `fingers_rest_relative` (0..1, default 0; `get_rest_relative(finger)`):
   how much the thumb, and the other four fingers, are copied **from their rest** instead of by
-  direction (below).
+  direction (below);
+- `state_poses` (fork issue #105; `Dictionary[String, GXDKFingerPoses]`, empty by default): the
+  fingers set apart in one controller state, keyed by `STATE_NAMES` (`trigger_touch`,
+  `trigger_pressed`, `grip_touch`, `grip_pressed`, `thumb_buttons`, `thumb_up`). In each state the
+  fingers it does not move take the pose their closure is at (with the thumb up, the index is
+  `relaxed_pose`'s); a state pose's **enabled** fingers replace them in that state only (the
+  fingers the state moves are not read from it, and `thumb_up` needs a `thumb_up_pose`).
+  `get_state_pose()`, `has_state_finger()`. `GXDKControllerFingersModifier3D.state_poses`
+  (`use_profile()` sets it) blends them in after the closure poses and the thumb up and before
+  the grab, with a weight from the controller's inputs smoothed as the closures: 1 in that state,
+  0 at rest and in the other states, linear in between (`STATES`, `FINGER_INPUTS`,
+  `INPUT_REACH`), so there are no jumps; the values are read once (KIT-49) and nothing is
+  allocated per frame. `get_finger_values(finger, closures, held)` gives a finger's blended values.
+  The dock edits them: a finger edited in a final pose that is not its own is set apart there
+  ([manual](../features/finger-pose-manual.md#the-fingers-of-another-pose)).
 
 The poses' **thumb twist** (`GXDKFingerPoses.thumb_metacarpal_twist`, patch P35) reaches the avatar
 both ways: copied by direction it is added to the metacarpal's roll (a direction does not carry
