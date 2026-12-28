@@ -25,6 +25,21 @@ Expand-Archive "$env:USERPROFILE\Downloads\gxdk-advance-<tag>.zip" -DestinationP
 If the game has the kit as a git submodule instead (the alternative), check out the new tag in
 `addons/gxdk_advance` and commit the submodule.
 
+## To `1.0.0-RC17-advance.8` (late grab, held body removed, time stopped)
+
+Same Godot 4.8; replace `addons/gxdk_advance/` as usual. No API removed or renamed.
+
+- **A hand closed a moment early now grabs** (`GXDKPickup.late_grab_time`, 0.2 s by default).
+  Search the game for its own uses of the grip while the pickup is on and call
+  `cancel_late_grab()` there; set 0 on a pickup that must only grab on closing.
+- **A held object that is disabled or removed from the tree is let go**, with `dropped` as usual.
+  Remove the game's workarounds; `disable_mode = DISABLE_MODE_KEEP_ACTIVE` keeps it in the hand.
+- **With `Engine.time_scale = 0`** the movement providers do not run. Remove workarounds against
+  NaN arms (restoring the avatar, a `time_scale` of 0.0001 instead of 0); a provider of the game
+  that must act with time stopped does it outside `_process_locomotion()`.
+
+From before RC16, also follow the RC16 section.
+
 ## To `1.0.0-RC16-advance.8` (fade away from the camera, simulator, dock)
 
 Same Godot 4.8; replace `addons/gxdk_advance/` as usual. No API removed or renamed.

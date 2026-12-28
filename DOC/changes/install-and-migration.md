@@ -71,6 +71,28 @@ Two ways to run it:
 
 Then delete the game's `.godot/` (the import and class caches) and reopen the editor.
 
+## Updating a game to `1.0.0-RC17-advance.8` (late grab, held body removed, time stopped, #112-#114)
+
+Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder
+first) and commit it alone.
+
+1. **Renamed or removed API:** none.
+2. **Changed behaviour:**
+   - **Grabbing is more forgiving, and on by default:** a hand closed up to 0.2 s before it gets
+     to a grabbable or a handle now grabs it (`GXDKPickup.late_grab_time`). Set it to 0 on the
+     pickups that must keep the old behaviour. A function of the game that uses the grip while
+     the pickup is on calls `cancel_late_grab()` while it has it (the long reach and the inventory
+     already do; a function behind `GXDKHandFocus` needs nothing, the pickup is off).
+   - **A held object that is disabled or removed is let go:** `dropped` and `dropped()` as usual,
+     and a disabled body is not grabbed. Remove any `drop_held_object()` or error workaround the
+     game added around it. A game that disabled what the hand holds and expected it to stay there
+     uses `disable_mode = DISABLE_MODE_KEEP_ACTIVE` on the body.
+   - **While `Engine.time_scale` is 0** the locomotion handler does not run its movement providers
+     (nor `move_and_slide()`), and the force functions and the PID give nothing. A provider of the
+     game that had to act with time stopped (in `_process_locomotion()`) has to do it elsewhere.
+3. **New, optional:** `GXDKPickup.late_grab_time` and `GXDKPickup.cancel_late_grab()`.
+4. Coming from an earlier release, also follow the RC16 steps below.
+
 ## Updating a game to `1.0.0-RC16-advance.8` (fade away from the camera, simulator, dock, #109-#111)
 
 Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder

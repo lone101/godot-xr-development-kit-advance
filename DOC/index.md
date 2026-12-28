@@ -125,3 +125,7 @@ we are taking it. It is organised so that an AI loads only the context of its ta
   view wherever its node is (P61, #111), an explicit `GXDKDesktopSimulator.activate()` stays in a
   scene that keeps it off (#109), and the finger pose dock shows each finger's source next to its
   sliders (#110) ([releases](changes/releases.md)).
+- 2026-12-28: release candidate `1.0.0-RC17-advance.8` (KIT-33): `GXDKPickup.late_grab_time`
+  grabs what the hand gets to just after closing (P62, #112), a held body that leaves the physics
+  space is dropped (P63, #113) and `Engine.time_scale = 0` leaves nothing in NaN (P64, #114)
+  ([releases](changes/releases.md)).
