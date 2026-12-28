@@ -1571,6 +1571,31 @@ makes that pull need both hands for a big piece.
 - **State in this repository:** applied (2026-12-25).
 - **Upstream:** not sent (KIT-20).
 
+## P62 · `GXDKPickup.late_grab_time`: a hand that closes a moment early still grabs
+
+- **File:** `player/interaction_functions/gxdk_pickup.gd` (`late_grab_time`, `cancel_late_grab()`,
+  `_process()`, `pickup_object()`, `drop_held_object()`),
+  `player/interaction_functions/gxdk_long_reach.gd` (`_physics_process()`),
+  `components/inventory/gxdk_inventory_hand.gd` (`_physics_process()`).
+- **Change:** the pickup grabbed only on the frame the hand closed and only what was already in
+  reach → a hand that closes on nothing keeps trying for `late_grab_time` seconds (0.2 by default,
+  0 = as before) while it stays closed, with the same choice of body and the same signals. The wait
+  ends on grabbing, on opening the hand (with `grab_toggle` by key, a second press), on
+  `drop_held_object()`, when `enabled` turns false (`GXDKHandFocus` giving the hand to another
+  function) and on the new `cancel_late_grab()`, which the long reach calls while the grip is its
+  own and the inventory hand while it pulls, shows the view or hands an item over. What was held
+  is never taken again by the same closing of the hand.
+- **Reason:** closing the hand 0.1-0.4 s before arriving, on a loose object or on a
+  `GXDKHandle`, grabbed nothing and said nothing: the player had to open and close again.
+- **Origin:** fork issue [#112](https://github.com/lone101/godot-xr-development-kit-advance/issues/112),
+  2026-12-28.
+- **Checked (without a headset):** `tests/test_late_grab.tscn`: a static body, a rigid body and a
+  door's handle, 0.1 s late and 0.4 s late; 0.0; no new grab after opening, dropping, throwing or a
+  handle's `release_distance`; the hand focus, `cancel_late_grab()` and the toggle. It passes with
+  GodotPhysics3D and with Jolt, and fails on `1.0.0-RC16-advance.8`.
+- **State in this repository:** applied (2026-12-28).
+- **Upstream:** not sent (KIT-20).
+
 ## P63 · A held body that leaves the physics space is dropped
 
 - **File:** `gxdk.gd` (`apply_force_to_target()`, `apply_torque_to_target()`,

@@ -14,7 +14,9 @@ Read `<kit>/DOC/features/grab-and-snap.md` and, depending on the case,
 1. **The hand:** a `GXDKPickup` child of each `GXDKCollisionHand` of the player
    (`LeftCollisionHand`, `RightCollisionHand`), with
    `collision_mask = GXDKPhysicsLayers.PICKUP_MASK`. Other options: `grab_action` (`"grip"`),
-   `grab_toggle`, `detection_radius` (0.3 m).
+   `grab_toggle`, `detection_radius` (0.3 m), `late_grab_time` (0.2 s: a hand closed a moment
+   before it gets there, on a body or a handle, still grabs; 0 = only on closing). If your game
+   uses the grip for something else while the pickup is on, call `cancel_late_grab()`.
 2. **The object:** a `RigidBody3D` on layer 2 (`GXDKPhysicsLayers.PICKABLE`) with its
    `CollisionShape3D`. A `RigidBody3D` with `freeze` or a `StaticBody3D` are grabbed "as static":
    the object does not move, the player does (climbing). A `GXDKRigidBodyBehaviour` child tunes

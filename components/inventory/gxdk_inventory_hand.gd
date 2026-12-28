@@ -239,6 +239,9 @@ func _physics_process(_delta: float) -> void:
 				_set_state(State.IDLE)
 		_:
 			_idle(just_pressed)
+	# GXDK Advance (P62): a grip that took something from the inventory is not for a late grab.
+	if _pickup and _state in [State.PULL, State.VIEW, State.RECEIVE]:
+		_pickup.cancel_late_grab()
 
 
 func _idle(just_pressed: bool) -> void:

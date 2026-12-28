@@ -150,6 +150,7 @@ do not, so they have to be rewritten. More in
 | P58 | `GXDKHandZone.min_speed`: only the time the hand moves counts (stroking, rubbing); `get_hand_speed()` (fork issue #102). |
 | P59 | `GXDKDesktopSimulator.disabled_path_prefixes` and `activation_filter`: decide before it activates, with the starting scene's path (fork issue #103). |
 | P60 | "Couldn't locate head tracker!" is an error only while XR runs; without XR, one warning (fork issue #104). |
+| P62 | `GXDKPickup.late_grab_time` (0.2 s): a hand that closes a moment before it gets to something still grabs it; 0.0 keeps the old behaviour; `cancel_late_grab()` (fork issue #112). |
 | P63 | A held body that leaves the physics space (`PROCESS_MODE_DISABLED`, removed from the tree) no longer logs two script errors per physics tick: `GXDKPickup` drops it, with `dropped` as usual (fork issue #113). |
 | P64 | `Engine.time_scale = 0` no longer leaves the hands, the player, what is held and the avatar's arms in NaN: nothing divides by a delta of 0, and `GXDKArmsModifier3D` never takes a hand that is not finite (fork issue #114). |
 

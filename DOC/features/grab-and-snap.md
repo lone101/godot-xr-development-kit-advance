@@ -15,13 +15,14 @@
 | `detection_radius` / `detection_offset` | 0.3 m / (0, 0, −0.06) | Detection sphere. |
 | `grab_action` | `"grip"` | |
 | `grab_toggle` | false | With the keyboard it is always a toggle. |
+| `late_grab_time` | 0.2 s | A hand closed a moment before it gets there still grabs (patch P62); 0 = only on closing. |
 | `two_hand_delay` | 0.5 s | Delay of the "snap" when the second hand releases. |
 | `let_go_factor` | 0.3 | Smooths when one hand lets go and the other keeps holding. |
 
 API: `has_picked_up()`, `get_picked_up()`, `get_closest_body()` (what the grab would pick up
 now, patch P18), `get_picked_up_grab_point()`, `is_primary()`,
 `get_grab_offset()`, `get_xr_collision_hand()`, `get_controller_target()`, `pickup_object()`,
-`drop_held_object()`. Statics: `get_pickup(parent)` (any node, also one with `Control` children, P33), `picked_up_by(body, mode, exclude)`,
+`drop_held_object()`, `cancel_late_grab()`. Statics: `get_pickup(parent)` (any node, also one with `Control` children, P33), `picked_up_by(body, mode, exclude)`,
 `picked_up_count(body)`. Signals: `picked_up(by, what)`, `dropped(by, what)`.
 
 **Hooks on the grabbed object** (via `has_method`): `picked_up()`, `dropped()`,
@@ -30,6 +31,13 @@ now, patch P18), `get_picked_up_grab_point()`, `is_primary()`,
 locomotion handler since patch P15) and `get_highlight_meshes()` (highlight). The proximity
 highlight goes through [`GXDKHighlight`](../architecture/physics-and-utilities.md#highlight-overlay)
 (patch P30), shared with `GXDKLongReach` and `GXDKCues`.
+
+**Late grab** (patch P62): a hand that closes on nothing keeps trying for `late_grab_time`
+seconds while it stays closed, so closing a little before arriving works, on loose bodies and on
+[handles](handles-and-joints.md) alike. Opening the hand, `drop_held_object()`, `enabled = false`
+(as `GXDKHandFocus` does) and `cancel_late_grab()` end the wait, and what the hand held is never
+taken again without closing it anew. A function of your game that uses the grip with the pickup on
+calls `cancel_late_grab()` while it has it, as `GXDKLongReach` and the inventory hand do.
 
 **A held object that goes away** (patch P63): the hand lets go on the next physics tick, with
 `dropped` and the object's `dropped()` as usual, when the object leaves the tree or the physics

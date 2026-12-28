@@ -286,6 +286,9 @@ func _physics_process(delta: float) -> void:
 		_reached = null
 		_exceptions.clear()
 	if _reached:
+		# GXDK Advance (P62): the grip is ours; the hand takes nothing else late meanwhile.
+		if _pickup:
+			_pickup.cancel_late_grab()
 		if (toggle and press) or (not toggle and release_edge):
 			_end(false)
 		elif _mode == GXDKReachable.Mode.PULL:

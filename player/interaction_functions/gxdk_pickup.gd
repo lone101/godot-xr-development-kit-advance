@@ -102,6 +102,11 @@ static var _highlighted_bodies: Dictionary[Node3D, HighlightedBody]
 ## Note: with keyboard entry toggle is enforced
 @export var grab_toggle: bool = false
 
+## If nothing is in reach when the hand closes, what comes into reach within this time, with the
+## hand still closed, is grabbed. 0: only what is in reach on the frame it closes.
+## GXDK Advance (P62).
+@export_range(0.0, 1.0, 0.01, "or_greater", "suffix:s") var late_grab_time: float = 0.2
+
 ## When the second hand lets go of an object, how long do we delay our "snap"
 @export_range(0.0, 2.0, 0.01) var two_hand_delay = 0.5
 
@@ -135,6 +140,9 @@ var _is_grab: bool = false
 
 # Remember if our XR action was pressed last frame
 var _was_xr_pressed: bool = false
+
+# GXDK Advance (P62): what is left of late_grab_time since the hand closed on nothing.
+var _late_grab_left: float = 0.0
 
 # True if we're updating our transform
 var _updating_transform: bool = false
@@ -287,6 +295,13 @@ func get_controller_target() -> Transform3D:
 	return target
 
 
+## Ends the late grab ([member late_grab_time]) of this closing of the hand: nothing that comes
+## into reach is grabbed until it opens and closes again. For a function that takes the grip with
+## an empty hand. GXDK Advance (P62).
+func cancel_late_grab() -> void:
+	_late_grab_left = 0.0
+
+
 ## Pick up this object
 func pickup_object(object : GrabObject):
 	var inv_picked_up_global_transform: Transform3D = object.body.global_transform.inverse()
@@ -300,6 +315,9 @@ func pickup_object(object : GrabObject):
 	else:
 		push_error("Controller not found!")
 		return
+
+	# GXDK Advance (P62): the hand has what it wanted.
+	cancel_late_grab()
 
 	# Remember our offset between our target and picked up object
 	_picked_up_to_org_target = inv_picked_up_global_transform * target
@@ -417,6 +435,9 @@ func pickup_object(object : GrabObject):
 func drop_held_object( \
 	apply_linear_velocity : Vector3 = Vector3(), apply_angular_velocity : Vector3 = Vector3() \
 	) -> void:
+	# GXDK Advance (P62): what was let go is not taken back without closing the hand again.
+	cancel_late_grab()
+
 	# GXDK Advance (P51): the zone that keeps it stops measuring our pull.
 	if _holding_zone:
 		if is_instance_valid(_holding_zone):
@@ -625,10 +646,13 @@ func _exit_tree():
 
 
 # Runs every frame
-func _process(_delta):
+func _process(delta):
 	# Don't run in editor
 	if Engine.is_editor_hint():
 		return
+
+	# GXDK Advance (P62): the late grab's time passes whatever else happens.
+	_late_grab_left = maxf(_late_grab_left - delta, 0.0)
 
 	# If we don't have a controller ancestor, nothing we can do
 	if not _xr_controller and not _xr_collision_hand:
@@ -675,13 +699,29 @@ func _process(_delta):
 			return
 
 		drop_held_object(linear_velocity, angular_velocity)
-	elif not was_grab and _is_grab and _closest_object and is_instance_valid(_closest_object.body):
-		pickup_object(_closest_object)
-		return
+	elif not _is_grab:
+		cancel_late_grab()
+	elif not was_grab:
+		if _closest_object and is_instance_valid(_closest_object.body):
+			pickup_object(_closest_object)
+			return
+
+		# GXDK Advance (P62): closed on nothing; it may be about to arrive.
+		_late_grab_left = late_grab_time
 
 	# Update closest object
 	var was_closest_object : GrabObject = _closest_object
 	_closest_object = _get_closest()
+
+	# GXDK Advance (P62): the closed hand got to something in time. Off (GXDKHandFocus gave the
+	# hand to another function), the wait is over.
+	if not enabled:
+		cancel_late_grab()
+	elif _late_grab_left > 0.0 and _closest_object and is_instance_valid(_closest_object.body):
+		if was_closest_object and is_instance_valid(was_closest_object.body):
+			_remove_highlight(was_closest_object.body)
+		pickup_object(_closest_object)
+		return
 
 	if was_closest_object and _closest_object and was_closest_object.body == _closest_object.body:
 		# We're done
