@@ -31,6 +31,12 @@ locomotion handler since patch P15) and `get_highlight_meshes()` (highlight). Th
 highlight goes through [`GXDKHighlight`](../architecture/physics-and-utilities.md#highlight-overlay)
 (patch P30), shared with `GXDKLongReach` and `GXDKCues`.
 
+**A held object that goes away** (patch P63): the hand lets go on the next physics tick, with
+`dropped` and the object's `dropped()` as usual, when the object leaves the tree or the physics
+space (`PROCESS_MODE_DISABLED` on it or above it, with the default `disable_mode`), or when being
+disabled with `DISABLE_MODE_MAKE_STATIC` turns a dynamic body static. With
+`DISABLE_MODE_KEEP_ACTIVE`, or with the tree paused, it stays in the hand.
+
 ## `GXDKHeldAction` (the trigger reaches what the hand holds)
 
 `player/interaction_functions/gxdk_held_action.gd`, fork issue #18. While a `GXDKPickup` holds an

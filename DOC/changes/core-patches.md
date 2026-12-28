@@ -1571,6 +1571,32 @@ makes that pull need both hands for a big piece.
 - **State in this repository:** applied (2026-12-25).
 - **Upstream:** not sent (KIT-20).
 
+## P63 · A held body that leaves the physics space is dropped
+
+- **File:** `gxdk.gd` (`apply_force_to_target()`, `apply_torque_to_target()`,
+  `_on_collision_check_timer()`), `player/interaction_functions/gxdk_pickup.gd` (`_can_hold()`,
+  `_drop_if_unholdable()`, `_physics_process()`, `_process_locomotion()`, `_get_closest()`,
+  `drop_held_object()`).
+- **Change:** with a held body out of the physics space (`PROCESS_MODE_DISABLED` on it or above
+  it, with the default `disable_mode`), `PhysicsServer3D.body_get_direct_state()` is null and both
+  force functions read it → they return early. The hand kept the body → `GXDKPickup` drops it on
+  the next physics tick, with `dropped` as usual, when it is out of the tree or of the physics
+  space, or when it is a dynamic body that being disabled with `DISABLE_MODE_MAKE_STATIC` turned
+  static; it does not offer to grab it either. A paused tree does not count, and
+  `DISABLE_MODE_KEEP_ACTIVE` bodies stay in the hand. The collision exception timer no longer
+  reads the state of a body that is out of the space (it removes that pair), and the other hand is
+  not measured against a body out of the tree.
+- **Reason:** `Invalid access to property or key 'inverse_inertia_tensor' (and 'linear_velocity')
+  on a base object of type 'null instance'`, two script errors every physics tick until something
+  dropped the object, and the hand stayed busy.
+- **Origin:** fork issue [#113](https://github.com/lone101/godot-xr-development-kit-advance/issues/113),
+  2026-12-28.
+- **Checked (without a headset):** `tests/test_held_body_removed.tscn`: one and two hands, the
+  three disable modes, a body removed from the tree, a static handhold, a body per hand and a
+  paused tree, with no error logged. On `1.0.0-RC16-advance.8` it fails with hundreds of errors.
+- **State in this repository:** applied (2026-12-28).
+- **Upstream:** not sent (KIT-20).
+
 ## Re-saved by Godot 4.8 (KIT-43)
 
 Since `1.0.0-RC7-advance.8` the kit's scenes and resources are in the format the Godot 4.8 editor

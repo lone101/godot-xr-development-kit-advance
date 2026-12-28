@@ -467,7 +467,10 @@ func drop_held_object( \
 				other._is_primary = true
 
 			other._two_hand_delay = two_hand_delay
-			other._picked_up_to_org_target = other._picked_up.global_transform.inverse() * other.get_controller_target()
+			# GXDK Advance (P63): a body taken out of the tree has no place to measure from.
+			if other._picked_up.is_inside_tree():
+				other._picked_up_to_org_target = other._picked_up.global_transform.inverse() \
+					* other.get_controller_target()
 
 	if was_picked_up.has_method("dropped"):
 		was_picked_up.dropped(self)
@@ -711,6 +714,10 @@ func _physics_process(delta):
 	if not _picked_up:
 		return
 
+	# GXDK Advance (P63): what left the physics space or can't be moved any more is dropped.
+	if _drop_if_unholdable():
+		return
+
 	var controller_target: Transform3D = get_controller_target()
 	if controller_target == Transform3D():
 		return
@@ -750,6 +757,9 @@ func _process_locomotion(delta: float) -> void:
 	elif not _xr_player_object:
 		# No player object to run our logic on, no need to run this.
 		return
+	elif _drop_if_unholdable():
+		# GXDK Advance (P63): a locomotion handler runs before us.
+		return
 	elif _picked_up.has_method("_xr_custom_pickup_handler") and _custom_handled:
 		# Its custom handler handled it (returned true), no need to run this.
 		return
@@ -766,6 +776,29 @@ func _process_locomotion(delta: float) -> void:
 
 
 #region Private functions
+# false if the hand can't hold [param body]: it is out of the tree or of the physics space (as
+# with PROCESS_MODE_DISABLED and the default disable mode), or it is a dynamic body that being
+# disabled turned static. A paused tree does not count. GXDK Advance (P63).
+static func _can_hold(body: PhysicsBody3D) -> bool:
+	if not body.is_inside_tree() or not PhysicsServer3D.body_get_space(body.get_rid()).is_valid():
+		return false
+	if body.disable_mode != CollisionObject3D.DISABLE_MODE_MAKE_STATIC \
+			or not (body is RigidBody3D or body is PhysicalBone3D):
+		return true
+	var node: Node = body
+	while node and node.process_mode == Node.PROCESS_MODE_INHERIT:
+		node = node.get_parent()
+	return not node or node.process_mode != Node.PROCESS_MODE_DISABLED
+
+
+# Drops what we hold if we can't hold it any more (P63), with the usual signals.
+func _drop_if_unholdable() -> bool:
+	if not is_instance_valid(_picked_up) or _can_hold(_picked_up):
+		return false
+	drop_held_object()
+	return true
+
+
 # Returns true if our pickup feature is attached to the left hand.
 func _is_left_hand() -> bool:
 	if _xr_collision_hand:
@@ -851,6 +884,10 @@ func _get_closest() -> GrabObject:
 
 	var collider: Node3D = instance_from_id(result.collider_id)
 	if not collider or not collider is PhysicsBody3D:
+		return null
+
+	# GXDK Advance (P63): not what we would drop right away.
+	if not _can_hold(collider):
 		return null
 
 	# Check if already picked up

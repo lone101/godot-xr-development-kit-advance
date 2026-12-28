@@ -210,6 +210,10 @@ static func apply_force_to_target(
 	# Grab our rigid body state.
 	var state : PhysicsDirectBodyState3D = PhysicsServer3D.body_get_direct_state(apply_to.get_rid())
 
+	# GXDK Advance (P63): a body out of the physics space has no state, nothing to push.
+	if not state:
+		return
+
 	# Calculate the distance we need to travel
 	var distance: Vector3 = global_target_position - apply_to.global_position
 
@@ -228,8 +232,7 @@ static func apply_force_to_target(
 	var current_velocity = state.linear_velocity * clamp(1.0 - (state.total_linear_damp * delta), 0.0, 1.0)
 
 	# Add our gravity.
-	if state:
-		current_velocity += state.total_gravity * delta
+	current_velocity += state.total_gravity * delta
 
 	# And calculate the required force and apply it
 	var needed_acceleration : Vector3 = (distance - (current_velocity * delta)) / half_t2
@@ -263,6 +266,11 @@ static func apply_torque_to_target(
 
 	# Grab our rigid body state.
 	var state : PhysicsDirectBodyState3D = PhysicsServer3D.body_get_direct_state(apply_to.get_rid())
+
+	# GXDK Advance (P63): a body out of the physics space has no state, nothing to turn.
+	if not state:
+		return
+
 	var inertia_tensor: Basis = state.inverse_inertia_tensor.inverse()
 
 	var delta_axis_angle : Vector3 = GXDK.rotation_to_axis_angle(apply_to.global_basis, global_target_orientation)
@@ -362,6 +370,14 @@ static func _on_collision_check_timer():
 			# remove collisions and free.
 			var is_colliding: bool = false
 			var body_state: PhysicsDirectBodyState3D = PhysicsServer3D.body_get_direct_state(cep.bodyA.get_rid())
+
+			# GXDK Advance (P63): out of the physics space, it touches nothing.
+			if not body_state:
+				cep.bodyA.remove_collision_exception_with(cep.bodyB)
+				cep.bodyB.remove_collision_exception_with(cep.bodyA)
+				_collision_exception_pairs.erase(cep)
+				continue
+
 			var space_state: PhysicsDirectSpaceState3D = body_state.get_space_state()
 			var query: PhysicsShapeQueryParameters3D = _exception_query
 
