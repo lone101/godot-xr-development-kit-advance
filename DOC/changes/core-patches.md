@@ -1622,7 +1622,7 @@ makes that pull need both hands for a big piece.
 - **State in this repository:** applied (2026-12-28).
 - **Upstream:** not sent (KIT-20).
 
-## P64 · No division by a delta of 0 (`Engine.time_scale = 0`)
+## P64 · No division by a delta of 0 while time is stopped
 
 - **File:** `gxdk.gd` (`apply_force_to_target()`, `apply_torque_to_target()`,
   `apply_linear_force()`), `hands/gxdk_collision_hand.gd`, `player/interaction_functions/gxdk_pickup.gd`

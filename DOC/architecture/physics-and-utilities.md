@@ -23,7 +23,7 @@ them instead of fixed paths.
   accepts `PhysicalBone3D`, to which it applies a torque impulse (torque × delta) because it has no
   `apply_torque()`; with other types it calls `push_error` and does nothing.
 - Both do nothing with a `delta` of 0 (`Engine.time_scale = 0`, patch
-  [P64](../changes/core-patches.md#p64--no-division-by-a-delta-of-0-enginetime_scale--0)) or a body
+  [P64](../changes/core-patches.md#p64--no-division-by-a-delta-of-0-while-time-is-stopped)) or a body
   out of the physics space (no direct state, P63). The kit's own paths divide by no delta either.
   With GodotPhysics3D, Godot itself turns a moving rigid body NaN at `time_scale` 0; Jolt does not.
 - `apply_linear_force` / `apply_torque`: `@deprecated` (old PID). Do not use them.
