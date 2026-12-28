@@ -151,6 +151,7 @@ do not, so they have to be rewritten. More in
 | P59 | `GXDKDesktopSimulator.disabled_path_prefixes` and `activation_filter`: decide before it activates, with the starting scene's path (fork issue #103). |
 | P60 | "Couldn't locate head tracker!" is an error only while XR runs; without XR, one warning (fork issue #104). |
 | P63 | A held body that leaves the physics space (`PROCESS_MODE_DISABLED`, removed from the tree) no longer logs two script errors per physics tick: `GXDKPickup` drops it, with `dropped` as usual (fork issue #113). |
+| P64 | `Engine.time_scale = 0` no longer leaves the hands, the player, what is held and the avatar's arms in NaN: nothing divides by a delta of 0, and `GXDKArmsModifier3D` never takes a hand that is not finite (fork issue #114). |
 
 **New components** (English API with the `GXDK` prefix):
 

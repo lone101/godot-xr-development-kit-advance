@@ -256,6 +256,10 @@ func _physics_process(_delta: float) -> void:
 
 
 func _process_locomotion(delta: float) -> void:
+	# GXDK Advance (P64): time is stopped, and the velocity below divides by delta.
+	if delta <= 0.0:
+		return
+
 	if not enabled or not _character_body or not _locomotion_handler:
 		return
 

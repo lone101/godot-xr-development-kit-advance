@@ -503,6 +503,11 @@ func _physics_process(delta) -> void:
 		_character_body.velocity = Vector3.ZERO
 		return
 
+	# GXDK Advance (P64): while time is stopped there is no movement to make; the providers keep
+	# their velocity, without dividing by a delta of 0.
+	if delta <= 0.0:
+		return
+
 	var body_state: PhysicsDirectBodyState3D = PhysicsServer3D.body_get_direct_state(_character_body.get_rid())
 	var up = -body_state.total_gravity.normalized()
 

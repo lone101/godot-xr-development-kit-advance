@@ -1597,6 +1597,34 @@ makes that pull need both hands for a big piece.
 - **State in this repository:** applied (2026-12-28).
 - **Upstream:** not sent (KIT-20).
 
+## P64 · No division by a delta of 0 (`Engine.time_scale = 0`)
+
+- **File:** `gxdk.gd` (`apply_force_to_target()`, `apply_torque_to_target()`,
+  `apply_linear_force()`), `hands/gxdk_collision_hand.gd`, `player/interaction_functions/gxdk_pickup.gd`
+  (`_handle_picked_up_dynamic()`, `_handle_picked_up_static()`),
+  `player/components/gxdk_locomotion_handler.gd`,
+  `player/movement_providers/gxdk_mantle_movement.gd`, `misc/gxdk_linear_pid_controller.gd`,
+  `body/gxdk_arms_modifier3d.gd`.
+- **Change:** with `Engine.time_scale = 0` the physics tick still runs, with `delta == 0` → the
+  force and torque functions do nothing (they divided by `0.5 * delta²`, the first cause), the hand
+  and the pickup compute no angular or linear velocity, the locomotion handler returns before its
+  providers and `move_and_slide()`, a running mantle waits, and the PID gives no correction. A hand
+  whose transform is not finite never reaches the skeleton: `GXDKArmsModifier3D` skips that side.
+- **Reason:** the hands, the player, the held body and every arm bone turned NaN and did not come
+  back with `time_scale` 1; each frame then logged errors (`Condition "!v.is_finite()" is true`,
+  `The vectors must not be zero`…).
+- **Origin:** fork issue [#114](https://github.com/lone101/godot-xr-development-kit-advance/issues/114),
+  2026-12-28.
+- **Checked (without a headset):** `tests/test_time_stopped.tscn`, in `IK_ARMS` and `FULL_BODY`
+  with the desktop simulator: holding a box, climbing a handhold and mid-mantle with time stopped,
+  the PID and the force functions with a delta of 0 and a hand with a transform that is not finite.
+  It passes with GodotPhysics3D (the bench's) and with Jolt, and fails on `1.0.0-RC16-advance.8`.
+- **Not covered:** with **GodotPhysics3D**, Godot 4.8 itself turns a rigid body that is moving NaN
+  when `time_scale` is 0, without the kit (measured: 292 of 800 tumbling boxes); with **Jolt**, 0
+  of 800. The kit expects Jolt (P13).
+- **State in this repository:** applied (2026-12-28).
+- **Upstream:** not sent (KIT-20).
+
 ## Re-saved by Godot 4.8 (KIT-43)
 
 Since `1.0.0-RC7-advance.8` the kit's scenes and resources are in the format the Godot 4.8 editor

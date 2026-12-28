@@ -203,6 +203,10 @@ static func apply_force_to_target(
 		push_error("apply_force_to_target only works with RigidBody3D and PhysicalBone3D")
 		return
 
+	# GXDK Advance (P64): with no time passing (Engine.time_scale 0) no force gets it there.
+	if delta <= 0.0:
+		return
+
 	# Apply force to move hand to tracked location:
 	# acceleration = (distance - current_velocity * t) / (0.5 * t²)
 	var half_t2 = 0.5 * delta * delta
@@ -259,6 +263,10 @@ static func apply_torque_to_target(
 	):
 	if not apply_to is RigidBody3D and not apply_to is PhysicalBone3D:
 		push_error("apply_torque_to_target only works with RigidBody3D and PhysicalBone3D")
+		return
+
+	# GXDK Advance (P64): with no time passing (Engine.time_scale 0) no torque gets it there.
+	if delta <= 0.0:
 		return
 
 	# Apply torque to rotate hand to tracked orientation:
@@ -575,6 +583,10 @@ static func apply_linear_force(
 		parent_angular_velocity : Vector3 = Vector3(),
 		parent_global_position : Vector3 = Vector3()
 	):
+	# GXDK Advance (P64): a delta of 0 would divide by zero.
+	if delta <= 0.0:
+		return
+
 	var target_global_offset = apply_to.global_basis * target_offset
 	var original_position = apply_to.global_position + target_global_offset
 	var delta_movement = global_target_position - original_position

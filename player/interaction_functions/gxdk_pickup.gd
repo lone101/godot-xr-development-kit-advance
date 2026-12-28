@@ -918,6 +918,13 @@ func _get_closest() -> GrabObject:
 # Handle moving a picked up dynamic object (RigidBody3D/PhysicalBone3D)
 # In this scenario, we want to manipulate the held object
 func _handle_picked_up_dynamic(delta: float, controller_target: Transform3D, global_target: Transform3D) -> void:
+	# GXDK Advance (P64): nothing moves while time is stopped, and a turn of the player's body
+	# made meanwhile is no angular velocity afterwards.
+	if delta <= 0.0:
+		if _xr_player_object:
+			_was_player_basis = _xr_player_object.basis
+		return
+
 	var primary_factor: float = 1.0 if _two_hand_delay == 0.0 else let_go_factor
 	_two_hand_delay = max(0.0, _two_hand_delay - delta)
 
@@ -1020,7 +1027,8 @@ func _handle_picked_up_dynamic(delta: float, controller_target: Transform3D, glo
 # Handle moving a picked up static object (StaticBody3D/AnimatableBody3D) 
 # In this scenario, we want to rotate/move our player
 func _handle_picked_up_static(delta: float, controller_target: Transform3D, global_target: Transform3D) -> void:
-	if not _xr_player_object:
+	# GXDK Advance (P64): the velocity below divides by delta.
+	if not _xr_player_object or delta <= 0.0:
 		return
 
 	# Find any other pickup handler that has picked up something (should be our other hand).

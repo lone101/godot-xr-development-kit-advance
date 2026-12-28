@@ -836,7 +836,10 @@ func _physics_process(delta):
 
 			# Calculate our parents angular velocity.
 			# Our characterbody also includes our physical movement and we would double account for this.
-			parent_angular_velocity = GXDK.rotation_to_axis_angle(_was_parent_basis, parent_transform.basis) / delta
+			# GXDK Advance (P64): no velocity with a delta of 0 (Engine.time_scale 0).
+			if delta > 0.0:
+				parent_angular_velocity = GXDK.rotation_to_axis_angle(
+					_was_parent_basis, parent_transform.basis) / delta
 
 	# TODO: If physics runs at a higher update rate than we get tracking,
 	# we should adjust our proportional value accordingly.

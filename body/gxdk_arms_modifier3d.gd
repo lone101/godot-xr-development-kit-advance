@@ -561,6 +561,11 @@ func _process_modification() -> void:
 			if live is Transform3D:
 				offset = (live as Transform3D) * hif
 		var target: Transform3D = inv * hand.global_transform * offset
+		# GXDK Advance (P64): a hand that is not finite never reaches the skeleton.
+		if not target.is_finite():
+			GXDKBoneStretch.reset(skel, _upper_arm[s])
+			GXDKBoneStretch.reset(skel, _lower_arm[s])
+			continue
 		var weight := _gesture_weight(s, get_process_delta_time())
 		if weight > 0.0:
 			var shoulder := skel.get_bone_global_pose(_upper_arm[s]).origin

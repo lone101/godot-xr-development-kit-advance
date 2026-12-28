@@ -57,6 +57,10 @@ func reset():
 
 
 func calculate(delta : float, current_value : float, target_value : float) -> float:
+	# GXDK Advance (P64): no time passed, no correction (the rates would divide by zero).
+	if delta <= 0.0:
+		return 0.0
+
 	var error : float = target_value - current_value
 
 	# Calculate P term
@@ -88,6 +92,10 @@ func calculate(delta : float, current_value : float, target_value : float) -> fl
 
 
 func calculate_vec3(delta : float, current_value : Vector3, target_value : Vector3) -> Vector3:
+	# GXDK Advance (P64): no time passed, no correction (the rates would divide by zero).
+	if delta <= 0.0:
+		return Vector3()
+
 	var error : Vector3 = target_value - current_value
 
 	# Calculate P term
