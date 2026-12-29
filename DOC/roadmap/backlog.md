@@ -464,7 +464,7 @@ one has its issue in the fork, with the proposal and what "done" means.
   Pending on the Quest.
 - [x] 2026-12-29 · **Pause and hidden hands without input focus** ([#116](https://github.com/lone101/godot-xr-development-kit-advance/issues/116)):
   `GXDKFocusPause`, opt-in, and `GXDKStaging.is_loading()` (patch P65)
-  ([KIT-59](../changes/decisions.md#the-forks-own-decisions-kit-n),
+  ([KIT-60](../changes/decisions.md#the-forks-own-decisions-kit-n),
   [staging](../features/staging-and-loading.md#gxdkfocuspause-node-the-system-menu-or-the-headset-taken-off-fork-issue-116)).
   Pending on the Quest.
 - [ ] **A 3D view for the body inventory** ([#62](https://github.com/lone101/godot-xr-development-kit-advance/issues/62)):

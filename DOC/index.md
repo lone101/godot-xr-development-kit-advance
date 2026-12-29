@@ -131,4 +131,4 @@ we are taking it. It is organised so that an AI loads only the context of its ta
   ([releases](changes/releases.md)).
 - 2026-12-29: release candidate `1.0.0-RC18-advance.8` (KIT-33): `GXDKFocusPause` tells the game
   that the system menu opened or the headset came off, hides the hands and can pause the tree
-  (KIT-59, #116), and `GXDKStaging.is_loading()` (P65) ([releases](changes/releases.md)).
+  (KIT-60, #116), and `GXDKStaging.is_loading()` (P65) ([releases](changes/releases.md)).
