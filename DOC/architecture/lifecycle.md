@@ -30,6 +30,9 @@ sequenceDiagram
 
 - `class_name GXDKStartXR`, a single active instance (`get_singleton()`).
 - Signals: `xr_started`, `xr_ended`, `xr_failed_to_start`, `xr_pose_recenter`.
+- `xr_started` and `xr_ended` follow the input focus: `xr_ended` also comes when the system menu
+  opens. To pause or hide the hands meanwhile, use `GXDKFocusPause`
+  ([staging and loading](../features/staging-and-loading.md#gxdkfocuspause-node-the-system-menu-or-the-headset-taken-off-fork-issue-116)).
 - Properties: `physics_rate_multiplier`, `target_refresh_rate`, `hmd_viewport`. They belong to
   the `StartXR` node, **not** to `GXDKStaging`.
 - On Quest start-up is asynchronous: do not assume XR is ready in the first `_ready()`. Use the

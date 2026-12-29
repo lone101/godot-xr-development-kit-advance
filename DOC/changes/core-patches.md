@@ -1650,6 +1650,22 @@ makes that pull need both hands for a big piece.
 - **State in this repository:** applied (2026-12-28).
 - **Upstream:** not sent (KIT-20).
 
+## P65 · `GXDKStaging.is_loading()`: whether a stage switch is under way
+
+- **File:** `staging/gxdk_staging.gd`, a new public function next to `is_passthrough_active()`.
+- **Change:** `is_loading()` returns the private `_is_loading`, `true` from `load_scene()` until the
+  new stage has faded in. Nothing else changes.
+- **Reason:** a game that pauses the tree (its pause menu, `GXDKFocusPause`) has to wait for the
+  end of the switch: the fades are tweens of the staging, so pausing during one leaves the view
+  black over the menu. No signal says when the last fade ends outside the stage itself
+  (`scene_visible()`).
+- **Origin:** fork issue [#116](https://github.com/lone101/godot-xr-development-kit-advance/issues/116),
+  2026-12-29.
+- **Checked (without a headset):** `tests/test_staging_loading_screen.tscn`: false with the stage
+  visible, true with the old one fading out and with the new one fading in.
+- **State in this repository:** applied (2026-12-29).
+- **Upstream:** not sent (KIT-20).
+
 ## Re-saved by Godot 4.8 (KIT-43)
 
 Since `1.0.0-RC7-advance.8` the kit's scenes and resources are in the format the Godot 4.8 editor

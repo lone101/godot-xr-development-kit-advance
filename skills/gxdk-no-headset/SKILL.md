@@ -48,6 +48,10 @@ To try the kit's components by hand (also on the Quest), run the showroom:
    `<kit>/DOC/features/debug-and-spectator.md`. To keep the simulator out of one scene, use the
    metadata named by `GXDKDesktopSimulator.DISABLE_MARK` (step 2).
 
+7. **System menu or headset taken off:** no signal comes without a headset. Call
+   `notify_focus(false)` and `notify_focus(true)` on the game's `GXDKFocusPause` (skill
+   `gxdk-player`).
+
 ## The game's test bench
 
 The kit has its own in `<kit>/tests/`, but it is not imported in the game (`.gdignore`). Use it as

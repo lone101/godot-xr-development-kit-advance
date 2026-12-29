@@ -1,6 +1,6 @@
 ---
 name: gxdk-player
-description: Set up the start-up and the XR player of a game with GXDK Advance (addons/gxdk_advance) — main.tscn with GXDKStaging, stages with GXDKStageBase, switching scenes with load_scene, a configurable loading screen (logo, splash, text, always shown, minimum time), the gxdk_character_body_3d.tscn player, a virtual keyboard and number pad for text fields (GXDKVirtualKeyboard3D), selecting by looking (GXDKGazePointer), fingertip touch on buttons and panels (GXDKFingertipTouch, GXDKPressButton), hand tracking with pinch, aim ray and pose signals (GXDKTrackedHandInput, GXDKHandPoseSignals), mixed reality with passthrough and the real room's planes and anchors (start_in_passthrough, GXDKRoom), input actions, Jolt and the GXDKPhysicsLayers physics layers. Use it when creating or reorganising XR scenes, touching the loading screen or level switching, configuring project.godot for XR or layers, or if the player does not appear, does not collide or grabs nothing because of the layers.
+description: Set up the start-up and the XR player of a game with GXDK Advance (addons/gxdk_advance) — main.tscn with GXDKStaging, stages with GXDKStageBase, switching scenes with load_scene, a configurable loading screen (logo, splash, text, always shown, minimum time), the gxdk_character_body_3d.tscn player, a virtual keyboard and number pad for text fields (GXDKVirtualKeyboard3D), selecting by looking (GXDKGazePointer), fingertip touch on buttons and panels (GXDKFingertipTouch, GXDKPressButton), hand tracking with pinch, aim ray and pose signals (GXDKTrackedHandInput, GXDKHandPoseSignals), pausing when the system menu opens or the headset comes off (GXDKFocusPause), mixed reality with passthrough and the real room's planes and anchors (start_in_passthrough, GXDKRoom), input actions, Jolt and the GXDKPhysicsLayers physics layers. Use it when creating or reorganising XR scenes, touching the loading screen or level switching, configuring project.godot for XR or layers, or if the player does not appear, does not collide or grabs nothing because of the layers.
 ---
 
 # XR player and staging with GXDK Advance
@@ -101,6 +101,24 @@ Leave `load_with_sub_threads` (same group) **off**: with Godot 4.8 and a GPU, lo
 sub-threads froze the game on D3D12 and never finished on Vulkan, while headless tests passed
 (fork issue #91). Turn it on only after loading every stage with it on the headset.
 `prompt_for_continue` asks to hold the trigger.
+
+## Pausing without input focus (system menu, headset off)
+
+Meta's store asks a single-player game to pause then. Add **one** `GXDKFocusPause` in an autoload
+or next to the staging (never one per stage):
+
+- **The game has a pause menu:** leave `pause_tree` off and open the menu on `focus_lost`. Keep it
+  open on `focus_regained`: the player closes it. Do not open it in the main menu or while a stage
+  loads: remember the loss and open it once `GXDKStaging.is_loading()` is false (pausing during a
+  fade leaves the view black). Open it from the signal, not by
+  polling `is_focus_lost()`: the loss and the return can come in the same frame.
+- **It has none:** `pause_tree = true` (it goes on by itself; `resume_on_focus = false` waits for
+  `resume()`).
+- The GXDK hands and the `GXDKPlayerAvatar` hide by themselves (`hide_hands`). Put anything else
+  to hide in the group `gxdk_hidden_without_focus`.
+- Test it without a headset with `notify_focus(false)` and `notify_focus(true)`; on the Quest,
+  press the Meta button and take the headset off. Details:
+  `<kit>/DOC/features/staging-and-loading.md`.
 
 ## Mixed reality (passthrough, the real room)
 

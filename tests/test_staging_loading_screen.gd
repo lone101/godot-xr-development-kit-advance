@@ -38,6 +38,8 @@ extends Node3D
 ## loading screen.
 ## [br]5. The loading screen processes (spins its logo) only while it is visible in the tree (P47):
 ## on while it shows, off once the staging hides it, and off while a parent hides it.
+## [br]6. [method GXDKStaging.is_loading] is true from the request, with the old stage still there,
+## until the new one is visible (P65).
 ## Times are engine time (the sum of the process deltas), like [GXDKStaging]'s timers and fades
 ## (P42), so the test holds on simulated time ([code]--fixed-fps 60[/code]).
 ## Usage: [code]res://tests/test_staging_loading_screen.tscn[/code]
@@ -101,9 +103,17 @@ func _test_defaults() -> void:
 	if _shown_count != 1:
 		_failures.append("first load: the loading screen showed %d times" % _shown_count)
 
+	if _staging.is_loading():
+		_failures.append("is_loading(): true with the stage visible")
+
 	# Reload of a cached stage: GXDK does not show the screen.
 	_shown_count = 0
 	_staging._current_scene.reset_scene()
+	if not _staging.is_loading():
+		_failures.append("is_loading(): false with the old stage fading out")
+	_staging.showing_loaded_scene.connect(func() -> void:
+		if not _staging.is_loading():
+			_failures.append("is_loading(): false with the new stage fading in"), CONNECT_ONE_SHOT)
 	await _wait_scene_change("default reload")
 	print("Default, cached reload: loading screen %d times" % _shown_count)
 	if _shown_count != 0:

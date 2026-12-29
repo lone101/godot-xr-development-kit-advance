@@ -17,7 +17,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | [hand-zone.md](hand-zone.md) | A spot that reacts to a hand coming close, resting or holding there, and leaving (`GXDKHandZone`). |
 | [inventory.md](inventory.md) | An inventory on the player's body split into sections: slots on the hips, back, chest or shoulders, the pull gesture, a view to choose with the other hand, the fingertip or the laser, full sections, items that must be placed, saving (`GXDKInventory`, `GXDKBodyInventory`, `GXDKBodySlot`, `GXDKInventoryHand`, `GXDKInventoryView`, the 3D view `GXDKInventoryView3D`). |
 | [ui-and-pointer.md](ui-and-pointer.md) | Laser pointer, selecting by looking (dwell, `GXDKGazePointer`), 2D UI in 3D, virtual keyboard and number pad (`GXDKVirtualKeyboard`, `GXDKVirtualKeyboard3D`), hold button, fingertip touch on panels and physical press buttons (`GXDKFingertipTouch`, `GXDKPressButton`), a panel on the wrist (`GXDKWristPanel`), a menu and laser drawn over the geometry (always on top). |
-| [staging-and-loading.md](staging-and-loading.md) | Start-up, scene switching, loading screen, fade. |
+| [staging-and-loading.md](staging-and-loading.md) | Start-up, scene switching, loading screen, fade, pausing when the app loses input focus (`GXDKFocusPause`). |
 | [mixed-reality.md](mixed-reality.md) | Passthrough from the staging (`start_in_passthrough`, `GXDKPassthrough`) and the real room: planes, mesh, spatial anchors and colliders (`GXDKRoom`, `GXDKRoomPlane`, `GXDKRoomAnchor`). |
 | [debug-and-spectator.md](debug-and-spectator.md) | In-headset log, axes, vectors, bones, awake body counter, what each hand points at, holds and snaps (`GXDKHandInspector`), spectator cameras. |
 | [showroom.md](showroom.md) | A stage with every component wired, made of primitives (`samples/showroom/`): a station per capability with its sign and teleport spot, run with F6 or from a staging; how it is generated and tested. |
@@ -28,6 +28,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 | I need… | Use |
 |---|---|
 | To start OpenXR and switch scenes | `GXDKStaging` (+ `GXDKStartXR`) |
+| To pause, or open the pause menu, when the player opens the system menu or takes the headset off | `GXDKFocusPause` ([staging](staging-and-loading.md#gxdkfocuspause-node-the-system-menu-or-the-headset-taken-off-fork-issue-116)) |
 | A room-scale player with collision | `gxdk_character_body_3d.tscn`, or `gxdk_avatar_character_body_3d.tscn` with an avatar |
 | To see arms or a body instead of hands | Body extension: `GXDKPlayerAvatar` ([body](../body/index.md)) |
 | To measure the player's height and arms | `GXDKBodyCalibration` and `GXDKBodyMeasurements` ([calibration](../body/calibration.md)) |
@@ -81,7 +82,7 @@ Catalogue by capability: which node to use and its practical API. Checked agains
 `GXDK`, `GXDKBoneVisualiser`, `GXDKCollisionHand`, `GXDKComfortVignette`, `GXDKCue`, `GXDKCues`,
 `GXDKDesktopSimulator`, `GXDKDirectMovement`, `GXDKEffectFade`, `GXDKFingerPoses`,
 `GXDKFingerPoseSolver`, `GXDKFingertipTouch`, `GXDKFingerPosesModifier3D`,
-`GXDKFrameLimitedSubViewport`, `GXDKFreeCamera`, `GXDKGazePointer`, `GXDKGrabBehaviour`, `GXDKGrabPoint`, `GXDKGrabSurface`,
+`GXDKFocusPause`, `GXDKFrameLimitedSubViewport`, `GXDKFreeCamera`, `GXDKGazePointer`, `GXDKGrabBehaviour`, `GXDKGrabPoint`, `GXDKGrabSurface`,
 `GXDKHandAttachment`, `GXDKHandFocus`, `GXDKHandInspector`, `GXDKHandPoseSignals`, `GXDKHandShape`,
 `GXDKHandZone`, `GXDKHandle`, `GXDKHandleJoint`, `GXDKHandModifier3D`, `GXDKHandPose`,
 `GXDKHeldAction`, `GXDKHighlight`, `GXDKHoldButton`, `GXDKLinearPIDController`, `GXDKLoadingScreen`,

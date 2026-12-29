@@ -338,6 +338,13 @@ func load_scene(p_scene_path : String, user_data = null) -> void:
 	_is_loading = false
 
 
+## Returns true from a [method load_scene] until the new scene is fully visible: with the old
+## scene fading out, the loading screen and the new scene fading in. Pausing the tree meanwhile
+## stops the fades, also with a black view. GXDK Advance (P65).
+func is_loading() -> bool:
+	return _is_loading
+
+
 ## Returns true if passthrough is on (see [member start_in_passthrough]).
 func is_passthrough_active() -> bool:
 	return _start_xr != null and _start_xr.is_passthrough_active()
