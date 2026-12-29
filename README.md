@@ -153,6 +153,7 @@ do not, so they have to be rewritten. More in
 | P62 | `GXDKPickup.late_grab_time` (0.2 s): a hand that closes a moment before it gets to something still grabs it; 0.0 keeps the old behaviour; `cancel_late_grab()` (fork issue #112). |
 | P63 | A held body that leaves the physics space (`PROCESS_MODE_DISABLED`, removed from the tree) no longer logs two script errors per physics tick: `GXDKPickup` drops it, with `dropped` as usual (fork issue #113). |
 | P64 | `Engine.time_scale = 0` no longer leaves the hands, the player, what is held and the avatar's arms in NaN: nothing divides by a delta of 0, and `GXDKArmsModifier3D` never takes a hand that is not finite (fork issue #114). |
+| P65 | `GXDKStaging.is_loading()`: whether a stage switch is under way, fades included, so a game does not pause the tree in the middle of one (fork issue #116). |
 
 **New components** (English API with the `GXDK` prefix):
 
@@ -176,6 +177,7 @@ do not, so they have to be rewritten. More in
 | `debug/` | Desktop simulator to play without a headset: free camera, simulated controllers, linked hands for two-hand pulls, head roll, analog triggers, capacitive touches, simulated hand tracking with hand shapes and a pinch, and screenshots (`GXDKDesktopSimulator`, `GXDKFreeCamera`, `GXDKSimulatedHand`). Awake body counter (rigid bodies and ragdoll bones) in the debugger's monitors, also on the Quest (`GXDKPhysicsMonitor`). What each hand points at, would grab, holds and snaps, in a "GXDK Hands" debugger tab and in the headset (`GXDKHandInspector`). |
 | `editor/grab_pose/`, `hands/poses/` | Grab pose tool in the editor: an edit mode where the object stays still and the hand is edited, one click rests the palm on the object's visible mesh, the fingers close by themselves until they touch it (`GXDKFingerPoseSolver`, `GXDKGrabSurface`), handles move the pick point and each finger, and Apply saves (Reset goes back). Stored in the `GXDKGrabPoint` ([user manual](DOC/features/grab-pose-manual.md), [grab pose tool](DOC/features/grab-pose-tool.md)). Also by script, without the dock: `GXDKFingerPoseSolver.solve_grab_point()`. |
 | `editor/finger_pose/`, `body/gxdk_hand_profile.gd`, `body/gxdk_finger_copy.gd`, `body/gxdk_hand_skin.gd` | Finger pose tool in the editor: the controller finger poses of one hand model (the GXDK hand or an avatar's), seen on the model with the game's own code in each controller state (hand at rest, fist, index on the trigger, trigger pressed, grip, thumb on the buttons, holding), a first proposal for the hand, sliders and handles (per finger, per phalanx and per phalanx roll), a button that centres the 3D view on the edited hand, a per-pose Apply, Reset, mirrored hands and a check for fingers into each other or into the palm. Saved in a `GXDKHandProfile` (its poses, the roll of each phalanx, which fixes twisted avatar thumbs, a copy from rest for thumbs that rest far from the GXDK one and fold into a hook, and an optional thumb up) that `GXDKPlayerAvatar` uses. Optionally, the hand mesh's skin weights computed again from the finger bones (`GXDKHandSkin`, a file of the game; the imported model is not changed) ([user manual](DOC/features/finger-pose-manual.md)). |
+| `staging/` | What happens when the app loses input focus (the system menu, the headset taken off): signals for the game's pause menu, hidden hands and an optional pause of the tree (`GXDKFocusPause`) ([staging](DOC/features/staging-and-loading.md)). |
 | `staging/mixed_reality/` | Mixed reality without vendor plugins: passthrough helpers (`GXDKPassthrough`) and the real room's planes, mesh and spatial anchors from Godot's OpenXR spatial entities, with optional colliders (`GXDKRoom`, `GXDKRoomPlane`, `GXDKRoomAnchor`) ([mixed reality](DOC/features/mixed-reality.md)). |
 | `samples/showroom/` | Showroom: one stage with a complete player and a station per component, made of primitives, each with a sign and a teleport spot. Open it with F6, on the PC with the desktop simulator or on the Quest, to try everything by hand ([showroom](DOC/features/showroom.md)). |
 | `components/inventory/` | Body inventory: sections, slots on the hips, back, chest or shoulders (following the full-body avatar or a torso estimated from the head), the pull gesture, a 2D view with a customisable style, or a 3D one with the items in miniature (#62), to choose with the other hand, the fingertip or the laser, items placed in snap zones or that cannot be dropped, and saving (`GXDKInventory`, `GXDKBodyInventory`, `GXDKBodySlot`, `GXDKInventoryHand`, `GXDKInventoryView`, `GXDKInventoryView3D`). |
@@ -196,9 +198,10 @@ hands' size of the full body and the IK arms (#70) and a 3D inventory view (#62)
 `1.0.0-RC15-advance.8` finger poses of their own in each controller state and
 fixes of the finger pose dock (#105-#108), `1.0.0-RC16-advance.8` a fade that
 covers the view away from the camera, an explicit simulator `activate()` that stays and each
-finger's source next to its sliders (#109-#111), and `1.0.0-RC17-advance.8`, the latest, a hand
+finger's source next to its sliders (#109-#111), `1.0.0-RC17-advance.8` a hand
 that closes a moment early still grabbing, a held object that is disabled or removed let go and
-no NaN avatar with `Engine.time_scale = 0` (#112-#114)
+no NaN avatar with `Engine.time_scale = 0` (#112-#114), and `1.0.0-RC18-advance.8`, the latest,
+`GXDKFocusPause`, to pause when the system menu opens or the headset comes off (#116)
 ([releases](https://github.com/lone101/godot-xr-development-kit-advance/releases),
 [notes](DOC/changes/releases.md)). The P1, P2 and P6 fixes are proposed to GodotVR in
 [#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136); nothing else is sent to the

@@ -71,6 +71,20 @@ Two ways to run it:
 
 Then delete the game's `.godot/` (the import and class caches) and reopen the editor.
 
+## Updating a game to `1.0.0-RC18-advance.8` (pause without input focus, #116)
+
+Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder
+first) and commit it alone.
+
+1. **Renamed or removed API:** none.
+2. **Changed behaviour:** none.
+3. **New, optional:** `GXDKFocusPause`, a node that notices the system menu or the headset taken
+   off, hides the hands and lets the game pause
+   ([staging and loading](../features/staging-and-loading.md#gxdkfocuspause-node-the-system-menu-or-the-headset-taken-off-fork-issue-116)).
+   It replaces a game's own `session_visible` / `session_focussed` code.
+   `GXDKStaging.is_loading()` tells whether a stage switch is under way: do not pause the tree then.
+4. Coming from an earlier release, also follow the RC17 steps below.
+
 ## Updating a game to `1.0.0-RC17-advance.8` (late grab, held body removed, time stopped, #112-#114)
 
 Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder

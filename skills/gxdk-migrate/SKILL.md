@@ -25,6 +25,18 @@ Expand-Archive "$env:USERPROFILE\Downloads\gxdk-advance-<tag>.zip" -DestinationP
 If the game has the kit as a git submodule instead (the alternative), check out the new tag in
 `addons/gxdk_advance` and commit the submodule.
 
+## To `1.0.0-RC18-advance.8` (pause without input focus)
+
+Same Godot 4.8; replace `addons/gxdk_advance/` as usual. No API removed or renamed, and nothing
+changes until the game adds the new node.
+
+- **New `GXDKFocusPause`:** `focus_lost` when the system menu opens or the headset comes off. If
+  the game connects `session_visible` / `session_focussed` itself to pause, replace that code
+  (skill `gxdk-player`, "Pausing without input focus").
+- **New `GXDKStaging.is_loading()`** (P65): replace any read of the private `_is_loading`.
+
+From before RC17, also follow the RC17 section.
+
 ## To `1.0.0-RC17-advance.8` (late grab, held body removed, time stopped)
 
 Same Godot 4.8; replace `addons/gxdk_advance/` as usual. No API removed or renamed.
