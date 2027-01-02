@@ -399,9 +399,9 @@ func _fit_hand(pickup: GXDKPickup) -> void:
 	var pickup_in_hand := hand.global_transform.affine_inverse() * pickup.global_transform
 	var point := pickup.get_picked_up_grab_point()
 	if point:
-		# GXDK places the hand on the point plus the gap the hand had from the controller when
-		# grabbing (held back by a wall or the piece), so it could stay in the air. The pickup
-		# goes on the point instead; the point's finger poses are kept (patch P8).
+		# GXDK already puts the pickup on the point (patch P66; before, plus the gap the hand had
+		# from the controller when grabbing, so it could stay in the air). It goes on the point
+		# again from where it is now; the point's finger poses are kept (patch P8).
 		var on_point := global_transform.affine_inverse() \
 			* point.get_hand_transform(pickup.global_position) * pickup_in_hand.affine_inverse()
 		hand.add_target_override(self, 1, on_point)

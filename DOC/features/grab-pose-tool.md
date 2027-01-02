@@ -194,11 +194,11 @@ used. The decomposition takes about a second per mesh the first time.
   than the mesh can still keep the hand away when grabbing (see the next point).
 - `open_finger_poses` is not touched. If you want the trigger or the grip to open the fingers, set
   it by hand in the inspector.
-- **When grabbing, GXDK keeps the difference between the controller and the physical hand.** If
-  the controller goes inside the object before grabbing, the physical hand stays outside and the
-  object ends up offset by that distance from the pose. It is `GXDKPickup`'s behaviour (it avoids
-  jumps), not the tool's. `test_grab_pose_simulator` saw it with a low box: the hand hit the edge
-  of the table and ended 11 cm off.
+- **If the controller goes inside the object before grabbing**, the physical hand stays outside.
+  Since patch P66 (fork issue #117) the hand still ends on the pose and the object eases in 0.1 s
+  to where the controller puts it ([grab and snap](grab-and-snap.md#gxdkpickup-child-of-the-hand)). Up to
+  `1.0.0-RC18-advance.8` the object stayed offset from the pose by that gap until the release
+  (`test_grab_pose_simulator` saw 11 cm with a low box whose table edge held the hand back).
 
 ## Tests
 

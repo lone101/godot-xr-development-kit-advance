@@ -92,5 +92,6 @@ a model (`<kit>/DOC/testing/test-bench.md`) and make the game's in its own folde
 - **A desktop UI of the game that consumes the event** has priority: the simulator reads in
   `_unhandled_input()`.
 - **The physical hand stays outside the object in a grab test:** the controller went into the
-  object, or the hand hits something else (the table's edge). When grabbing, GXDK keeps that
-  difference.
+  object, or the hand hits something else (the table's edge). Since patch P66 the grab still puts
+  the hand on its point and the object eases to the controller in 0.1 s; up to
+  `1.0.0-RC18-advance.8` the gap stayed until the release.

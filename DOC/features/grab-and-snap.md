@@ -25,6 +25,18 @@ now, patch P18), `get_picked_up_grab_point()`, `is_primary()`,
 `drop_held_object()`, `cancel_late_grab()`. Statics: `get_pickup(parent)` (any node, also one with `Control` children, P33), `picked_up_by(body, mode, exclude)`,
 `picked_up_count(body)`. Signals: `picked_up(by, what)`, `dropped(by, what)`.
 
+**Where the hand sits** (patch P66, fork issue #117): with a `GXDKCollisionHand`, the pickup goes
+onto its grab point (or the surface point) and stays there until the release, however far the
+physical hand was from the controller at the instant of the grab (touching the object, held back
+by a wall or the table, a fast hand). `get_grab_offset()` is that place: the hand's pose in the
+object. The gap the physical hand had is not kept, and the held object does not jump: it goes
+from where it was to where the controller puts it in 0.1 s, in equal steps (at 60 Hz, a sixth of
+the way per physics step: 5 mm of a 30 mm gap), and from then on follows the controller by its
+grab point. That also covers a grab point a few centimetres from the hand, which GXDK used to pull
+to the hand in a single physics step. Before P66 the gap stayed between the hand and its point
+until the release, so the fingers sank into the object or floated above it. Without a collision
+hand (the pickup under the controller) nothing changes.
+
 **Hooks on the grabbed object** (via `has_method`): `picked_up()`, `dropped()`,
 `_xr_custom_pickup_handler(pickup, delta, controller_target, global_target) -> bool` (return
 `true` to drive the movement yourself; `false` lets GXDK apply its static body logic, also with a

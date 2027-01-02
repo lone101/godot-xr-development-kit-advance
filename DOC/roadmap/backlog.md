@@ -467,6 +467,10 @@ one has its issue in the fork, with the proposal and what "done" means.
   ([KIT-60](../changes/decisions.md#the-forks-own-decisions-kit-n),
   [staging](../features/staging-and-loading.md#gxdkfocuspause-node-the-system-menu-or-the-headset-taken-off-fork-issue-116)).
   Pending on the Quest.
+- [x] 2027-01-02 · **The hand on its grab point while held** ([#117](https://github.com/lone101/godot-xr-development-kit-advance/issues/117)):
+  `GXDKPickup` no longer keeps the gap between the physical hand and the controller at grab time,
+  and the object goes to the hand in 0.1 s instead of jumping (patch P66,
+  [grab and snap](../features/grab-and-snap.md#gxdkpickup-child-of-the-hand)). Pending on the Quest.
 - [ ] **A 3D view for the body inventory** ([#62](https://github.com/lone101/godot-xr-development-kit-advance/issues/62)):
   tiles or rings as 3D objects instead of the 2D panel, same API.
 

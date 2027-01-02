@@ -1666,6 +1666,38 @@ makes that pull need both hands for a big piece.
 - **State in this repository:** applied (2026-12-29).
 - **Upstream:** not sent (KIT-20).
 
+## P66 · `GXDKPickup` keeps the hand on its grab point while held
+
+- **File:** `player/interaction_functions/gxdk_pickup.gd` (`pickup_object()`, `drop_held_object()`,
+  `_physics_process()`, `_process_locomotion()`, `_handle_picked_up_dynamic()`, new
+  `_get_held_offset()`); a comment in `components/handles/gxdk_handle.gd` (`_fit_hand()`).
+- **Change:** with a `GXDKCollisionHand`, `pickup_object()` measures the grab offset from the
+  collision hand the pickup hangs from, and no longer from the controller (`target`). The held object
+  then follows the controller with the hand on its grab point. So the object does not jump to its new
+  place in one physics step: its target goes from where the object was when grabbed to where the
+  controller puts it in 0.1 s (`_grab_settle`, an interpolation in equal steps, a sixth per step at
+  60 Hz). The two-hand code uses the same eased offsets, and `get_grab_offset()` still returns the
+  final one. Without a collision hand nothing changes.
+- **Reason:** the physical hand is seldom on the controller (least of all when it touches what it
+  grabs). That gap stayed in `_grab_offset` until the release, so the hand was held away from its grab
+  point the whole time, or with the fingers into the object. Measured in a game with the desktop
+  simulator: about 2.7 mm on most objects, 13.3 mm on a large box.
+- **Origin:** fork issue [#117](https://github.com/lone101/godot-xr-development-kit-advance/issues/117),
+  2027-01-02.
+- **Checked (without a headset):** `tests/test_grab_offset.tscn`. Gaps of 0, 5, 15 and 30 mm and
+  15 mm turned 10°, with the physical hand pushed away from a controller on the point and with the
+  hand on the point and the controller held back; two hands and a `StaticBody3D`. With the fix the
+  pickup is at 0.00-0.01 mm and 0.00° from its point in every case. The largest per-step movement
+  of the object is 5.94 mm and 1.17° out of the 34.14 mm and 6.99° it has to travel; with the
+  controller held back 10° it is 5.49 mm and 2.71° out of 28.68 mm and 16.23°. On
+  `1.0.0-RC18-advance.8` the test fails: the hand stays the gap from its point (5.00, 15.00,
+  30.00 mm; 17.91 mm and 10° for the turned one), and the object jumps 33.68 mm and 7.00° in one step.
+  The whole headless bench passes.
+- **Changed behaviour:** a grab point a few centimetres from the hand, which upstream pulls onto
+  the hand in one physics step, now glides there in 0.1 s.
+- **State in this repository:** applied (2027-01-02).
+- **Upstream:** not sent (KIT-20).
+
 ## Re-saved by Godot 4.8 (KIT-43)
 
 Since `1.0.0-RC7-advance.8` the kit's scenes and resources are in the format the Godot 4.8 editor

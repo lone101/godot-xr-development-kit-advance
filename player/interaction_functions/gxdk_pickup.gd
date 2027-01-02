@@ -155,6 +155,11 @@ var _picked_up: PhysicsBody3D
 var _picked_up_to_org_target: Transform3D
 var _grab_point: GXDKGrabPoint
 var _grab_offset: Transform3D
+# GXDK Advance (P66): what takes the held object's target from where the object was when grabbed
+# to where the controller puts it, eased out in _grab_settle_duration (_grab_settle_left to go).
+var _grab_settle: Transform3D
+var _grab_settle_left: float = 0.0
+var _grab_settle_duration: float = 0.1
 var _pivot_on_primary: bool = false
 var _grab_as_static_body: bool = false
 var _two_hand_delay: float = 0.0
@@ -402,9 +407,22 @@ func pickup_object(object : GrabObject):
 	var local_grab_transform: Transform3D = inv_picked_up_global_transform * grab_transform
 
 	# Calculate the offset between our controller position, and the object we picked up.
-	var target_offset: Transform3D = global_transform.inverse() * target
+	# GXDK Advance (P66): with a collision hand, from the hand we hang from and not from the
+	# controller: the physical hand is seldom on the controller (least of all touching what it
+	# grabs), and that gap kept the hand away from its grab point until the release.
+	var target_offset: Transform3D
+	if _xr_collision_hand:
+		target_offset = global_transform.affine_inverse() * _xr_collision_hand.global_transform
+	else:
+		target_offset = global_transform.inverse() * target
 
 	_grab_offset = local_grab_transform * target_offset
+
+	# GXDK Advance (P66): the object goes from where it is to where the controller puts it in
+	# _grab_settle_duration instead of jumping there.
+	if _xr_collision_hand:
+		_grab_settle = _grab_offset.affine_inverse() * inv_picked_up_global_transform * target
+		_grab_settle_left = _grab_settle_duration
 
 	if _xr_collision_hand:
 		# Apply target override, with finger poses based on what we've picked up (if applicable)
@@ -449,6 +467,7 @@ func drop_held_object( \
 		_picked_up = null
 		_grab_point = null
 		_grab_offset = Transform3D()
+		_grab_settle_left = 0.0
 		_is_primary = false
 		return
 
@@ -470,6 +489,7 @@ func drop_held_object( \
 	_picked_up = null
 	_grab_point = null
 	_grab_offset = Transform3D()
+	_grab_settle_left = 0.0
 	_is_primary = false
 	_pivot_on_primary = false
 	_grab_as_static_body = false
@@ -762,7 +782,9 @@ func _physics_process(delta):
 	if controller_target == Transform3D():
 		return
 
-	var global_target: Transform3D = controller_target * _grab_offset.inverse()
+	# GXDK Advance (P66): the way from where the object was grabbed eases out as time passes.
+	_grab_settle_left = maxf(_grab_settle_left - delta, 0.0)
+	var global_target: Transform3D = controller_target * _get_held_offset().inverse()
 
 	# GXDK Advance (P51): while a GXDKSnapZone keeps it, the zone moves it and the hand only pulls.
 	# Once the zone lets it go, we hold it as anything else.
@@ -811,11 +833,21 @@ func _process_locomotion(delta: float) -> void:
 	if controller_target == Transform3D():
 		return
 
-	_handle_picked_up_static(delta, controller_target, controller_target * _grab_offset.inverse())
+	_handle_picked_up_static(delta, controller_target,
+		controller_target * _get_held_offset().inverse())
 #endregion
 
 
 #region Private functions
+# The grab offset the held object follows: _grab_offset with what is left of the way from where
+# the object was when grabbed. GXDK Advance (P66).
+func _get_held_offset() -> Transform3D:
+	if _grab_settle_left <= 0.0:
+		return _grab_offset
+	return _grab_offset * _grab_settle.interpolate_with(Transform3D(),
+		1.0 - _grab_settle_left / _grab_settle_duration)
+
+
 # false if the hand can't hold [param body]: it is out of the tree or of the physics space (as
 # with PROCESS_MODE_DISABLED and the default disable mode), or it is a dynamic body that being
 # disabled turned static. A paused tree does not count. GXDK Advance (P63).
@@ -1004,12 +1036,14 @@ func _handle_picked_up_dynamic(delta: float, controller_target: Transform3D, glo
 			# If we have a second hand, we want the relative position between
 			# the two hands to define orientation.
 			# Lets get info from our second hand
-			var other_grab_offset: Transform3D = other.get_grab_offset()
+			# GXDK Advance (P66): the offsets the object follows while a grab settles.
+			var grab_offset: Transform3D = _get_held_offset()
+			var other_grab_offset: Transform3D = other._get_held_offset()
 			var other_controller_target: Transform3D = other.get_controller_target()
 
 			# Calculate the vector between the two hands in local space,
 			# and in global space, and that gives us our orientation data.
-			var start_vector: Vector3 = (other_grab_offset.origin - _grab_offset.origin).normalized()
+			var start_vector: Vector3 = (other_grab_offset.origin - grab_offset.origin).normalized()
 			var dest_vector: Vector3 = (other_controller_target.origin - controller_target.origin).normalized()
 			var cross: Vector3 = start_vector.cross(dest_vector).normalized()
 			var angle: float = acos(start_vector.dot(dest_vector))
@@ -1017,14 +1051,14 @@ func _handle_picked_up_dynamic(delta: float, controller_target: Transform3D, glo
 			global_target.basis = Basis(cross, angle)
 
 			# Now calculate how much our tracked hands are rotated along our destination vector
-			var primary_angle = GXDK.angle_in_plane(dest_vector, global_target.basis * _grab_offset.basis.y, controller_target.basis.y)
+			var primary_angle = GXDK.angle_in_plane(dest_vector, global_target.basis * grab_offset.basis.y, controller_target.basis.y)
 			var secondary_angle = GXDK.angle_in_plane(dest_vector, global_target.basis * other_grab_offset.basis.y, other_controller_target.basis.y)
 
 			global_target.basis = Basis(dest_vector, (primary_angle + secondary_angle) * 0.5) * global_target.basis
 
 			if _pivot_on_primary:
 				# If we're pivoting on primary, adjust our target position accordingly.
-				global_target.origin = controller_target.origin - (global_target.basis * _grab_offset.origin)
+				global_target.origin = controller_target.origin - (global_target.basis * grab_offset.origin)
 
 		# GXDK Advance (P24): position and rotation locks of a GXDKGrabBehaviour.
 		if _grab_behaviour:

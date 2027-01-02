@@ -102,5 +102,5 @@ first one. **Point** lists the object's points and **New** adds an empty one.
 | The object cannot be moved | The edit mode is on. Bring the Inspector tab to the front (or press **Apply**) and move it. |
 | "Solver surface: the collision shapes" | The object has no visible `MeshInstance3D` under it: the solver uses its collision shapes. |
 | The click does nothing | **Pick point** must be pressed (it turns off after each click), and the click must hit the object's visible mesh. |
-| The hand ends up far from the mug in game | `GXDKPickup` keeps the difference between the controller and the physical hand when grabbing ([limits](grab-pose-tool.md#limits)). |
+| The hand ends up far from the mug in game | Up to `1.0.0-RC18-advance.8`, `GXDKPickup` kept the gap between the controller and the physical hand when grabbing; since patch P66 the hand goes onto the pose ([limits](grab-pose-tool.md#limits)). |
 | The surface does not follow an edited mesh | The convex pieces of each mesh are measured once. Disable and enable the plugin (or restart the editor) after editing a mesh. |

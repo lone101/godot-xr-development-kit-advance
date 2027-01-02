@@ -154,6 +154,7 @@ do not, so they have to be rewritten. More in
 | P63 | A held body that leaves the physics space (`PROCESS_MODE_DISABLED`, removed from the tree) no longer logs two script errors per physics tick: `GXDKPickup` drops it, with `dropped` as usual (fork issue #113). |
 | P64 | `Engine.time_scale = 0` no longer leaves the hands, the player, what is held and the avatar's arms in NaN: nothing divides by a delta of 0, and `GXDKArmsModifier3D` never takes a hand that is not finite (fork issue #114). |
 | P65 | `GXDKStaging.is_loading()`: whether a stage switch is under way, fades included, so a game does not pause the tree in the middle of one (fork issue #116). |
+| P66 | `GXDKPickup` puts the hand on its grab point and keeps it there while held, however far the physical hand was from the controller when grabbing (that gap stayed until the release, with the fingers into the object); the object goes to where the controller puts it in 0.1 s instead of jumping (fork issue #117). |
 
 **New components** (English API with the `GXDK` prefix):
 

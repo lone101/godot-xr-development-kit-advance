@@ -184,7 +184,9 @@ what it holds and by which `GXDKGrabPoint`, and its target overrides; and what e
   for one. Make one point per hand.
 - **The fingers go through the object or do not touch it:** solve again in the dock. If the
   visible mesh is smaller than the collision, use a negative **Finger gap**.
-- **The object ends up offset when grabbed:** the controller was inside the object and the
-  physical hand stayed outside. GXDK keeps that difference when grabbing (by design).
+- **The object moves a little just after the grab:** the controller was inside the object (or
+  the physical hand was held back) and the hand goes onto its grab point anyway: the object eases
+  in 0.1 s to where the controller puts it (patch P66). Up to `1.0.0-RC18-advance.8` the hand
+  kept that gap instead, with the fingers into the object or above it.
 - **With the `body/` avatar:** for the hand to fit the shape, `GXDKShapeGrabPoint` is better
   (skill `gxdk-avatar`).
