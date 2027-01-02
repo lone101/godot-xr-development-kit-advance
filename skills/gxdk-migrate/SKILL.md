@@ -25,6 +25,19 @@ Expand-Archive "$env:USERPROFILE\Downloads\gxdk-advance-<tag>.zip" -DestinationP
 If the game has the kit as a git submodule instead (the alternative), check out the new tag in
 `addons/gxdk_advance` and commit the submodule.
 
+## To `1.0.0-RC19-advance.8` (the hand on its grab point while held)
+
+Same Godot 4.8; replace `addons/gxdk_advance/` as usual. No API removed or renamed.
+
+- **The hand stays on its grab point while held** (P66): the gap it had from the controller when
+  grabbing no longer stays until the release. Remove the game's workarounds for it (putting the
+  hand back on the point after the grab, re-adding the pickup's target override, grab points moved
+  to make up for the gap) and check the grab poses again (skill `gxdk-grab`).
+- **The object eases into the hand in 0.1 s** instead of one physics step. Code that reads its
+  pose right at `picked_up` and expects it already in the hand waits those 0.1 s.
+
+From before RC18, also follow the RC18 section.
+
 ## To `1.0.0-RC18-advance.8` (pause without input focus)
 
 Same Godot 4.8; replace `addons/gxdk_advance/` as usual. No API removed or renamed, and nothing

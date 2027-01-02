@@ -71,6 +71,26 @@ Two ways to run it:
 
 Then delete the game's `.godot/` (the import and class caches) and reopen the editor.
 
+## Updating a game to `1.0.0-RC19-advance.8` (the hand on its grab point while held, #117)
+
+Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder
+first) and commit it alone.
+
+1. **Renamed or removed API:** none.
+2. **Changed behaviour:**
+   - **The hand stays on its grab point while it holds something** (patch P66): the gap between
+     the physical hand and the controller when grabbing no longer stays until the release
+     ([grab and snap](../features/grab-and-snap.md#gxdkpickup-child-of-the-hand)). Remove any
+     workaround the game added for that gap (putting the hand back on the point after the grab,
+     re-adding the pickup's target override, nudging grab points to make up for it) and look again
+     at grab poses that were tuned with the gap in them.
+   - **The object eases in:** right after the grab it goes from where it is to where the controller
+     puts it in 0.1 s, instead of in one physics step. A grab point a few centimetres from the hand
+     glides onto it instead of snapping. Code of the game that reads the object's pose in the same
+     frame as `picked_up` and expects it already in the hand should wait those 0.1 s.
+3. **New, optional:** nothing.
+4. Coming from an earlier release, also follow the RC18 steps below.
+
 ## Updating a game to `1.0.0-RC18-advance.8` (pause without input focus, #116)
 
 Same Godot (4.8). Unzip the release over `addons/gxdk_advance/` as usual (delete the old folder

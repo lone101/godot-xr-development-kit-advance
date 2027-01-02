@@ -201,8 +201,9 @@ fixes of the finger pose dock (#105-#108), `1.0.0-RC16-advance.8` a fade that
 covers the view away from the camera, an explicit simulator `activate()` that stays and each
 finger's source next to its sliders (#109-#111), `1.0.0-RC17-advance.8` a hand
 that closes a moment early still grabbing, a held object that is disabled or removed let go and
-no NaN avatar with `Engine.time_scale = 0` (#112-#114), and `1.0.0-RC18-advance.8`, the latest,
-`GXDKFocusPause`, to pause when the system menu opens or the headset comes off (#116)
+no NaN avatar with `Engine.time_scale = 0` (#112-#114), `1.0.0-RC18-advance.8`
+`GXDKFocusPause`, to pause when the system menu opens or the headset comes off (#116), and
+`1.0.0-RC19-advance.8`, the latest, the hand kept on its grab point while held (#117)
 ([releases](https://github.com/lone101/godot-xr-development-kit-advance/releases),
 [notes](DOC/changes/releases.md)). The P1, P2 and P6 fixes are proposed to GodotVR in
 [#136](https://github.com/GodotVR/godot-xr-development-kit/pull/136); nothing else is sent to the
